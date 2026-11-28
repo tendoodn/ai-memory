@@ -13,4 +13,11 @@ Scope: AutoTax Web (tendoodn/hddv), Add-on (tendoodn/tax), related AutoTax packa
 
 - Every AutoTax development session must end with an updated AI Memory handoff, including an explicit next-agent prompt, exact source hashes, changed files, test results, limitations, release status and permanent no-Actions rule. Do not claim unverified completion. Update the candidate CHECKPOINT when safe without triggering deployment; otherwise record why it was not updated.
 
+## Permanent Tendoo AI ticket / NH policy (owner 2026-11-28)
+
+- NEVER reintroduce AutoTax VAT/GTGT checks, rate comparison, inferred VAT values, automatic VAT selection or update-extract-product/rate-list calls in AI ticket and purchase-order (NH) creation, resume, verification, save-draft or import flows. Remove obsolete planner, imports, hooks, flags and user-facing VAT gate messages; do not merely hide or disable them. This applies to future AutoTax Web/Add-on development and handoffs.
+- Ticket checks linked SKU counts and authentic ticket/account/store identity, not VAT. Financial decision is the verified original invoice total versus Tendoo's server-calculated final VND total: equal permits import with existing safety prerequisites; any nonzero difference saves an unpaid draft. Missing/unreliable total cannot be accepted. Draft needs a verified final total and actual persisted NH state, not per-line VAT evidence. Preserve identity, real linked SKU/UOM, supplier, permissions, payment/stock safeguards, idempotency/journal and actual server readback; never mark success from a click alone.
+- Do not delete original invoice VAT/XML/PDF or modify tax amounts computed by Tendoo. Keep supplied tax fields as provider transport only when available; omit missing fields rather than manufacture zero/default rates. No changes to PDF rendering or non-AI accounting reports as part of this rule.
+- Followup-11 is TEST/NO-GO. Do not roll out or change main/official source until existing acceptance and explicit rollout approval. Later releases must inherit this policy, not restore old VAT code.
+
 This rule is project-specific, not a directive for the upstream ai-memory software itself.
