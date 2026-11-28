@@ -11,4 +11,6 @@ Scope: AutoTax Web (tendoodn/hddv), Add-on (tendoodn/tax), related AutoTax packa
 - Existing Cloudflare hosting/approved production deployment is a separate concern, not a substitute for local build or QA. Do not modify production, staging bindings, release, or data without the existing explicit acceptance and rollout approvals. No change to other QA15 acceptance rules (PDF original/fallback, vault, Cloud XML, Mini, Tendoo, CSS, manifest key/ID and Drive retention).
 - Every subsequent AutoTax handoff must explicitly carry forward this permanent NO GITHUB ACTIONS / LOCAL BUILD ONLY rule. Prior FOLLOWUP-6 CI diagnosis instructions are superseded: do not diagnose or rerun its historical Actions job.
 
+- Every AutoTax development session must end with an updated AI Memory handoff, including an explicit next-agent prompt, exact source hashes, changed files, test results, limitations, release status and permanent no-Actions rule. Do not claim unverified completion. Update the candidate CHECKPOINT when safe without triggering deployment; otherwise record why it was not updated.
+
 This rule is project-specific, not a directive for the upstream ai-memory software itself.
