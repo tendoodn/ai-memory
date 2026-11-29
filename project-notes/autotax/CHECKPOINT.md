@@ -1,4 +1,5 @@
 # Latest AutoTax checkpoint — 2026-11-29
+Mới nhất: [rà soát quyền Cloud phía máy chủ](SESSION-HANDOFF-20261129-SERVER-REVIEW.md) (chỉ đọc; phát hiện hạn mức Cloud XML bị trừ trước khi xác thực; vẫn TEST / NO-GO).
 Read [latest local recovery handoff](SESSION-HANDOFF-20261129-LOCAL-RECOVERY.md), [prior consolidated handoff](SESSION-HANDOFF-20261129-LATEST.md), [unified Add-on implementation](UNIFIED-ADDON-EXCEL46-TENDOO-20261129.md), [AGENTS policy](AGENTS.md).
 Web main / verified Cloudflare production: 271bc769427cc624b9463da6420ba9197845ff14, deployment 720ac620-577c-4608-96fc-5687415d0c66 success.
 Add-on main unchanged from prior checkpoint: 517bb0df5ccbec333bdb17c1c892dc2c6da50b4d. Latest candidate: 0b228e1c211d965ef7f11f27070212c0e68f642b, fix/unified-addon-excel46-20261129, TEST/NO-GO.
