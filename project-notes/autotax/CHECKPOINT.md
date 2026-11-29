@@ -36,3 +36,6 @@ Unified Add-on 10b9c15894359843cdd29de66016178367c833be, preserves concurrent P0
 
 ## Unified regression follow-up — 2026-11-29
 Verified unified HEAD `b4e4a4db568cf413dfb4de45c84c3b1456383f64`, parent `10b9c15894359843cdd29de66016178367c833be`, same branch. Five test-only changes, official subtree unchanged `8f78a1bdc46f6ba92562893dac1655cb8a03c6a1`. Exact latest baseline 42/72; revised 47/72 PASS, 25 remain. Read [SESSION-HANDOFF-20261129-P0-REGRESSION-47.md](SESSION-HANDOFF-20261129-P0-REGRESSION-47.md). P0 real Chrome/operational acceptance pending, P1 not started. Unslop optional P2 design audit only, not installed/applied. TEST/NO-GO; no ZIP/CRX, deploy or GitHub Actions.
+
+## Consolidated Web PDF/P0 and regression follow-up
+Unified Add-on 3a4bce49fc7e7614adffb67f2e47e1213d1ccd64, official unchanged, preserves concurrent b4e4a4db fixes. Exact final local JS 47/72 PASS, 25 fail, no skips. Combined Web PDF+P0 branch fix/pdf-receipt-parity-20261129 be9b605866eb186c1609b94dc211bd840b5abf1b; 9/9 byte-identical PDF renderer parity, 17 synthetic outputs; no full site/real browser acceptance. Main unchanged. Read [SESSION-HANDOFF-20261129-PDF-P0-CONSOLIDATED.md](SESSION-HANDOFF-20261129-PDF-P0-CONSOLIDATED.md). Build paused, TEST/NO-GO, NO GITHUB ACTIONS.
