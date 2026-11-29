@@ -45,3 +45,6 @@ Unified Add-on `ab1a1e7d134c5c049922365e26cb9a29763e9c51`, parent `3a4bce49fc7e7
 
 ## Owner-approved A/B roadmap — source-level only
 Read [PARALLEL-AB-DEVELOPMENT-20261129.md](PARALLEL-AB-DEVELOPMENT-20261129.md) for the new parallel development prompt. Verified Add-on baseline ab1a1e7d134c5c049922365e26cb9a29763e9c51, paired Web be9b605866eb186c1609b94dc211bd840b5abf1b. Last actual regression 50/72, 22 remain; P0 real acceptance pending. A stable, B optimized, compare per module then integrate one official/ candidate. No app branch created or modified in this documentation session; no test rerun/build/deploy. Build pause remains. TEST/NO-GO. NO GITHUB ACTIONS.
+
+## A/B initialized — baseline only
+Both tax dev/ab-stable-20261129 and dev/ab-optimized-20261129 created at ab1a1e7d134c5c049922365e26cb9a29763e9c51. Exact recovered official 132/132 and tests 53/53 each; A/B both 50/72 PASS, same 22 failures. Web be9b6058 kept local only (Cloudflare auto-preview all branches); partial 11 exact files each. No implementation change, no build/deploy. Read [SESSION-HANDOFF-20261129-AB-BASELINE.md](SESSION-HANDOFF-20261129-AB-BASELINE.md). TEST/NO-GO, NO GITHUB ACTIONS.
