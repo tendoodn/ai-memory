@@ -9,3 +9,6 @@ Read [9 bilingual layouts — resources, hashes, next-agent prompt](PDF-9-LAYOUT
 
 ## Superseding candidate checkpoint — bilingual PDF local integration
 Latest Add-on candidate: ed6ae1bae9fac5d0cd8501fe08fef0523e105de0 on fix/unified-addon-excel46-20261129. Read [SESSION-HANDOFF-20261129-PDF-BILINGUAL-INTEGRATION.md](SESSION-HANDOFF-20261129-PDF-BILINGUAL-INTEGRATION.md). 8/9 XML layouts locally rendered; receipt schema and Web/Lite parity pending. Historical regression 10/13 PASS; focused Cloud 5/5; combined 15/18 PASS. QA unsigned ZIP in private staging. TEST/NO-GO official, no GitHub Actions, no deploy.
+
+## Superseding checkpoint — scoped regression follow-up
+Latest candidate 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4 on fix/unified-addon-excel46-20261129; official subtree unchanged 1f1ed13f91aadfe2e827a5f3c131be0079f4e231. Only three named test files changed; 22/22 PASS across 11 recovered JS test files, full repo suite and real acceptance pending. Existing ZIP unchanged. Read [SESSION-HANDOFF-20261129-REGRESSION-FOLLOWUP.md](SESSION-HANDOFF-20261129-REGRESSION-FOLLOWUP.md). TEST/NO-GO. Follow root .cursorrules. NO GITHUB ACTIONS.
