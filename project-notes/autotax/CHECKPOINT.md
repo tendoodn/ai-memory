@@ -102,3 +102,6 @@ Owner excludes `/mst`, `/hddt`, `/baogia`, `/tp`, `/pdf` from AutoTax; preserve 
   "canonical": "7c5e4f5c-a974-4f16-b687-e2e256744450",
   "canonical_sha": "fa759da9649a26ab157f134e597e34adf7e553c7"
 }. Scoped local legacy checks 3/3 (text except approved signature metadata, page count/dimensions); prior 9/9 synthetic renderer parity. Full local shared-site build unavailable, independent apps outside scope, real user PDF.zip still pending. No P0–P3 or Add-on rollout. See [SESSION-HANDOFF-20261129-PDF-ONLY-ROLLOUT.md](SESSION-HANDOFF-20261129-PDF-ONLY-ROLLOUT.md). NO GITHUB ACTIONS.
+
+## Shared invoice runtime candidate — canonical hddv
+Web 00545b2280b2eb009ba3b0e5b98bbf032142eeeb, Add-on scoped candidate 44624d343bd9a0d5754ca14231237655eb1dcf1f; source canonical in hddv shared/invoice-runtime; no repo merge. Both independent parent and item values incl zero; unchanged 42/46/62. Local 52/72 same 20 failures, 9/9 PDF parity, XLSX byte equality, 4/4 tax scope. Read [SESSION-HANDOFF-20261129-SHARED-INVOICE-RUNTIME.md](SESSION-HANDOFF-20261129-SHARED-INVOICE-RUNTIME.md). A/B unchanged, no build/deploy; Web main advanced externally, cache ref update pending. TEST/NO-GO; NO GITHUB ACTIONS.
