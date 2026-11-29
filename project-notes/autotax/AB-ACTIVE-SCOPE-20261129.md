@@ -19,3 +19,5 @@ CLOSED XML-only scope: SESSION-HANDOFF-20261129-XML-ENCODING-INDEX.md; Web bb928
 
 ## XML cache decoder follow-up — owner continuation
 ChatGPT, pinned hddv bb92851be84f41f91827c9a9044594bd95b3651b / tax d492e9d703b3fc475b3724cf02f964fee6f2ea94. A/B/main advanced externally, do not touch. XML-only: reproduce Add-on strict local cache parser rejection of BOM-less UTF-16, retain identity/size/DOCTYPE checks, share canonical decoder via optional fatal mode and exported decodeXmlBytes. Designated files docs/web/hddt-api.js, shared/invoice-runtime/{manifest.json,sync-addon.py,test-xml-cache-local.py}, generated official/web/hddt-api.js and official/web/local-xml-v1.js. Cloud protocol/worker read-only review, no rights/storage/fallback/DB changes. PDF other agent, Excel freeze. No package/deploy, NO GITHUB ACTIONS.
+
+CLOSED/PAUSED XML cache follow-up (15/19 baseline, no product changes); owner-interrupted release completed: SESSION-HANDOFF-20261130-PDF-EXCEL-PRODUCTION.md. No active file ownership from this session. Verify concurrent shared PDF integration HEAD before resuming.
