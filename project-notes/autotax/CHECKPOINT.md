@@ -12,3 +12,6 @@ Latest Add-on candidate: ed6ae1bae9fac5d0cd8501fe08fef0523e105de0 on fix/unified
 
 ## Superseding checkpoint — scoped regression follow-up
 Latest candidate 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4 on fix/unified-addon-excel46-20261129; official subtree unchanged 1f1ed13f91aadfe2e827a5f3c131be0079f4e231. Only three named test files changed; 22/22 PASS across 11 recovered JS test files, full repo suite and real acceptance pending. Existing ZIP unchanged. Read [SESSION-HANDOFF-20261129-REGRESSION-FOLLOWUP.md](SESSION-HANDOFF-20261129-REGRESSION-FOLLOWUP.md). TEST/NO-GO. Follow root .cursorrules. NO GITHUB ACTIONS.
+
+## Superseding QA checkpoint — expanded regression inventory
+Candidate remains 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4; official subtree unchanged. All 52 tests/ JS files executed, 39/72 PASS, 33 FAIL; other scoped results remain in prior receipts. 14/14 packager fixtures; Android isolated 4/4; historical Web/Lite 1/4; synthetic PDF renderer exit 0/16 PDFs. SQL/full real acceptance pending. No code/test changes. Read [SESSION-HANDOFF-20261129-EXPANDED-REGRESSION.md](SESSION-HANDOFF-20261129-EXPANDED-REGRESSION.md). TEST/NO-GO. Follow .cursorrules. NO GITHUB ACTIONS.
