@@ -48,3 +48,6 @@ Read [PARALLEL-AB-DEVELOPMENT-20261129.md](PARALLEL-AB-DEVELOPMENT-20261129.md) 
 
 ## A/B initialized — baseline only
 Both tax dev/ab-stable-20261129 and dev/ab-optimized-20261129 created at ab1a1e7d134c5c049922365e26cb9a29763e9c51. Exact recovered official 132/132 and tests 53/53 each; A/B both 50/72 PASS, same 22 failures. Web be9b6058 kept local only (Cloudflare auto-preview all branches); partial 11 exact files each. No implementation change, no build/deploy. Read [SESSION-HANDOFF-20261129-AB-BASELINE.md](SESSION-HANDOFF-20261129-AB-BASELINE.md). TEST/NO-GO, NO GITHUB ACTIONS.
+
+## A/B consent regression — A 51/72
+A bee3928e638686fac7af01eb361047fbdd246495, one test only, official unchanged; 51/72 PASS, 21 FAIL. B unchanged ab1a1e7d134c5c049922365e26cb9a29763e9c51, new A test also passes against B, no optimization gain. Mock explicit unchecked new MST registration calls twice; investigate P1 only after real P0. Read [SESSION-HANDOFF-20261129-AB-CONSENT.md](SESSION-HANDOFF-20261129-AB-CONSENT.md). Scope closed. No build/deploy. TEST/NO-GO; NO GITHUB ACTIONS.
