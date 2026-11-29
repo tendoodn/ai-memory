@@ -6,3 +6,6 @@ Official source reconstructed 132/132 locally, exact tree match, 90 JS syntax PA
 
 ## Owner-approved PDF layout handoff (2026-11-29)
 Read [9 bilingual layouts — resources, hashes, next-agent prompt](PDF-9-LAYOUTS-BILINGUAL-APPROVED-20261129.md). Layout approved; Web-base patch and 9 PDFs saved on owner Drive, CRC and all 9 PDF hashes verified. Candidate renderer is opt-in (referenceLayout), not yet integrated in Add-on/Web callers; receipt schema/JSON detail and full regression pending. Continue latest active candidate without resetting to the checkpoint SHA above; no Web or Add-on source commit or production change in this handoff. TEST/NO-GO release; no GitHub Actions.
+
+## Superseding candidate checkpoint — bilingual PDF local integration
+Latest Add-on candidate: ed6ae1bae9fac5d0cd8501fe08fef0523e105de0 on fix/unified-addon-excel46-20261129. Read [SESSION-HANDOFF-20261129-PDF-BILINGUAL-INTEGRATION.md](SESSION-HANDOFF-20261129-PDF-BILINGUAL-INTEGRATION.md). 8/9 XML layouts locally rendered; receipt schema and Web/Lite parity pending. Historical regression 10/13 PASS; focused Cloud 5/5; combined 15/18 PASS. QA unsigned ZIP in private staging. TEST/NO-GO official, no GitHub Actions, no deploy.
