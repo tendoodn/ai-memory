@@ -57,3 +57,48 @@ A `50ecd6040856ac5797adfb44d7029f7d19617838`, preserves concurrent consent test 
 
 ## Owner PDF-only production priority — BLOCKED / NO-GO
 Owner requested production rollout of approved PDF layouts before P0–P3. Isolated candidate `fa759da9649a26ab157f134e597e34adf7e553c7` (7 files only, excludes P0), main and Cloudflare canonical verified unchanged `271bc769427cc624b9463da6420ba9197845ff14`, deployment `720ac620-577c-4608-96fc-5687415d0c66`. Fresh 9/9 Web-default/Add-on explicit renderer byte parity, syntax/cache consistency PASS; legacy cross-surface differences disclosed. Full checkout and local build blocked (Git/npm DNS, npm offline ENOTCACHED tesseract.js@5.1.1); no main write/deploy. See [SESSION-HANDOFF-20261129-PDF-ONLY-PRODUCTION-GATE.md](SESSION-HANDOFF-20261129-PDF-ONLY-PRODUCTION-GATE.md). Prior A/B state unchanged by this session. No GitHub Actions.
+
+## Scoped PDF production rollout — owner 29/11/2026
+Owner excludes `/mst`, `/hddt`, `/baogia`, `/tp`, `/pdf` from AutoTax; preserve independent apps. Permanent AGENTS updated 04bbf37369adaa749af1c579a8dc5bcaed6cadcb. PDF-only main fast-forward verified `fa759da9649a26ab157f134e597e34adf7e553c7`, rollback anchor `271bc769427cc624b9463da6420ba9197845ff14`, Cloudflare ad_hoc production deployment `7c5e4f5c-a974-4f16-b687-e2e256744450`. Latest API result: {
+  "id": "7c5e4f5c-a974-4f16-b687-e2e256744450",
+  "latest_stage": {
+    "name": "deploy",
+    "started_on": "2026-11-29T16:28:35.02458Z",
+    "ended_on": "2026-11-29T16:28:41.801036Z",
+    "status": "success"
+  },
+  "stages": [
+    {
+      "name": "queued",
+      "started_on": "2026-11-29T16:28:11.375432Z",
+      "ended_on": "2026-11-29T16:28:11.380131Z",
+      "status": "success"
+    },
+    {
+      "name": "initialize",
+      "started_on": "2026-11-29T16:28:11.380131Z",
+      "ended_on": "2026-11-29T16:28:15.050172Z",
+      "status": "success"
+    },
+    {
+      "name": "clone_repo",
+      "started_on": "2026-11-29T16:28:15.050172Z",
+      "ended_on": "2026-11-29T16:28:17.768583Z",
+      "status": "success"
+    },
+    {
+      "name": "build",
+      "started_on": "2026-11-29T16:28:17.768583Z",
+      "ended_on": "2026-11-29T16:28:35.02458Z",
+      "status": "success"
+    },
+    {
+      "name": "deploy",
+      "started_on": "2026-11-29T16:28:35.02458Z",
+      "ended_on": "2026-11-29T16:28:41.801036Z",
+      "status": "success"
+    }
+  ],
+  "canonical": "7c5e4f5c-a974-4f16-b687-e2e256744450",
+  "canonical_sha": "fa759da9649a26ab157f134e597e34adf7e553c7"
+}. Scoped local legacy checks 3/3 (text except approved signature metadata, page count/dimensions); prior 9/9 synthetic renderer parity. Full local shared-site build unavailable, independent apps outside scope, real user PDF.zip still pending. No P0–P3 or Add-on rollout. See [SESSION-HANDOFF-20261129-PDF-ONLY-ROLLOUT.md](SESSION-HANDOFF-20261129-PDF-ONLY-ROLLOUT.md). NO GITHUB ACTIONS.
