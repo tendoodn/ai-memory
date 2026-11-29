@@ -19,3 +19,6 @@ Local Node v22.16.0 exists. git ls-remote https://github.com/tendoodn/tax.git HE
 
 ## Next-agent prompt
 Read project AGENTS.md (permanent NO GITHUB ACTIONS / LOCAL BUILD ONLY), latest XML recovery runbook and prior QA15 rules. Checkout exact tax 1fda168368cf909681d7e08040eed3d31e58074a in isolated local sandbox. Complete the above checklist, retain one official/ release target, validate actual signed original XML/PDF fallback policies and no VAT AI gate; never use old tax main as base. Build locally and record commands, artifacts SHA-256 and real test results. Obtain acceptance before official rollout. Update AI Memory at session end; no background promises or fabricated success.
+
+## Latest consolidated receipt
+See [SESSION-HANDOFF-20261129-LATEST.md](SESSION-HANDOFF-20261129-LATEST.md) and [CHECKPOINT.md](CHECKPOINT.md). Connector binary file retrieval works as base64; zipball endpoint rejected. No new source changes, package, or official release after candidate 1fda1683.
