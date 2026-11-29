@@ -18,3 +18,6 @@ Candidate remains 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4; official subtree unc
 
 ## Owner clarification — PDF dựng không cần verify chữ ký
 Áp dụng quy tắc cố định trong AGENTS.md và PDF-9-LAYOUTS-BILINGUAL-APPROVED-20261129.md: tick xanh/Signature valid theo mẫu đã duyệt không phụ thuộc verify; giữ nguyên cảnh báo đỏ. Test verified-only cũ cần cập nhật theo phạm vi được giao, không coi là lỗi nghiệp vụ. Chỉ cập nhật tài liệu, không sửa renderer/test, không chạy lại QA. Candidate vẫn 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4, TEST/NO-GO. NO GITHUB ACTIONS.
+
+## Superseding candidate — permanent PDF signature policy
+Candidate fd262dafb65bfa31cd10f1655ff2c63d5f3ad859, same branch. Two renderer files only changed; AI verify gate removed, actual XML signer CN/O then seller name, actual signing date. Local mapping 12/12 and PDF/PNG 10/10 PASS. Read [SESSION-HANDOFF-20261129-PDF-SIGNATURE-POLICY.md](SESSION-HANDOFF-20261129-PDF-SIGNATURE-POLICY.md). Prior ZIP not rebuilt. TEST/NO-GO. NO GITHUB ACTIONS.
