@@ -105,3 +105,6 @@ Owner excludes `/mst`, `/hddt`, `/baogia`, `/tp`, `/pdf` from AutoTax; preserve 
 
 ## Shared invoice runtime candidate — canonical hddv
 Web 00545b2280b2eb009ba3b0e5b98bbf032142eeeb, Add-on scoped candidate 44624d343bd9a0d5754ca14231237655eb1dcf1f; source canonical in hddv shared/invoice-runtime; no repo merge. Both independent parent and item values incl zero; unchanged 42/46/62. Local 52/72 same 20 failures, 9/9 PDF parity, XLSX byte equality, 4/4 tax scope. Read [SESSION-HANDOFF-20261129-SHARED-INVOICE-RUNTIME.md](SESSION-HANDOFF-20261129-SHARED-INVOICE-RUNTIME.md). A/B unchanged, no build/deploy; Web main advanced externally, cache ref update pending. TEST/NO-GO; NO GITHUB ACTIONS.
+
+## XML-only follow-up — 18/18 scoped PASS
+Web bb92851be84f41f91827c9a9044594bd95b3651b, Add-on d492e9d703b3fc475b3724cf02f964fee6f2ea94. Reproduced and corrected BOM-less UTF16 and mixed-prefix sibling index. 11/18 ->18/18 scoped local tests (2 real input files, no live export); generated 10/10 locks; same full JS 52/72, 20 FAIL. Excel and PDF source bytes unchanged, Excel 42/46/62 freeze; PDF reserved for other agent. Main/A/B unchanged. Read [SESSION-HANDOFF-20261129-XML-ENCODING-INDEX.md](SESSION-HANDOFF-20261129-XML-ENCODING-INDEX.md). No package/deploy, TEST/NO-GO, NO GITHUB ACTIONS.

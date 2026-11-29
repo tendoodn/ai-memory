@@ -14,3 +14,5 @@ CLOSED: SESSION-HANDOFF-20261129-SHARED-INVOICE-RUNTIME.md. Shared runtime candi
 
 ## XML-only follow-up, owner 29/11/2026 23:41 ICT
 ChatGPT scope: hddv 00545b2280b2eb009ba3b0e5b98bbf032142eeeb and tax 44624d343bd9a0d5754ca14231237655eb1dcf1f. XML parser diagnostics and narrowly reproduced decoder/field-index defects only, docs/web/hddt-api.js, generated official/web/hddt-api.js, shared/invoice-runtime/manifest.json XML hash entries and new XML-only local regression test. No PDF changes (another agent owns PDF), no PDF rerender/test required for this scope, no Excel changes unless owner reopens; preserve approved 42/46/62. Do not modify lookup/issuer, transport, auth, cache, Cloud, Tendoo, main, deployment. Keep PDF generator locks unchanged; review newer PDF later. No package/deploy/GitHub Actions.
+
+CLOSED XML-only scope: SESSION-HANDOFF-20261129-XML-ENCODING-INDEX.md; Web bb92851b, Add-on d492e9d7. PDF remains reserved for other agent, no active XML file ownership from this session.
