@@ -21,3 +21,6 @@ Candidate remains 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4; official subtree unc
 
 ## Superseding candidate — permanent PDF signature policy
 Candidate fd262dafb65bfa31cd10f1655ff2c63d5f3ad859, same branch. Two renderer files only changed; AI verify gate removed, actual XML signer CN/O then seller name, actual signing date. Local mapping 12/12 and PDF/PNG 10/10 PASS. Read [SESSION-HANDOFF-20261129-PDF-SIGNATURE-POLICY.md](SESSION-HANDOFF-20261129-PDF-SIGNATURE-POLICY.md). Prior ZIP not rebuilt. TEST/NO-GO. NO GITHUB ACTIONS.
+
+## Separate performance P0 candidate — 2026-11-29
+Read [SESSION-HANDOFF-20261129-PERF-P0.md](SESSION-HANDOFF-20261129-PERF-P0.md) before packaging or further performance work. Web `fix/perf-mst-loop-20261129` 5910792ed90b379996f14d560b1f845a76f15296; unified Add-on P0 branch of same name 195a333c92964d6584cf44a903ea2dcb5c8b662c (based on fd262dafb65bfa31cd10f1655ff2c63d5f3ad859). Local scoped VM harness 12/12 PASS, committed blocks readback matched; full browser/build/real acceptance pending, direct Git DNS blocked. Separate P0 candidate only, not production or official release. Preserve newer unified candidate work and cherry-pick P0 if needed. P1–P3 remain pending. NO GITHUB ACTIONS / LOCAL BUILD ONLY.
