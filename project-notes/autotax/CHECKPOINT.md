@@ -33,3 +33,6 @@ Latest unified branch `fix/unified-addon-excel46-20261129` at `e2b74bf80c5a70a20
 
 ## Superseding candidate — Vietnamese receipt / red palette / PDF parity
 Unified Add-on 10b9c15894359843cdd29de66016178367c833be, preserves concurrent P0 e2b74bf8 and DER. Web separate branch fix/pdf-receipt-parity-20261129 fa759da9649a26ab157f134e597e34adf7e553c7; main unchanged. Scoped 9/9 PDF parity, 18/18 parser, 4/4 PDF tests; 42/72 expanded JS on local pre-P0 base plus scoped changes, 30 remain. Read [SESSION-HANDOFF-20261129-PDF-RECEIPT-PARITY.md](SESSION-HANDOFF-20261129-PDF-RECEIPT-PARITY.md). Owner pauses build/package. TEST/NO-GO. NO GITHUB ACTIONS.
+
+## Unified regression follow-up — 2026-11-29
+Verified unified HEAD `b4e4a4db568cf413dfb4de45c84c3b1456383f64`, parent `10b9c15894359843cdd29de66016178367c833be`, same branch. Five test-only changes, official subtree unchanged `8f78a1bdc46f6ba92562893dac1655cb8a03c6a1`. Exact latest baseline 42/72; revised 47/72 PASS, 25 remain. Read [SESSION-HANDOFF-20261129-P0-REGRESSION-47.md](SESSION-HANDOFF-20261129-P0-REGRESSION-47.md). P0 real Chrome/operational acceptance pending, P1 not started. Unslop optional P2 design audit only, not installed/applied. TEST/NO-GO; no ZIP/CRX, deploy or GitHub Actions.
