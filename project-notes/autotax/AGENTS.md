@@ -21,3 +21,8 @@ Scope: AutoTax Web (tendoodn/hddv), Add-on (tendoodn/tax), related AutoTax packa
 - Followup-11 is TEST/NO-GO. Do not roll out or change main/official source until existing acceptance and explicit rollout approval. Later releases must inherit this policy, not restore old VAT code.
 
 This rule is project-specific, not a directive for the upstream ai-memory software itself.
+
+## XML recovery backup and narrow PDF exception (owner 29/11/2026)
+
+- Before investigating XML regressions, read `XML-RECOVERY-RUNBOOK-20261129.md`. Preserve known rollback anchors and test evidence; do not repeat speculative broad ports or clear customer data. Treat gateway 429 as unproven until diagnosed, and never bypass entitlements or rate limits.
+- Owner explicitly permits the eleven-row GTGT rebuilt PDF summary only (see `VAT-PDF-SUMMARY-11-ROWS-20261129.md`). Preserve other template elements, non-GTGT and issuer PDFs. Do not couple this feature to XML/Cloud or modify Tendoo tax policy.
