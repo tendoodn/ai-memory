@@ -15,3 +15,6 @@ Latest candidate 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4 on fix/unified-addon-e
 
 ## Superseding QA checkpoint — expanded regression inventory
 Candidate remains 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4; official subtree unchanged. All 52 tests/ JS files executed, 39/72 PASS, 33 FAIL; other scoped results remain in prior receipts. 14/14 packager fixtures; Android isolated 4/4; historical Web/Lite 1/4; synthetic PDF renderer exit 0/16 PDFs. SQL/full real acceptance pending. No code/test changes. Read [SESSION-HANDOFF-20261129-EXPANDED-REGRESSION.md](SESSION-HANDOFF-20261129-EXPANDED-REGRESSION.md). TEST/NO-GO. Follow .cursorrules. NO GITHUB ACTIONS.
+
+## Owner clarification — PDF dựng không cần verify chữ ký
+Áp dụng quy tắc cố định trong AGENTS.md và PDF-9-LAYOUTS-BILINGUAL-APPROVED-20261129.md: tick xanh/Signature valid theo mẫu đã duyệt không phụ thuộc verify; giữ nguyên cảnh báo đỏ. Test verified-only cũ cần cập nhật theo phạm vi được giao, không coi là lỗi nghiệp vụ. Chỉ cập nhật tài liệu, không sửa renderer/test, không chạy lại QA. Candidate vẫn 01a4eb0b2549d08713d43f7ebac2b5f27a95ded4, TEST/NO-GO. NO GITHUB ACTIONS.
