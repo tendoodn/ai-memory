@@ -42,3 +42,7 @@ Terminal từng báo Could not resolve host: github.com. Node v22.16.0 được 
 
 ## PROMPT DÁN CHO AGENT TIẾP THEO
 Tiếp tục AutoTax từ Web production 271bc769427cc624b9463da6420ba9197845ff14 và Add-on candidate 1fda168368cf909681d7e08040eed3d31e58074a (branch fix/unified-addon-excel46-20261129). Đọc AGENTS.md, bản bàn giao này và UNIFIED-ADDON-EXCEL46-TENDOO-20261129.md. Không quay về tax/main cũ. Chỉ một Add-on 2 trong 1, quyền Cloud từ server; local cache -> Cloud nếu có quyền -> Thuế khi thiếu. Đồng nhất Excel 46/62 Web/Add-on mua/bán. Không chặn bấm tạo phiếu NH ở ticket khi thiếu SKU; phiếu thiếu SKU/lệch tiền lưu nháp, không tự nhập, không VAT gate, giữ chống trùng và readback. Hoàn tất checklist 1–9 bằng local build, kiểm thử và receipt thực; không GitHub Actions, không public repo, không sửa PDF ngoài ngoại lệ đã chốt, không deploy/merge/phát hành khi chưa đủ nghiệm thu và quyền. Khắc phục checkout bằng nguồn được cấp quyền, không đẩy việc sang owner nếu còn cách. Kết thúc cập nhật ai-memory với SHA, file đổi, kết quả thật, blockers, trạng thái release và prompt tiếp theo.
+
+
+## Superseding checkpoint — local recovery
+Continue from Add-on 0b228e1c211d965ef7f11f27070212c0e68f642b, not the older SHA in this historical handoff. Read [SESSION-HANDOFF-20261129-LOCAL-RECOVERY.md](SESSION-HANDOFF-20261129-LOCAL-RECOVERY.md) for exact tests, fixes and new prompt. All other standing policies remain.
