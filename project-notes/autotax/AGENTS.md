@@ -26,3 +26,9 @@ This rule is project-specific, not a directive for the upstream ai-memory softwa
 
 - Before investigating XML regressions, read `XML-RECOVERY-RUNBOOK-20261129.md`. Preserve known rollback anchors and test evidence; do not repeat speculative broad ports or clear customer data. Treat gateway 429 as unproven until diagnosed, and never bypass entitlements or rate limits.
 - Owner explicitly permits the eleven-row GTGT rebuilt PDF summary only (see `VAT-PDF-SUMMARY-11-ROWS-20261129.md`). Preserve other template elements, non-GTGT and issuer PDFs. Do not couple this feature to XML/Cloud or modify Tendoo tax policy.
+
+## Unified Add-on and manual Tendoo ticket (owner 2026-11-29)
+
+- Ship ONE Add-on only, from official/. Cloud-enabled users: valid local cache first, paid authorized XML Cloud next, existing Tax fallback on miss; users without Cloud: local storage and Tax, no XML Cloud reads/uploads. Determine entitlement from server and MST/account scope, not edition name or rollout metadata. Preserve existing storage and signing ID. Historical official-no-cloud/ is rollback/reference only, never a second release target.
+- Both purchase/sale detail sheets use the same owner Excel 46 default / 62 full contract and widths as Web 271bc769; preserve XML values and existing invoice colors and first-row-only totals. No changes to PDF or retrieval semantics beyond entitlement gating.
+- A trusted manual Create NH click on an identified ticket must not be vetoed for missing linked SKU count. Automatic create still requires complete linkage. Incomplete SKU is draft-only safety; actual amount mismatch uses existing draft policy. Preserve verified invoice/PO/store identity, no VAT gate, journal, one POST and readback. A skipped invoice must not auto-create or join bulk import; explicitly resume it via Nhập hàng lại.
