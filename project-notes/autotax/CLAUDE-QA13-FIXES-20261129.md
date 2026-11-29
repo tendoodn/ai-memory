@@ -29,3 +29,13 @@ Next-agent prompt: start from tax `b86b97e2` and hddv `367a7615`. Permanent NO G
 ## Production deploy — 29/11 06:50 (VN), owner approved ("có")
 
 hddv main fast-forwarded aef96acd → b924b63b (= branch claude/qa13-web-lookup-20261129 + empty release commit without skip markers; no push-triggered workflow matches these paths; no Actions used). Cloudflare Pages built it; verified live: https://tracuuhoadon.top/sw.js CACHE `autotax-root-static-v295-taxfirst`, web.js?v=20261129-taxfirst1 contains `taxFirstXml`. Deployment ID not read (no Pages API tool this session). Rollback point: previous main aef96acd. Recovery NOT verified until the owner tests XML with a real Tax session after Ctrl+F5.
+
+## Cloud repair + QA13-C2 — 29/11 07:xx (VN)
+
+Owner confirmed Ajinomoto XML recovered on Web after b924b63b. Root cause of "Chưa đọc được dung lượng Cloud": production D1 `autotax-xml-production` (7db035a8…) daily cloud_operation_limits 512 reads/128 writes were exhausted on 2026-11-28 (512/512, 128/128); monthly cloud_resource_limits max_requests 4096 (1147 used by day 4). Changed in production D1 (owner asked to fix Cloud): operation limits -> reads 20000, writes 5000, r2_reads 20000, r2_writes 5000; resource limits -> requests 200000, auth_calls 800000, r2_reads 300000, r2_writes 100000, d1_calls 5000000 (work_bytes unchanged 48.5e9). Previous values recorded here for rollback.
+
+Web hddv branch `claude/web-cloudfix-20261129` HEAD defdebb2 (NOT deployed; production push to main was blocked pending explicit owner approval): XML order device -> Cloud -> Tax, any Cloud error falls back to one Tax request saved on device, device originals never refetched; quick "Chọn" scan rows now carry tdlap/status/amounts from the Tax list (owner: only when no XML needed). Tests: build.test 73/73 (R103 literal updated), cloud-xml-web 56 pass / 11 pre-existing fails.
+
+Add-on tax `claude/qa13-fixes-20261129` HEAD 371ea9ef: QA15 Cloud (378aab9b) merged on QA13-C1; Cloud failure falls back to Tax in web/hddt-api.js fetchInvoice; packager --no-cloud. 1.3.0.27 / 1.3.0.4.18-qa13c2. Source tests 81 + vault 15 pass; minified Tendoo 29/29 (QA15 Cloud tests slice source, source-only). Drive Stagging: Cloud ZIP 17dUXL5LiD-8TbRdlyyVGgjtoSXR0VZsF / CRX 18qD-hDEHUH3bj5e50pUZfRpw-Gut3v0I; KhongCloud ZIP 1kSUcG9PxoG36pdtVDcHk_JG6bjRQw5HO / CRX 1EcF0PCEHrFBzQ89v8Gpg4lUoE6f2WbFa (sha256 in candidate CHECKPOINT).
+
+Next: owner approval to deploy hddv defdebb2 branch to main; owner Chrome tests of both Add-on variants; then official release (copy accepted candidate to official/, production Drive "autotax production"). Keep NO GITHUB ACTIONS.
