@@ -51,3 +51,6 @@ Both tax dev/ab-stable-20261129 and dev/ab-optimized-20261129 created at ab1a1e7
 
 ## A/B consent regression — A 51/72
 A bee3928e638686fac7af01eb361047fbdd246495, one test only, official unchanged; 51/72 PASS, 21 FAIL. B unchanged ab1a1e7d134c5c049922365e26cb9a29763e9c51, new A test also passes against B, no optimization gain. Mock explicit unchecked new MST registration calls twice; investigate P1 only after real P0. Read [SESSION-HANDOFF-20261129-AB-CONSENT.md](SESSION-HANDOFF-20261129-AB-CONSENT.md). Scope closed. No build/deploy. TEST/NO-GO; NO GITHUB ACTIONS.
+
+## A/B stable regression — A 52/72
+A `50ecd6040856ac5797adfb44d7029f7d19617838`, preserves concurrent consent test at bee3928e; only issuer bridge regression test changed, official unchanged `8f78a1bdc46f6ba92562893dac1655cb8a03c6a1`. Local 52/72 PASS, 20 FAIL, 0 skipped using verified paired Web via AUTOTAX_WEB_ROOT; P0 VM 12/12. Browser explicitly ERR_BLOCKED_BY_ADMINISTRATOR for extension management and local fixture origin; no bypass. See [SESSION-HANDOFF-20261129-AB-REGRESSION-52.md](SESSION-HANDOFF-20261129-AB-REGRESSION-52.md). B/unified not modified by this session. P0 acceptance pending; P1–P3 not implemented. TEST/NO-GO, no package/deploy, NO GITHUB ACTIONS.
