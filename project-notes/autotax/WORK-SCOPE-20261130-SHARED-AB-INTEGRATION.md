@@ -1,0 +1,2 @@
+# Shared runtime integration scope — 30/11/2026
+ChatGPT: integrate exact generated XML/report blobs from shared Add-on eebf75d0 into A, B, unified candidates; common two already-reviewed test files from A, if compatible. Web d001f81a parser/report cache URLs only, preserve P0 and approved PDF; latest production bcce8d96 unchanged. No new XML/cache logic (other agent owns strict decoder follow-up), no P1, no release/deploy/package. Verify local exact hashes, common suite, then expected-parent non-force commits. NO GITHUB ACTIONS.
