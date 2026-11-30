@@ -1,0 +1,16 @@
+PASS both patches independently reapply; all 11 scoped output files exact
+645bb9bcae863695679f7328875a00995b2c11c0
+4105b37910b13cbcd1808e31cc522f259b30a232
+21c83f262ab16f70ad871bd460f70ef9294ad954
+ official/background.js                   | 388 +++++++++++++++++++++++++---
+ official/license.js                      | 425 +++++++++++++++++++++++++------
+ official/web-auth-sync.js                |  75 ++++--
+ tests/p0/auth-idempotence.test.mjs       |  50 ++++
+ tests/p0/auth-revision-contract.test.mjs |  52 ++++
+ tests/p0/durable-revision.test.mjs       | 164 ++++++++++++
+ tests/p0/logout-corrective.test.mjs      | 111 ++++++++
+ tests/p0/logout-persistence.test.mjs     |  70 +++++
+ tests/p0/native-harness.mjs              | 104 ++++++++
+ tests/p0/verify-aba-integration.mjs      |  56 ++++
+ tests/p0/verify-fix.mjs                  |  54 ++++
+ 11 files changed, 1432 insertions(+), 117 deletions(-)

@@ -1,0 +1,12 @@
+OBS B {"canonical":"signed_in","workerToken":"active","viewToken":null,"status":"Đã thoát giao diện, nhưng Chrome chưa lưu đăng xuất. Hãy thử lại.","retry":true,"newLogoutActions":0}
+✔ B failed logout, fresh panel VM after worker restart must retain retry/fence (22.471384ms)
+OBS newer owner {"canonical":"signed_in","owner":"22222222-2222-4222-8222-222222222222","view":"22222222-2222-4222-8222-222222222222","additionalLogout":0}
+✔ B old failed intent cannot auto logout newer owner on fresh panel (17.86371ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109.44497

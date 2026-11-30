@@ -1,0 +1,1931 @@
+diff --git a/official/background.js b/official/background.js
+index ecb5e82..645bb9b 100644
+--- a/official/background.js
++++ b/official/background.js
+@@ -174,54 +174,399 @@ async function readLastWebMstCredential(userId,requestedMst=''){
+  return recent||{ok:false};
+ }
+ const SESSION_STORE='autotax_license_session_v1';
++const WEB_MST_SYNC='autotax_selected_mst_sync_v124g';
+ const AUTH_SYNC='autotax_auth_sync_v1';
+ const FIRST_INSTALL='autotax_first_install_logout_v124g';
+ const AUTH_LOGOUT='autotax_extension_explicit_logout_v12412';
+ let authWriteQueue=Promise.resolve();
++const P0_AUTHORITY='autotax_p0_authority_v1';
++const NATIVE_LOGOUT_PENDING='autotax_native_logout_pending_v1';
++const validNativeLogoutId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{16,96}$/.test(id);
++function nativeLogoutRecord(data,authority){
++ const p=data[NATIVE_LOGOUT_PENDING];
++ if(!p||authority.invalid||authority.state!=='signed_in'||p.owner!==authority.ownerId||
++    p.epoch!==authority.epoch||p.active!==authority.active)return null;
++ if(p.version!==1||p.state!=='pending'||!validNativeLogoutId(p.actionId)||
++    !Number.isSafeInteger(p.baseRevision)||p.baseRevision<0||p.baseRevision>authority.revision||
++    !Number.isSafeInteger(p.startedAt)||p.startedAt<=0)throw Error('invalid_logout_intent');
++ // Only non-secret metadata, never return arbitrary storage fields.
++ return {version:1,state:'pending',owner:p.owner,epoch:p.epoch,active:p.active,
++  actionId:p.actionId,baseRevision:p.baseRevision,startedAt:p.startedAt};
++}
++async function nativeAuthorityWithLogout(msg){
++ const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]);
++ const authority=p0Snapshot(data);
++ let pendingLogout=nativeLogoutRecord(data,authority);
++ const op=msg.logoutIntent;
++ let intentStatus='read';
++ if(op!==undefined){
++  intentStatus='conflict';
++  const matches=!authority.invalid&&authority.state==='signed_in'&&op?.owner===authority.ownerId&&
++   op.epoch===authority.epoch&&op.active===authority.active&&validNativeLogoutId(op.actionId)&&
++   Number.isSafeInteger(op.baseRevision)&&op.baseRevision>=0&&op.baseRevision<=authority.revision&&
++   Number.isSafeInteger(op.startedAt)&&op.startedAt>0;
++  if(matches&&op.kind==='begin'){
++   // First durable write precedes any logout commit. Two panels share one action.
++   if(!pendingLogout){
++    pendingLogout={version:1,state:'pending',owner:authority.ownerId,epoch:authority.epoch,active:authority.active,
++     actionId:op.actionId,baseRevision:authority.revision,startedAt:op.startedAt};
++    await chrome.storage.local.set({[NATIVE_LOGOUT_PENDING]:pendingLogout});
++   }
++   intentStatus='ready';
++  }else if(matches&&op.kind==='reconcile'&&authority.active&&pendingLogout&&
++     pendingLogout.actionId===op.previousActionId&&pendingLogout.baseRevision===op.previousBaseRevision&&
++     op.baseRevision===authority.revision&&op.baseRevision>pendingLogout.baseRevision&&
++     op.actionId!==pendingLogout.actionId&&op.startedAt===pendingLogout.startedAt){
++   // Called only after correlated CAS conflict; replacing the pending action is
++   // itself serialized and conditional on the exact old action and live revision.
++   pendingLogout={...pendingLogout,actionId:op.actionId,baseRevision:authority.revision};
++   await chrome.storage.local.set({[NATIVE_LOGOUT_PENDING]:pendingLogout});
++   intentStatus='ready';
++  }
++ }
++ return {ok:!authority.invalid,authority,session:authority.state==='signed_in'?data[SESSION_STORE]:null,
++  authAt:Number(data[AUTH_SYNC]?.syncedAt)||0,logoutAt:Number(data[AUTH_LOGOUT]?.at)||0,
++  explicitLogin:data[AUTH_SYNC]?.explicitLogin===true,lastActionId:data[P0_AUTHORITY]?.recent?.at(-1)?.actionId||'',
++  pendingLogout,intentStatus};
++}
++function p0Snapshot(data){
++ const session=data[SESSION_STORE],auth=data[AUTH_SYNC]||{},fence=data[AUTH_LOGOUT],selected=data[WEB_MST_SYNC];
++ const ownerId=!fence?.at&&session?.user?.id&&session?.access_token&&session?.refresh_token?String(session.user.id):'';
++ const state=fence?.at?'signed_out':ownerId?'signed_in':'unknown';
++ const authAt=Math.max(Number(auth.syncedAt)||0,Number(fence?.at)||0);
++ const mst=ownerId&&selected?.userId===ownerId?String(selected.mst||''):'';
++ const mstAt=mst?Number(selected.syncedAt)||0:0;
++ const record=data[P0_AUTHORITY];
++ const bound=record?.version===1&&typeof record.epoch==='string'&&record.epoch.length>0&&
++  Number.isSafeInteger(record.revision)&&record.revision>0&&record.ownerId===ownerId&&
++  record.state===state&&record.mst===mst&&record.authAt===authAt&&record.mstAt===mstAt&&
++  Array.isArray(record.recent)&&record.recent.length<=32&&record.recent.every(e=>e&&typeof e.actionId==='string'&&
++   typeof e.epoch==='string'&&Number.isSafeInteger(e.baseRevision))&&
++  (state!=='signed_in'||(auth.state==='signed_in'&&auth.session?.user?.id===ownerId&&
++   auth.session.access_token===session.access_token&&auth.session.refresh_token===session.refresh_token));
++ // A legacy snapshot has a deterministic, read-only migration epoch. Corrupt
++ // or externally changed canonical metadata never downgrades to legacy mode.
++ return {version:1,epoch:bound?record.epoch:record?'':'legacy:'+state+':'+ownerId+':'+authAt+':'+mstAt,
++  revision:bound?record.revision:0,ownerId,state,mst,active:!!record,
++  ...((record&&!bound)?{invalid:true}:{})};
++}
++const p0Ack=(authority,status,actionId,extra={})=>({ok:status==='applied'||status==='duplicate'||status==='unchanged',
++ applied:false,unchanged:true,status,actionId,authority,...extra});
++function p0Gate(data,msg,kind,ownerId,mst=''){
++ const authority=p0Snapshot(data),p=msg.p0;
++ const id=typeof p?.actionId==='string'?p.actionId:'';
++ if(authority.invalid)return {reply:p0Ack(authority,'invalid_authority',id)};
++ if(p?.version!==1||typeof p.epoch!=='string'||p.epoch.length>160||
++  !Number.isSafeInteger(p.baseRevision)||p.baseRevision<0||!/^[A-Za-z0-9_-]{16,96}$/.test(id))
++  return {reply:p0Ack(authority,'invalid_action',id)};
++ const recent=data[P0_AUTHORITY]?.recent||[];
++ const seen=recent.find(entry=>entry.actionId===id);
++ if(seen){
++  const duplicate=seen.epoch===p.epoch&&seen.baseRevision===p.baseRevision&&
++   seen.kind===kind&&seen.ownerId===ownerId&&seen.mst===mst;
++  return {reply:p0Ack(authority,duplicate?'duplicate':'conflict',id)};
++ }
++ if(p.epoch!==authority.epoch||p.baseRevision!==authority.revision||
++  authority.revision>=Number.MAX_SAFE_INTEGER-1)
++  return {reply:p0Ack(authority,'conflict',id)};
++ return {authority,entry:{actionId:id,epoch:p.epoch,baseRevision:p.baseRevision,kind,ownerId,mst}};
++}
++function p0Advance(data,changes,gate,rotate=false){
++ const before=gate.authority,after=p0Snapshot({...data,...changes,[P0_AUTHORITY]:null});
++ const recent=rotate?[]:[...(data[P0_AUTHORITY]?.recent||[])];
++ if(gate.entry)recent.push(gate.entry);
++ const selected=(changes[WEB_MST_SYNC]===undefined?data[WEB_MST_SYNC]:changes[WEB_MST_SYNC]);
++ const auth=(changes[AUTH_SYNC]===undefined?data[AUTH_SYNC]:changes[AUTH_SYNC])||{};
++ const fence=(changes[AUTH_LOGOUT]===undefined?data[AUTH_LOGOUT]:changes[AUTH_LOGOUT]);
++ const meta={version:1,epoch:rotate||!before.active?crypto.randomUUID():before.epoch,
++  revision:before.revision+1,ownerId:after.ownerId,state:after.state,mst:after.mst,
++  authAt:Math.max(Number(auth.syncedAt)||0,Number(fence?.at)||0),
++  mstAt:after.mst?Number(selected?.syncedAt)||0:0,recent:recent.slice(-32)};
++ // Retire pending intent atomically with the canonical epoch transition.
++ if(data[NATIVE_LOGOUT_PENDING]&&(meta.epoch!==before.epoch||meta.state!=='signed_in'))
++  changes={...changes,[NATIVE_LOGOUT_PENDING]:null};
++ return {...changes,[P0_AUTHORITY]:meta};
++}
++const p0CommitAt=data=>Math.max(Date.now(),Number(data[AUTH_SYNC]?.syncedAt||0)+1,
++ Number(data[AUTH_LOGOUT]?.at||0)+1,Number(data[WEB_MST_SYNC]?.syncedAt||0)+1);
++async function commitCanonicalAuth(data,msg,source){
++ const current=p0Snapshot(data),next=msg.session,stored=data[SESSION_STORE],fence=data[AUTH_LOGOUT];
++ const logout=msg.state==='signed_out'&&msg.explicitLogout===true;
++ const login=msg.state==='signed_in'&&msg.explicitLogin===true;
++ const refresh=msg.state==='signed_in'&&!msg.explicitLogin&&msg.intent==='refresh';
++ const kind=logout?'logout':login?'login':refresh?'refresh':'';
++ const id=msg.p0?.actionId||'';
++ if(!kind||msg.intent==='echo'||(msg.explicitLogin&&msg.explicitLogout)||(!logout&&(typeof next?.access_token!=='string'||!next.access_token||typeof next?.refresh_token!=='string'||!next.refresh_token||
++  !/^[0-9a-f-]{36}$/i.test(String(next.user?.id||'')))))
++  return p0Ack(current,'invalid_action',id);
++ const ownerId=logout?String(msg.userId||''):String(next.user.id);
++ const gate=p0Gate(data,msg,kind,ownerId);
++ if(gate.reply)return gate.reply;
++ // Logout must target the captured current owner; login may replace it
++ // only through a fresh explicit action. A refresh can never cross owner/fence.
++ if(logout&&(!ownerId||current.state!=='signed_in'||ownerId!==current.ownerId))
++  return p0Ack(current,'rejected_owner',id);
++ if(refresh&&(fence?.at||current.state!=='signed_in'||current.ownerId!==ownerId))
++  return p0Ack(current,'rejected_owner',id);
++ if(refresh&&sameAuthTokens(stored,next)&&sameAuthTokens(data[AUTH_SYNC]?.session,next))
++  return p0Ack(current,'unchanged',id);
++ const at=p0CommitAt(data);
++ const stateChanged=logout||!sameAuthTokens(stored,next)||!sameAuthTokens(data[AUTH_SYNC]?.session,next)||
++  data[AUTH_SYNC]?.state!=='signed_in'||!!fence?.at;
++ let changes={};
++ if(logout){
++  changes={[SESSION_STORE]:null,[AUTH_SYNC]:{state:'signed_out',session:null,syncedAt:at,source,explicitLogout:true},
++   [AUTH_LOGOUT]:{at,userId:ownerId,source},[WEB_MST_SYNC]:null};
++ }else if(stateChanged){
++  changes={[SESSION_STORE]:next,[AUTH_SYNC]:{state:'signed_in',session:next,syncedAt:at,source:source==='extension'&&!login?'extension-refresh':source,explicitLogin:login},
++   [AUTH_LOGOUT]:null};
++  if(login)changes[WEB_MST_SYNC]=null;
++ }else if(login&&data[WEB_MST_SYNC])changes[WEB_MST_SYNC]=null;
++ const writes=p0Advance(data,changes,gate,login||logout);
++ await chrome.storage.local.set(writes);
++ authObserved.clear();mstObserved=null;
++ p0CredentialPermit=null;
++ if(login||logout||!current.active)resetMstCredentialJobs();
++ return p0Ack(p0Snapshot({...data,...writes}),'applied',id,{applied:stateChanged,unchanged:!stateChanged});
++}
++async function commitCanonicalMst(data,msg,userId,mst){
++ const current=p0Snapshot(data),id=msg.p0?.actionId||'';
++ if(msg.intent!=='selection')return p0Ack(current,'invalid_action',id);
++ const gate=p0Gate(data,msg,'selection',userId,mst);
++ if(gate.reply)return gate.reply;
++ if(current.state!=='signed_in'||current.ownerId!==userId)return p0Ack(current,'rejected_owner',id);
++ const changed=current.mst!==mst;
++ const changes=changed?{[WEB_MST_SYNC]:{userId,mst,syncedAt:p0CommitAt(data),source:'web'}}:{};
++ const writes=p0Advance(data,changes,gate);
++ await chrome.storage.local.set(writes);
++ mstObserved=null;
++ if(!current.active)resetMstCredentialJobs();
++ const authority=p0Snapshot({...data,...writes}),need=needsMstCredential(userId,mst);
++ p0CredentialPermit=need?{epoch:authority.epoch,revision:authority.revision,actionId:id,uid:userId,mst}:null;
++ return p0Ack(authority,'applied',id,{applied:changed,unchanged:!changed,
++  ...(!need?{credentialNeeded:false}:changed?{}:{retryCredential:true})});
++}
++
++// Volatile, bounded observation fences. Never persist an echo or let a
++// passive observation veto a confirmed explicit login/logout. Lost on worker
++// restart: durable ordering of no-op events requires a separate contract.
++const authObserved=new Map();
++let mstObserved=null;
++// A2 retry lifecycle. RAM only: no credential or outcome persisted in
++// auth/MST metadata. Entries are bounded and invalidated by login/logout.
++let mstCredentialEpoch=0;
++// A canonical selection authorizes one RAM-only dispatch. Lost on restart:
++// old cache requests cannot replay; a new deliberate selection may retry.
++let p0CredentialPermit=null;
++const mstCredentialJobs=new Map();
++const MST_CREDENTIAL_JOB_LIMIT=32;
++function resetMstCredentialJobs(){
++ mstCredentialEpoch++;
++ p0CredentialPermit=null;
++ mstCredentialJobs.clear();
++}
++const mstCredentialJobKey=(uid,mst)=>uid+':'+mst;
++function needsMstCredential(uid,mst){
++ const job=mstCredentialJobs.get(mstCredentialJobKey(uid,mst));
++ return !job||(!job.inflight&&!job.success);
++}
++async function validMstCredentialJob(job,checkSelection){
++ const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]);
++ const authority=p0Snapshot(data);
++ return (!authority.active||(!authority.invalid&&job.p0Epoch===authority.epoch))&&job.epoch===mstCredentialEpoch&&!data[AUTH_LOGOUT]?.at&&
++  data[SESSION_STORE]?.user?.id===job.uid&&(!checkSelection||
++   (data[WEB_MST_SYNC]?.userId===job.uid&&data[WEB_MST_SYNC]?.mst===job.mst));
++}
++async function cacheOwnedMstCredential(msg,sender){
++ if(!String(sender?.url||'').startsWith('https://tracuuhoadon.top/'))return {ok:false};
++ const uid=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,'');
++ if(!/^[0-9a-f-]{36}$/i.test(uid)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return {ok:false};
++ // Legacy callers remain refresh-capable; an explicit password-updated
++ // message must never be suppressed by a previous selection success.
++ if(msg.reason!==undefined&&msg.reason!=='selection'&&msg.reason!=='credential-updated')return {ok:false};
++ const selection=msg.reason==='selection',epoch=mstCredentialEpoch;
++ const authority=p0Snapshot(await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]));
++ const p0Epoch=typeof msg.p0Epoch==='string'?msg.p0Epoch:'';
++ if(authority.active&&(sender.id!==chrome.runtime.id||authority.invalid||authority.epoch!==p0Epoch||
++  (selection&&(!Number.isSafeInteger(msg.p0Revision)||msg.p0Revision!==authority.revision||authority.mst!==mst))))
++  return {ok:false,error:'stale_credential_action'};
++ if(!await validMstCredentialJob({uid,mst,epoch,p0Epoch},selection))return {ok:false};
++ const key=mstCredentialJobKey(uid,mst);
++ let job=mstCredentialJobs.get(key);
++ if(authority.active&&selection){
++  const permit=p0CredentialPermit,id=msg.p0ActionId;
++  if(permit?.epoch===p0Epoch&&permit.revision===msg.p0Revision&&permit.actionId===id&&permit.uid===uid&&permit.mst===mst)
++   p0CredentialPermit=null;
++  else if(job?.p0Epoch===p0Epoch&&job.p0ActionId===id){
++   if(job.inflight)return job.inflight;
++   return job.success?{ok:true,mst,unchanged:true}:{ok:false,error:'credential_action_consumed'};
++  }else return {ok:false,error:'credential_action_not_authorized'};
++ }
++ if(!job){
++  // Never evict an in-flight job to allow duplicate reads for the same key.
++  if(mstCredentialJobs.size>=MST_CREDENTIAL_JOB_LIMIT){
++   const victim=[...mstCredentialJobs].find(([,v])=>!v.inflight);
++   if(!victim)return {ok:false,error:'credential_busy'};
++   mstCredentialJobs.delete(victim[0]);
++  }
++  job={uid,mst,epoch,p0Epoch,success:false,inflight:null,version:0,selectionOnly:selection};
++  mstCredentialJobs.set(key,job);
++ }
++ if(selection&&authority.active)job.p0ActionId=msg.p0ActionId;
++ if(selection&&job.success&&!job.inflight)return {ok:true,mst,unchanged:true};
++ if(!selection){
++  job.version++;job.success=false;job.selectionOnly=false;
++ }
++ if(job.inflight)return job.inflight;
++ job.selectionOnly=selection;
++ // The promise is registered before the first async read. Both tabs share
++ // one worker job. An update during a read invalidates its result and
++ // requests a trailing read of the newly committed Web credential.
++ const run=async()=>{
++  for(;;){
++   const version=job.version,checkSelection=job.selectionOnly;
++   if(!await validMstCredentialJob(job,checkSelection))return {ok:false};
++   const result=await readLastWebMstCredential(uid,mst);
++   if(job.epoch!==mstCredentialEpoch)return {ok:false};
++   if(version!==job.version)continue;
++   if(!result?.ok||result.mst!==mst||!result.password)return {ok:false};
++   // Revalidate under the same serialized auth/MST writer before committing
++   // the encrypted cache. The slow Web read itself never holds this queue.
++   const commit=async()=>{
++    if(version!==job.version||!await validMstCredentialJob(job,checkSelection)||version!==job.version)return false;
++    if(typeof globalThis.DemoSecureStorage?.setItem!=='function')return false;
++    await globalThis.DemoSecureStorage.setItem('gdt:'+uid+':'+mst,result.password);
++    if(version!==job.version||!await validMstCredentialJob(job,checkSelection)||version!==job.version)return false;
++    void chrome.runtime.sendMessage({type:'autotax-owned-mst-password-ready',userId:uid,mst}).catch(()=>{});
++    job.success=true;
++    return true;
++   };
++   const committed=authWriteQueue.then(commit,commit);
++   authWriteQueue=committed.catch(()=>{});
++   const ok=await committed;
++   if(job.epoch!==mstCredentialEpoch)return {ok:false};
++   if(version!==job.version)continue;
++   return ok?{ok:true,mst}:{ok:false};
++  }
++ };
++ job.inflight=Promise.resolve().then(run).catch(()=>({ok:false})).finally(()=>{job.inflight=null});
++ return job.inflight;
++}
++const sameAuthTokens=(a,b)=>!!(a?.user?.id&&a.user.id===b?.user?.id&&
++ a.access_token===b.access_token&&a.refresh_token===b.refresh_token);
+ function commitAuthState(msg,source){
+  const task=async()=>{
+-  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT]);
++  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]);
++  if(msg.p0!==undefined)return commitCanonicalAuth(data,msg,source);
++  const legacyRefresh=msg.state==='signed_in'&&!msg.explicitLogin&&!msg.explicitLogout;
++  if(data[P0_AUTHORITY]&&(source==='web'||legacyRefresh)){
++   const current=p0Snapshot(data);
++   if(current.invalid)return p0Ack(current,'invalid_authority','');
++   if(!msg.explicitLogin&&!msg.explicitLogout&&msg.state==='signed_in'&&
++    sameAuthTokens(data[SESSION_STORE],msg.session)&&sameAuthTokens(data[AUTH_SYNC]?.session,msg.session))
++    return p0Ack(current,'unchanged','');
++   if(msg.intent==='echo'||msg.state==='signed_out'&&!msg.explicitLogout)return p0Ack(current,'unchanged','');
++   return p0Ack(current,'upgrade_required','');
++  }
+   const old=data[AUTH_SYNC]||{},fence=data[AUTH_LOGOUT],stored=data[SESSION_STORE];
+   const at=Number(msg.syncedAt)||0,now=Date.now();
+   if(!at||at>now+300000)return {ok:false,error:'invalid_auth_time'};
+   if(msg.state==='signed_out'){
+    if(!msg.explicitLogout)return {ok:true,applied:false};
+-   if(fence?.at&&!stored&&old.state==='signed_out')return {ok:true,applied:true};
++   if(fence?.at&&!stored&&old.state==='signed_out')return {ok:true,applied:false,unchanged:true};
+    if(source==='web'&&!fence?.at&&at<Number(old.syncedAt||0))return {ok:true,applied:false};
+    const logoutAt=Math.max(at,Number(old.syncedAt)||0,Number(fence?.at)||0,now);
+-   await chrome.storage.local.set({[SESSION_STORE]:null,[AUTH_SYNC]:{state:'signed_out',session:null,syncedAt:logoutAt,source:fence?.source||source,explicitLogout:true},[AUTH_LOGOUT]:{at:logoutAt,userId:stored?.user?.id||fence?.userId||'',source:fence?.source||source}});
++   const changes={[SESSION_STORE]:null,[AUTH_SYNC]:{state:'signed_out',session:null,syncedAt:logoutAt,source:fence?.source||source,explicitLogout:true},[AUTH_LOGOUT]:{at:logoutAt,userId:stored?.user?.id||fence?.userId||'',source:fence?.source||source}};
++   if(data[P0_AUTHORITY]){
++    const authority=p0Snapshot(data);
++    if(authority.invalid||at<=Number(old.syncedAt||0))return p0Ack(authority,'conflict','');
++    changes[WEB_MST_SYNC]=null;
++    await chrome.storage.local.set(p0Advance(data,changes,{authority},true));
++   }else await chrome.storage.local.set(changes);
++   authObserved.clear();mstObserved=null;resetMstCredentialJobs();
+    return {ok:true,applied:true};
+   }
+   const next=msg.session;
+   if(msg.state!=='signed_in'||!next?.access_token||!next?.refresh_token||!next?.user?.id)return {ok:false,error:'invalid_session'};
+   if(fence?.at&&(!msg.explicitLogin||at<=Number(fence.at)))return {ok:true,applied:false};
+-  if(at<Number(old.syncedAt||0))return {ok:true,applied:false};
+   if(!msg.explicitLogin&&stored?.user?.id&&stored.user.id!==next.user.id)return {ok:true,applied:false};
+   if(source==='extension'&&!msg.explicitLogin&&!stored?.user?.id)return {ok:true,applied:false};
+-  await chrome.storage.local.set({[SESSION_STORE]:next,[AUTH_SYNC]:{state:'signed_in',session:next,syncedAt:at,source:source==='extension'&&!msg.explicitLogin?'extension-refresh':source,explicitLogin:!!msg.explicitLogin},[AUTH_LOGOUT]:null});
++  // Readback inside the queue: both persisted copies must agree. A newer
++  // transport timestamp alone is not a new login, nor a reason to republish.
++  const durableAt=Number(old.syncedAt)||0;
++  const consistent=!fence?.at&&old.state==='signed_in'&&durableAt>0&&sameAuthTokens(stored,old.session);
++  // Same sender class and explicit intent only. A passive Web echo cannot
++  // raise the floor for an explicit login or for the other sender class.
++  const observationKey=(source==='extension'?'extension':'web')+':'+!!msg.explicitLogin;
++  const seen=authObserved.get(observationKey);
++  const observedAt=consistent&&seen?.durableAt===durableAt&&
++   seen.explicitLogin===!!old.explicitLogin&&sameAuthTokens(seen.session,old.session)?seen.at:durableAt;
++  if(consistent&&!!old.explicitLogin===!!msg.explicitLogin&&sameAuthTokens(stored,next)){
++   if(at>observedAt)authObserved.set(observationKey,{durableAt,session:old.session,explicitLogin:!!old.explicitLogin,at});
++   return {ok:true,applied:false,unchanged:true};
++  }
++  if(at<durableAt)return {ok:true,applied:false};
++  if(observedAt>durableAt&&at<=observedAt)return {ok:true,applied:false,staleObservation:true};
++  const changes={[SESSION_STORE]:next,[AUTH_SYNC]:{state:'signed_in',session:next,syncedAt:at,source:source==='extension'&&!msg.explicitLogin?'extension-refresh':source,explicitLogin:!!msg.explicitLogin},[AUTH_LOGOUT]:null};
++  if(data[P0_AUTHORITY]){
++   const authority=p0Snapshot(data),rotate=!!(msg.explicitLogin||fence?.at||stored?.user?.id!==next.user.id);
++   if(authority.invalid||at<=durableAt)return p0Ack(authority,'conflict','');
++   if(rotate)changes[WEB_MST_SYNC]=null;
++   await chrome.storage.local.set(p0Advance(data,changes,{authority},rotate));
++   p0CredentialPermit=null;
++  }else await chrome.storage.local.set(changes);
++  authObserved.clear();
++  if(fence?.at||stored?.user?.id!==next.user.id)mstObserved=null;
++  if(fence?.at||stored?.user?.id!==next.user.id||msg.explicitLogin)resetMstCredentialJobs();
+   return {ok:true,applied:true};
+  };
+  const result=authWriteQueue.then(task,task);authWriteQueue=result.catch(()=>{});return result;
+ }
+ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+- if(msg?.type!=='autotax-auth-commit-v12')return;
++ if(msg?.type!=='autotax-auth-commit-v12'&&msg?.type!=='autotax-p0-native-authority-v1')return;
+  let source='';try{const u=new URL(sender?.url||'');if(u.origin==='https://tracuuhoadon.top')source='web';else if(sender.id===chrome.runtime.id&&u.href.startsWith(chrome.runtime.getURL('index.html')))source='extension';}catch{}
+- if(!source){reply({ok:false,error:'invalid_source'});return false;}
++ if(!source||(msg.p0!==undefined&&sender.id!==chrome.runtime.id)){reply({ok:false,error:'invalid_source'});return false;}
++ if(msg.type==='autotax-p0-native-authority-v1'){
++  if(source!=='extension'||sender.id!==chrome.runtime.id||new URL(sender.url).pathname!=='/index.html'){
++   reply({ok:false,error:'invalid_source'});return false;
++  }
++  const read=()=>nativeAuthorityWithLogout(msg);
++  const result=authWriteQueue.then(read,read);
++  if(msg.logoutIntent!==undefined)authWriteQueue=result.catch(()=>{});
++  result.then(reply,()=>reply({ok:false,error:'auth_storage_failed'}));return true;
++ }
+  commitAuthState(msg,source).then(reply,()=>reply({ok:false,error:'auth_storage_failed'}));return true;
+ });
+ 
+-const WEB_MST_SYNC='autotax_selected_mst_sync_v124g';
+ function commitWebMst(msg){
+  const task=async()=>{
+   const userId=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,''),at=Number(msg.syncedAt);
+-  if(!/^[0-9a-f-]{36}$/i.test(userId)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!Number.isSafeInteger(at)||at<=0||at>Date.now()+300000)return {ok:false};
+-  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_LOGOUT,WEB_MST_SYNC]);
++  if(!/^[0-9a-f-]{36}$/i.test(userId)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||(msg.p0===undefined&&(!Number.isSafeInteger(at)||at<=0||at>Date.now()+300000)))return {ok:false};
++  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]);
++  if(msg.p0!==undefined)return commitCanonicalMst(data,msg,userId,mst);
+   if(data[AUTH_LOGOUT]?.at||data[SESSION_STORE]?.user?.id!==userId)return {ok:false};
++  if(data[P0_AUTHORITY]){
++   const current=p0Snapshot(data);
++   return p0Ack(current,msg.intent==='echo'||(!msg.intent&&current.mst===mst)?'unchanged':'upgrade_required','');
++  }
+   const old=data[WEB_MST_SYNC];
+-  // A stale or identical revision must never write, republish or read a vault.
+-  if(old?.userId===userId&&Number(old.syncedAt)>=at)return {ok:true,applied:false};
++  // Proposed Web contract: selection is a new explicit user action; echo
++  // is only a snapshot. Legacy messages cannot authorize same-MST retry.
++  if(msg.intent!==undefined&&msg.intent!=='selection'&&msg.intent!=='echo')return {ok:false};
++  if(msg.intent==='echo')return {ok:true,applied:false};
++  if(old?.userId===userId){
++   const durableAt=Number(old.syncedAt)||0;
++   const observedAt=mstObserved?.userId===userId&&mstObserved.mst===old.mst&&
++    mstObserved.durableAt===durableAt?mstObserved.at:durableAt;
++   if(at<=observedAt)return {ok:true,applied:false};
++   if(old.mst===mst){
++    mstObserved={userId,mst,durableAt,at};
++    return {ok:true,applied:false,...(msg.intent==='selection'&&needsMstCredential(userId,mst)?{retryCredential:true}:{})};
++   }
++  }
+   await chrome.storage.local.set({[WEB_MST_SYNC]:{userId,mst,syncedAt:at,source:'web'}});
+-  return {ok:true,applied:true};
++  mstObserved=null;
++  return {ok:true,applied:true,...(needsMstCredential(userId,mst)?{}:{credentialNeeded:false})};
+  };
+  // Share the existing auth write queue so account/logout commits and Web MST
+  // commits cannot race each other across different content-script tabs.
+@@ -1600,22 +1945,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+     return true;
+   }
+   if(msg?.type==='autotax-web-cache-owned-mst-password'){
+-    (async()=>{
+-      if(!String(sender?.url||'').startsWith('https://tracuuhoadon.top/'))return {ok:false};
+-      const uid=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,'');
+-      if(!/^[0-9a-f-]{36}$/i.test(uid)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
+-        return {ok:false};
+-      if(await currentAutoTaxAccountId()!==uid)return {ok:false};
+-      const result=await readLastWebMstCredential(uid,mst);
+-      if(!result?.ok||result.mst!==mst||!result.password)return {ok:false};
+-      if(await currentAutoTaxAccountId()!==uid)return {ok:false};
+-      // Store only as AES-GCM encrypted extension credential. Notify a running
+-      // Side Panel AFTER IndexedDB has committed so it can refill the same MST.
+-      await globalThis.DemoSecureStorage?.setItem('gdt:'+uid+':'+mst,result.password);
+-      void chrome.runtime.sendMessage({type:'autotax-owned-mst-password-ready',
+-       userId:uid,mst}).catch(()=>{});
+-      return {ok:true,mst};
+-    })().then(reply,()=>reply({ok:false}));
++    cacheOwnedMstCredential(msg,sender).then(reply,()=>reply({ok:false}));
+     return true;
+   }
+   if(msg?.type==='autotax-web-read-addon-mst-password'){
+diff --git a/official/license.js b/official/license.js
+index 135733e..4105b37 100644
+--- a/official/license.js
++++ b/official/license.js
+@@ -100,60 +100,158 @@
+   sessionWriteQueue=result.catch(()=>{});
+   return result;
+  };
+- const save=({clearManualSignout=false,startedAt=Date.now()}={})=>{
+-  const snapshot=session?structuredClone(session):null,epoch=authActionEpoch;
++ // Native session producers use the worker-validated canonical authority.
++ const sameNativeSession=(x,y)=>!x&&!y||!!(x&&y&&x.user?.id===y.user?.id&&
++  x.access_token===y.access_token&&x.refresh_token===y.refresh_token);
++ const sameAuthority=(a,b)=>!!(a&&b&&!a.invalid&&!b.invalid&&a.version===1&&b.version===1&&
++  a.epoch===b.epoch&&a.revision===b.revision&&a.ownerId===b.ownerId&&a.state===b.state&&a.mst===b.mst);
++ let nativeViewAuthority=null,nativePendingCommit=null;
++ async function readNativeAuthority(logoutIntent){
++  const r=await chrome.runtime.sendMessage({type:'autotax-p0-native-authority-v1',...(logoutIntent?{logoutIntent}:{})});
++  const q=r?.authority;
++  if(!r?.ok||q?.invalid||q?.version!==1||!['signed_in','signed_out','unknown'].includes(q.state)||
++     typeof q.epoch!=='string'||!q.epoch||!Number.isSafeInteger(q.revision)||q.revision<0||
++     (q.state==='signed_in'?(!r.session?.access_token||!r.session?.refresh_token||r.session.user?.id!==q.ownerId):!!r.session))
++   throw Error('Không xác nhận được phiên AutoTax.');
++  return r;
++ }
++ async function capturedAuthority(){
++  const localEpoch=authActionEpoch,previous=session?structuredClone(session):null,startedAt=Date.now();
++  const actionId=crypto.randomUUID(),current=await readNativeAuthority();
++  if(localEpoch!==authActionEpoch||!sameNativeSession(session,previous)||
++     !sameNativeSession(current.session,previous))return null;
++  if(nativeViewAuthority&&nativeViewAuthority.epoch!==current.authority.epoch)return null;
++  nativeViewAuthority=current.authority;
++  return {localEpoch,previous,ownerId:current.authority.ownerId,startedAt,authority:current.authority,
++   p0:{version:1,epoch:current.authority.epoch,baseRevision:current.authority.revision,actionId}};
++ }
++ async function sameNativeLogin(capture){
++  if(!capture||capture.localEpoch!==authActionEpoch||session?.user?.id!==capture.ownerId)return false;
++  const current=await readNativeAuthority();
++  return capture.localEpoch===authActionEpoch&&current.authority.ownerId===capture.ownerId&&
++   (current.authority.epoch===capture.authority.epoch||!capture.authority.active&&sameAuthority(current.authority,nativeViewAuthority))&&sameNativeSession(current.session,session);
++ }
++ const save=({clearManualSignout=false,snapshotOverride,capture,logout=false,onReply}={})=>{
++  const snapshot=snapshotOverride?structuredClone(snapshotOverride):null;
++  if(!capture||(!logout&&!snapshot)||capture.localEpoch!==authActionEpoch)return Promise.resolve(false);
++  const {p0,localEpoch,ownerId,startedAt,authority}=capture;
++  const msg={type:'autotax-auth-commit-v12',state:logout?'signed_out':'signed_in',session:snapshot,
++   syncedAt:startedAt,explicitLogin:clearManualSignout,explicitLogout:logout,
++   userId:logout?ownerId:undefined,intent:logout?'logout':clearManualSignout?'login':'refresh',p0};
+   return serializeSessionWrite(async()=>{
+-   if(epoch!==authActionEpoch)return false;
+-   const result=await chrome.runtime.sendMessage({type:'autotax-auth-commit-v12',state:snapshot?'signed_in':'signed_out',session:snapshot,syncedAt:startedAt,explicitLogin:clearManualSignout,explicitLogout:!snapshot});
+-   if(!result?.ok)throw Error('Không lưu được phiên AutoTax.');
+-   return result.applied===true;
++   if(localEpoch!==authActionEpoch||(!logout&&!sameNativeSession(session,capture.previous)))return false;
++   const pending={actionId:p0.actionId};nativePendingCommit=pending;
++   try{
++    let result=null;
++    // Only the identical envelope and payload can be retried after lost ACK.
++    for(let attempt=0;attempt<2;attempt++){
++     try{result=await chrome.runtime.sendMessage(msg);if(result)break;}catch{}
++     if(localEpoch!==authActionEpoch)return false;
++    }
++    onReply?.(result);
++    const q=result?.authority,unchanged=result?.status==='unchanged';
++    const expectedOwner=logout?'':snapshot.user?.id;
++    if(!result?.ok||result.actionId!==p0.actionId||
++       !['applied','duplicate','unchanged'].includes(result.status)||
++       q?.ownerId!==expectedOwner||q.state!==(logout?'signed_out':'signed_in')||
++       (unchanged?(logout||clearManualSignout||q.revision!==p0.baseRevision||q.epoch!==p0.epoch):
++        (q.revision!==p0.baseRevision+1||
++         ((clearManualSignout||logout||!authority.active)?q.epoch===p0.epoch:q.epoch!==p0.epoch))))return false;
++    const current=await readNativeAuthority();
++    if(localEpoch!==authActionEpoch||!sameAuthority(q,current.authority)||
++       nativeViewAuthority&&current.authority.revision<nativeViewAuthority.revision||
++       !sameNativeSession(current.session,snapshot))return false;
++    // No optimistic assignment: the accepted candidate must still be canonical.
++    nativeViewAuthority=current.authority;
++    if(clearManualSignout||logout){
++     if(logout){++authActionEpoch;++webCredentialImportEpoch;unlockFlight=null;}
++     license={allowed:false};vaultUnlockedUser='';window.AutoTaxSharedMstVault?.lock?.();
++     profileMsts=[];profileAllowedMsts=[];profileNames={};sharedProfileMsts=[];lastAccountCatalogueAt=0;
++    }
++    session=logout?null:(unchanged?snapshot:current.session);
++    return true;
++   }finally{
++    if(nativePendingCommit===pending)nativePendingCommit=null;
++   }
+   });
+  };
+  let tokenRefreshInFlight=null;
+- // Sessions survive Side Panel closing/reopening. Never erase them on a
+- // network timeout: only explicit logout clears local credentials.
+  async function refreshToken(){
+   if(!session?.refresh_token)return false;
+   if(tokenRefreshInFlight)return tokenRefreshInFlight;
+-  const previous=session;
+-  tokenRefreshInFlight=(async()=>{
++  const localEpoch=authActionEpoch,previous=structuredClone(session);
++  const capturePromise=capturedAuthority().catch(()=>null);
++  const run=async()=>{
+    try{
++    const capture=await capturePromise;
++    if(!capture||localEpoch!==authActionEpoch)return false;
++    const current=await readNativeAuthority();
++    if(localEpoch!==authActionEpoch)return false;
++    if(!sameAuthority(capture.authority,current.authority)||!sameNativeSession(previous,current.session)){
++     // Another panel rotated the token while we waited for the shared lock.
++     if(capture.authority.active&&current.authority.epoch===capture.authority.epoch&&
++        current.authority.ownerId===capture.ownerId&&current.authority.revision>capture.authority.revision&&
++        current.session?.refresh_token!==previous.refresh_token&&
++        (sameNativeSession(previous,session)||sameNativeSession(current.session,session))){
++      nativeViewAuthority=current.authority;session=current.session;emit();return true;
++     }
++     return false;
++    }
++    if(!sameNativeSession(previous,session))return false;
+     const renewed=await request('/auth/v1/token?grant_type=refresh_token',{
+      method:'POST',body:JSON.stringify({refresh_token:previous.refresh_token}),
+      signal:AbortSignal.timeout(12000)
+     },null);
+-    if(!renewed?.access_token||!renewed?.refresh_token||session?.user?.id!==previous.user?.id)return false;
+-    session={...previous,...renewed,user:renewed.user||previous.user};
+-    if(!await save())return false;
+-    emit();
+-    return true;
++    if(!renewed?.access_token||!renewed?.refresh_token||localEpoch!==authActionEpoch||
++       !sameNativeSession(previous,session)||(renewed.user?.id&&renewed.user.id!==previous.user?.id))return false;
++    const candidate={...previous,...renewed,user:renewed.user||previous.user};
++    if(!await save({snapshotOverride:candidate,capture}))return false;
++    emit();return true;
+    }catch(error){
+-    // Concurrent panels may rotate a token. Prefer the newer stored session.
+     try{
+-     const latest=(await chrome.storage.local.get(STORE))[STORE];
+-     if(latest?.refresh_token&&latest.refresh_token!==previous.refresh_token&&
+-        latest.user?.id===previous.user?.id&&session?.user?.id===previous.user?.id){
+-      session=latest;emit();return true;
++     const current=await readNativeAuthority();
++     if(localEpoch===authActionEpoch&&nativeViewAuthority?.active&&
++        current.authority.epoch===nativeViewAuthority.epoch&&current.authority.ownerId===previous.user?.id&&
++        current.authority.revision>=nativeViewAuthority.revision&&
++        sameNativeSession(previous,session)&&current.session?.refresh_token!==previous.refresh_token){
++      nativeViewAuthority=current.authority;session=current.session;emit();return true;
+      }
+     }catch{}
+     console.warn('Chưa làm mới được phiên AutoTax; vẫn giữ đăng nhập đã lưu:',error.message||error);
+     return false;
+    }
+-  })();
++  };
++  // Same-origin panel refreshes share a lock; the worker CAS is still mandatory.
++  tokenRefreshInFlight=globalThis.navigator?.locks?.request?
++   navigator.locks.request('autotax-native-session-refresh-v1',run):run();
+   try{return await tokenRefreshInFlight}finally{tokenRefreshInFlight=null}
+  }
+  async function authed(path,options={}){
+   if(!session?.access_token)throw new Error('Vui lòng đăng nhập.');
++  const operationEpoch=authActionEpoch,owner=session.user?.id;
++  const assertCurrent=()=>{if(operationEpoch!==authActionEpoch||session?.user?.id!==owner)throw Error('Phiên AutoTax đã thay đổi.');};
+   if(session.expires_at&&session.expires_at*1000<Date.now()+30000&&!(await refreshToken()))
+    throw new Error('Chưa làm mới được phiên AutoTax. Kiểm tra mạng rồi thử lại; tài khoản vẫn được ghi nhớ.');
+-  try{return await request(path,options)}
++  assertCurrent();
++  try{const result=await request(path,options);assertCurrent();return result;}
+   catch(error){
++   assertCurrent();
+    if(!/401|JWT|token|unauthorized/i.test(error.message)||!(await refreshToken()))throw error;
+-   return request(path,options);
++   assertCurrent();const result=await request(path,options);assertCurrent();return result;
+   }
+  }
+  const rpc=(name,args={})=>authed('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(args)});
+- function message(t,error=false){for(const el of [$('lic-message'),$('lic-login-status')]){if(!el)continue;el.textContent=t;el.className='lic-message'+(error?' error':'');el.hidden=!t}}
++ function message(t,error=false){
++  if(pendingLogout){t=logoutFailure+(!pendingLogout.durable?' Chưa lưu được yêu cầu chờ; không đóng cửa sổ trước khi thử lại.':'');error=true;}
++  else if(logoutNotice){t=logoutNotice;error=true;}
++  for(const el of [$('lic-message'),$('lic-login-status')]){
++   if(!el)continue;el.textContent=t;el.className='lic-message'+(error?' error':'');el.hidden=!t;
++   if(pendingLogout){
++    const retry=document.createElement('button');retry.type='button';retry.textContent='Thử lại đăng xuất';
++    retry.addEventListener('click',()=>void retryPendingLogout());el.append(retry);
++   }
++  }
++ }
+  function gate(){document.dispatchEvent(new CustomEvent('autotax-license-gate',{detail:{allowed:!!license?.allowed}}))}
+  function money(v){return Number(v||0).toLocaleString('vi-VN')+'đ'}
+  function render(){
+@@ -227,7 +325,9 @@
+  }
+  async function status(){
+   if(!session?.access_token){license={allowed:false,reason:'Đăng nhập để xem gói sử dụng.'};emit();return license}
+-  const requestedUserId=session.user?.id;
++  const requestedUserId=session.user?.id,operationEpoch=authActionEpoch;
++  const captured=await capturedAuthority();
++  if(!captured)return license;
+   // Fetch identity and entitlement concurrently, saving one network round trip
+   // without bypassing the server's mandatory-reset/authorization checks.
+   const [authResult,quotaResult]=await Promise.allSettled([
+@@ -236,10 +336,14 @@
+   ]);
+   // A late response must not restore data from a user who just signed out
+   // or switched to another account.
+-  if(!requestedUserId||session?.user?.id!==requestedUserId)return license;
++  const current=await readNativeAuthority();
++  if(!requestedUserId||operationEpoch!==authActionEpoch||session?.user?.id!==requestedUserId)return license;
++  if(!sameAuthority(current.authority,nativeViewAuthority)||!sameNativeSession(current.session,session)){
++   license={allowed:false,reason:'Phiên AutoTax đã thay đổi.'};++authActionEpoch;emit();return license;
++  }
+   if(authResult.status==='fulfilled'){
+    const latest=authResult.value;
+-   if(latest?.id&&latest.id===session?.user?.id){session.user=latest;void save()}
++   if(latest?.id&&latest.id===session?.user?.id)session={...session,user:latest};
+   }else console.warn('Chưa cập nhật được trạng thái tài khoản:',authResult.reason?.message);
+   if(session?.user?.app_metadata?.autotax_force_password_change){
+    await globalThis.DemoSecureStorage?.removeItem(LOGIN_PREF_KEY).catch(()=>{});
+@@ -265,11 +369,14 @@
+  async function check(){
+   if(checking)return license;
+   checking=true;
++  const operationEpoch=authActionEpoch;
+   try{await status()}
+   catch(e){
++   if(operationEpoch!==authActionEpoch)return license;
+    license={allowed:false,offline:true,reason:e.message};emit();
+    message('Đang chờ đồng bộ quyền sử dụng: '+e.message,true);
+   }finally{checking=false}
++  if(operationEpoch!==authActionEpoch)return license;
+   render();
+   if(session?.access_token&&Date.now()-lastAccountCatalogueAt>150000){
+    lastAccountCatalogueAt=Date.now();
+@@ -328,11 +435,10 @@
+   const el=$('lic-register-status');el.hidden=!value;el.textContent=value||'';
+   el.classList.toggle('error',failed);
+  }
+- async function finishAccountLogin(email,password,startedAt=Date.now()){
+-  const signedInUserId=session?.user?.id||'',epoch=authActionEpoch;
+-  const committed=await save({clearManualSignout:true,startedAt});
+-  if(epoch!==authActionEpoch||session?.user?.id!==signedInUserId)return;
+-  if(!committed){session=null;render();emit();return;}
++ async function finishAccountLogin(email,password,startedAt,authenticated,capture){
++  const signedInUserId=authenticated?.user?.id||'',epoch=capture?.localEpoch;
++  const committed=await save({clearManualSignout:true,snapshotOverride:authenticated,capture});
++  if(!committed||epoch!==authActionEpoch||session?.user?.id!==signedInUserId)return;
+   localLogoutAt=0;vaultUnlockedUser='';
+   license={allowed:false,reason:'Đang đồng bộ quyền sử dụng…'};
+   $('lic-password').value='';
+@@ -361,8 +467,10 @@
+   void check().catch(error=>message('Chưa đồng bộ quyền sử dụng: '+error.message,true));
+  }
+  async function auth(kind){
+-  const operationEpoch=authActionEpoch,operationStartedAt=Date.now();
+-  const registering=kind==='register';if(!registering){$('lic-login-recovery').hidden=true;message('');}
++  if(pendingLogout){showPendingLogout();return;}
++  logoutNotice='';
++  const registering=kind==='register';
++  const operationEpoch=registering?authActionEpoch:++authActionEpoch,operationStartedAt=Date.now();if(!registering){$('lic-login-recovery').hidden=true;message('');}
+   const email=accountFlow.normalizeEmail($(registering?'lic-register-email':'lic-email').value),password=$(registering?'lic-register-password':'lic-password').value;
+   if(!email||!password){
+    if(registering)return registerStatus('Vui lòng nhập email và mật khẩu AutoTax.',true);
+@@ -395,13 +503,14 @@
+     pendingSignupPassword=password;openOtp(email,'email');
+     return;
+    }else{
++    const capture=await capturedAuthority();
++    if(!capture||operationEpoch!==authActionEpoch)return;
+     const authenticated=email.includes('@')?await request('/auth/v1/token?grant_type=password',
+      {method:'POST',body:JSON.stringify({email,password})},null):await accountFlow.usernameSession(email,password);
+     // A pending login started before a logout must never revive that session.
+     if(operationEpoch!==authActionEpoch)return;
+-    session=authenticated;
++    await finishAccountLogin(email,password,operationStartedAt,authenticated,capture);
+    }
+-   await finishAccountLogin(email,password,operationStartedAt);
+   }catch(e){
+    const timedOut=e.name==='TimeoutError'||e.name==='AbortError';
+    if(registering)registerStatus(timedOut?'Máy chủ phản hồi quá chậm. Kiểm tra mạng rồi thử lại.':signupEmailExists(e)?DUPLICATE_EMAIL_MESSAGE:accountFlow.message(e),true);
+@@ -816,16 +925,21 @@
+   if(!session?.access_token)return fail('Phiên đăng nhập đã hết hạn.');
+   button.disabled=true;
+   try{
++   const operation=await capturedAuthority();if(!operation)throw Error('Phiên AutoTax đã thay đổi.');
+    const result=await authed('/functions/v1/autotax-admin-password-reset',{
+     method:'POST',body:JSON.stringify({action:'complete',new_password:password})
+    });
+    if(!result?.ok)throw Error(result?.error||'Không thể lưu mật khẩu mới.');
++   if(!await sameNativeLogin(operation))throw Error('Phiên AutoTax đã thay đổi.');
+    // Close the successful admin-reset popup before local vault cleanup.
+    if(dialog?.open)dialog.close();
+    try{await window.AutoTaxSharedMstVault?.rekey(password)}
+    catch(e){console.warn('Khóa đồng bộ MST cần khôi phục sau khi đổi mật khẩu:',e.message)}
++   if(!await sameNativeLogin(operation))throw Error('Phiên AutoTax đã thay đổi.');
+    const email=session.user?.email||'';
+-   session=null;license={allowed:false};await save();
++   const capture=await capturedAuthority();
++   if(!capture||!await save({capture,logout:true}))throw Error('Phiên AutoTax đã thay đổi.');
++   license={allowed:false};
+    await globalThis.DemoSecureStorage?.removeItem(LOGIN_PREF_KEY).catch(()=>{});
+    $('lic-email').value=email;$('lic-password').value='';
+    $('lic-forced-password-new').value='';$('lic-forced-password-confirm').value='';
+@@ -844,62 +958,200 @@
+   const btn=$('lic-password-save');btn.disabled=true;
+   try{
+    if(forced){
++    const operation=await capturedAuthority();if(!operation)throw Error('Phiên AutoTax đã thay đổi.');
+     const result=await authed('/functions/v1/autotax-admin-password-reset',{
+      method:'POST',body:JSON.stringify({action:'complete',new_password:password})
+     });
+     if(!result.ok)throw Error(result.error||'Không đổi được mật khẩu tạm.');
++    if(!await sameNativeLogin(operation))throw Error('Phiên AutoTax đã thay đổi.');
+     try{await window.AutoTaxSharedMstVault?.rekey(password)}
+     catch(e){console.warn('Đổi mật khẩu tạm nhưng chưa re-key MST:',e.message)}
++    if(!await sameNativeLogin(operation))throw Error('Phiên AutoTax đã thay đổi.');
+     const email=session.user.email;
+-    session=null;license={allowed:false};await save();
++    const capture=await capturedAuthority();
++    if(!capture||!await save({capture,logout:true}))throw Error('Phiên AutoTax đã thay đổi.');
++    license={allowed:false};
+     await globalThis.DemoSecureStorage?.removeItem(LOGIN_PREF_KEY).catch(()=>{});
+     $('lic-email').value=email||'';$('lic-password').value='';
+     message('Đã đổi mật khẩu tạm. Hãy đăng nhập lại bằng mật khẩu mới.');
+     $('lic-password-box').hidden=true;render();return;
+    }
++   const capture=await capturedAuthority();
++   if(!capture)throw Error('Phiên AutoTax đã thay đổi.');
+    const verified=await request('/auth/v1/token?grant_type=password',{
+     method:'POST',body:JSON.stringify({email:session?.user?.email,password:current})
+    },null);
+    if(!verified?.access_token)throw Error('Không xác minh được mật khẩu hiện tại.');
+-   session=verified;await save();
++   if(!await save({snapshotOverride:verified,capture}))throw Error('Phiên AutoTax đã thay đổi.');
+    await authed('/auth/v1/user',{method:'PUT',body:JSON.stringify({password})});
++   if(capture.localEpoch!==authActionEpoch||session?.user?.id!==capture.ownerId)throw Error('Phiên AutoTax đã thay đổi.');
+    let vaultWarning='';
+    try{await window.AutoTaxSharedMstVault?.rekey(password)}
+    catch(e){vaultWarning='Đã đổi mật khẩu AutoTax, nhưng cần cập nhật khóa MST: '+e.message;}
++   if(capture.localEpoch!==authActionEpoch||session?.user?.id!==capture.ownerId)throw Error('Phiên AutoTax đã thay đổi.');
+    await rememberLogin(session?.user?.email,password).catch(()=>{});
+    $('lic-current-password').value='';$('lic-new-password').value='';
+    $('lic-password-box').hidden=true;message(vaultWarning||'Đã cập nhật mật khẩu.',!!vaultWarning);
+   }catch(e){message(e.message,true)}finally{btn.disabled=false}
+  }
+- let logoutFlight=null,localLogoutAt=0;
++ let logoutFlight=null,localLogoutAt=0,pendingLogout=null,logoutNotice='';
++ const logoutFailure='Đã thoát giao diện, nhưng Chrome chưa lưu đăng xuất. Hãy thử lại.';
++ function validPendingLogout(p,q){
++  return !!(p?.version===1&&p.state==='pending'&&q?.state==='signed_in'&&p.owner===q.ownerId&&
++   p.epoch===q.epoch&&p.active===q.active&&/^[A-Za-z0-9_-]{16,96}$/.test(p.actionId||'')&&
++   Number.isSafeInteger(p.baseRevision)&&p.baseRevision>=0&&p.baseRevision<=q.revision&&
++   Number.isSafeInteger(p.startedAt)&&p.startedAt>0);
++ }
++ function attachPendingCapture(intent,p,q){
++  if(!validPendingLogout(p,q)||p.owner!==intent.owner||p.epoch!==intent.epoch)return false;
++  intent.startedAt=p.startedAt;intent.actionId=p.actionId;intent.durable=true;
++  intent.capture={localEpoch:intent.localEpoch,ownerId:intent.owner,startedAt:p.startedAt,
++   authority:{...q,revision:p.baseRevision},
++   p0:{version:1,epoch:p.epoch,baseRevision:p.baseRevision,actionId:p.actionId}};
++  return true;
++ }
++ function restorePendingLogout(current){
++  const p=current.pendingLogout,q=current.authority;
++  if(!validPendingLogout(p,q))return false;
++  if(pendingLogout&&pendingLogout.owner===p.owner&&pendingLogout.epoch===p.epoch){
++   // Do not replace the envelope under an in-flight producer. Explicit retry
++   // reads the durable action again, including changes by another panel.
++   if(!logoutFlight&&!nativePendingCommit)attachPendingCapture(pendingLogout,p,q);
++   showPendingLogout();return true;
++  }
++  ++authActionEpoch;++webCredentialImportEpoch;unlockFlight=null;
++  const intent={owner:p.owner,epoch:p.epoch,authority:q,localEpoch:authActionEpoch,
++   startedAt:p.startedAt,actionId:p.actionId,capture:null,durable:true};
++  if(!attachPendingCapture(intent,p,q))return false;
++  pendingLogout=intent;nativeViewAuthority=q;localLogoutAt=p.startedAt;logoutNotice='';
++  session=null;license={allowed:false};vaultUnlockedUser='';window.AutoTaxSharedMstVault?.lock?.();
++  profileMsts=[];profileAllowedMsts=[];profileNames={};sharedProfileMsts=[];lastAccountCatalogueAt=0;
++  emitProfiles();render();emit();showPendingLogout();return true;
++ }
++ function showPendingLogout(){
++  message(logoutFailure,true);
++ }
++ async function retryPendingLogout(){
++  const intent=pendingLogout;
++  if(!intent||logoutFlight)return;
++  const task=completePendingLogout(intent);logoutFlight=task;
++  try{return await task}finally{if(logoutFlight===task)logoutFlight=null;}
++ }
++ async function confirmedLogoutCleanup(authority){
++  const generation=authActionEpoch;
++  try{
++   const current=await readNativeAuthority();
++   if(generation!==authActionEpoch||session||!sameAuthority(authority,current.authority)||
++      current.authority.state!=='signed_out')return;
++   await globalThis.DemoSecureStorage?.removeItem(LOGIN_PREF_KEY);
++  }catch(e){console.warn('Không xóa được đăng nhập đã ghi nhớ:',e)}
++ }
++ async function completePendingLogout(intent){
++  const stillPending=()=>pendingLogout===intent&&authActionEpoch===intent.localEpoch;
++  try{
++   if(!stillPending())return false;
++   const begin=!intent.capture?{kind:'begin',owner:intent.owner,epoch:intent.epoch,
++    active:intent.authority?.active,baseRevision:intent.authority?.revision,
++    actionId:intent.actionId,startedAt:intent.startedAt}:null;
++   const initial=await readNativeAuthority(begin);
++   if(!stillPending())return false;
++   if(initial.authority.state==='signed_out'&&!initial.session){
++    nativeViewAuthority=initial.authority;pendingLogout=null;session=null;
++    message('Đã đăng xuất AutoTax trên Add-on và Web.');
++    await confirmedLogoutCleanup(initial.authority);return true;
++   }
++   if(initial.authority.state!=='signed_in'||initial.authority.ownerId!==intent.owner||
++      initial.authority.epoch!==intent.epoch){
++    pendingLogout=null;logoutNotice='Phiên đăng nhập đã thay đổi. Yêu cầu đăng xuất cũ không được áp dụng. Hãy đăng xuất lại nếu cần.';
++    message(logoutNotice,true);return false;
++   }
++   if(!attachPendingCapture(intent,initial.pendingLogout,initial.authority))
++    throw Error('Chưa lưu được yêu cầu đăng xuất.');
++   let capture=intent.capture,reply=null;
++   let committed=await save({capture,logout:true,onReply:r=>{reply=r}});
++   // Only a correlated explicit CAS conflict in this same active epoch can
++   // create a fresh action, and that replacement is durable BEFORE sending.
++   if(!committed&&stillPending()&&reply?.status==='conflict'&&
++      reply.actionId===capture.p0.actionId&&capture.authority.active&&
++      reply.authority?.epoch===intent.epoch&&reply.authority.ownerId===intent.owner&&
++      reply.authority.state==='signed_in'&&reply.authority.revision>capture.p0.baseRevision){
++    const current=await readNativeAuthority();
++    if(stillPending()&&sameAuthority(reply.authority,current.authority)){
++     const actionId=crypto.randomUUID();
++     const next=await readNativeAuthority({kind:'reconcile',owner:intent.owner,epoch:intent.epoch,active:true,
++      previousActionId:capture.p0.actionId,previousBaseRevision:capture.p0.baseRevision,
++      actionId,baseRevision:current.authority.revision,startedAt:intent.startedAt});
++     if(stillPending()&&next.intentStatus==='ready'&&next.pendingLogout?.actionId===actionId&&
++        sameAuthority(current.authority,next.authority)&&attachPendingCapture(intent,next.pendingLogout,next.authority)){
++      capture=intent.capture;
++      committed=await save({capture,logout:true});
++     }
++    }
++   }
++   if(pendingLogout!==intent){
++    const signedOut=!session&&nativeViewAuthority?.state==='signed_out';
++    if(signedOut)await confirmedLogoutCleanup(nativeViewAuthority);
++    return signedOut;
++   }
++   if(!committed){
++    const current=await readNativeAuthority();
++    if(!stillPending())return false;
++    if(current.authority.state==='signed_out'&&!current.session){
++     nativeViewAuthority=current.authority;
++     ++authActionEpoch;++webCredentialImportEpoch;
++     committed=true;
++    }else if(current.authority.epoch!==intent.epoch||current.authority.ownerId!==intent.owner){
++     // A newer login is not a continuation of the old logout intent.
++     pendingLogout=null;logoutNotice='Phiên đăng nhập đã thay đổi. Yêu cầu đăng xuất cũ không được áp dụng. Hãy đăng xuất lại nếu cần.';
++     message(logoutNotice,true);
++     return false;
++    }
++   }
++   if(!committed)throw Error('Chrome chưa xác nhận đăng xuất.');
++   if(pendingLogout!==intent)return false;
++   pendingLogout=null;
++   session=null;
++   message('Đã đăng xuất AutoTax trên Add-on và Web.');
++   await confirmedLogoutCleanup(nativeViewAuthority);
++   return true;
++  }catch(e){
++   if(pendingLogout===intent){console.error('[AutoTax] logout storage:',e);showPendingLogout();}
++   return false;
++  }
++ }
++
+  async function logout(){
+   if(logoutFlight)return logoutFlight;
+   const btn=$('lic-login');btn.disabled=true;
+   const task=performLogout();logoutFlight=task;try{return await task}finally{if(logoutFlight===task)logoutFlight=null;btn.disabled=false;}
+  }
+  async function performLogout(){
++  if(pendingLogout)return completePendingLogout(pendingLogout);
+   ++webCredentialImportEpoch;
+   ++authActionEpoch;
+-  // Persist the user's local Add-on sign-out before any other UI work. An
+-  // active Web tab must not immediately restore this session.
+-  const owner=session?.user?.id||'',at=Date.now();localLogoutAt=at;unlockFlight=null;
++  logoutNotice='';
++  // Bind explicit intent to the login already displayed, before any await.
++  // Do not let a delayed storage event restore that login while logout is pending.
++  const owner=session?.user?.id||'',at=Date.now(),operationEpoch=authActionEpoch;
++  const authority=nativeViewAuthority;
++  const intent={owner,epoch:authority?.epoch,authority,localEpoch:operationEpoch,startedAt:at,actionId:crypto.randomUUID(),capture:null,durable:false};
++  pendingLogout=intent;
++  localLogoutAt=at;unlockFlight=null;
+   session=null;vaultUnlockedUser='';window.AutoTaxSharedMstVault?.lock?.();
+   license={allowed:false};profileMsts=[];profileAllowedMsts=[];
+   profileNames={};sharedProfileMsts=[];lastAccountCatalogueAt=0;
+-  let persistError=null;
+   // Update this view before waiting for storage or network; background fence
+   // serializes logout with Web pushes and refreshes from both panels.
+   try{emitProfiles();render();emit();showAuthScreen('login')}catch(e){console.warn('Không cập nhật giao diện:',e)}
+-  try{const result=await serializeSessionWrite(()=>chrome.runtime.sendMessage({type:'autotax-auth-commit-v12',state:'signed_out',session:null,syncedAt:at,explicitLogout:true}));if(!result?.ok||!result.applied)throw Error('Chrome chưa xác nhận đăng xuất.');}
+-  catch(e){persistError=e;console.error('[AutoTax] logout storage:',e)}
++  // Clear only this view, synchronously before asynchronous logout work;
++  // never erase remembered login data after an unconfirmed/superseded action.
+   try{closePayment(false);closePayment(true)}catch(e){console.warn('Không đóng được QR:',e)}
+   $('lic-email').value='';$('lic-password').value='';
+-  try{await globalThis.DemoSecureStorage?.removeItem(LOGIN_PREF_KEY)}
+-  catch(e){console.warn('Không xóa được đăng nhập đã ghi nhớ:',e)}
+-  message(persistError?'Đã thoát giao diện, nhưng Chrome chưa lưu đăng xuất: '+persistError.message:
+-   'Đã đăng xuất AutoTax trên Add-on và Web.',!!persistError);
++  const committed=await completePendingLogout(intent);
++  if(pendingLogout===intent)showPendingLogout();
+   // Web receives the explicit local sign-out; other devices stay signed in.
+   // Never revoke the shared refresh token from the extension.
++  return committed;
+ 
+  }
+  // Delegated capture handler is registered immediately instead of waiting
+@@ -979,13 +1231,16 @@
+   ensureTrialPanel();
+   // Local session first: render instantly. No network or vault operation is
+   // allowed to block the previously authenticated account from appearing.
+-  const stored=await chrome.storage.local.get([STORE,MANUAL_SIGNOUT]);
+-  // If Chrome restores a stale token after explicit sign-out, honor the
+-  // persisted logout tombstone until a new user-confirmed login clears it.
+-  session=stored[MANUAL_SIGNOUT]?.at?null:(stored[STORE]||null);
+-  if(stored[MANUAL_SIGNOUT]?.at&&stored[STORE])
+-   void chrome.storage.local.set({[STORE]:null}).catch(()=>{});
+-  if(session?.access_token&&session?.refresh_token&&session?.user?.id){
++  const initialEpoch=authActionEpoch;
++  const stored=await readNativeAuthority();
++  if(initialEpoch!==authActionEpoch)return;
++  nativeViewAuthority=stored.authority;localLogoutAt=stored.logoutAt;
++  const restoredLogout=restorePendingLogout(stored);
++  if(!restoredLogout)session=stored.session;
++  if(restoredLogout){
++   // Keep normal lifecycle listeners active, but never bootstrap login/vault
++   // or make a logout request automatically from a restored pending intent.
++  }else if(session?.access_token&&session?.refresh_token&&session?.user?.id){
+    render();emit();
+    $('lic-password').value='';
+    void check().then(()=>importWebMstCredential()).catch(()=>{});
+@@ -1015,18 +1270,41 @@
+   setInterval(refreshOnReturn,120000);
+  }
+  chrome.storage.onChanged.addListener((changes,area)=>{
+-  if(area!=='local'||(!changes[STORE]&&!changes[MANUAL_SIGNOUT]))return;
+-  const fence=changes[MANUAL_SIGNOUT]?.newValue;
+-  if(fence?.at){localLogoutAt=Math.max(localLogoutAt,Number(fence.at));if(session){++authActionEpoch;++webCredentialImportEpoch;unlockFlight=null;}}
+-  const incoming=changes[SYNC]?.newValue;
+-  if(changes[STORE]?.newValue&&localLogoutAt&&(!incoming?.explicitLogin||Number(incoming.syncedAt)<=localLogoutAt))return;
+-  if(incoming?.explicitLogin&&Number(incoming.syncedAt)>localLogoutAt)localLogoutAt=0;
+-  const next=fence?.at?null:changes[STORE]?changes[STORE].newValue||null:session;
+-  const previousUserId=session?.user?.id||'';
+-  const same=(session?.access_token||'')===(next?.access_token||'')&&
+-    (session?.refresh_token||'')===(next?.refresh_token||'')&&
+-    (session?.user?.id||'')===(next?.user?.id||'');
+-  if(same)return;
++  if(area!=='local'||(!changes[STORE]&&!changes[MANUAL_SIGNOUT]&&!changes.autotax_p0_authority_v1&&!changes.autotax_native_logout_pending_v1))return;
++  void (async()=>{
++   const operationEpoch=authActionEpoch,current=await readNativeAuthority();
++   if(operationEpoch!==authActionEpoch||nativePendingCommit?.actionId===current.lastActionId)return;
++   const q=current.authority;
++   if(nativeViewAuthority&&q.revision<nativeViewAuthority.revision)return;
++   if(restorePendingLogout(current))return;
++   if(pendingLogout){
++    const intent=pendingLogout;
++    if(q.state==='signed_in'&&q.epoch===intent.epoch&&q.ownerId===intent.owner){
++     // An MST or token event is not proof of logout; never reopen this view.
++     showPendingLogout();return;
++    }
++    // Keep the retry/error state until the pending command reconciles.
++    // A different epoch is never eligible for automatic logout recovery.
++    if(q.state==='signed_out'){
++     // The authoritative state is already signed out; the original in-flight
++     // save must not publish or report a contradictory result afterwards.
++     pendingLogout=null;nativeViewAuthority=q;session=null;
++     ++authActionEpoch;++webCredentialImportEpoch;
++     message('Đã đăng xuất AutoTax trên Add-on và Web.');return;
++    }
++    pendingLogout=null;logoutNotice='Phiên đăng nhập đã thay đổi. Yêu cầu đăng xuất cũ không được áp dụng. Hãy đăng xuất lại nếu cần.';
++    message(logoutNotice,true);
++   }
++   const epochChanged=!!nativeViewAuthority&&q.epoch!==nativeViewAuthority.epoch;
++   const next=current.session,previousUserId=session?.user?.id||'';
++   const same=sameNativeSession(session,next);
++   if(epochChanged||previousUserId!==(next?.user?.id||'')){
++    ++authActionEpoch;++webCredentialImportEpoch;unlockFlight=null;
++   }
++   nativeViewAuthority=q;
++   if(current.logoutAt)localLogoutAt=Math.max(localLogoutAt,current.logoutAt);
++   if(current.explicitLogin&&current.authAt>localLogoutAt)localLogoutAt=0;
++  if(same&&!epochChanged)return;
+   session=next?.access_token&&next?.refresh_token&&next?.user?.id?next:null;
+   if(!session){
+    vaultUnlockedUser='';window.AutoTaxSharedMstVault?.lock?.();
+@@ -1037,7 +1315,7 @@
+   }
+   // Rotation of a session token must not re-lock an already unlocked
+   // credential vault for this same user.
+-  if(previousUserId&&previousUserId!==session.user.id){
++  if(epochChanged||previousUserId&&previousUserId!==session.user.id){
+    vaultUnlockedUser='';window.AutoTaxSharedMstVault?.lock?.();
+    // Never reuse another AutoTax account's cached MST sharing catalogs.
+    lastAccountCatalogueAt=0;profileMsts=[];profileAllowedMsts=[];
+@@ -1048,6 +1326,7 @@
+   render();emit();message('');
+   void check().then(()=>Promise.allSettled([importWebMstCredential(),autoUnlockRememberedVault()]))
+    .catch(error=>console.warn('Chưa đồng bộ được phiên Web vào Add-on:',error.message||error));
++  })().catch(error=>console.warn('Chưa xác nhận được phiên AutoTax:',error.message||error));
+  });
+  document.addEventListener('DOMContentLoaded',()=>{
+   $('lic-payment')?.addEventListener('cancel',event=>event.preventDefault());
+@@ -1088,14 +1367,16 @@
+   const token=$('lic-otp-code').value;
+   if(!/^[0-9]{6}$/.test(token))return otpMessage('Nhập đủ 6 chữ số.');
+   if(Date.now()-otpSentAt>=300000)return otpMessage('Mã đã hết hạn. Hãy gửi lại mã.');
+-  const epoch=authActionEpoch;otpBusy=true;updateOtpButtons();
++  const epoch=otpType==='recovery'?authActionEpoch:++authActionEpoch;otpBusy=true;updateOtpButtons();
+   try{
++   const capture=await capturedAuthority();
++   if(!capture||epoch!==authActionEpoch)return;
+    const data=await request('/auth/v1/verify',{method:'POST',body:JSON.stringify({email:otpEmail,token,type:otpType})},null);
+    if(!data?.access_token||!data?.user?.id||!data.user.email_confirmed_at||accountFlow.normalizeEmail(data.user.email)!==otpEmail){await revokeOtpSession(data);throw Error('Phiên xác thực không hợp lệ.')}
+    if(epoch!==authActionEpoch||authScreen!=='otp'||session?.access_token){await revokeOtpSession(data);return}
+    $('lic-otp-code').value='';
+    if(otpType==='recovery'){recoverySession=data;$('lic-otp-form').hidden=true;$('lic-otp-reset').hidden=false;otpMessage('Nhập mật khẩu mới.');return}
+-   const email=otpEmail,password=pendingSignupPassword;session=data;clearOtp();showAuthScreen('login');await finishAccountLogin(email,password);
++   const email=otpEmail,password=pendingSignupPassword;clearOtp();showAuthScreen('login');await finishAccountLogin(email,password,capture.startedAt,data,capture);
+   }catch(error){otpMessage(/expired|invalid.*token|otp/i.test(String(error.message))?'Mã OTP sai hoặc đã hết hạn.':accountFlow.message(error))}
+   finally{otpBusy=false;updateOtpButtons()}
+  });
+diff --git a/official/web-auth-sync.js b/official/web-auth-sync.js
+index b470065..21c83f2 100644
+--- a/official/web-auth-sync.js
++++ b/official/web-auth-sync.js
+@@ -24,6 +24,29 @@ const REGISTRY_RESULT='AUTOTAX_ISSUER_REGISTRY_WEB_RESULT_V1';
+ const MISA_DIRECT='AUTOTAX_ISSUER_MISA_WEB_DIRECT_V1';
+ const MISA_RESULT='AUTOTAX_ISSUER_MISA_WEB_RESULT_V1';
+ const origin=location.origin;
++const P0_AUTHORITY='autotax_p0_authority_v1';
++function p0Snapshot(data){
++ const session=data[STORE],auth=data[SYNC]||{},fence=data[MANUAL_SIGNOUT],selected=data[MST_SYNC];
++ const ownerId=!fence?.at&&session?.user?.id&&session?.access_token&&session?.refresh_token?String(session.user.id):'';
++ const state=fence?.at?'signed_out':ownerId?'signed_in':'unknown';
++ const authAt=Math.max(Number(auth.syncedAt)||0,Number(fence?.at)||0);
++ const mst=ownerId&&selected?.userId===ownerId?String(selected.mst||''):'';
++ const mstAt=mst?Number(selected.syncedAt)||0:0;
++ const record=data[P0_AUTHORITY];
++ const bound=record?.version===1&&typeof record.epoch==='string'&&record.epoch.length>0&&
++  Number.isSafeInteger(record.revision)&&record.revision>0&&record.ownerId===ownerId&&
++  record.state===state&&record.mst===mst&&record.authAt===authAt&&record.mstAt===mstAt&&
++  Array.isArray(record.recent)&&record.recent.length<=32&&record.recent.every(e=>e&&typeof e.actionId==='string'&&
++   typeof e.epoch==='string'&&Number.isSafeInteger(e.baseRevision))&&
++  (state!=='signed_in'||(auth.state==='signed_in'&&auth.session?.user?.id===ownerId&&
++   auth.session.access_token===session.access_token&&auth.session.refresh_token===session.refresh_token));
++ // A legacy snapshot has a deterministic, read-only migration epoch. Corrupt
++ // or externally changed canonical metadata never downgrades to legacy mode.
++ return {version:1,epoch:bound?record.epoch:record?'':'legacy:'+state+':'+ownerId+':'+authAt+':'+mstAt,
++  revision:bound?record.revision:0,ownerId,state,mst,active:!!record,
++  ...((record&&!bound)?{invalid:true}:{})};
++}
++
+ const validSession=s=>!!(s&&typeof s==='object'&&typeof s.access_token==='string'&&typeof s.refresh_token==='string'&&s.user?.id);
+ const cleanSession=s=>validSession(s)?{
+  access_token:s.access_token,
+@@ -34,14 +57,16 @@ const cleanSession=s=>validSession(s)?{
+  user:s.user
+ }:null;
+ async function readState(){
+- const data=await chrome.storage.local.get([STORE,SYNC,MANUAL_SIGNOUT]);
++ const data=await chrome.storage.local.get([STORE,SYNC,MANUAL_SIGNOUT,MST_SYNC,P0_AUTHORITY]);
++ const authority=p0Snapshot(data);
++ if(authority.invalid)return {state:'unknown',session:null,syncedAt:0,authority};
+  const stored=cleanSession(data[STORE]);
+  const sync=data[SYNC]&&typeof data[SYNC]==='object'?data[SYNC]:null;
+  const signout=data[MANUAL_SIGNOUT];
+  // An explicit logout is durable. Never advertise a stale session cached by
+  // another Web tab, an in-flight refresh or a previous Side Panel instance.
+  if(Number(signout?.at)>0)return {
+-  state:'signed_out',session:null,
++  state:'signed_out',session:null,authority,
+   syncedAt:Math.max(Number(sync?.syncedAt)||0,Number(signout.at)),
+   authSource:signout.source==='web'?'web':'extension',
+   logoutAt:Number(signout.at),explicitLogout:true
+@@ -52,18 +77,29 @@ async function readState(){
+     sync.state==='signed_out'?'signed_out':'unknown',
+    session:sync.state==='signed_in'?cleanSession(sync.session):null,
+    syncedAt:Number(sync.syncedAt)||0,
+-   initialInstall:sync.initialInstall===true,
++   authority,initialInstall:sync.initialInstall===true,
+    authSource:sync.source||null,
+    explicitLogin:sync.explicitLogin===true,
+    explicitLogout:sync.explicitLogout===true,
+    logoutAt:Number(data[MANUAL_SIGNOUT]?.at||0)
+   };
+  }
+- return {state:stored?'signed_in':'unknown',session:stored,syncedAt:0};
++ return {state:stored?'signed_in':'unknown',session:stored,syncedAt:0,authority};
+ }
+ function send(state){
+  window.postMessage({source:EXT_SOURCE,type:'state',...state},origin);
+ }
++function p0SendAck(result,msg){
++ if(!msg.p0||typeof msg.p0.actionId!=='string'||!/^[A-Za-z0-9_-]{16,96}$/.test(msg.p0.actionId))return;
++ window.postMessage({source:EXT_SOURCE,type:'p0-ack',actionId:msg.p0.actionId,
++  status:result?.status||'rejected',authority:result?.authority||null},origin);
++}
++async function publishAuthority(){
++ if(!contextAlive())return;
++ try{const state=await readState();
++  window.postMessage({source:EXT_SOURCE,type:'p0-authority',authority:state.authority},origin);
++ }catch{}
++}
+ // Reloading/updating an unpacked Add-on invalidates old content-script
+ // contexts until the tab is refreshed. This is NOT a logout signal.
+ const contextAlive=()=>{try{return !!chrome.runtime?.id}catch{return false}};
+@@ -79,11 +115,11 @@ const normalizeMst=value=>String(value||'').replace(/\D/g,'');
+ async function publishMst(){
+  if(!contextAlive())return;
+  try{
+-  const data=await chrome.storage.local.get([STORE,MST_SYNC]);
++  const data=await chrome.storage.local.get([STORE,SYNC,MANUAL_SIGNOUT,MST_SYNC,P0_AUTHORITY]);
+   const selected=data[MST_SYNC],userId=data[STORE]?.user?.id;
+-  if(!selected||selected.userId!==userId||!validMst(selected.mst))return;
++  if(data[MANUAL_SIGNOUT]?.at||!selected||selected.userId!==userId||!validMst(selected.mst))return;
+   window.postMessage({source:EXT_SOURCE,type:'mst-state',
+-   userId,mst:selected.mst,syncedAt:selected.syncedAt},origin);
++   userId,mst:selected.mst,syncedAt:selected.syncedAt,authority:p0Snapshot(data)},origin);
+  }catch(error){
+   if(!contextAlive()||/Extension context invalidated/i.test(String(error)))return;
+   console.warn('AutoTax MST sync read unavailable:',String(error?.message||error).slice(0,140));
+@@ -197,7 +233,7 @@ window.addEventListener('message',event=>{
+    if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+    const state=await readState();
+    if(state.state!=='signed_in'||state.session?.user?.id!==userId)return;
+-   await chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst});
++   await chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst,reason:'credential-updated',p0Epoch:msg.p0Epoch});
+   })().catch(error=>console.warn('AutoTax: Web MST password sync retry:',error.message));
+   return;
+  }
+@@ -206,10 +242,12 @@ window.addEventListener('message',event=>{
+   void (async()=>{
+    const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
+    if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+-   const result=await chrome.runtime.sendMessage({type:'autotax-web-mst-select-v1',userId,mst,syncedAt:msg.syncedAt});
+-   if(!result?.ok||!result.applied)return;
+-   // Only the winning selection may trigger the existing credential path.
+-   void chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst}).catch(()=>{});
++   const result=await chrome.runtime.sendMessage({type:'autotax-web-mst-select-v1',userId,mst,syncedAt:msg.syncedAt,intent:msg.intent,p0:msg.p0});
++   if(msg.p0)p0SendAck(result,msg);
++   if(!result?.ok||result.credentialNeeded===false||(!result.applied&&!result.retryCredential))return;
++   // A winning selection or a fresh explicit reselect may use the existing
++   // owner-checked credential path. Passive echoes never request a retry.
++   void chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst,reason:'selection',p0Epoch:result?.authority?.epoch,p0Revision:result?.authority?.revision,p0ActionId:result?.actionId}).catch(()=>{});
+   })().catch(error=>console.warn('AutoTax MST web sync:',error.message));
+   return;
+  }
+@@ -218,10 +256,12 @@ window.addEventListener('message',event=>{
+   const incomingAt=Number(msg.syncedAt)||Date.now();
+   const next=msg.state==='signed_in'?cleanSession(msg.session):null;
+   if(msg.state==='signed_in'&&!next)return;
+-  const result=await chrome.runtime.sendMessage({type:'autotax-auth-commit-v12',state:msg.state,session:next,syncedAt:incomingAt,explicitLogin:msg.explicitLogin===true,explicitLogout:msg.explicitLogout===true});
++  const result=await chrome.runtime.sendMessage({type:'autotax-auth-commit-v12',state:msg.state,session:next,syncedAt:incomingAt,explicitLogin:msg.explicitLogin===true,explicitLogout:msg.explicitLogout===true,intent:msg.intent,userId:msg.userId,p0:msg.p0});
++  if(msg.p0)p0SendAck(result,msg);
+   if(!result?.ok)return;
+-  await publish();
+-  if(msg.state==='signed_out'&&msg.explicitLogout&&
++  // Keep ACKs for explicit logout, but do not echo an identical push.
++  if(!msg.p0&&!result.unchanged&&!result.staleObservation)await publish();
++  if(!msg.p0&&msg.state==='signed_out'&&msg.explicitLogout&&
+      typeof msg.requestId==='string'&&/^[0-9a-f-]{36}$/i.test(msg.requestId))
+    window.postMessage({source:EXT_SOURCE,type:'auth-ack',
+      requestId:msg.requestId,ok:true},origin);
+@@ -230,7 +270,10 @@ window.addEventListener('message',event=>{
+ chrome.storage.onChanged.addListener((changes,area)=>{
+  if(area!=='local')return;
+  if(changes[STORE]||changes[SYNC]){void publish();void publishMst()}
+- else if(changes[MST_SYNC])void publishMst();
++ else if(changes[MST_SYNC]){
++  void publishMst();
++  if(changes[P0_AUTHORITY]&&!changes[MST_SYNC].newValue)void publishAuthority();
++ }else if(changes[P0_AUTHORITY])void publishAuthority();
+ });
+ // Two-way refresh after switching back to Web or restoring a background tab.
+ window.addEventListener('pageshow',()=>{
+diff --git a/tests/p0/auth-idempotence.test.mjs b/tests/p0/auth-idempotence.test.mjs
+new file mode 100644
+index 0000000..97ca03e
+--- /dev/null
++++ b/tests/p0/auth-idempotence.test.mjs
+@@ -0,0 +1,50 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {resolve} from 'node:path';
++import vm from 'node:vm';
++import {setImmediate as tick} from 'node:timers/promises';
++
++// Execute the real scoped background functions and real push branch with
++// deterministic fake Chrome storage. No real credentials, network or timers.
++const root=resolve(process.env.AUTOTAX_W2_ROOT||'.');
++const bg=readFileSync(resolve(root,'official/background.js'),'utf8');
++const bridge=readFileSync(resolve(root,'official/web-auth-sync.js'),'utf8');
++function between(s,a,b){const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>=0&&j>i,`missing source anchors: ${a}`);return s.slice(i,j);}
++const auth=between(bg,"const SESSION_STORE='autotax_license_session_v1';",'// First installation must not overwrite');
++const push=between(bridge," if(msg.type!=='push')return;",'\n});\nchrome.storage.onChanged');
++const A='autotax_auth_sync_v1',S='autotax_license_session_v1',F='autotax_extension_explicit_logout_v12412',M='autotax_selected_mst_sync_v124g';
++const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
++const now=1_800_000_000_000;
++const session=(id=uid,token='fake-access',refresh='fake-refresh')=>({user:{id},access_token:token,refresh_token:refresh,token_type:'bearer'});
++const sign=(s=session(),at=now-100,explicitLogin=false)=>({state:'signed_in',session:s,syncedAt:at,explicitLogin});
++const out=(at=now,explicitLogout=true)=>({state:'signed_out',syncedAt:at,explicitLogout,requestId:uid});
++function setup(initial={}){
++ const data=structuredClone(initial),stats={reads:0,writes:0,events:0,publishes:0,acks:0},listeners=[];
++ const runtime={id:'fixture',onMessage:{addListener:f=>listeners.push(f)},getURL:p=>'chrome-extension://fixture/'+p};
++ const ctx=vm.createContext({Date:class extends Date{static now(){return now}},URL,chrome:{runtime,storage:{local:{get:async keys=>{stats.reads++;return Object.fromEntries(keys.map(k=>[k,structuredClone(data[k])]));},set:async values=>{stats.writes++;const changed=Object.keys(values).some(k=>JSON.stringify(data[k])!==JSON.stringify(values[k]));Object.assign(data,structuredClone(values));if(changed)stats.events++;}}}},console});
++ vm.runInContext(auth+'\n globalThis.commit=commitAuthState;globalThis.mst=commitWebMst;',ctx);
++ const send=(msg,sender={url:'https://tracuuhoadon.top/',id:'fixture'})=>new Promise((resolve,reject)=>{for(const listener of listeners){const handled=listener(msg,sender,resolve);if(handled===true||handled===false)return;}reject(Error('not handled'));});
++ const publish=async()=>{stats.publishes++};
++ const bridgeContext=vm.createContext({Date:ctx.Date,chrome:{runtime:{sendMessage:send}},cleanSession:s=>s,publish,EXT_SOURCE:'fixture',origin:'https://tracuuhoadon.top',window:{postMessage:msg=>{if(msg.type==='auth-ack')stats.acks++}}});
++ const onPush=vm.runInContext('(msg)=>{'+push+'\n}',bridgeContext);
++ const drive=async msg=>{onPush({type:'push',...msg});await tick();await tick();};
++ return {data,stats,send,drive,commit:ctx.commit,mst:ctx.mst};
++}
++const seed=()=>({[S]:session(),[A]:{...sign(),source:'web'},[F]:null});
++
++test('first Web seed writes once from unknown',async()=>{const h=setup({[A]:{state:'unknown',syncedAt:0}});await h.drive(sign());assert.equal(h.stats.writes,1);assert.equal(h.data[S].user.id,uid);assert.equal(h.stats.publishes,1);});
++test('100 identical auth pushes with advancing timestamps cause zero writes and direct publishes',async t=>{const h=setup(seed());for(let i=0;i<100;i++)await h.drive(sign(session(),now-99+i));t.diagnostic(JSON.stringify(h.stats));assert.equal(h.stats.reads,100);assert.equal(h.stats.writes,0);assert.equal(h.stats.events,0);assert.equal(h.stats.publishes,0);assert.equal(h.data[A].syncedAt,now-100);});
++test('identical stale push is silent',async()=>{const h=setup(seed());await h.drive(sign(session(),now-101));assert.equal(h.stats.writes,0);assert.equal(h.stats.publishes,0);});
++test('same token echo from extension retains persisted source',async()=>{const h=setup(seed());await h.commit(sign(session(),now-1),'extension');assert.equal(h.stats.writes,0);assert.equal(h.data[A].source,'web');});
++test('changed refresh token writes, preserving extension-refresh source',async()=>{const h=setup(seed());await h.commit(sign(session(uid,'fake-access','fake-new-refresh'),now-1),'extension');assert.equal(h.stats.writes,1);assert.equal(h.data[A].source,'extension-refresh');assert.equal(h.data[S].refresh_token,'fake-new-refresh');});
++test('changed access token writes',async()=>{const h=setup(seed());await h.drive(sign(session(uid,'fake-new-access'),now-1));assert.equal(h.stats.writes,1);});
++test('explicit login flag change writes, identical subsequent flag is silent',async()=>{const h=setup(seed());await h.drive(sign(session(),now-2,true));await h.drive(sign(session(),now-1,true));assert.equal(h.stats.writes,1);assert.equal(h.stats.publishes,1);assert.equal(h.data[A].explicitLogin,true);});
++test('inconsistent persisted copies are repaired, not deduplicated',async()=>{const d=seed();d[S]=session(uid,'different');const h=setup(d);await h.drive(sign(session(),now-1));assert.equal(h.stats.writes,1);assert.equal(h.data[S].access_token,'fake-access');});
++test('implicit account switch remains blocked; explicit switch allowed',async()=>{const h=setup(seed());await h.commit(sign(session(other),now-2),'web');assert.equal(h.stats.writes,0);await h.commit(sign(session(other),now-1,true),'web');assert.equal(h.data[S].user.id,other);assert.equal(h.stats.writes,1);});
++test('logout commits once, duplicate logout only acknowledges',async()=>{const h=setup(seed());await h.drive(out());await h.drive(out(now+1));assert.equal(h.stats.writes,1);assert.equal(h.stats.publishes,1);assert.equal(h.stats.acks,2);assert.equal(h.data[A].state,'signed_out');assert.equal(h.data[F].at,now);});
++test('logout fence blocks implicit or stale explicit login and allows new explicit login',async()=>{const h=setup(seed());await h.commit(out(),'web');await h.commit(sign(session(),now+1),'web');await h.commit(sign(session(),now,true),'web');assert.equal(h.stats.writes,1);await h.commit(sign(session(),now+2,true),'web');assert.equal(h.stats.writes,2);assert.equal(h.data[F],null);});
++test('old distinct revision remains rejected',async()=>{const h=setup(seed());await h.commit(sign(session(uid,'different'),now-101),'web');assert.equal(h.stats.writes,0);});
++test('queue serializes concurrent auth and MST commits',async()=>{const h=setup(seed());const m={userId:uid,mst:'1234567890',syncedAt:now-2};await Promise.all([h.commit(out(),'web'),h.mst(m)]);assert.equal(h.stats.writes,1);assert.equal(h.data[M],undefined);});
++test('identical MST with later timestamp is a no-op; changed MST writes',async()=>{const h=setup(seed());const m={userId:uid,mst:'1234567890',syncedAt:now-3};await h.mst(m);await h.mst({...m,syncedAt:now-2});assert.equal(h.stats.writes,1);await h.mst({...m,mst:'1234567891',syncedAt:now-1});assert.equal(h.stats.writes,2);assert.equal(h.data[M].mst,'1234567891');});
++test('wrong MST account and invalid origin remain rejected',async()=>{const h=setup(seed());const r=await h.mst({userId:other,mst:'1234567890',syncedAt:now-1});assert.equal(r.ok,false);const s=await h.send({type:'autotax-auth-commit-v12',...sign()},{url:'https://invalid.invalid/',id:'fixture'});assert.equal(s.ok,false);assert.equal(h.stats.writes,0);});
+diff --git a/tests/p0/auth-revision-contract.test.mjs b/tests/p0/auth-revision-contract.test.mjs
+new file mode 100644
+index 0000000..e0d79d8
+--- /dev/null
++++ b/tests/p0/auth-revision-contract.test.mjs
+@@ -0,0 +1,52 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {resolve} from 'node:path';
++import vm from 'node:vm';
++import {setImmediate as tick} from 'node:timers/promises';
++
++// Execute the real scoped background functions and real push branch with
++// deterministic fake Chrome storage. No real credentials, network or timers.
++const root=resolve(process.env.AUTOTAX_W2_ROOT||'.');
++const bg=readFileSync(resolve(root,'official/background.js'),'utf8');
++const bridge=readFileSync(resolve(root,'official/web-auth-sync.js'),'utf8');
++function between(s,a,b){const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>=0&&j>i,`missing source anchors: ${a}`);return s.slice(i,j);}
++const auth=between(bg,"const SESSION_STORE='autotax_license_session_v1';",'// First installation must not overwrite');
++const push=between(bridge," if(msg.type!=='push')return;",'\n});\nchrome.storage.onChanged');
++const A='autotax_auth_sync_v1',S='autotax_license_session_v1',F='autotax_extension_explicit_logout_v12412',M='autotax_selected_mst_sync_v124g';
++const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
++const now=1_800_000_000_000;
++const session=(id=uid,token='fake-access',refresh='fake-refresh')=>({user:{id},access_token:token,refresh_token:refresh,token_type:'bearer'});
++const sign=(s=session(),at=now-100,explicitLogin=false)=>({state:'signed_in',session:s,syncedAt:at,explicitLogin});
++const out=(at=now,explicitLogout=true)=>({state:'signed_out',syncedAt:at,explicitLogout,requestId:uid});
++function setup(initial={}){
++ const data=structuredClone(initial),stats={reads:0,writes:0,events:0,publishes:0,acks:0},listeners=[];
++ const runtime={id:'fixture',onMessage:{addListener:f=>listeners.push(f)},getURL:p=>'chrome-extension://fixture/'+p};
++ const ctx=vm.createContext({Date:class extends Date{static now(){return now}},URL,chrome:{runtime,storage:{local:{get:async keys=>{stats.reads++;return Object.fromEntries(keys.map(k=>[k,structuredClone(data[k])]));},set:async values=>{stats.writes++;const changed=Object.keys(values).some(k=>JSON.stringify(data[k])!==JSON.stringify(values[k]));Object.assign(data,structuredClone(values));if(changed)stats.events++;}}}},console});
++ vm.runInContext(auth+'\n globalThis.commit=commitAuthState;globalThis.mst=commitWebMst;',ctx);
++ const send=(msg,sender={url:'https://tracuuhoadon.top/',id:'fixture'})=>new Promise((resolve,reject)=>{for(const listener of listeners){const handled=listener(msg,sender,resolve);if(handled===true||handled===false)return;}reject(Error('not handled'));});
++ const publish=async()=>{stats.publishes++};
++ const bridgeContext=vm.createContext({Date:ctx.Date,chrome:{runtime:{sendMessage:send}},cleanSession:s=>s,publish,EXT_SOURCE:'fixture',origin:'https://tracuuhoadon.top',window:{postMessage:msg=>{if(msg.type==='auth-ack')stats.acks++}}});
++ const onPush=vm.runInContext('(msg)=>{'+push+'\n}',bridgeContext);
++ const drive=async msg=>{onPush({type:'push',...msg});await tick();await tick();};
++ return {data,stats,send,drive,commit:ctx.commit,mst:ctx.mst};
++}
++const seed=()=>({[S]:session(),[A]:{...sign(),source:'web'},[F]:null});
++
++// Proposed contract and explicit negative restart gates. Fake tokens only.
++const mst='1234567890',mst2='1234567891';
++const m=(value=mst,at=now-100,intent)=>({userId:uid,mst:value,syncedAt:at,...(intent===undefined?{}:{intent})});
++const seedMst=()=>({...seed(),[M]:{...m(),source:'web'}});
++test('same MST explicit selection permits one retry, duplicate is silent',async()=>{const h=setup(seedMst());const first=await h.mst(m(mst,now-10,'selection'));assert.equal(first.retryCredential,true);assert.equal(first.applied,false);assert.equal(h.stats.writes,0);const repeat=await h.mst(m(mst,now-10,'selection'));assert.equal(repeat.retryCredential,undefined);assert.equal(h.stats.writes,0);});
++test('explicit new selection may retry again, legacy and declared echo never retry',async()=>{const h=setup(seedMst());assert.equal((await h.mst(m(mst,now-20,'selection'))).retryCredential,true);assert.equal((await h.mst(m(mst,now-19))).retryCredential,undefined);assert.equal((await h.mst(m(mst,now-18,'echo'))).retryCredential,undefined);assert.equal((await h.mst(m(mst,now-17,'selection'))).retryCredential,true);assert.equal(h.stats.writes,0);});
++test('declared passive echo neither changes MST nor fences a genuine selection',async()=>{const h=setup(seedMst());await h.mst(m(mst2,now+100,'echo'));assert.equal(h.stats.writes,0);assert.equal((await h.mst(m(mst2,now-10,'selection'))).applied,true);assert.equal(h.stats.writes,1);});
++test('unknown intent, invalid sender, owner mismatch and logout reject retry',async()=>{const h=setup(seedMst());assert.equal((await h.mst(m(mst,now-10,'other'))).ok,false);assert.equal((await h.send({type:'autotax-web-mst-select-v1',...m(mst,now-10,'selection')},{url:'https://invalid.invalid/',id:'fixture'})).ok,false);assert.equal((await h.mst({...m(mst,now-10,'selection'),userId:other})).ok,false);assert.equal(h.stats.writes,0);await h.commit(out(),'web');assert.equal((await h.mst(m(mst,now+2,'selection'))).ok,false);assert.equal(h.stats.writes,1);});
++test('late auth observation rejects distinct revision without publish',async()=>{const h=setup(seed());await h.drive(sign(session(),now-10));await h.drive(sign(session(uid,'late'),now-50));assert.equal(h.stats.writes,0);assert.equal(h.stats.publishes,0);assert.equal(h.data[A].syncedAt,now-100);});
++test('late same-source auth revision does not prevent next fresh token',async()=>{const h=setup(seed());await h.commit(sign(session(),now-10),'web');await h.commit(sign(session(uid,'late'),now-50),'web');await h.commit(sign(session(uid,'fresh'),now-9),'web');assert.equal(h.data[S].access_token,'fresh');assert.equal(h.stats.writes,1);});
++test('passive no-op cannot veto explicit login or logout',async()=>{const h=setup(seed());await h.commit(sign(session(),now+10),'web');await h.commit(sign(session(other),now-10,true),'web');assert.equal(h.data[S].user.id,other);await h.commit(sign(session(other),now+12,true),'web');await h.commit(out(now),'web');assert.equal(h.data[S],null);assert.equal(h.stats.writes,2);});
++test('same MST late revision rejected and next newer choice accepted',async()=>{const h=setup(seedMst());await h.mst(m(mst,now-10));assert.equal((await h.mst(m(mst2,now-50))).applied,false);assert.equal((await h.mst(m(mst2,now-9,'selection'))).applied,true);assert.equal(h.stats.writes,1);});
++test('stale observation cannot cross account switch',async()=>{const h=setup(seedMst());await h.mst(m(mst,now+50));await h.commit(sign(session(other),now-5,true),'web');assert.equal((await h.mst({...m(mst,now+51,'selection'),userId:uid})).ok,false);assert.equal((await h.mst({...m(mst2,now+1,'selection'),userId:other})).applied,true);assert.equal(h.stats.writes,2);});
++// These two acceptance gates intentionally remain FAIL until owner approves
++// durable semantics or source revisions. Do not interpret them as accepted.
++test('GATE: auth observed ordering survives worker restart',async()=>{const h=setup(seed());await h.commit(sign(session(),now-10),'web');const restarted=setup(h.data);await restarted.commit(sign(session(uid,'late'),now-50),'web');assert.equal(restarted.data[S].access_token,'fake-access');});
++test('GATE: MST observed ordering survives worker restart',async()=>{const h=setup(seedMst());await h.mst(m(mst,now-10));const restarted=setup(h.data);await restarted.mst(m(mst2,now-50));assert.equal(restarted.data[M].mst,mst);});
+diff --git a/tests/p0/durable-revision.test.mjs b/tests/p0/durable-revision.test.mjs
+new file mode 100644
+index 0000000..39dbbb8
+--- /dev/null
++++ b/tests/p0/durable-revision.test.mjs
+@@ -0,0 +1,164 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import vm from 'node:vm';
++import {randomUUID} from 'node:crypto';
++import {setImmediate as tick} from 'node:timers/promises';
++// Protocol/writer and content relay tests. Actual scoped source; mock Chrome,
++// storage, RPC, secure cache, no Web producer injection or browser acceptance.
++const root=process.argv[2]||process.cwd();
++const raw=fs.readFileSync(root+'/official/background.js','utf8');
++const content=fs.readFileSync(root+'/official/web-auth-sync.js','utf8');
++const start=raw.indexOf("const SESSION_STORE='autotax_license_session_v1';");
++const end=raw.indexOf('// First installation must not overwrite',start);
++assert(start>=0&&end>start);
++const block=raw.slice(start,end);
++const A='autotax_auth_sync_v1',S='autotax_license_session_v1',F='autotax_extension_explicit_logout_v12412',M='autotax_selected_mst_sync_v124g',P='autotax_p0_authority_v1';
++const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
++const m1='1234567890',m2='1234567891',m3='1234567892',origin='https://tracuuhoadon.top',now=1800000000000;
++const session=(id=uid,t='fake-A')=>({user:{id},access_token:t,refresh_token:'refresh-'+t});
++const seed=()=>({[S]:session(),[A]:{state:'signed_in',session:session(),syncedAt:now-100,source:'web'},[F]:null,[M]:{userId:uid,mst:m1,syncedAt:now-100,source:'web'}});
++const clone=x=>structuredClone(x);
++let serial=0;
++const envelope=(authority,actionId='action-'+String(++serial).padStart(16,'0'))=>({version:1,epoch:authority.epoch,baseRevision:authority.revision,actionId});
++const mst=(authority,m=m1,id=uid,p0=envelope(authority))=>({type:'autotax-web-mst-select-v1',userId:id,mst:m,syncedAt:now+100,intent:'selection',p0});
++const auth=(authority,next=session(uid,'fake-B'),flags={},p0=envelope(authority))=>({type:'autotax-auth-commit-v12',state:'signed_in',session:next,syncedAt:now+200,intent:'refresh',...flags,p0});
++const logout=(authority,id=uid)=>({type:'autotax-auth-commit-v12',state:'signed_out',explicitLogout:true,userId:id,syncedAt:now+300,p0:envelope(authority)});
++const webSender={id:'fixture',url:origin+'/'},nativeSender={id:'fixture',url:'chrome-extension://fixture/index.html'};
++function setup(initial=seed()){
++ const data=clone(initial),writes=[],listeners=[],events=[],secure=[],reads=[];
++ const state={clock:now,fetch:async(id,m)=>({ok:true,mst:m,password:'fixture-password'})};
++ const get=async(keys)=>Object.fromEntries(keys.map(k=>[k,clone(data[k])]));
++ const set=async(changes)=>{
++  const changed={};for(const k of Object.keys(changes)){changed[k]={oldValue:clone(data[k]),newValue:clone(changes[k])};data[k]=clone(changes[k]);}
++  writes.push(clone(changes));for(const f of events)f(changed,'local');
++ };
++ const runtime={id:'fixture',getURL:p=>'chrome-extension://fixture/'+p,onMessage:{addListener:f=>listeners.push(f)},sendMessage:async()=>({ok:true})};
++ const chrome={runtime,storage:{local:{get,set},onChanged:{addListener:f=>events.push(f)}}};
++ const ctx=vm.createContext({chrome,URL,crypto:{randomUUID},Date:class extends Date{static now(){return state.clock}},console,
++  currentAutoTaxAccountId:async()=>data[F]?.at?'':data[S]?.user?.id,
++  readLastWebMstCredential:async(id,m)=>{reads.push([id,m]);return state.fetch(id,m)},
++  DemoSecureStorage:{setItem:async(k,v)=>{secure.push([k,v])}}});
++ vm.runInContext(block+'\n;globalThis.api={commitAuthState,commitWebMst,cacheOwnedMstCredential,authority:typeof p0Snapshot==="function"?p0Snapshot:null}',ctx);
++ const dispatch=(msg,sender=webSender)=>new Promise((resolve,reject)=>{
++  for(const f of listeners){let used=false;const ret=f(clone(msg),sender,x=>{used=true;resolve(clone(x))});if(ret||used)return;}
++  reject(Error('unhandled '+msg.type));
++ });
++ const authority=()=>{if(!ctx.api.authority)throw Error('missing durable P0 writer');return clone(ctx.api.authority(data))};
++ const credential=(msg,sender=webSender)=>ctx.api.cacheOwnedMstCredential(msg,sender).then(clone);
++ return {data,writes,secure,reads,state,chrome,events,authority,dispatch,credential};
++}
++const settled=async()=>{for(let i=0;i<12;i++)await tick()};
++test('bootstrap snapshot read only; no secrets in authority',()=>{
++ const x=setup(),a=x.authority();assert.equal(a.revision,0);assert.equal(a.active,false);assert.equal(a.ownerId,uid);assert.equal(a.mst,m1);assert.equal(x.writes.length,0);assert(!JSON.stringify(a).includes('fake-A'));
++});
++test('auth restart: accepted rotation, identical passive no write, stale CAS and replay rejected',async()=>{
++ let x=setup();const base=x.authority(),first=auth(base);const won=await x.dispatch(first);assert.equal(won.status,'applied');assert.equal(won.authority.revision,1);
++ const old=auth(base,session(uid,'old-replay'));const count=x.writes.length;
++ await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_in',session:session(uid,'fake-B'),syncedAt:now+299999});
++ assert.equal(x.writes.length,count);
++ x=setup(x.data);const reject=await x.dispatch(old);assert.equal(reject.status,'conflict');assert.equal(x.data[S].access_token,'fake-B');assert.equal(x.writes.length,0);
++ const duplicate=await x.dispatch(first);assert.equal(duplicate.status,'duplicate');assert.equal(x.writes.length,0);
++ const next=await x.dispatch(auth(x.authority(),session(uid,'fake-C')));assert.equal(next.status,'applied');assert.equal(next.authority.revision,2);
++});
++test('MST restart: same-MST action persists metadata only, old revision cannot overwrite',async()=>{
++ let x=setup();const base=x.authority(),first=mst(base);const won=await x.dispatch(first);
++ assert.equal(won.status,'applied');assert.equal(won.applied,false);assert.deepEqual(Object.keys(x.writes[0]),[P]);assert.equal(won.retryCredential,true);
++ const stale=mst(base,m2);
++ await x.dispatch({type:'autotax-web-mst-select-v1',userId:uid,mst:m1,syncedAt:now+99999,intent:'echo'});
++ assert.equal(x.writes.length,1);
++ x=setup(x.data);assert.equal((await x.dispatch(stale)).status,'conflict');assert.equal(x.data[M].mst,m1);assert.equal(x.writes.length,0);
++ const dup=await x.dispatch(first);assert.equal(dup.status,'duplicate');assert(!dup.retryCredential);assert.equal(x.writes.length,0);
++ assert.equal((await x.dispatch(mst(x.authority(),m2))).status,'applied');assert.equal(x.data[M].mst,m2);
++});
++test('two-tab CAS: one winner, conflict returns canonical value; no restamp',async()=>{
++ const x=setup(),base=x.authority();const results=await Promise.all([x.dispatch(mst(base,m2)),x.dispatch(mst(base,m3))]);
++ assert.deepEqual(results.map(z=>z.status),['applied','conflict']);assert.equal(results[1].authority.mst,m2);assert.equal(x.data[M].mst,m2);assert.equal(x.writes.length,1);
++});
++test('actionId reuse with different payload is conflict, duplicate never writes',async()=>{
++ const x=setup(),base=x.authority(),first=mst(base,m2);assert.equal((await x.dispatch(first)).status,'applied');
++ assert.equal((await x.dispatch({...first,mst:m3})).status,'conflict');assert.equal((await x.dispatch(first)).status,'duplicate');assert.equal(x.writes.length,1);
++});
++test('epoch rotates on explicit same-owner login, logout, account switch and ABA',async()=>{
++ let x=setup();const first=await x.dispatch(mst(x.authority(),m2));const a=first.authority,stale=mst(a,m3);
++ const same=await x.dispatch(auth(a,session(),{explicitLogin:true,intent:'login'}));assert.equal(same.status,'applied');assert.notEqual(same.authority.epoch,a.epoch);assert.equal(same.authority.mst,'');
++ const b=await x.dispatch(auth(x.authority(),session(other,'fake-other'),{explicitLogin:true,intent:'login'}));assert.equal(b.authority.ownerId,other);
++ const out=await x.dispatch(logout(b.authority,other));assert.equal(out.authority.state,'signed_out');
++ const relog=await x.dispatch(auth(out.authority,session(),{explicitLogin:true,intent:'login'}));assert.equal(relog.authority.ownerId,uid);
++ x=setup(x.data);assert.equal((await x.dispatch(stale)).status,'conflict');assert.equal(x.authority().mst,'');assert.equal(x.writes.length,0);
++});
++test('invalid owner, stale logout, invalid origin, forged sender, echo action rejected',async()=>{
++ const x=setup(),a=x.authority();assert.equal((await x.dispatch(mst(a,m2,other))).status,'rejected_owner');
++ assert.equal((await x.dispatch(logout(a,other))).status,'rejected_owner');
++ assert.equal((await x.dispatch(auth(a,session(other,'other-token')))).status,'rejected_owner');
++ assert.equal((await x.dispatch({...mst(a,m2),intent:'echo'})).status,'invalid_action');
++ assert.equal((await x.dispatch(auth(a),{id:'foreign',url:origin+'/'})).ok,false);
++ assert.equal((await x.dispatch(mst(a,m2),{id:'fixture',url:'https://example.invalid/'})).ok,false);assert.equal(x.writes.length,0);
++});
++test('passive echo and legacy mutating Web cannot downgrade after canonical activation',async()=>{
++ const x=setup();await x.dispatch(mst(x.authority(),m2));const n=x.writes.length;
++ const oldAuth=await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_in',session:session(uid,'old-token'),syncedAt:now+299999});
++ const oldMst=await x.dispatch({type:'autotax-web-mst-select-v1',userId:uid,mst:m3,syncedAt:now+299999,intent:'selection'});
++ assert.equal(oldAuth.status,'upgrade_required');assert.equal(oldMst.status,'upgrade_required');assert.equal(x.writes.length,n);assert.equal(x.data[M].mst,m2);
++});
++test('bounded durable replay ledger, no token/password duplication',async()=>{
++ const x=setup(),first=mst(x.authority(),m1);await x.dispatch(first);
++ for(let i=0;i<40;i++)assert.equal((await x.dispatch(mst(x.authority(),m1))).status,'applied');
++ assert.equal(x.data[P].recent.length,32);assert.equal(x.authority().revision,41);
++ const data=JSON.stringify(x.data[P]);assert(!/fake-A|refresh-fake|fixture-password|access_token|refresh_token/.test(data));
++ const y=setup(x.data);assert.equal((await y.dispatch(first)).status,'conflict');assert.equal(y.writes.length,0);
++});
++test('torn canonical metadata fails closed; no legacy reinitialization',async()=>{
++ const x=setup();await x.dispatch(mst(x.authority(),m2));const d=clone(x.data);d[M].mst=m3;const y=setup(d);assert.equal(y.authority().invalid,true);
++ assert.equal((await y.dispatch(mst(y.authority(),m1))).status,'invalid_authority');assert.equal(y.writes.length,0);
++});
++test('credential request epoch + revision guard; coalescing, failure retry, success suppression',async()=>{
++ const x=setup();const first=await x.dispatch(mst(x.authority(),m2));const req=z=>({userId:uid,mst:m2,reason:'selection',p0Epoch:z.authority.epoch,p0Revision:z.authority.revision,p0ActionId:z.actionId});
++ assert.equal((await x.credential({...req(first),p0Epoch:'stale'})).ok,false);
++ x.state.fetch=async()=>({ok:false});assert.equal((await x.credential(req(first))).ok,false);assert.equal(x.reads.length,1);
++ const retry=await x.dispatch(mst(x.authority(),m2));assert.equal(retry.retryCredential,true);
++ let release;const held=new Promise(r=>release=r);x.state.fetch=async()=>held;
++ const p=x.credential(req(retry));await settled();const q=x.credential(req(retry));await settled();assert.equal(x.reads.length,2);
++ release({ok:true,mst:m2,password:'fixture-password'});assert.equal((await p).ok,true);assert.equal((await q).ok,true);assert.equal(x.secure.length,1);
++ const done=await x.dispatch(mst(x.authority(),m2));assert.equal(done.credentialNeeded,false);
++ const update=await x.credential({userId:uid,mst:m2,reason:'credential-updated',p0Epoch:done.authority.epoch});
++ assert.equal(update.ok,true);assert.equal(x.reads.length,3);
++});
++test('credential request from old epoch rejected after logout and same-account relogin + restart',async()=>{
++ let x=setup();const first=await x.dispatch(mst(x.authority(),m2));const req={userId:uid,mst:m2,reason:'selection',p0Epoch:first.authority.epoch,p0Revision:first.authority.revision,p0ActionId:first.actionId};
++ const out=await x.dispatch(logout(x.authority()));const login=await x.dispatch(auth(out.authority,session(),{explicitLogin:true,intent:'login'}));
++ await x.dispatch(mst(login.authority,m2));x=setup(x.data);
++ assert.equal((await x.credential(req)).ok,false);assert.equal(x.reads.length,0);assert.equal(x.secure.length,0);
++});
++test('credential dispatch replay after restart rejected; a new explicit action can retry',async()=>{
++ let x=setup();const first=await x.dispatch(mst(x.authority(),m2));
++ const req=z=>({userId:uid,mst:m2,reason:'selection',p0Epoch:z.authority.epoch,p0Revision:z.authority.revision,p0ActionId:z.actionId});
++ assert.equal((await x.credential(req(first))).ok,true);assert.equal(x.reads.length,1);
++ x=setup(x.data);assert.equal((await x.credential(req(first))).ok,false);assert.equal(x.reads.length,0);
++ const next=await x.dispatch(mst(x.authority(),m2));assert.equal(next.retryCredential,true);
++ assert.equal((await x.credential(req(next))).ok,true);assert.equal(x.reads.length,1);
++});
++test('actual content relay forwards envelope and sends ACK; metadata-only update does not republish auth',async()=>{
++ const x=setup(),posted=[],handlers={};const window={addEventListener:(n,f)=>handlers[n]=f,postMessage:m=>posted.push(clone(m))};
++ const chrome={runtime:{id:'fixture',sendMessage:msg=>msg.type==='autotax-web-cache-owned-mst-password'?x.credential(msg):x.dispatch(msg)},storage:x.chrome.storage};
++ const c=vm.createContext({window,document:{hidden:false,addEventListener(){}},location:{origin},chrome,console,URL});
++ vm.runInContext(content,c);await settled();const state=posted.find(z=>z.type==='state');assert.equal(state.authority.epoch,x.authority().epoch);posted.length=0;
++ const action=mst(state.authority,m1);handlers.message({source:window,origin,data:{...action,source:'autotax-web-auth-v1',type:'mst-push'}});await settled();
++ const ack=posted.find(z=>z.type==='p0-ack');assert.equal(ack?.actionId,action.p0.actionId);assert.equal(ack?.status,'applied');assert.equal(ack.authority.revision,1);
++ assert.equal(posted.filter(z=>z.type==='state').length,0);assert.equal(posted.filter(z=>z.type==='p0-authority').length,1);assert.equal(x.data[M].mst,m1);
++});
++test('native legacy still works for current explicit logout; durable epoch invalidates old versioned action',async()=>{
++ const x=setup();const first=await x.dispatch(mst(x.authority(),m2));x.state.clock=now+1000;
++ const out=await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_out',explicitLogout:true,syncedAt:now+1000},nativeSender);
++ assert.equal(out.applied,true);assert.equal(x.authority().state,'signed_out');assert.notEqual(x.authority().epoch,first.authority.epoch);
++ const y=setup(x.data);assert.equal((await y.dispatch(mst(first.authority,m3))).status,'conflict');
++});
++test('GATE native unversioned stale same-owner refresh must not overwrite relogin after restart',async()=>{
++ // Actual license.js legacy save stamps after awaited refresh; old and new
++ // request are indistinguishable without captured epoch/base from that producer.
++ let x=setup();await x.dispatch(mst(x.authority(),m1));const out=await x.dispatch(logout(x.authority()));
++ await x.dispatch(auth(out.authority,session(uid,'new-login'),{explicitLogin:true,intent:'login'}));
++ x=setup(x.data);x.state.clock=now+2000;
++ await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_in',session:session(uid,'old-native-refresh'),syncedAt:now+2000},nativeSender);
++ assert.equal(x.data[S].access_token,'new-login');
++});
+diff --git a/tests/p0/logout-corrective.test.mjs b/tests/p0/logout-corrective.test.mjs
+new file mode 100644
+index 0000000..606f8df
+--- /dev/null
++++ b/tests/p0/logout-corrective.test.mjs
+@@ -0,0 +1,111 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {setup,sess,uid,other,S,P,settle,deferred,until} from './native-harness.mjs';
++const sent=x=>x.messages.filter(m=>m.msg.explicitLogout).map(m=>m.msg);
++async function active(events='late'){
++ const x=setup({events}),p=x.panel('logout');await p.login(sess(uid,'active'));await x.flush();
++ return {x,p};
++}
++function intercept(p,fn){
++ const send=p.ctx.chrome.runtime.sendMessage;
++ p.ctx.chrome.runtime.sendMessage=async m=>fn(m,send);
++}
++for(const events of ['early','late'])test('actual logout conflicts with same-epoch Web MST, safely reconciles '+events,async()=>{
++ const {x,p}=await active(events);let first=true;
++ intercept(p,async(m,send)=>{if(m.explicitLogout&&first){first=false;assert.equal((await x.webMst()).status,'applied');x.restart()}return send(m)});
++ const epoch=x.authority().epoch;await p.api.performLogout();await x.flush();
++ assert.equal(x.data[S],null);assert.equal(x.authority().state,'signed_out');assert.equal(p.api.session(),null);
++ const actions=sent(x);assert.equal(actions.length,2);assert.equal(actions[0].p0.epoch,epoch);assert.equal(actions[1].p0.epoch,epoch);
++ assert.notEqual(actions[0].p0.actionId,actions[1].p0.actionId);assert.equal(actions[1].p0.baseRevision,actions[0].p0.baseRevision+1);
++});
++test('actual logout cannot rebase onto same-owner new epoch',async()=>{
++ const {x,p}=await active();const b=x.panel('new');let first=true;
++ intercept(p,async(m,send)=>{if(m.explicitLogout&&first){first=false;await b.login(sess(uid,'new-login'));x.restart()}return send(m)});
++ await p.api.performLogout();await x.flush();assert.equal(x.data[S].access_token,'new-login');assert.equal(sent(x).length,1);
++ assert.match(p.el('lic-login-status').textContent,/thay đổi|chưa lưu/);
++});
++test('actual logout cannot rebase onto different owner',async()=>{
++ const {x,p}=await active();const b=x.panel('new');let first=true;
++ intercept(p,async(m,send)=>{if(m.explicitLogout&&first){first=false;await b.login(sess(other,'new-owner'));x.restart()}return send(m)});
++ await p.api.performLogout();await x.flush();assert.equal(x.data[S].user.id,other);assert.equal(sent(x).length,1);
++});
++test('double lost ACK after durable logout reconciles signed-out without fresh action',async()=>{
++ const {x,p}=await active();p.settings.ack=async(r,m)=>{if(m.explicitLogout)throw Error('lost ACK');return r};
++ await p.api.performLogout();await x.flush();assert.equal(x.data[S],null);assert.equal(p.api.session(),null);
++ const actions=sent(x);assert.equal(actions.length,2);assert.deepEqual(actions[0],actions[1]);
++ assert.match(p.el('lic-login-status').textContent,/Đã đăng xuất AutoTax/);
++});
++test('double transport failure retains retry and never restores same-epoch session',async()=>{
++ const {x,p}=await active();let fail=true;
++ intercept(p,async(m,send)=>{if(m.explicitLogout&&fail)throw Error('transport offline');return send(m)});
++ await p.api.performLogout();assert.equal(p.api.session(),null);assert.equal(x.data[S].access_token,'active');
++ await x.webMst();await x.flush();assert.equal(p.api.session(),null);assert.match(p.el('lic-login-status').textContent,/chưa lưu/);
++ assert.equal(typeof p.eventsFor.get('generated:button:click'),'function');
++ fail=false;await p.api.performLogout();await x.flush();assert.equal(x.data[S],null);assert.equal(p.api.session(),null);
++ assert.match(p.el('lic-login-status').textContent,/Đã đăng xuất AutoTax/);
++});
++test('two consecutive conflicts leave visible failure, explicit retry completes same epoch',async()=>{
++ const {x,p}=await active();let remaining=2,n=0;
++ intercept(p,async(m,send)=>{if(m.explicitLogout&&remaining>0){remaining--;await x.webMst('123456789'+(++n))}return send(m)});
++ await p.api.performLogout();await x.flush();assert.equal(x.data[S].access_token,'active');assert.equal(p.api.session(),null);
++ assert.match(p.el('lic-login-status').textContent,/chưa lưu/);assert.equal(sent(x).length,2);
++ await p.api.performLogout();await x.flush();assert.equal(x.data[S],null);assert.equal(p.api.session(),null);
++});
++test('legacy explicit login after activation fails closed without bypass',async()=>{
++ const {x}=await active();const before=x.writes.length;
++ const r=await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_in',session:sess(other,'old-legacy'),explicitLogin:true,syncedAt:1800000300000},{id:'fixture',url:'https://tracuuhoadon.top/'});
++ assert.equal(r.status,'upgrade_required');assert.equal(x.writes.length,before);assert.equal(x.data[S].access_token,'active');
++});
++
++test('same-epoch competing native token refresh does not defeat logout',async()=>{
++ const {x,p}=await active();const otherPanel=x.panel('refresh');let first=true;
++ intercept(p,async(m,send)=>{if(m.explicitLogout&&first){first=false;assert.equal(await otherPanel.api.refreshToken(),true)}return send(m)});
++ await p.api.performLogout();await x.flush();assert.equal(x.data[S],null);assert.equal(p.api.session(),null);
++ const actions=sent(x);assert.equal(actions.length,2);assert.equal(actions[0].p0.epoch,actions[1].p0.epoch);
++});
++test('failed initial authority read retains visible retry; real retry click completes',async()=>{
++ const {x,p}=await active();let fail=true;
++ intercept(p,async(m,send)=>{if(m.type==='autotax-p0-native-authority-v1'&&fail)throw Error('offline');return send(m)});
++ await p.api.performLogout();assert.equal(p.api.session(),null);assert.equal(x.data[S].access_token,'active');
++ assert.match(p.el('lic-login-status').textContent,/chưa lưu/);assert.equal(sent(x).length,0);
++ fail=false;p.eventsFor.get('generated:button:click')();await until(()=>x.data[S]===null,'retry click');await settle();await x.flush();
++ assert.equal(p.api.session(),null);assert.match(p.el('lic-login-status').textContent,/Đã đăng xuất AutoTax/);
++});
++test('superseded logout never clears remembered credentials after new owner login',async()=>{
++ const {x,p}=await active();const b=x.panel('new');let first=true,removes=0;
++ p.ctx.DemoSecureStorage.removeItem=async()=>{removes++};
++ intercept(p,async(m,send)=>{if(m.explicitLogout&&first){first=false;await b.login(sess(other,'new-owner'))}return send(m)});
++ await p.api.performLogout();await x.flush();assert.equal(x.data[S].user.id,other);assert.equal(removes,0);
++});
++test('actual bundled legacy Web producer: preactivation relogin works; activated explicit login cannot downgrade',async()=>{
++ const fs=await import('node:fs'),vm=await import('node:vm');
++ const origin='https://tracuuhoadon.top',webSender={id:'fixture',url:origin+'/'};
++ const bridge=fs.readFileSync('docs/auth-extension-bridge.js','utf8'),relay=fs.readFileSync('official/web-auth-sync.js','utf8');
++ for(const versioned of [false,true]){
++  const x=setup(),p=x.panel('native');
++  if(versioned)await p.login(sess(uid,'activated'));
++  const replies=[],handlers=new Map(),values=new Map(),authListeners=[];
++  let webSession=x.data[S];
++  const window={addEventListener:(n,f)=>{const v=handlers.get(n)||[];v.push(f);handlers.set(n,v)},
++   removeEventListener(){},postMessage:m=>queueMicrotask(()=>{for(const f of handlers.get('message')||[])f({source:window,origin,data:m})})};
++  const client={auth:{getSession:async()=>({data:{session:webSession}}),
++   setSession:async({access_token})=>{webSession=access_token==='new-legacy'?sess(other,'new-legacy'):x.data[S];return {error:null}},
++   signOut:async()=>{webSession=null;return {error:null}},
++   onAuthStateChange:f=>{authListeners.push(f);queueMicrotask(()=>f('INITIAL_SESSION',webSession));return {data:{subscription:{unsubscribe(){}}}}}}};
++  window.AutoTaxSharedClient=client;
++  const chrome={runtime:{id:'fixture',sendMessage:async m=>{if(m.type!=='autotax-auth-commit-v12')return {ok:false};
++   const r=await x.dispatch(m,webSender);replies.push({m,r});return r}},storage:p.ctx.chrome.storage};
++  const c=vm.createContext({window,document:{hidden:false,addEventListener(){},dispatchEvent(){},getElementById(){return null}},location:{origin},
++   chrome,localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)},
++   queueMicrotask,setTimeout:()=>0,clearTimeout(){},URL,console,Date:class extends Date{static now(){return 1800000000200}},CustomEvent:class{constructor(t,o){this.type=t;this.detail=o?.detail}}});
++  vm.runInContext(relay,c);vm.runInContext(bridge,c);await settle();
++  if(!versioned){
++   await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_out',explicitLogout:true,syncedAt:1800000000200},{id:'fixture',url:'chrome-extension://fixture/index.html'});await settle();
++  }
++  const before=x.writes.length;webSession=sess(other,'new-legacy');window.AutoTaxAuthBridgeExplicitLogin(webSession);await settle(70);
++  const login=replies.findLast(z=>z.m.explicitLogin);
++  assert(login,'actual legacy producer sent explicit login');
++  if(versioned){assert.equal(login.r.status,'upgrade_required');assert.equal(x.writes.length,before);assert.equal(x.data[S].access_token,'activated')}
++  else{assert.equal(x.data[S]?.access_token,'new-legacy');assert.equal(x.authority().active,false)}
++ }
++});
+diff --git a/tests/p0/logout-persistence.test.mjs b/tests/p0/logout-persistence.test.mjs
+new file mode 100644
+index 0000000..6add43b
+--- /dev/null
++++ b/tests/p0/logout-persistence.test.mjs
+@@ -0,0 +1,70 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {setup,sess,uid,other,S,P,settle,deferred,until,clone} from './native-harness.mjs';
++const K='autotax_native_logout_pending_v1';
++const sent=x=>x.messages.filter(m=>m.msg.explicitLogout).map(m=>m.msg);
++const begin=x=>x.messages.filter(m=>m.msg.logoutIntent?.kind==='begin');
++const intercept=(p,fn)=>{const send=p.ctx.chrome.runtime.sendMessage;p.ctx.chrome.runtime.sendMessage=m=>fn(m,send)};
++async function active(events='late'){const x=setup({events}),p=x.panel('old');await p.login(sess(uid,'active'));await x.flush();return {x,p}}
++async function reopen(x,name='fresh'){x.restart();const p=x.panel(name);p.api.seed(null,null);await p.api.init();await settle();return p}
++const retry=async(p,x)=>{const fn=p.eventsFor.get('generated:button:click');assert.equal(typeof fn,'function');fn();await until(()=>x.data[S]===null,'retry logout');await settle();await x.flush()};
++test('restart and reopen preserves pending warning, no auto-send, exact retry envelope',async()=>{
++ const {x,p}=await active();intercept(p,async(m,send)=>{if(m.explicitLogout)throw Error('offline');return send(m)});
++ await p.api.performLogout();assert.equal(x.data[S].access_token,'active');assert.equal(p.api.session(),null);
++ const record=clone(x.data[K]);assert(record);assert.deepEqual(Object.keys(record).sort(),['actionId','active','baseRevision','epoch','owner','startedAt','state','version']);
++ assert.equal(record.owner,uid);assert.equal(record.epoch,x.authority().epoch);
++ // The worker has not seen the lost transport, so compare the durable
++ // envelope to the explicit retry, not to a fabricated auth message.
++ const count=sent(x).length,writeCount=x.writes.length;const fresh=await reopen(x);
++ assert.equal(sent(x).length,count);assert.equal(x.writes.length,writeCount);
++ assert.equal(fresh.api.session(),null);assert.match(fresh.el('lic-login-status').textContent,/chưa lưu/);
++ await retry(fresh,x);const m=sent(x).at(-1);
++ assert.equal(m.p0.actionId,record.actionId);assert.equal(m.p0.baseRevision,record.baseRevision);assert.equal(m.p0.epoch,record.epoch);assert.equal(m.syncedAt,record.startedAt);
++ assert.equal(x.data[K],null);assert.equal(fresh.api.session(),null);
++});
++test('pending same epoch across worker restart and intervening MST, only correlated conflict allows rebase',async()=>{
++ const {x,p}=await active();intercept(p,async(m,send)=>{if(m.explicitLogout)throw Error('offline');return send(m)});
++ await p.api.performLogout();const record=clone(x.data[K]);await x.webMst();await x.flush();
++ const fresh=await reopen(x);const n=sent(x).length;assert.equal(fresh.api.session(),null);assert.equal(sent(x).length,n);
++ await retry(fresh,x);const a=sent(x).slice(n);assert.equal(a.length,2);assert.equal(a[0].p0.actionId,record.actionId);
++ assert.equal(a[0].p0.baseRevision,record.baseRevision);assert.notEqual(a[1].p0.actionId,record.actionId);assert.equal(a[1].p0.epoch,record.epoch);
++ assert.equal(a[1].p0.baseRevision,record.baseRevision+1);assert.equal(x.data[K],null);
++});
++for(const owner of [uid,other])test('new login invalidates old pending record, owner '+owner,async()=>{
++ const {x,p}=await active();intercept(p,async(m,send)=>{if(m.explicitLogout)throw Error('offline');return send(m)});
++ await p.api.performLogout();const stale=clone(x.data[K]);const b=x.panel('new');await b.login(sess(owner,'new-login'));await x.flush();
++ assert.equal(x.data[K],null);const n=sent(x).length;const fresh=await reopen(x);
++ assert.equal(fresh.api.session().access_token,'new-login');assert.equal(sent(x).length,n);
++ const old=await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_out',explicitLogout:true,userId:stale.owner,intent:'logout',syncedAt:stale.startedAt,p0:{version:1,epoch:stale.epoch,baseRevision:stale.baseRevision,actionId:stale.actionId}});
++ assert.equal(old.status,'conflict');assert.equal(x.data[S].access_token,'new-login');
++});
++test('two panels share pending action; one durable begin and one canonical logout',async()=>{
++ const {x,p}=await active();const b=x.panel('second');const wait=deferred();
++ intercept(p,async(m,send)=>{if(m.explicitLogout)await wait.promise;return send(m)});
++ const first=p.api.performLogout();await until(()=>!!x.data[K],'durable pending');
++ const action=clone(x.data[K]);await b.api.performLogout();wait.resolve();await first;await x.flush();
++ assert.equal(x.data[S],null);assert.equal(x.data[K],null);assert.equal(x.writes.filter(w=>w[K]?.state==='pending').length,1);
++ assert(sent(x).every(m=>m.p0.actionId===action.actionId));
++ assert.equal(x.writes.filter(w=>w[S]===null).length,1);
++});
++test('worker restart after durable begin but lost begin ACK: fresh panel can retry exact stored action',async()=>{
++ const {x,p}=await active();const hold=deferred();let intercepted=false;
++ intercept(p,async(m,send)=>{const r=await send(m);if(m.logoutIntent?.kind==='begin'&&!intercepted){intercepted=true;await hold.promise;throw Error('begin ACK lost')}return r});
++ const old=p.api.performLogout();await until(()=>!!x.data[K],'begin persisted');
++ const record=clone(x.data[K]);const fresh=await reopen(x);assert.equal(fresh.api.session(),null);assert.equal(sent(x).length,0);
++ await retry(fresh,x);hold.resolve();await old;assert.equal(sent(x).length,1);assert.equal(sent(x)[0].p0.actionId,record.actionId);
++});
++test('durable persistence failure stops logout write, keeps explicit warning, retry can persist then commit',async()=>{
++ const {x,p}=await active();const set=p.ctx.chrome.storage.local.set;let fail=true;
++ p.ctx.chrome.storage.local.set=async obj=>{if(fail&&obj[K]?.state==='pending')throw Error('disk unavailable');return set(obj)};
++ await p.api.performLogout();assert.equal(x.data[S].access_token,'active');assert.equal(x.data[K],undefined);assert.equal(sent(x).length,0);
++ assert.match(p.el('lic-login-status').textContent,/Chưa lưu được yêu cầu chờ/);assert.equal(p.api.session(),null);
++ fail=false;await retry(p,x);assert.equal(x.data[K],null);
++});
++test('native authority persistence operations reject Web sender and stale epoch',async()=>{
++ const {x}=await active();const q=x.authority(),op={kind:'begin',owner:q.ownerId,epoch:q.epoch,active:q.active,baseRevision:q.revision,actionId:'valid_action_id_0001',startedAt:1800000000000};
++ const bad=await x.dispatch({type:'autotax-p0-native-authority-v1',logoutIntent:op},{id:'fixture',url:'https://tracuuhoadon.top/'});
++ assert.equal(bad.ok,false);assert.equal(x.data[K],undefined);
++ const badEpoch=await x.dispatch({type:'autotax-p0-native-authority-v1',logoutIntent:{...op,epoch:'stale'}});
++ assert.equal(badEpoch.intentStatus,'conflict');assert.equal(x.data[K],undefined);
++});
+diff --git a/tests/p0/native-harness.mjs b/tests/p0/native-harness.mjs
+new file mode 100644
+index 0000000..697000b
+--- /dev/null
++++ b/tests/p0/native-harness.mjs
+@@ -0,0 +1,104 @@
++import fs from 'node:fs';
++import vm from 'node:vm';
++import assert from 'node:assert/strict';
++import {randomUUID} from 'node:crypto';
++import {setImmediate as tick} from 'node:timers/promises';
++export const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
++export const S='autotax_license_session_v1',A='autotax_auth_sync_v1',F='autotax_extension_explicit_logout_v12412',M='autotax_selected_mst_sync_v124g',P='autotax_p0_authority_v1';
++export const now=1800000000000;
++export const sess=(id=uid,t='initial',metadata={})=>({user:{id,email:id===uid?'first@gmail.com':'second@gmail.com',email_confirmed_at:'2026-01-01',app_metadata:metadata},access_token:t,refresh_token:'R-'+t,expires_at:now/1000+3600});
++export const clone=x=>structuredClone(x);
++export const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
++export async function settle(n=25){for(let i=0;i<n;i++)await tick()}
++export async function until(f,label){for(let i=0;i<150;i++){if(f())return;await tick()}throw Error('wait: '+label)}
++const root=process.env.AUTOTAX_NATIVE_ROOT||process.cwd();
++const bgRaw=fs.readFileSync(root+'/official/background.js','utf8'),licRaw=fs.readFileSync(root+'/official/license.js','utf8');
++const start=bgRaw.indexOf("const SESSION_STORE='autotax_license_session_v1';"),end=bgRaw.indexOf('// First installation must not overwrite',start);
++assert(start>=0&&end>start);
++const workerSource=bgRaw.slice(start,end);
++assert(licRaw.trimEnd().endsWith('})();'));
++const licenseSource=licRaw.trimEnd().slice(0,-5)+
++  '\n;globalThis.nativeFixture={refreshToken,auth,performLogout,status,check,changePassword,completeForcedPassword,openOtp,init,session:()=>structuredClone(session),epoch:()=>authActionEpoch,license:()=>structuredClone(license),seed:(s,a)=>{session=structuredClone(s);if(typeof nativeViewAuthority!=="undefined")nativeViewAuthority=structuredClone(a);},getAuthority:()=>typeof nativeViewAuthority==="undefined"?null:structuredClone(nativeViewAuthority)};\n})();';
++const nativeSender={id:'fixture',url:'chrome-extension://fixture/index.html'};
++const webSender={id:'fixture',url:'https://tracuuhoadon.top/'};
++export function setup({initial=sess(),events='early',locks=true}={}){
++ let data=initial?{[S]:clone(initial),[A]:{state:'signed_in',session:clone(initial),syncedAt:now-100,source:'web'},[F]:null,[M]:null}:{};
++ let listeners=[],pendingEvents=[],observers=[],worker,clock=now;
++ const writes=[],messages=[],requests=[],errors=[],secure=[],emitted=[],lockLog=[];
++ let lockTail=Promise.resolve();
++ const sharedLocks={request:(name,fn)=>{lockLog.push(name);const job=lockTail.then(fn,fn);lockTail=job.catch(()=>{});return job}};
++ const get=async(keys)=>keys==null?clone(data):Object.fromEntries((typeof keys==='string'?[keys]:keys).map(k=>[k,clone(data[k])]));
++ const notify=(change)=>{for(const f of observers)f(clone(change),'local')};
++ const set=async(changes)=>{
++  const changed={};for(const [k,v] of Object.entries(changes)){changed[k]={oldValue:clone(data[k]),newValue:clone(v)};data[k]=clone(v)}
++  writes.push(clone(changes));if(events==='early')notify(changed);else pendingEvents.push(changed);
++ };
++ const storage={local:{get,set,remove:async keys=>{for(const k of typeof keys==='string'?[keys]:keys)delete data[k]}},onChanged:{addListener:f=>observers.push(f)}};
++ const date=class extends Date{static now(){return ++clock}};
++ const logger={log(){},warn(...x){errors.push(x.join(' '))},error(...x){errors.push(x.join(' '))}};
++ function restart(){
++  listeners=[];
++  const runtime={id:'fixture',getURL:p=>'chrome-extension://fixture/'+p,onMessage:{addListener:f=>listeners.push(f)},sendMessage:async()=>({ok:true})};
++  worker=vm.createContext({chrome:{runtime,storage},URL,crypto:{randomUUID},Date:date,console:logger,
++   currentAutoTaxAccountId:async()=>data[F]?.at?'':data[S]?.user?.id,readLastWebMstCredential:async()=>({ok:false}),DemoSecureStorage:{setItem:async(...x)=>secure.push(x)}});
++  vm.runInContext(workerSource+'\n;globalThis.workerFixture={snapshot:p0Snapshot};',worker);
++ }
++ restart();
++ const authority=()=>clone(worker.workerFixture.snapshot(data));
++ const dispatch=(msg,sender=nativeSender)=>new Promise((resolve,reject)=>{
++  for(const f of listeners){let used=false;const ret=f(clone(msg),sender,x=>{used=true;resolve(clone(x))});if(ret||used)return}
++  reject(Error('unhandled '+msg.type))
++ });
++ const webMst=async(mst='1234567890')=>{const a=authority();return dispatch({type:'autotax-web-mst-select-v1',userId:a.ownerId,mst,syncedAt:clock+1,intent:'selection',p0:{version:1,epoch:a.epoch,baseRevision:a.revision,actionId:randomUUID()}},webSender)};
++ function panel(name='panel'){
++  const settings={refresh:async()=>sess(uid,'fresh-'+name),login:async()=>sess(uid,'login-'+name),otp:async()=>sess(uid,'otp-'+name),status:async()=>({allowed:true}),user:async()=>clone(data[S]?.user||{}),reset:async()=>({ok:true}),ack:async result=>result};
++  const elements=new Map(),docHandlers=new Map(),eventsFor=new Map();
++  function el(id){
++   if(id==='license-card')return null;
++   if(!elements.has(id)){
++    const e={id,value:'',textContent:'',hidden:false,disabled:false,checked:true,open:false,dataset:{},style:{},className:'',childElementCount:0,
++     classList:{add(){},remove(){},toggle(){},contains(){return false}},querySelectorAll:()=>[],querySelector:()=>el('query-child'),append(){},appendChild(){},replaceChildren(){},remove(){},setAttribute(){},removeAttribute(){},animate(){},
++     addEventListener:(type,f)=>eventsFor.set(id+':'+type,f),removeEventListener(){},showModal(){e.open=true},close(){e.open=false}};
++    elements.set(id,e)
++   }return elements.get(id);
++  }
++  const document={getElementById:el,querySelectorAll:()=>[],querySelector:()=>null,createElement:tag=>el('generated:'+tag),body:el('body'),hidden:false,addEventListener:(type,f)=>docHandlers.set(type,f),
++   dispatchEvent:e=>{if(e.type==='autotax-license-change')emitted.push({name,session:clone(e.detail.session),license:clone(e.detail.license)})}};
++  const window={AutoTaxSharedMstVault:{setAuthProvider(){},unlocked:async()=>false,unlock:async()=>({unlocked:false}),resume:async()=>false,lock(){},rekey:async()=>true},addEventListener(){}};
++  const mockSecure={getItem:async()=>null,setItem:async(...args)=>secure.push(args),removeItem:async()=>{}};
++  const runtime={id:'fixture',getURL:p=>'chrome-extension://fixture/'+p,sendMessage:async msg=>{
++   messages.push({name,msg:clone(msg)});
++   if(!['autotax-auth-commit-v12','autotax-p0-native-authority-v1'].includes(msg.type))return {ok:true};
++   const result=await dispatch(msg);
++   if(msg.type==='autotax-auth-commit-v12')return settings.ack(result,clone(msg));
++   return result
++  },onMessage:{addListener(){}}};
++  const response=data=>({ok:true,status:200,json:async()=>clone(data)});
++  const fetch=async(url,options={})=>{
++   const u=new URL(url),kind=u.pathname+u.search;requests.push({name,kind,body:options.body||'',token:options.headers?.Authorization||'',method:options.method||'GET'});
++   let value;
++   if(kind.includes('grant_type=refresh_token'))value=await settings.refresh(options);
++   else if(kind.includes('grant_type=password'))value=await settings.login(options);
++   else if(u.pathname==='/auth/v1/verify')value=await settings.otp(options);
++   else if(u.pathname==='/auth/v1/user'&&options.method!=='PUT')value=await settings.user(options);
++   else if(u.pathname.includes('autotax_my_entitlements_v118'))value=await settings.status(options);
++   else if(u.pathname.includes('autotax-admin-password-reset'))value=await settings.reset(options);
++   else if(u.pathname==='/auth/v1/user')value={ok:true};
++   else value=[];
++   return response(value);
++  };
++  const ctx=vm.createContext({window,document,chrome:{runtime,storage,tabs:{create:async()=>({})}},URL,crypto:{randomUUID},Date:date,structuredClone,AbortSignal,fetch,
++   console:logger,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail}},matchMedia:()=>({matches:true}),setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},
++   DemoSecureStorage:mockSecure,AutoTaxAccountFlow:{normalizeEmail:s=>String(s).trim().toLowerCase(),message:e=>String(e?.message||e),usernameSession:async()=>settings.login({})},
++   navigator:locks?{locks:sharedLocks}:{}});
++  vm.runInContext(licenseSource,ctx,{filename:'official/license.js'});
++  const api=ctx.nativeFixture;api.seed(data[F]?.at?null:data[S]||null,authority());
++  const p={name,api,settings,el,eventsFor,docHandlers,ctx,
++   login:async(next)=>{settings.login=async()=>clone(next);el('lic-email').value=next.user.email;el('lic-password').value='fixture-password';await api.auth('login');await settle()},
++   registerDom:async()=>{docHandlers.get('DOMContentLoaded')();await settle()},
++   otpLogin:async(next)=>{settings.otp=async()=>clone(next);api.openOtp(next.user.email,'email');el('lic-otp-code').value='123456';await eventsFor.get('lic-otp-form:submit')({preventDefault(){}});await settle()},
++   refreshMessages:()=>messages.filter(x=>x.name===name&&x.msg.type==='autotax-auth-commit-v12'&&x.msg.intent==='refresh').map(x=>x.msg)};
++  return p
++ }
++ return {get data(){return data},writes,messages,requests,errors,secure,emitted,lockLog,authority,dispatch,webMst,panel,restart,flush:async()=>{const old=pendingEvents;pendingEvents=[];for(const e of old)notify(e);await settle()},setEvents:mode=>{events=mode},refreshCount:()=>requests.filter(x=>x.kind.includes('grant_type=refresh_token')).length};
++}
+diff --git a/tests/p0/verify-aba-integration.mjs b/tests/p0/verify-aba-integration.mjs
+new file mode 100644
+index 0000000..5ca46a5
+--- /dev/null
++++ b/tests/p0/verify-aba-integration.mjs
+@@ -0,0 +1,56 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {setup,sess,uid,other,S,P,clone,deferred,settle,until} from './native-harness.mjs';
++test('old refresh after logout/relogin same owner + restart, storage delayed',async()=>{
++ const x=setup({events:'late'}),a=x.panel('old'),b=x.panel('current'),http=deferred();a.settings.refresh=()=>http.promise;
++ const pending=a.api.refreshToken();await until(()=>x.refreshCount()===1,'old HTTP');
++ await b.api.performLogout();await b.login(sess(uid,'new-login'));assert.equal(x.data[S].access_token,'new-login');x.restart();
++ http.resolve(sess(uid,'old-native-refresh'));assert.equal(await pending,false);assert.equal(x.data[S].access_token,'new-login');assert.notEqual(a.api.session()?.access_token,'old-native-refresh');await x.flush();assert.equal(a.api.session()?.access_token,'new-login');
++});
++test('logout during refresh, early events',async()=>{
++ const x=setup(),a=x.panel(),http=deferred();a.settings.refresh=()=>http.promise;const pending=a.api.refreshToken();await until(()=>x.refreshCount()===1,'HTTP');await a.api.performLogout();http.resolve(sess(uid,'old'));assert.equal(await pending,false);assert.equal(x.data[S],null);assert.equal(a.api.session(),null)
++});
++test('A to B to A, held HTTP, delayed events, restart',async()=>{
++ const x=setup({events:'late'}),a=x.panel('old'),b=x.panel('current'),http=deferred();a.settings.refresh=()=>http.promise;
++ const pending=a.api.refreshToken();await until(()=>x.refreshCount()===1,'old HTTP');await b.login(sess(other,'B'));await b.login(sess(uid,'new-A'));x.restart();http.resolve(sess(uid,'old-A'));
++ assert.equal(await pending,false);assert.equal(x.data[S].access_token,'new-A');assert.notEqual(a.api.session()?.access_token,'old-A');await x.flush();assert.equal(a.api.session()?.access_token,'new-A')
++});
++test('two native panels share lock, second adopts canonical rotated token',async()=>{
++ const x=setup(),a=x.panel('a');await a.login(sess(uid,'active'));const b=x.panel('b'),http=deferred();a.settings.refresh=()=>http.promise;b.settings.refresh=async()=>{throw Error('unexpected second network rotation')};
++ const aJob=a.api.refreshToken(),bJob=b.api.refreshToken();await until(()=>x.refreshCount()===1,'first refresh');await settle();try{assert.equal(x.refreshCount(),1);}finally{http.resolve(sess(uid,'rotated'))}
++ assert.equal(await aJob,true);assert.equal(await bJob,true);assert.equal(x.refreshCount(),1);assert.equal(a.api.session().refresh_token,'R-rotated');assert.equal(b.api.session().refresh_token,'R-rotated');assert.equal(x.lockLog.length,2)
++});
++test('CAS conflict after Web MST action, no restamp',async()=>{
++ const x=setup({events:'late'}),a=x.panel(),http=deferred();a.settings.refresh=()=>http.promise;
++ const pending=a.api.refreshToken();await until(()=>x.refreshCount()===1,'HTTP');await x.webMst();http.resolve(sess(uid,'candidate'));assert.equal(await pending,false);assert.equal(x.data[S].access_token,'initial');assert.equal(a.api.session().access_token,'initial');assert.equal(a.refreshMessages().length,1);assert.equal(x.writes.length,1)
++});
++test('old ACK arrives after newer same-owner login',async()=>{
++ const x=setup(),a=x.panel('old'),b=x.panel('new'),held=deferred();a.settings.ack=async(r,m)=>m.intent==='refresh'?held.promise.then(()=>r):r;
++ const pending=a.api.refreshToken();await until(()=>x.data[S].access_token==='fresh-old','commit');await settle();
++ try{assert.equal(a.api.session().access_token,'initial');await b.login(sess(uid,'new-login'));await settle();}finally{held.resolve()}
++ assert.equal(await pending,false);assert.equal(x.data[S].access_token,'new-login');assert.equal(a.api.session().access_token,'new-login');assert(!x.emitted.some(e=>e.name==='old'&&e.session?.access_token==='fresh-old'));
++});
++test('old network failure cannot adopt new login as successful refresh',async()=>{
++ const x=setup({events:'late'}),a=x.panel('old'),b=x.panel('new'),http=deferred();a.settings.refresh=()=>http.promise;
++ const pending=a.api.refreshToken();await until(()=>x.refreshCount()===1,'HTTP');await b.api.performLogout();await b.login(sess(uid,'new-login'));http.reject(Error('old refresh token rejected'));
++ assert.equal(await pending,false);assert.equal(x.data[S].access_token,'new-login');assert.notEqual(a.api.session()?.access_token,'new-login');await x.flush();assert.equal(a.api.session()?.access_token,'new-login');
++});
++test('replay actual native refresh after new login and restart',async()=>{
++ const x=setup(),a=x.panel();assert(await a.api.refreshToken());const old=a.refreshMessages()[0];await a.login(sess(uid,'new'));const before=x.writes.length;x.restart();const ack=await x.dispatch(old);assert.equal(ack.status,'conflict');assert.equal(x.writes.length,before);assert.equal(x.data[S].access_token,'new')
++});
++test('held status entitlement after same-owner relogin cannot grant old result',async()=>{
++ const x=setup({events:'late'}),a=x.panel('old'),b=x.panel('new'),hold=deferred();a.settings.status=()=>hold.promise;
++ const pending=a.api.status();await until(()=>x.requests.some(r=>r.name==='old'&&r.kind.includes('my_entitlements')),'status HTTP');await b.login(sess(uid,'new-login'));hold.resolve({allowed:true,old:true});
++ const result=await pending;assert.equal(result?.allowed,false);assert.equal(a.api.license()?.old,undefined);await x.flush();assert.equal(a.api.session()?.access_token,'new-login')
++});
++test('forced reset stale completion cannot logout new same-owner login',async()=>{
++ const x=setup({events:'late',initial:sess(uid,'forced',{autotax_force_password_change:true})}),a=x.panel('old'),b=x.panel('new'),hold=deferred();
++ a.el('lic-forced-password-new').value='password-new1';a.el('lic-forced-password-confirm').value='password-new1';a.settings.reset=()=>hold.promise;
++ const pending=a.api.completeForcedPassword();await until(()=>x.requests.some(r=>r.name==='old'&&r.kind.includes('admin-password-reset')),'reset HTTP');await b.login(sess(uid,'new-login'));hold.resolve({ok:true});await pending;assert.equal(x.data[S].access_token,'new-login');assert(!x.messages.some(m=>m.name==='old'&&m.msg.explicitLogout));
++});
++
++test('early migration epoch change cancels pending native result before send',async()=>{
++ const x=setup(),a=x.panel(),http=deferred();a.settings.refresh=()=>http.promise;
++ const pending=a.api.refreshToken();await until(()=>x.refreshCount()===1,'HTTP');await x.webMst();await settle();http.resolve(sess(uid,'candidate'));
++ assert.equal(await pending,false);assert.equal(x.data[S].access_token,'initial');assert.equal(a.api.session().access_token,'initial');assert.equal(a.refreshMessages().length,0);assert.equal(x.writes.length,1);
++});
+diff --git a/tests/p0/verify-fix.mjs b/tests/p0/verify-fix.mjs
+new file mode 100644
+index 0000000..18484e6
+--- /dev/null
++++ b/tests/p0/verify-fix.mjs
+@@ -0,0 +1,54 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {setup,sess,uid,other,S,P,clone,deferred,settle,until} from './native-harness.mjs';
++test('native refresh on migration, canonical ACK and no extra passive writes',async()=>{
++ const x=setup(),p=x.panel();assert.equal(x.authority().active,false);
++ assert.equal(await p.api.refreshToken(),true);assert.equal(p.api.session().access_token,'fresh-panel');assert.equal(x.data[S].access_token,'fresh-panel');assert.equal(x.authority().active,true);assert.equal(x.writes.length,1);
++ const msg=p.refreshMessages()[0];assert.equal(msg.p0.baseRevision,0);assert.match(msg.p0.epoch,/^legacy:/);assert.equal(msg.intent,'refresh');
++ const count=x.writes.length;assert.equal((await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_in',session:clone(x.data[S]),syncedAt:1800000000100})).status,'unchanged');assert.equal(x.writes.length,count);
++});
++test('legacy stale token rejected; native authority read restricted',async()=>{
++ const x=setup(),p=x.panel();await p.login(sess(uid,'current'));const q=x.authority(),before=x.writes.length;
++ const r=await x.dispatch({type:'autotax-auth-commit-v12',state:'signed_in',session:sess(uid,'stale'),syncedAt:1800000000120});
++ assert.equal(r.status,'upgrade_required');assert.equal(x.data[S].access_token,'current');assert.equal(x.writes.length,before);assert.deepEqual(x.authority(),q);
++ for(const sender of [{id:'fixture',url:'https://tracuuhoadon.top/'},{id:'other',url:'chrome-extension://fixture/index.html'},{id:'fixture',url:'chrome-extension://fixture/index.html.fake'}]){
++  const result=await x.dispatch({type:'autotax-p0-native-authority-v1'},sender);assert.equal(result.ok,false);assert.equal(result.session,undefined)
++ }
++});
++test('network failure retains stored session',async()=>{
++ const x=setup(),p=x.panel();p.settings.refresh=async()=>{throw Error('offline')};
++ assert.equal(await p.api.refreshToken(),false);assert.equal(x.data[S].access_token,'initial');assert.equal(p.api.session().access_token,'initial');assert.equal(x.writes.length,0);
++});
++for(const events of ['early','late'])test('commit before publish, storage '+events+' ACK',async()=>{
++ const x=setup({events}),p=x.panel(),ack=deferred();p.settings.ack=async(r,m)=>m.intent==='refresh'?ack.promise.then(()=>r):r;
++ const refresh=p.api.refreshToken();await until(()=>x.writes.length===1,'durable commit');await settle();
++ try{assert.equal(x.data[S].access_token,'fresh-panel');assert.equal(p.api.session().access_token,'initial');assert(!x.emitted.some(e=>e.session?.access_token==='fresh-panel'));}finally{ack.resolve();}
++ assert.equal(await refresh,true);await x.flush();assert.equal(p.api.session().access_token,'fresh-panel');assert.equal(x.writes.length,1);
++});
++test('lost ACK resends exact action, one write',async()=>{
++ const x=setup(),p=x.panel();let n=0;p.settings.ack=async(r,m)=>{if(m.intent==='refresh'&&++n===1)throw Error('lost ACK');return r};
++ assert.equal(await p.api.refreshToken(),true);const m=p.refreshMessages();assert.equal(m.length,2);assert.deepEqual(m[0],m[1]);assert.equal(x.writes.length,1);assert.equal(p.api.session().access_token,'fresh-panel');
++});
++test('native explicit login/logout',async()=>{
++ const x=setup({initial:null}),p=x.panel();await p.login(sess(uid,'native-login'));assert.equal(p.api.session()?.access_token,'native-login');assert.equal(x.data[S]?.access_token,'native-login');const e=x.authority().epoch;
++ await p.api.performLogout();assert.equal(p.api.session(),null);assert.equal(x.data[S],null);assert.equal(x.authority().state,'signed_out');assert.notEqual(x.authority().epoch,e);
++ assert(x.messages.some(x=>x.msg.explicitLogin&&x.msg.p0));assert(x.messages.some(x=>x.msg.explicitLogout&&x.msg.p0&&x.msg.userId===uid));
++});
++test('status/check gets entitlement and identity without passive write',async()=>{
++ const x=setup(),p=x.panel();p.settings.user=async()=>({...x.data[S].user,app_metadata:{test:'fresh'}});
++ const result=await p.api.check();assert.equal(result.allowed,true);assert.equal(p.api.session().user.app_metadata.test,'fresh');assert.equal(x.writes.length,0);
++});
++test('ordinary password change commits verified token before PUT',async()=>{
++ const x=setup(),p=x.panel();p.el('lic-current-password').value='old-password';p.el('lic-new-password').value='new-password1';p.settings.login=async()=>sess(uid,'password-verified');
++ await p.api.changePassword();assert.equal(x.data[S].access_token,'password-verified');assert.equal(p.api.session().access_token,'password-verified');
++ const put=x.requests.find(r=>r.kind==='/auth/v1/user'&&r.method==='PUT');assert.equal(put?.token,'Bearer password-verified');assert.equal(x.writes.length,1);
++});
++test('forced password reset canonically logs out',async()=>{
++ const x=setup({initial:sess(uid,'forced',{autotax_force_password_change:true})}),p=x.panel();p.el('lic-forced-password-new').value='password-new1';p.el('lic-forced-password-confirm').value='password-new1';
++ await p.api.completeForcedPassword();assert.equal(x.data[S],null);assert.equal(p.api.session(),null);assert.equal(x.authority().state,'signed_out');assert(x.messages.some(x=>x.msg.explicitLogout&&x.msg.p0));
++});
++test('OTP actual event path commit before publish',async()=>{
++ const x=setup({initial:null}),p=x.panel();await p.registerDom();const hold=deferred();p.settings.ack=async(r,m)=>m.explicitLogin?hold.promise.then(()=>r):r;
++ const job=p.otpLogin(sess(uid,'otp-verified'));await until(()=>x.writes.length===1,'OTP commit');await settle();try{assert.equal(p.api.session(),null);assert.equal(x.data[S].access_token,'otp-verified');}finally{hold.resolve()}
++ await job;assert.equal(p.api.session().access_token,'otp-verified');assert.equal(x.writes.length,1);
++});

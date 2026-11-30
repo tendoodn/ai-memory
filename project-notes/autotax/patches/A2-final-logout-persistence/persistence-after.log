@@ -1,0 +1,16 @@
+✔ restart and reopen preserves pending warning, no auto-send, exact retry envelope (27.868334ms)
+✔ pending same epoch across worker restart and intervening MST, only correlated conflict allows rebase (14.747032ms)
+✔ new login invalidates old pending record, owner 11111111-1111-4111-8111-111111111111 (16.379619ms)
+✔ new login invalidates old pending record, owner 22222222-2222-4222-8222-222222222222 (12.441173ms)
+✔ two panels share pending action; one durable begin and one canonical logout (7.722587ms)
+✔ worker restart after durable begin but lost begin ACK: fresh panel can retry exact stored action (6.707627ms)
+✔ durable persistence failure stops logout write, keeps explicit warning, retry can persist then commit (9.254583ms)
+✔ native authority persistence operations reject Web sender and stale epoch (7.761205ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 172.472899
