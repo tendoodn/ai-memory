@@ -1,0 +1,10 @@
+PASS stable reconnect 2 tabs {"writes":0,"ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","authPush":0,"mstPush":0}
+PASS reconnect after dropped seed push {"writes":2,"ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","authPush":4,"mstPush":0}
+PASS reload after dropped seed push {"writes":1,"ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","authPush":3,"mstPush":0}
+PASS MST equal revision same value idempotent {"writes":0,"ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","authPush":0,"mstPush":1}
+PASS MST equal revision conflicting value cannot replace selected MST {"writes":0,"ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","authPush":0,"mstPush":1}
+PASS MST pending until vault ready {"writes":0,"ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","authPush":0,"mstPush":0}
+PASS MST pending survives ready event before vault ownership {"writes":0,"ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","authPush":0,"mstPush":0}
+PASS MST other owner ignored {"writes":0,"ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","authPush":0,"mstPush":0}
+PASS same MST explicit reselect creates two revisions (transport diagnostic) {"revisions":[1300,1301],"payloadKeys":["mst","source","syncedAt","type","userId"],"explicitRetryFlag":false}
+TOTAL 9 PASS 0 FAIL; Node VM synthetic storage/transport, NOT actual Chrome or A2 writer

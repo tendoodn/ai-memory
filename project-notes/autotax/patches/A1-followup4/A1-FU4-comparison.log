@@ -1,0 +1,33 @@
+52 original test files, tax unified pinned 81e775b0; AUTOTAX_WEB_ROOT=/mnt/data/a1-followup/regression-candidate
+1..79
+# tests 79
+# suites 0
+# pass 61
+# fail 18
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7532.48544
+R3 previous FAIL list vs fresh FU4:
+byte-identical, zero new FAIL
+Raw regression SHA256:
+d4f0839972bc3881bab9dc8bca17266ada747afcc3d5be8682fa6684cf3d5c20  A1-FU4-regression.log
+Existing R3 evidence check:
+A1-R3-A2-control-mixed.log: OK
+A1-R3-A2-revision.log: OK
+A1-R3-A2-unit.log: OK
+A1-R3-W1.log: OK
+A1-R3-bridge-vault.patch: OK
+A1-R3-contract.log: OK
+A1-R3-input-locks.txt: OK
+A1-R3-legacy-mixed.log: OK
+A1-R3-local-commit.log: OK
+A1-R3-real-producer-mixed.log: OK
+A1-R3-real-producer-mixed.mjs: OK
+A1-R3-regression-after.failures: OK
+A1-R3-regression-after.log.gz: OK
+A1-R3-regression-before.failures: OK
+A1-R3-regression-before.log.gz: OK
+A1-R3-regression-comparison.log: OK
+Managed browser: ExtensionInstallBlocklist [*], URLBlocklist [*]; no browser run attempted or policy changed.
+Fresh R3 apply --check/apply/cmp/node --check/git diff --check: PASS

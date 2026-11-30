@@ -1,0 +1,31 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index c6cf88a..ee79477 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -308,7 +308,11 @@ client.auth.onAuthStateChange((event,session)=>{
+  const receivedFromExtension=applying;
+  // Capture owner changes synchronously before delayed ready/MST callbacks.
+  observeAccount(session);
++ const observedGeneration=accountGeneration,observedEpoch=explicitLoginAt();
+  setTimeout(()=>{
++  // A callback queued before a later explicit login/logout or owner change
++  // cannot assign a fresh transport revision to the previous session.
++  if(observedGeneration!==accountGeneration||observedEpoch!==explicitLoginAt())return;
+   if(event==='INITIAL_SESSION'){lastObservedToken=sessionKey(session);return}
+   if(receivedFromExtension||applying)return;
+   if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session){
+diff --git a/docs/web/vault.js b/docs/web/vault.js
+index 8c13f13..6b8760b 100644
+--- a/docs/web/vault.js
++++ b/docs/web/vault.js
+@@ -398,7 +398,9 @@ function init(){
+   const row=button.closest('.at-mst-row'),mst=normalize(row?.firstElementChild?.textContent);
+   if(!validMst(mst)||!profiles.some(p=>p.mst===mst))return;
+   const action={owner,epoch:keyEpoch,mst};pickerAction=action;
+-  Promise.resolve().then(()=>{if(pickerAction===action)pickerAction=null});
++  // Native event dispatch may drain microtasks between capture and target.
++  // Keep only this bounded, one-use action through the current event task.
++  setTimeout(()=>{if(pickerAction===action)pickerAction=null},0);
+  },true);
+  selector.addEventListener('change',event=>{
+   input.value=selector.value;
