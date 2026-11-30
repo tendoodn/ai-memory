@@ -7,3 +7,6 @@ Separate production incident and future resilience track, no modification to act
 4. Acceptance: simulate omitted chain/issuer rotate, TLS hostname mismatch, expired certificate, revoked access, rate limit, lost ACK/network timeout, primary down secondary healthy and both down, same-route challenge binding, account/MST changes, session isolation. Use approved testing accounts and human challenge entry, no real secrets in logs. Verify both Web/Addon + actual manual entry. Must not silently release unverified fallback to customers.
 5. A8 owns incident coordination; A3 stays on exact pinned P0 candidate, no extra agent at this moment. Prepare isolated patch and evidence then explicit deployment approval and real acceptance; do not change production Web/Addon package during A3 run. Production gateway source changes so far are only scoped TLS recovery with preserved auth/rights.
 Current limitation: secondary gateway and additional recognition/manual-mode changes are not implemented or deployed. This document is a proposed staged implementation scope, not a shipped feature.
+
+## Lộ trình GDT-RESILIENCE R1
+Owner yêu cầu lưu lộ trình chi tiết tại GDT-RESILIENCE-R1-ROADMAP.md cùng thư mục. PLANNED / WAIT_P0 / TEST-NO-GO. Chưa triển khai secondary mới, Admin monitor hay lịch tự động. Giữ A3 nguyên trạng.

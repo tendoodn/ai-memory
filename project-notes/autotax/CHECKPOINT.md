@@ -213,3 +213,6 @@ See A8-SINGLE-ACCOUNT-RECOVERY-20261130.md. A2 valid draft exists (not final), A
 
 ## A8 — A3 SINGLE ACCOUNT recovery QA READY
 See A8-SINGLE-ACCOUNT-QA-LOCK-20261130.md. A8 verified both cumulative SHA, A2 Phase3 archive and inner manifests, independently applied A2 recovery cumulative + separate Phase3 patch on sparse source (19 paths), syntax4 PASS. Crucial: recovery cumulative alone is PRE-PHASE3; apply the separate Phase3 increment exactly once. A5 DRAFT2 exact hash valid; never use truncated PARTIAL. A2 final narrative not yet present; actual readback evidence sufficient for QA only. A2 phase3 35/35+4/4 and actual final pair9/9 logs; A5 receipt MST10/10, signin10/10, customer18/18, bridge/native6/6 with pre-Phase3. A3 READY now, verify full trees, all safety/changed contracts and original52 raw comparison; no production acceptance. A2/A5 HOLD code, final receipt only. TEST/NO-GO.
+
+## GDT-RESILIENCE R1 — roadmap
+Owner yêu cầu lưu incidents/20261130-gdt-gateway/GDT-RESILIENCE-R1-ROADMAP.md: bảo toàn TLS hotfix, ba tầng kết nối, Admin monitor/cảnh báo 30 ngày, nhập CAPTCHA thủ công và kiểm thử failover, owner duyệt riêng trước phát hành. PLANNED / WAIT_P0 / TEST-NO-GO; A8 điều phối, chưa giao sửa code, không kích hoạt lịch tự động, không ảnh hưởng A3. Ưu tiên hạ tầng hiện có.
