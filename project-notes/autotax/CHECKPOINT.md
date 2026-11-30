@@ -231,3 +231,6 @@ See A8-LEGACY-RECOVERY-RUNTIME-20261130.md and patches/A8-legacy-recovery/recove
 
 ## A8 — final legacy repair QA lock
 See A8-FINAL-LEGACY-QA-LOCK-20261130.md. A2 delivered final tax713 tree7cb0551f76938be463107808f8344591cd0c870f, Web562 unchanged. A8 independently verified both patch hashes and 49 inner evidence hashes; full checkout retry HTTP404, no independent test rerun yet. A3 READY final affected QA + original52 comparison, A2/A5 HOLD. Raw legacy producer1/3 retained versus adapted3/3. No production acceptance, no ZIP created here. TEST/NO-GO.
+
+## A8 intake — A3 final legacy partial acceptance
+A3 confirmed original legacy restart security gate1/1 and adapted producer3/3; fixture classifications accepted for raw producer1/3 and native4/5, no A2/A5 repair requested. See A8-FINAL-LEGACY-ACCEPTANCE-DISPOSITION-20261130.md. A3 WAIT_AUTHORIZED_FULL_SOURCE: physical tax23/713, Web4/562, final52 and exact staged callback NOT_RUN, full ZIP inventory NOT_READY. Respect explicit transfer safety block; authorized complete archive needed. No normal TEST ZIP or production GO. A2/A5 HOLD.
