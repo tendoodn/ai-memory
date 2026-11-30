@@ -1,0 +1,82 @@
+--- a/docs/web/web.js
++++ b/docs/web/web.js
+@@ -602,6 +602,7 @@
+    const fallback=await client.from('addon_mst_assignments')
+     .select('id,mst,display_name,assigned_at,password_updated_at,name_verified_at,mst_allowed')
+     .order('assigned_at',{ascending:true});
++   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+    if(!fallback.error&&Array.isArray(fallback.data))profiles=fallback;
+    else console.warn('Không tải được hồ sơ MST dự phòng:',fallback.error?.message||'empty fallback');
+   }
+@@ -619,7 +620,7 @@
+   // Only authoritative profile snapshots may remove cached credentials.
+   if(profiles.error||sharedRows.error||!Array.isArray(profiles.data)||!Array.isArray(sharedRows.data)){show('Đang đồng bộ lại hồ sơ MST.');return;}
+   // Successful entitlement path renders the picker once, after mode is known.
+-  if(ent.error)await window.GdtVault?.setUser(account.id,[...previewMerged.values()],selectedMode);
++  if(ent.error)await window.GdtVault?.setUser(requestedUserId,[...previewMerged.values()],selectedMode);
+   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+ 
+   if(ent.error){
+@@ -655,7 +656,7 @@
+    profileDisplayNames.set(normalizedMst(item.mst),String(item.display_name||'').trim());
+    if(item.name_verified_at)profileVerifiedNames.add(normalizedMst(item.mst));
+   }
+-  await window.GdtVault?.setUser(account.id,allProfiles,selectedMode);
++  await window.GdtVault?.setUser(requestedUserId,allProfiles,selectedMode);
+   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+   // Migrate old personal device credentials only after the ownership and
+   // shared-profile catalogs succeeded. Shared passwords stay live/read-only.
+@@ -809,7 +810,9 @@
+  }
+  selectedMode=data.mode||selectedMode;
+ }
+-async function claimRows(all,mst){
++async function claimRows(all,mst,authorization){
++ // Optional per-lookup evidence; never changes quota accounting or allowed rows.
++ const incomplete=()=>{if(authorization)authorization.complete=false};
+  if(!all.length)return all;
+   // Free-only Lite never consumes a paid invoice quota.
+   // Each GDT GET is still checked at the server using the taxpayer token.
+@@ -820,8 +823,11 @@
+     const {data,error}=await client.rpc('autotax_free_invoice_quota_v120',{p_mst:mst,p_keys:keys,p_claim:true});
+     if(error)throw Error('Không xác minh được hạn mức Free.');
+     if(!Array.isArray(data?.allowed_indexes))throw Error('Không xác minh được hạn mức Free.');
+-    if(data.reason)continue;
++    if(data.reason){incomplete();continue;}
+     const allowed=new Set(data.allowed_indexes);
++    const allowedKeys=new Set(keys.filter((_,j)=>allowed.has(j)).map(k=>JSON.stringify(k)));
++    if(data.allowed_indexes.some(j=>!Number.isInteger(j)||j<0||j>=batch.length)||
++       keys.some(k=>!allowedKeys.has(JSON.stringify(k))))incomplete();
+     accepted.push(...batch.filter((_,j)=>allowed.has(j)));
+     if(allowed.size<batch.length)progress('Gói Free: đã đạt giới hạn 20 hóa đơn/tháng.');
+    }
+@@ -848,6 +854,10 @@
+   const {data,error}=await client.rpc('autotax_claim_invoice_quota_v118',{p_items:items});
+   if(error)throw Error('Không kiểm tra được lượt hóa đơn: '+error.message);
+   const allowed=new Set((data.allowed_items||[]).map(key));
++  const denied=data.denied===undefined?0:Number(data.denied);
++  const requested=new Set(items.map(key));
++  if(!Array.isArray(data.allowed_items)||!Number.isSafeInteger(denied)||denied!==0||data.reason||
++     [...allowed].some(k=>!requested.has(k))||items.some(item=>!allowed.has(key(item))))incomplete();
+   for(let i=0;i<items.length;i++)if(allowed.has(key(items[i])))accepted.push(batch[i].row);
+   scanQuotaCounter?.add(data);
+   progress('Lô xác minh: trừ '+Number(data.deducted||0)+' lượt số tờ (nhóm: '+
+@@ -974,7 +984,8 @@
+   }
+   const portalMs=Math.round(timingNow()-portalStarted);
+   if(!activeSearchScope())throw Error('Đã dừng theo yêu cầu hoặc phiên đã thay đổi.');
+-  const accepted=await claimRows(result.rows,mst);
++  const authorization={complete:true};
++  const accepted=await claimRows(result.rows,mst,authorization);
+   if(!activeSearchScope())throw Error('Phiên tra cứu đã thay đổi.');
+   for(const row of accepted)authorized.set(idOf(row),row);
+   rows=result.rows.filter(row=>authorized.has(idOf(row)));
+@@ -1036,7 +1047,7 @@
+   // Only a complete, still-current scan can replace the account-scoped recent MST.
+   // Keep the result/diagnostic UI independent of this persistence decision.
+   if(activeSearchScope()&&result.listComplete===true&&!result.stopped&&!result.skipped?.length&&
+-     !quotaExceededDuringSearch&&(!xmlSummary||!xmlSummary.failed&&!xmlSummary.unsaved))
++     authorization.complete&& !quotaExceededDuringSearch&&(!xmlSummary||!xmlSummary.failed&&!xmlSummary.unsaved))
+    window.GdtVault?.rememberSearch?.(mst); // ID only; no passwords or tokens.
+  }catch(error){
+   const msg=error?.message||'Tra cứu không thành công.';
