@@ -1,0 +1,30 @@
+PASS stable actual A1+A2, two tabs, 100 refreshes {"authWrites":0,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":3}
+PASS dropped seed, retries SAME logical revision, actual A2 dedup {"authWrites":1,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":2,"webWrites":4,"pushes":4,"revisions":[1800000000001,1800000000002,1800000000001,1800000000002]}
+PASS actual visible picker selection and same-MST retry after failed cache {"authWrites":0,"mstWrites":1,"credentialCalls":2,"acks":0,"dropped":0,"webWrites":10,"revisions":[1800000000300,1800000000303]}
+PASS untrusted synthetic change / wrong button / remote apply do not manufacture intent {"authWrites":0,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":10}
+PASS actual saveAfterLogin emits independent credential route only {"authWrites":0,"mstWrites":0,"credentialCalls":1,"acks":0,"dropped":0,"webWrites":3}
+PASS same revision conflict rejected; equal same-value converges without echo {"authWrites":0,"mstWrites":1,"credentialCalls":1,"acks":0,"dropped":0,"webWrites":9}
+PASS early ready / missing profile / later vault readiness applies pending {"authWrites":0,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":8}
+PASS pending discarded on account switch, stale ready does not cross owner {"authWrites":1,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":4}
+PASS pending discarded after explicit logout and same-account relogin {"authWrites":2,"mstWrites":0,"credentialCalls":0,"acks":1,"dropped":0,"webWrites":11}
+CORE 9 PASS 0 FAIL; actual scoped source in VM, mock DOM/Chrome/credential/DB; no real browser or durable A2 R3
+FAIL A2 gate: same-MST selection after successful retrieval must not refetch AssertionError [ERR_ASSERTION]: success should suppress automatic refetch
+
+2 !== 1
+
+    at file:///mnt/data/a5-p0/old/A1-followup4/A1-FU4-scheduling-diagnostic.mjs:66:288
+    at async test (file:///mnt/data/a5-p0/old/A1-followup4/A1-FU4-scheduling-diagnostic.mjs:52:58)
+    at async file:///mnt/data/a5-p0/old/A1-followup4/A1-FU4-scheduling-diagnostic.mjs:66:1
+FAIL A2 gate: same owner/MST in-flight attempts across tabs must coalesce AssertionError [ERR_ASSERTION]: two in-flight cache request messages
+
+2 !== 1
+
+    at file:///mnt/data/a5-p0/old/A1-followup4/A1-FU4-scheduling-diagnostic.mjs:67:303
+    at async test (file:///mnt/data/a5-p0/old/A1-followup4/A1-FU4-scheduling-diagnostic.mjs:52:58)
+    at async file:///mnt/data/a5-p0/old/A1-followup4/A1-FU4-scheduling-diagnostic.mjs:67:1
+A2 CREDENTIAL REQUEST GATES 0 PASS 2 FAIL; actual cache handler NOT executed
+PASS A1 diagnostic: trusted choice survives capture-to-target microtask checkpoint {"authWrites":0,"mstWrites":1,"credentialCalls":1,"acks":0,"dropped":0,"webWrites":7}
+PASS A1 diagnostic: queued old-token callback cannot publish after same-owner explicit login {"authWrites":1,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":5}
+PASS A1 control: unused trusted action expires before later passive change {"authWrites":0,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":4}
+PASS A1 control: old-owner queued refresh cannot emit after explicit account switch {"authWrites":1,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":5}
+FOLLOWUP 4 PASS 0 FAIL; modeled scheduling, actual source; not real browser

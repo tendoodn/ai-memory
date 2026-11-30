@@ -1,0 +1,1006 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index 29cb0a5..94ebc0e 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -12,39 +12,62 @@ const EXT_SOURCE=CONTRACT?.auth.addonSource||'autotax-extension-auth-v1';
+ const WEB_AT=CONTRACT?.auth.webAtKey||'autotax_auth_web_sync_at_v1';
+ const EXT_LOGOUT_SEEN=CONTRACT?.auth.logoutSeenKey||'autotax_ext_logout_seen_v12415';
+ const WEB_LOGOUT_FENCE=CONTRACT?.auth.webLogoutFenceKey||'autotax_web_logout_fence_v12415';
++const WEB_EXPLICIT_LOGIN_AT='autotax_web_explicit_login_at_w1';
+ const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
+ if(!client)return;
+-let applying=false,resolved=false,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
++let applying=false,resolved=false,lastSent='',lastObservedToken='',lastRepair=null,stateQueue=Promise.resolve();
++let activeOwner,accountGeneration=0,pendingMst=null,lastMstConflict='';
++const P0_MIRROR='autotax_p0_web_authority_v1',P0_FENCE='autotax_p0_web_logout_authority_v1';
++let p0Peer=false,p0Authority=null;
++const p0PullKeys=new Set();
++const p0Pending=new Map();
++function clearRepair(){if(lastRepair?.timer)clearTimeout(lastRepair.timer);lastRepair=null;}
++function invalidateAccountWork(){accountGeneration++;pendingMst=null;lastMstConflict='';clearRepair();
++ for(const item of p0Pending.values())settleP0(item,false);
++}
++function observeAccount(session){
++ const owner=session?.user?.id||null;
++ if(activeOwner!==owner){activeOwner=owner;invalidateAccountWork();}
++}
+ let resolveReady;
+ window.AutoTaxAuthBridgeReady=new Promise(resolve=>{resolveReady=resolve});
+ const finish=()=>{if(resolved)return;resolved=true;resolveReady?.()};
+ const validSession=s=>!!(s&&typeof s.access_token==='string'&&typeof s.refresh_token==='string'&&s.user?.id);
++const sessionKey=s=>validSession(s)?JSON.stringify([s.user.id,s.access_token,s.refresh_token]):'';
++const sameSession=(a,b)=>validSession(a)&&sessionKey(a)===sessionKey(b);
+ const compact=s=>validSession(s)?{
+  access_token:s.access_token,refresh_token:s.refresh_token,token_type:s.token_type||'bearer',
+  expires_in:Number(s.expires_in||0)||undefined,expires_at:Number(s.expires_at||0)||undefined,user:s.user
+ }:null;
+ const webAt=()=>{try{return Number(localStorage.getItem(WEB_AT)||0)||0}catch{return 0}};
+ const setWebAt=value=>{try{localStorage.setItem(WEB_AT,String(value))}catch{}};
++const explicitLoginAt=()=>{try{return Number(localStorage.getItem(WEB_EXPLICIT_LOGIN_AT)||0)||0}catch{return 0}};
++const rememberExplicitLogin=at=>{try{if(at>explicitLoginAt())localStorage.setItem(WEB_EXPLICIT_LOGIN_AT,String(at))}catch{}};
+ const seenExtensionLogout=()=>{try{return Number(localStorage.getItem(EXT_LOGOUT_SEEN)||0)||0}catch{return 0}};
+ const logoutFenced=()=>{try{return localStorage.getItem(WEB_LOGOUT_FENCE)==='1'}catch{return false}};
+ const setLogoutFence=(on,at=0)=>{
+  try{
+   if(on){localStorage.setItem(WEB_LOGOUT_FENCE,'1');
+    if(at>seenExtensionLogout())localStorage.setItem(EXT_LOGOUT_SEEN,String(at));
+-  }else localStorage.removeItem(WEB_LOGOUT_FENCE);
++  }else{localStorage.removeItem(WEB_LOGOUT_FENCE);localStorage.removeItem(P0_FENCE);}
+  }catch{}
+ };
+ window.AutoTaxAuthBridgeExplicitLogin=session=>{
+  if(!validSession(session))return;
+  // The Web login form confirmed real credentials, not a focus/refresh event.
+  setLogoutFence(false);
+- lastObservedToken=session.access_token;
++ observeAccount(session);invalidateAccountWork();
++ lastObservedToken=sessionKey(session);
+  pushState('signed_in',session,Date.now(),true);
+ };
+ const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
+ window.AutoTaxAuthBridgeExplicitLogout=()=>{
+- const at=Math.max(Date.now(),webAt()+1);
+- setLogoutFence(true,at);setWebAt(at);lastObservedToken='';
++ const at=Math.max(Date.now(),webAt()+1),base=currentP0();
++ setLogoutFence(true,at);
++ if(base)rememberP0Fence(base);setWebAt(at);lastObservedToken='';invalidateAccountWork();
++ if(base){
++  return new Promise(resolve=>sendP0('push',{state:'signed_out',session:null,syncedAt:at,explicitLogout:true},base,resolve));
++ }
+  const requestId=crypto.randomUUID();
+  return new Promise(resolve=>{
+   let settled=false;
+@@ -62,29 +85,73 @@ window.AutoTaxAuthBridgeExplicitLogout=()=>{
+  });
+ };
+ 
+-function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explicitLogout=false){
++function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explicitLogout=false,actionBase,refresh=false,bootstrap=false){
+  if(state==='signed_in'&&logoutFenced()&&!explicitLogin)return;
+  const at=Math.max(syncedAt,webAt()+1);
+  const payload={state,session:state==='signed_in'?compact(session):null,syncedAt:at,
+   ...(explicitLogin?{explicitLogin:true}:{}),...(explicitLogout?{explicitLogout:true}:{})};
+  const fp=JSON.stringify([payload.state,payload.session?.access_token||'',payload.session?.refresh_token||'',at,explicitLogin,explicitLogout]);
+  if(fp===lastSent)return;
+- lastSent=fp;setWebAt(at);post('push',payload);
++ const base=currentP0();
++ if(base&&!bootstrap){
++  if(!explicitLogin&&!explicitLogout&&!refresh)return;
++  lastSent=fp;setWebAt(at);if(explicitLogin)rememberExplicitLogin(at);
++  sendP0('push',{...payload,...(refresh?{intent:'refresh'}:{})},actionBase===undefined?base:actionBase);
++  return;
++ }
++ if(base&&bootstrap&&(!p0Peer||base.state!=='unknown'))return;
++ lastSent=fp;setWebAt(at);if(explicitLogin)rememberExplicitLogin(at);post('push',payload);
++ return payload;
++}
++// A matching snapshot is the legacy Add-on's implicit seed ACK.  Only an
++// uninitialized peer may retry, with the SAME logical revision, at most twice
++// per local attempt. A rejected different-account repair remains one-shot.
++const SEED_RETRY_MS=400,SEED_MAX_SENDS=2;
++function repairExtension(current,msg,extAt){
++ const base=currentP0();
++ if(base&&(!p0Peer||base.state!=='unknown'||msg.authority?.epoch!==base.epoch))return;
++ if(!validSession(current)||logoutFenced()||sameSession(current,msg.session))return;
++ const seed=!validSession(msg.session)&&(msg.state==='unknown'||
++  (msg.state==='signed_out'&&!['extension','web'].includes(msg.authSource))||msg.initialInstall===true);
++ const fp=JSON.stringify([sessionKey(current),seed?'seed':msg.state,seed?'':sessionKey(msg.session)]);
++ const epoch=explicitLoginAt();
++ if(lastRepair?.fp===fp&&lastRepair.generation===accountGeneration&&lastRepair.epoch===epoch){
++  const attempt=lastRepair;
++  if(seed&&attempt.payload&&attempt.sends<SEED_MAX_SENDS&&Date.now()>=attempt.retryAt){
++   attempt.sends++;post('push',attempt.payload);
++  }
++  return;
++ }
++ clearRepair();
++ const attempt={fp,generation:accountGeneration,epoch,sends:1,retryAt:Date.now()+SEED_RETRY_MS};
++ lastRepair=attempt;
++ attempt.payload=pushState('signed_in',current,Math.max(Date.now(),extAt+1),false,false,undefined,false,!!base);
++ if(seed&&attempt.payload)attempt.timer=setTimeout(()=>{
++  if(lastRepair===attempt&&accountGeneration===attempt.generation&&
++     explicitLoginAt()===attempt.epoch&&!logoutFenced())post('pull');
++ },SEED_RETRY_MS);
+ }
+ async function applyExtensionState(msg){
++ if(currentP0()){pullP0('legacy-after-authority');finish();return;}
+  const extAt=Number(msg.syncedAt)||0;
++ const generation=accountGeneration,epoch=explicitLoginAt();
+  const {data:{session:current}}=await client.auth.getSession();
++ if(generation!==accountGeneration||epoch!==explicitLoginAt()||currentP0()){finish();return;}
+  // Explicit user login takes precedence over an extension state arriving
+  // during the password verification request.
+  if(window.__autotaxLoginBusy){finish();return}
++ // A matching state acknowledges the repair; allow a later reinstall to seed.
++ if(msg.state==='signed_in'&&sameSession(current,msg.session))clearRepair();
+  // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
+  // Apply it once, across every Web tab, even if webAt was artificially newer.
+  const authoritativeLogout=msg.state==='signed_out'&&msg.explicitLogout===true&&
+   ['extension','web'].includes(msg.authSource);
++ // Do not replay a logout older than a subsequent explicit login.
++ if(authoritativeLogout&&!logoutFenced()&&extAt<=explicitLoginAt()){finish();return}
+  if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
+   setLogoutFence(true,extAt);
+   setWebAt(Math.max(extAt,webAt()));
+-  lastObservedToken='';
++  lastObservedToken='';invalidateAccountWork();
+   applying=true;
+   try{
+    if(current)await client.auth.signOut({scope:'local'});
+@@ -95,38 +162,39 @@ async function applyExtensionState(msg){
+  // Only a deliberate user logout from the Add-on is authoritative here.
+  if(msg.state==='unknown'||(msg.state==='signed_out'&&
+     !['extension','web'].includes(msg.authSource))){
+-  if(current)pushState('signed_in',current,Math.max(Date.now(),extAt+1));
++  repairExtension(current,msg,extAt);
+   finish();return;
+  }
+  // Initial extension install is not a user logout: let the active Web
+  // account seed the extension instead of signing Web out.
+  if((msg.initialInstall===true||msg.state==='unknown')&&current){
+-  pushState('signed_in',current,Math.max(Date.now(),extAt+1));finish();return;
++  repairExtension(current,msg,extAt);finish();return;
+  }
+  // A confirmed login in the Add-on wins over a previously cached Web
+  // account. A silent token refresh is not a user account switch.
+  if(msg.state==='signed_in'&&msg.authSource==='extension'&&
+     msg.explicitLogin===true&&validSession(msg.session)){
+-  setLogoutFence(false);
++  if(extAt<=seenExtensionLogout()||extAt<explicitLoginAt()){finish();return}
+   applying=true;
+   try{
+-   if(!current||current.user.id!==msg.session.user.id||
+-      current.access_token!==msg.session.access_token){
++   if(!sameSession(current,msg.session)){
+     const {error}=await client.auth.setSession({
+      access_token:msg.session.access_token,refresh_token:msg.session.refresh_token
+     });
+     if(error)throw error;
+    }
+   }finally{applying=false}
+-  lastObservedToken=msg.session.access_token;
++  setLogoutFence(false);
++  if(extAt>explicitLoginAt())invalidateAccountWork();
++  rememberExplicitLogin(extAt);
++  lastObservedToken=sessionKey(msg.session);
+   setWebAt(Math.max(extAt,webAt()));
+   finish();return;
+  }
+  const at=webAt();
+  if(extAt<=at){
+   // Two-way last-action-wins: relay the more recent Web session to Add-on.
+-  if(extAt<at&&current)pushState('signed_in',current);
+-  else if(extAt===0&&current)pushState('signed_in',current);
++  if(extAt<at||extAt===0)repairExtension(current,msg,extAt);
+   finish();return;
+  }
+  if(msg.state==='signed_in'&&validSession(msg.session)){
+@@ -140,6 +208,7 @@ async function applyExtensionState(msg){
+      access_token:msg.session.access_token,refresh_token:msg.session.refresh_token
+     });
+     if(error)throw error;
++    lastObservedToken=sessionKey(msg.session);
+    }finally{applying=false}
+   }
+   setWebAt(Math.max(extAt,webAt()));
+@@ -157,50 +226,250 @@ async function applyExtensionState(msg){
+  finish();
+ }
+ const MST_AT_PREFIX='autotax_mst_web_sync_at_v124g:';
++// This is a Web mirror, not an Add-on authoritative revision allocator.
++// Keep the legacy numeric key for compatibility; associate its MST so equal
++// revisions can converge across tabs without accepting conflicting values.
++const MST_RECORD_PREFIX='autotax_mst_web_sync_record_r3:';
+ const normalizeMst=value=>String(value||'').replace(/\D/g,'');
+ const validMst=mst=>/^(?:\d{10}|\d{12}|\d{13})$/.test(mst);
+-const mstAt=user=>{try{return Number(localStorage.getItem(MST_AT_PREFIX+user)||0)||0}catch{return 0}};
+-const setMstAt=(user,at)=>{try{localStorage.setItem(MST_AT_PREFIX+user,String(at))}catch{}};
++const validMstOwner=user=>typeof user==='string'&&/^[0-9a-f-]{36}$/i.test(user);
++function mstRecord(user){try{
++ const r=JSON.parse(localStorage.getItem(MST_RECORD_PREFIX+user)||'null');
++ return r&&validMst(r.mst)&&Number.isSafeInteger(r.syncedAt)&&r.syncedAt>0?r:null;
++}catch{return null}}
++const mstAt=user=>{try{return Math.max(Number(localStorage.getItem(MST_AT_PREFIX+user)||0)||0,mstRecord(user)?.syncedAt||0)}catch{return 0}};
++function setMstRecord(user,mst,at){try{
++ const old=mstRecord(user);
++ if(!old||old.syncedAt!==at||old.mst!==mst)localStorage.setItem(MST_RECORD_PREFIX+user,JSON.stringify({mst,syncedAt:at}));
++ if(Number(localStorage.getItem(MST_AT_PREFIX+user)||0)!==at)localStorage.setItem(MST_AT_PREFIX+user,String(at));
++}catch{}}
+ const selectedWebMst=()=>normalizeMst(document.getElementById('mstFree')?.value||
+  document.getElementById('mst')?.value||'');
+-let pendingMst=null;
+-function sendWebMst(user,mst,at=Math.max(Date.now(),mstAt(user)+1)){
+- if(!user||!validMst(mst))return;
+- setMstAt(user,at);
+- post('mst-push',{userId:user,mst,syncedAt:at});
++const currentMstOwner=user=>validMstOwner(user)&&activeOwner===user&&!logoutFenced();
++function reconcileMst(user,at){
++ const key=JSON.stringify([accountGeneration,explicitLoginAt(),user,at]);
++ if(lastMstConflict===key)return;
++ lastMstConflict=key;post('pull');
++}
++function sendWebMst(user,mst,intent){
++ if(!currentMstOwner(user)||!validMst(mst)||window.GdtVault?.getOwner?.()!==user)return;
++ // Existing legacy event remains compatible; only the verified producer
++ // supplies selection intent. Passive restore never calls this function.
++ const at=Math.max(Date.now(),mstAt(user)+1);
++ if(!Number.isSafeInteger(at))return;
++ const base=currentP0();
++ if(base){
++  if(intent==='selection'&&base.state==='signed_in'&&base.ownerId===user)
++   sendP0('mst-push',{userId:user,mst,syncedAt:at,intent},base);
++  return;
++ }
++ setMstRecord(user,mst,at);pendingMst=null;lastMstConflict='';
++ post('mst-push',{userId:user,mst,syncedAt:at,...(intent==='selection'?{intent}:{})});
+ }
+ function applyPendingMst(userId){
+  const item=pendingMst;
+  if(!item||item.userId!==userId)return;
+- const localAt=mstAt(userId),current=selectedWebMst();
+- if(item.syncedAt>localAt){
+-  setMstAt(userId,item.syncedAt);
+-  document.dispatchEvent(new CustomEvent('autotax-sync-selected-mst',{detail:item}));
+- }else if(validMst(current)&&localAt>item.syncedAt){
+-  sendWebMst(userId,current);
++ if(!currentMstOwner(userId)||item.generation!==accountGeneration||item.epoch!==explicitLoginAt()){
++  pendingMst=null;return;
++ }
++ // An early ready event is not proof the vault has installed the owner or
++ // its profile list. Retain one bounded pending snapshot until it actually can apply.
++ const vault=window.GdtVault;
++ if(vault?.getOwner?.()!==userId)return;
++ if(item.authority){
++  if(!p0Peer||!sameP0(currentP0(),item.authority)){pendingMst=null;return;}
++ }else{
++  if(currentP0()){pendingMst=null;return;}
++  const localAt=mstAt(userId),record=mstRecord(userId);
++  if(item.syncedAt<localAt){pendingMst=null;return;}
++  if(record?.syncedAt===item.syncedAt&&record.mst!==item.mst){pendingMst=null;reconcileMst(userId,item.syncedAt);return;}
+  }
++ if(typeof vault.getProfiles==='function'&&!vault.getProfiles().some(p=>p.mst===item.mst))return;
++ if(selectedWebMst()!==item.mst)document.dispatchEvent(new CustomEvent('autotax-sync-selected-mst',{
++  detail:{userId,mst:item.mst,syncedAt:item.syncedAt}}));
++ if(!currentMstOwner(userId)||pendingMst!==item||item.epoch!==explicitLoginAt())return;
++ if(selectedWebMst()!==item.mst)return;
++ if(item.authority){if(!sameP0(currentP0(),item.authority))return;}
++ else setMstRecord(userId,item.mst,item.syncedAt);
+  pendingMst=null;
+ }
+-document.addEventListener('autotax-web-user-ready',event=>{
+- if(event.detail?.userId)applyPendingMst(event.detail.userId);
+-});
++function onMstReady(event){
++ const userId=event.detail?.userId;
++ if(userId&&currentMstOwner(userId))applyPendingMst(userId);
++}
++document.addEventListener('autotax-web-user-ready',onMstReady);
++document.addEventListener('autotax-vault-mst-ready',onMstReady);
+ document.addEventListener('autotax-web-mst-selected',event=>{
++ const {userId,mst,intent}=event.detail||{};
++ if(intent!==undefined&&intent!=='selection')return;
++ sendWebMst(userId,mst,intent);
++});
++document.addEventListener('autotax-web-mst-credential-updated',event=>{
+  const {userId,mst}=event.detail||{};
+- if(userId&&validMst(mst))sendWebMst(userId,mst);
++ const base=currentP0();
++ if(base&&(!p0Peer||base.state!=='signed_in'||base.ownerId!==userId))return;
++ if(currentMstOwner(userId)&&validMst(mst)&&window.GdtVault?.getOwner?.()===userId)
++  post('mst-password-updated',{userId,mst});
+ });
+ async function receiveMstState(msg){
+- const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
+- if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
++ if(currentP0())return;
++ const mst=normalizeMst(msg.mst),userId=String(msg.userId||''),syncedAt=Number(msg.syncedAt);
++ if(!validMst(mst)||!validMstOwner(userId)||!Number.isSafeInteger(syncedAt)||syncedAt<=0||syncedAt>Date.now()+300000||logoutFenced())return;
++ const generation=accountGeneration,epoch=explicitLoginAt();
+  const {data:{session}}=await client.auth.getSession();
+- if(session?.user?.id!==userId)return;
+- pendingMst={userId,mst,syncedAt:Number(msg.syncedAt)||0};
+- // The vault also checks its owner ID; replay after the account picker loads.
+- if(window.GdtVault?.getOwner?.()===userId)applyPendingMst(userId);
++ if(generation!==accountGeneration||epoch!==explicitLoginAt()||session?.user?.id!==userId||logoutFenced()||currentP0())return;
++ if(activeOwner===undefined)observeAccount(session);
++ if(!currentMstOwner(userId)||syncedAt<mstAt(userId))return;
++ const record=mstRecord(userId);
++ if(record?.syncedAt===syncedAt&&record.mst!==mst){reconcileMst(userId,syncedAt);return;}
++ if(pendingMst?.userId===userId){
++  if(pendingMst.syncedAt>syncedAt)return;
++  if(pendingMst.syncedAt===syncedAt&&pendingMst.mst!==mst){reconcileMst(userId,syncedAt);return;}
++ }
++ pendingMst={userId,mst,syncedAt,generation:accountGeneration,epoch};
++ applyPendingMst(userId);
++}
++// P0 authority is a worker-issued snapshot, never allocated from transport time.
++// The Web mirror only rejects known stale frames; it cannot authorize actions
++// until this page receives a matching live capability snapshot.
++function parseP0(value){
++ if(!value||value.version!==1||typeof value.epoch!=='string'||!value.epoch||value.epoch.length>128||
++    !Number.isSafeInteger(value.revision)||value.revision<0||!['unknown','signed_in','signed_out'].includes(value.state))return null;
++ const ownerId=value.ownerId==null?'':value.ownerId,mst=value.mst==null?'':value.mst;
++ if(typeof ownerId!=='string'||typeof mst!=='string'||(mst&&!validMst(mst)))return null;
++ if(value.state==='signed_in'?!validMstOwner(ownerId):!!ownerId||!!mst)return null;
++ return {version:1,epoch:value.epoch,revision:value.revision,ownerId,state:value.state,mst};
++}
++function sameP0(a,b){return !!a&&!!b&&a.epoch===b.epoch&&a.revision===b.revision&&a.ownerId===b.ownerId&&a.state===b.state&&a.mst===b.mst;}
++function readP0Mirror(){try{return parseP0(JSON.parse(localStorage.getItem(P0_MIRROR)||'null'))}catch{return null}}
++function currentP0(){
++ const saved=readP0Mirror();
++ if(saved&&(!p0Authority||saved.revision>p0Authority.revision)){
++  p0Authority=saved;p0Peer=false;pendingMst=null;p0PullKeys.clear();
++ }
++ // A conflicting equal revision must not be used for an outgoing CAS.
++ if(saved&&p0Authority&&saved.revision===p0Authority.revision&&!sameP0(saved,p0Authority))p0Peer=false;
++ return p0Authority;
++}
++function pullP0(reason){
++ const a=currentP0(),key=JSON.stringify([a?.epoch,a?.revision,reason]);
++ if(p0PullKeys.has(key))return;
++ p0PullKeys.add(key);post('pull');
++}
++function acceptP0(raw){
++ const a=parseP0(raw),old=currentP0(),saved=readP0Mirror();
++ if(!a||saved&&saved.revision===a.revision&&!sameP0(saved,a))return null;
++ if(old&&(a.revision<old.revision||(a.revision===old.revision&&!sameP0(a,old))))return null;
++ if(!sameP0(a,old)){
++  pendingMst=null;p0Authority=a;p0PullKeys.clear();
++  try{const mirror=readP0Mirror();if(!mirror||mirror.revision<a.revision)localStorage.setItem(P0_MIRROR,JSON.stringify(a))}catch{}
++ }
++ p0Peer=true;return a;
++}
++function rememberP0Fence(a){try{localStorage.setItem(P0_FENCE,JSON.stringify({epoch:a.epoch,revision:a.revision}))}catch{}}
++function newerP0Login(a,msg){
++ if(msg.explicitLogin!==true)return false;
++ try{const fence=JSON.parse(localStorage.getItem(P0_FENCE)||'null');
++  return !!fence&&a.epoch!==fence.epoch&&a.revision>fence.revision;
++ }catch{return false}
++}
++function settleP0(item,ok){
++ if(p0Pending.get(item.actionId)!==item)return;
++ p0Pending.delete(item.actionId);clearTimeout(item.timer);item.done?.(ok);
++}
++function sendP0(type,payload,base,done){
++ const current=currentP0();
++ if(!p0Peer||!sameP0(current,base)||p0Pending.size>=16){pullP0('action-not-ready');done?.(false);return;}
++ p0PullKeys.clear();
++ const actionId=crypto.randomUUID();
++ if(p0Pending.has(actionId)){done?.(false);return;}
++ const item={actionId,type,payload:{...payload,p0:{version:1,epoch:base.epoch,baseRevision:base.revision,actionId}},
++  generation:accountGeneration,login:explicitLoginAt(),done,sends:1,timer:null};
++ const stillCurrent=()=>item.generation===accountGeneration&&item.login===explicitLoginAt();
++ p0Pending.set(actionId,item);
++ const timeout=()=>{
++  if(p0Pending.get(actionId)!==item)return;
++  if(!stillCurrent()||!p0Peer){settleP0(item,false);return;}
++  if(item.sends===1){item.sends++;post(type,item.payload);item.timer=setTimeout(timeout,1400);return;}
++  settleP0(item,false);pullP0('ack-timeout');
++ };
++ item.timer=setTimeout(timeout,400);post(type,item.payload);
++}
++function receiveP0Ack(msg){
++ const item=p0Pending.get(msg.actionId);
++ if(!item||item.generation!==accountGeneration||item.login!==explicitLoginAt())return;
++ if(!['applied','duplicate','stale','conflict','rejected'].includes(msg.status)||!parseP0(msg.authority))return;
++ const a=acceptP0(msg.authority),ok=!!a&&['applied','duplicate'].includes(msg.status);
++ settleP0(item,ok);
++ // ACK contains ordering metadata, not a session. Pull the actual canonical
++ // state; conflicts never manufacture another action or a new base revision.
++ pullP0(ok?'ack':'ack-conflict');
++}
++function canonicalFrame(msg){
++ const a=parseP0(msg.authority);if(!a)return null;
++ if(msg.type==='mst-state'){
++  if(a.state!=='signed_in'||a.ownerId!==msg.userId||!a.mst||a.mst!==msg.mst)return null;
++ }else if(msg.type==='state'){
++  if(msg.state!==a.state||(a.state==='signed_in'?(!validSession(msg.session)||msg.session.user.id!==a.ownerId):!!msg.session))return null;
++ }else return null;
++ return acceptP0(a);
++}
++async function receiveCanonicalMst(a){
++ if(a.state!=='signed_in'||!a.mst||logoutFenced())return;
++ const generation=accountGeneration,epoch=explicitLoginAt();
++ const {data:{session}}=await client.auth.getSession();
++ if(generation!==accountGeneration||epoch!==explicitLoginAt()||session?.user?.id!==a.ownerId||
++    !p0Peer||!sameP0(currentP0(),a)||logoutFenced())return;
++ if(activeOwner===undefined)observeAccount(session);
++ if(!currentMstOwner(a.ownerId))return;
++ // Never apply a snapshot for an earlier action while a local user selection
++ // is awaiting a canonical ACK. The ACK-triggered pull will reconcile it.
++ if([...p0Pending.values()].some(item=>item.type==='mst-push'))return;
++ pendingMst={userId:a.ownerId,mst:a.mst,authority:a,generation:accountGeneration,epoch};
++ applyPendingMst(a.ownerId);
++}
++async function applyCanonicalState(msg,a){
++ const generation=accountGeneration,epoch=explicitLoginAt();
++ const {data:{session:current}}=await client.auth.getSession();
++ if(generation!==accountGeneration||epoch!==explicitLoginAt()||!p0Peer||!sameP0(currentP0(),a)||window.__autotaxLoginBusy){finish();return;}
++ if([...p0Pending.values()].some(item=>item.type==='push')){finish();return;}
++ if(a.state==='unknown'){repairExtension(current,msg,Number(msg.syncedAt)||0);finish();return;}
++ clearRepair();
++ if(a.state==='signed_out'){
++  if(msg.explicitLogout!==true){finish();return;}
++  if(current||!logoutFenced()){
++   setLogoutFence(true);rememberP0Fence(a);lastObservedToken='';invalidateAccountWork();
++   applying=true;try{if(current)await client.auth.signOut({scope:'local'})}finally{applying=false}
++  }else rememberP0Fence(a);
++  finish();return;
++ }
++ if(logoutFenced()&&!newerP0Login(a,msg)){finish();return;}
++ // Canonical owner and revision, not syncedAt, decide reconciliation. A
++ // matching token is a no-op. Preserve local explicit login/logout guards.
++ const expectedGeneration=generation+(activeOwner!==a.ownerId?1:0);
++ if(!sameSession(current,msg.session)){
++  applying=true;
++  try{const {error}=await client.auth.setSession({access_token:msg.session.access_token,refresh_token:msg.session.refresh_token});if(error)throw error;}
++  finally{applying=false}
++ }
++ if(!sameP0(currentP0(),a)||epoch!==explicitLoginAt()||activeOwner!==a.ownerId||accountGeneration!==expectedGeneration){finish();return;}
++ if(logoutFenced()){if(!newerP0Login(a,msg)){finish();return;}setLogoutFence(false);}
++ lastObservedToken=sessionKey(msg.session);
++ finish();await receiveCanonicalMst(a);
+ }
+ window.addEventListener('message',event=>{
+  if(event.source!==window||event.origin!==location.origin)return;
+  const msg=event.data;
+  if(!msg||msg.source!==EXT_SOURCE)return;
++ if(msg.type==='p0-ack'){receiveP0Ack(msg);return;}
++ if(msg.type==='state'||msg.type==='mst-state'){
++  if(msg.authority!==undefined){
++   const a=canonicalFrame(msg);if(!a){pullP0('invalid-authority');return;}
++   if(msg.type==='mst-state'){void receiveCanonicalMst(a).catch(()=>{});return;}
++   stateQueue=stateQueue.then(()=>applyCanonicalState(msg,a)).catch(()=>finish());return;
++  }
++  if(currentP0()){p0Peer=false;pullP0('legacy-after-authority');return;}
++ }
+  if(msg.type==='mst-state'){void receiveMstState(msg).catch(()=>{});return}
+  if(msg.type!=='state')return;
+  stateQueue=stateQueue.then(()=>applyExtensionState(msg)).catch(error=>{
+@@ -209,21 +478,33 @@ window.addEventListener('message',event=>{
+  });
+ });
+ client.auth.onAuthStateChange((event,session)=>{
++ // Capture the origin now, not after the deferred Supabase callback runs.
++ const receivedFromExtension=applying;
++ // Capture owner changes synchronously before delayed ready/MST callbacks.
++ observeAccount(session);
++ const observedGeneration=accountGeneration,observedEpoch=explicitLoginAt(),observedAuthority=currentP0();
+  setTimeout(()=>{
+-  if(event==='INITIAL_SESSION'){lastObservedToken=session?.access_token||'';return}
+-  if(applying)return;
++  // A callback queued before a later explicit login/logout or owner change
++  // cannot assign a fresh transport revision to the previous session.
++  if(observedGeneration!==accountGeneration||observedEpoch!==explicitLoginAt())return;
++  if(event==='INITIAL_SESSION'){lastObservedToken=sessionKey(session);return}
++  if(receivedFromExtension||applying)return;
+   if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session){
+    if(logoutFenced())return;
+    // Supabase also emits SIGNED_IN on tab focus. A focus event is NOT
+    // a fresh login and must not override a newer Add-on logout.
+-   if(event==='SIGNED_IN'&&lastObservedToken===session.access_token)return;
+-   lastObservedToken=session.access_token;
+-   pushState('signed_in',session);
++   const key=sessionKey(session);
++   if(!key||lastObservedToken===key)return;
++   const rotated=event==='TOKEN_REFRESHED'&&!!lastObservedToken;
++   lastObservedToken=key;clearRepair();
++   if(currentP0()){
++    if(rotated&&observedAuthority?.ownerId===session.user.id&&observedAuthority.state==='signed_in')
++     pushState('signed_in',session,Date.now(),false,false,observedAuthority,true);
++   }else pushState('signed_in',session);
+   }else if(event==='SIGNED_OUT'){
+-   lastObservedToken='';
+-   // A failed refresh can also emit SIGNED_OUT. Only manual Web logout
+-   // propagates the durable sign-out fence to Add-on and other tabs.
+-   if(logoutFenced())pushState('signed_out',null,Date.now(),false,true);
++   lastObservedToken='';clearRepair();
++   // ExplicitLogout already sends a fenced, acknowledged push. A local
++   // callback (including another tab or refresh failure) must not echo it.
+   }
+  });
+ });
+diff --git a/docs/customer.js b/docs/customer.js
+index ed67500..103223a 100644
+--- a/docs/customer.js
++++ b/docs/customer.js
+@@ -62,7 +62,7 @@ async function refreshAdminVisibility(userId){
+ }
+ let paymentCountdownTimer=null,paymentChannel=null,paymentOrder=null;
+ let paymentCreating=false,paymentRequestEpoch=0;
+-let paymentStatusPromise=null,postExpiryTimer=null;
++let paymentOwnerId="",postExpiryTimer=null;
+ const uniqueSharedMsts=license=>[...new Map((Array.isArray(license?.share_profiles)?license.share_profiles:[]).filter(p=>p.shared_readonly===true&&p.mst).map(p=>[String(p.mst),p])).values()];
+ const displayMstCapacity=license=>{
+  const own=Math.max(0,Number(license?.packages?.mst?.active_quantity)||0),shared=uniqueSharedMsts(license).length;
+@@ -160,6 +160,7 @@ function closePayment(){
+  if(ownerPopup?.dataset.atCheckoutOwner==='tendoo365')
+   ownerPopup.dispatchEvent(new Event('autotax:close-shared-checkout'));
+  ++paymentRequestEpoch;
++ paymentOwnerId="";
+  $("paymentQrLoading").hidden=true;
+  $("paymentCountdown").closest('[role="timer"]').hidden=true;
+  const qr=$("paymentQr");qr.onload=null;qr.onerror=null;qr.hidden=true;hideQrFallback(qr);
+@@ -443,9 +444,11 @@ async function finishPaidOrder(order){
+  try{
+   if(order.cloudMst){
+    const cloud=await rpc('autotax_cloud_paid_snapshot_v1',{p_mst:order.cloudMst});
++   if(paymentOrder!==order)return;
+    const parentApp=window.parent.WebInvoiceApp;
+    if(cloud?.mst===order.cloudMst&&parentApp?.getAccount?.()?.id===order.userId){
+     const refreshed=await parentApp.getClient().auth.refreshSession();
++    if(paymentOrder!==order)return;
+     if(!refreshed.error)await parentApp.refreshAccount();
+    }
+    balancesText=cloud?.mst===order.cloudMst&&Number.isSafeInteger(cloud.expiresAt)?
+@@ -454,7 +457,9 @@ async function finishPaidOrder(order){
+   }else{
+    clearPackageCatalogUiCache();
+    await refresh();
++   if(paymentOrder!==order)return;
+    const licenses=await rpc("autotax_my_entitlements_v118");
++   if(paymentOrder!==order)return;
+    state=licenses;
+    const inv=licenses.packages?.invoice||{},mst=licenses.packages?.mst||{};
+    const remaining=Number(inv.remaining||0),purchased=Number(inv.purchased||0);
+@@ -487,8 +492,8 @@ async function finishPaidOrder(order){
+ async function checkPaymentStatus(manual=false){
+  const order=paymentOrder;
+  if(!order)return;
+- if(paymentStatusPromise)return paymentStatusPromise;
+- paymentStatusPromise=(async()=>{
++ if(order.statusPromise)return order.statusPromise;
++ order.statusPromise=(async()=>{
+   try{
+    const status=await rpc("addon_my_order_status",{p_order_id:order.id});
+    if(paymentOrder!==order||!status)return;
+@@ -503,7 +508,7 @@ async function checkPaymentStatus(manual=false){
+    if(manual&&paymentOrder===order)showPaymentActionStatus("Không kiểm tra được thanh toán: "+prettyError(error));
+   }
+  })();
+- try{return await paymentStatusPromise}finally{paymentStatusPromise=null}
++ try{return await order.statusPromise}finally{order.statusPromise=null}
+ }
+ const cloudCheckoutEnabled=()=>!!document.querySelector('meta[name="autotax-cloud-xml-checkout"]');
+ function activeCloudCheckoutScope(){
+@@ -622,6 +627,11 @@ async function buy(packageCode,button,options={}){
+  $('paymentArea').scrollIntoView({behavior:'instant',block:'nearest'});
+  showMessage('Đang yêu cầu mã QR thanh toán từ máy chủ…');
+  try{
++  const {data:checkoutAuth,error:checkoutAuthError}=await client.auth.getSession();
++  if(requestEpoch!==paymentRequestEpoch)return;
++  if(checkoutAuthError||!checkoutAuth?.session?.user?.id)throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
++  paymentOwnerId=checkoutAuth.session.user.id;
++  if(cloudScope&&cloudScope.userId!==paymentOwnerId)throw Error("Tài khoản đã thay đổi. Hãy chọn lại gói Cloud.");
+   // Only retry an explicit 401 after session refresh: other replies may
+   // already have created an order and must never be duplicated.
+   const checkoutPayload={
+@@ -634,6 +644,8 @@ async function buy(packageCode,button,options={}){
+     auth=await client.auth.refreshSession();
+    if(auth.error||!auth.data?.session?.access_token)
+     throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
++   if(requestEpoch!==paymentRequestEpoch||auth.data.session.user?.id!==paymentOwnerId)
++    throw Error("Tài khoản đã thay đổi. Hãy tạo lại đơn hàng.");
+    const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
+     method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+auth.data.session.access_token,"Content-Type":"application/json"},
+     body:JSON.stringify(checkoutPayload),cache:"no-store"
+@@ -649,6 +661,7 @@ async function buy(packageCode,button,options={}){
+    checkout={response:{ok:true,status:200},result:cloudCheckoutResponse(data,packageCode,cloudMst)};
+   }else{
+    checkout=await requestCheckout();
++   if(requestEpoch!==paymentRequestEpoch)return;
+    if(checkout.response.status===401)checkout=await requestCheckout(true);
+   }
+   const {response,result}=checkout;
+@@ -656,9 +669,16 @@ async function buy(packageCode,button,options={}){
+   if(requestEpoch!==paymentRequestEpoch)return;
+   if(!response.ok||!result.success)throw Error(result.error||("Không tạo được đơn hàng (HTTP "+response.status+")."));
+   if(result.auto_activated||Number(result.order?.amount_vnd)<=0){
++   const activationOwner=paymentOwnerId;
+    closePayment();
+-   paymentOrder=null;
++   // Keep the confirmation owner fenced even though there is no payable QR.
++   paymentOwnerId=activationOwner;
++   const activationEpoch=paymentRequestEpoch;
+    await refresh();
++   if(activationEpoch!==paymentRequestEpoch||paymentOwnerId!==activationOwner)return;
++   const current=await client.auth.getSession().catch(error=>({error}));
++   if(activationEpoch!==paymentRequestEpoch||paymentOwnerId!==activationOwner||
++      current.error||current.data?.session?.user?.id!==activationOwner)return;
+    const note="Mã khuyến mãi đã giảm đơn về 0đ. Gói "+packageCode+" đã được cộng tự động thành công.";
+    showMessage(note,false);
+    const dlg=$('paymentSuccessDialog');
+@@ -675,6 +695,7 @@ async function buy(packageCode,button,options={}){
+   if(mstPackageMeta.has(packageCode)&&!result.order?.mst_purchase_mode){
+    const mode=options.purchaseMode||'capacity';
+    await rpc('autotax_set_mst_purchase_mode_v120',{p_order_id:result.order.order_id,p_mode:mode});
++   if(requestEpoch!==paymentRequestEpoch)return;
+   }
+   const expiresAt=Date.parse(result.payment.expires_at||result.order?.qr_expires_at);
+   if(!Number.isFinite(expiresAt))throw Error("Hệ thống chưa trả về hạn QR. Vui lòng tải lại trang và thử lại.");
+@@ -682,7 +703,7 @@ async function buy(packageCode,button,options={}){
+   // a user request; only replace the placeholder with confirmed payment data.
+   const serverTime=Date.parse(result.server_time);
+   const order={
+-   id:result.order.order_id,packageCode,purchaseMode:options.purchaseMode||null,cloudMst,userId:cloudScope?.userId,
++   id:result.order.order_id,packageCode,purchaseMode:options.purchaseMode||null,cloudMst,userId:paymentOwnerId,
+    expiresAt,serverOffset:Number.isFinite(serverTime)?serverTime-Date.now():0,
+    completed:false,expired:false
+   };
+@@ -734,7 +755,7 @@ async function buy(packageCode,button,options={}){
+   paymentChannel=client.channel("autotax-order-"+order.id)
+    .on("postgres_changes",{
+     event:"UPDATE",schema:"public",table:"addon_orders",filter:"id=eq."+order.id
+-   },()=>{void checkPaymentStatus()})
++   },()=>{if(paymentOrder===order&&!order.completed)void checkPaymentStatus()})
+    .subscribe(status=>{
+     if(paymentOrder!==order||order.completed||order.expired)return;
+     if(status==='SUBSCRIBED'){
+@@ -769,7 +790,7 @@ async function action(id,fn){
+  finally{button.disabled=false}
+ }
+ // The customer portal does not accept credentials. Sign in/up/reset on / only.
+-$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
++$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();closePaymentSuccess();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
+ 
+ $("passwordOpenBtn").addEventListener("click",()=>{
+  $("passwordPanel").hidden=false;
+@@ -915,14 +936,17 @@ client.auth.onAuthStateChange((event,session)=>{
+   queueMicrotask(async()=>{
+    const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));
+    if(error||data?.session)return;
++   closePayment();closePaymentSuccess();
+    state=null;lastQuotaSnapshot='';
+    $("dashboard").hidden=true;
+    const pending=$("accountSessionPending");
+    pending.textContent='Phiên đăng nhập đã kết thúc. Quay trở lại trang tra cứu để đăng nhập.';
+    pending.hidden=false;
+   });
+- }else if(event==='SIGNED_IN'&&session?.user&&!state&&!checking){
+-  queueMicrotask(()=>{void refresh()});
++ }else if(event==='SIGNED_IN'&&session?.user){
++  // Same-owner token events are harmless; a different owner invalidates the QR.
++  if(paymentOwnerId&&paymentOwnerId!==session.user.id){closePayment();closePaymentSuccess();}
++  if(!state&&!checking)queueMicrotask(()=>{void refresh()});
+  }
+ });
+ refresh();
+diff --git a/docs/index.html b/docs/index.html
+index 47148f6..1f19fdc 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -754,7 +754,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ 
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
+ <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
+-<script src="./auth-extension-bridge.js?v=20261129-session-fast"></script>
++<script src="./auth-extension-bridge.js?v=20261130-w1-auth-mst-p0"></script>
+ <script src="./account-flow.js?v=20261125-r125"></script>
+ <script src="./web/account-modal.js?v=20261129-session-fast"></script>
+ <script src="./web/zip.js?v=20261118zip12"></script>
+diff --git a/docs/lite/index.html b/docs/lite/index.html
+index b7dd885..d738a18 100644
+--- a/docs/lite/index.html
++++ b/docs/lite/index.html
+@@ -778,7 +778,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ 
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
+ <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
+-<script src="../auth-extension-bridge.js?v=20261129-session-fast"></script>
++<script src="../auth-extension-bridge.js?v=20261130-w1-auth-mst-p0"></script>
+ <script src="../account-flow.js?v=20261125-r125"></script>
+ <script src="../web/account-modal.js?v=20261129-session-fast"></script>
+ <script src="../web/zip.js?v=20261118zip12"></script>
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index 0cb2de9..bcddac5 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -1,8 +1,8 @@
+ /* AutoTax Lite PWA static accelerator v1.2.4.
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+-const STATIC_CACHE='autotax-lite-static-v299-excel-parentchild1';
+-const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261129-session-fast','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/pdf-stack-v1.js?v=20261129-pdf-pagefix1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
++const STATIC_CACHE='autotax-lite-static-v301-auth-mst-p0';
++const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/pdf-stack-v1.js?v=20261129-pdf-pagefix1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
+  '/auth-start-v19.js?v=20261129-session-fast',
+diff --git a/docs/login/index.html b/docs/login/index.html
+index 84156ae..c6030d9 100644
+--- a/docs/login/index.html
++++ b/docs/login/index.html
+@@ -141,7 +141,7 @@
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
+ <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
+ <script src="/account-flow.js?v=20261107pass8"></script>
+-<script src="/auth-extension-bridge.js?v=20261129-session-fast"></script>
++<script src="/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0"></script>
+ <script src="/mst-sync.js?v=20261129-session-fast"></script>
+  <script src="/signin/signin-auth-v1.js?v=20261129-session-fast"></script>
+ <script src="/password-toggle.js?v=20261128-r138"></script>
+diff --git a/docs/signin/index.html b/docs/signin/index.html
+index 8eac15f..f0f5e1a 100644
+--- a/docs/signin/index.html
++++ b/docs/signin/index.html
+@@ -6417,7 +6417,7 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
+ <script>if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
+ <script src="/account-flow.js?v=20261125-r125"></script>
+-<script src="/auth-extension-bridge.js?v=20261129-session-fast"></script>
++<script src="/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0"></script>
+ <script src="/mst-sync.js?v=20261129-session-fast"></script>
+ <script src="/signin/r28/signin-auth-v1.js?v=20261129-session-fast"></script>
+ </body>
+diff --git a/docs/sw.js b/docs/sw.js
+index f36bed2..bcca715 100644
+--- a/docs/sw.js
++++ b/docs/sw.js
+@@ -1,5 +1,5 @@
+-const CACHE='autotax-root-static-v307-excel-parentchild1';
+-const STATIC=['/auth-extension-bridge.js?v=20261129-session-fast','/web/account-modal.js?v=20261129-session-fast','/web/interactive-hover-v1.css?v=20261129-date-label','/mst-sync.js?v=20261129-session-fast','/web/hddt-api.js?v=20261129-pdf-receipt1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261128-sidebar-packages','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261128-r138','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261129-pdf-pagefix1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/web/web.css?v=20261124-r118a','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261124-query-clean-v2','/web/invoice-cache-v120.js?v=20261128-qa13-enrich','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261129-session-fast','/signin/signin-auth-v1.js?v=20261129-session-fast','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/signin/r28/signin-auth-v1.js?v=20261129-session-fast','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261124-inbox-r95','/ui-v15.css?v=20261124-inbox-r95','/mobile-rules-v126.js?v=20261121-pdf-pinch22','/web/premium-shell-v2.js?v=20261128-sidebar-edge-fix','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261124-pricing-r102','/web/sidebar-pricing-v14.css?v=20261124-pricing-r102','/web/mobile-fit-v20.css?v=20261125-r120a','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
++const CACHE='autotax-root-static-v309-auth-mst-p0';
++const STATIC=['/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0','/web/account-modal.js?v=20261129-session-fast','/web/interactive-hover-v1.css?v=20261129-date-label','/mst-sync.js?v=20261129-session-fast','/web/hddt-api.js?v=20261129-pdf-receipt1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261128-sidebar-packages','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261128-r138','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261129-pdf-pagefix1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/web/web.css?v=20261124-r118a','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261124-query-clean-v2','/web/invoice-cache-v120.js?v=20261128-qa13-enrich','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261129-session-fast','/signin/signin-auth-v1.js?v=20261129-session-fast','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/signin/r28/signin-auth-v1.js?v=20261129-session-fast','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261124-inbox-r95','/ui-v15.css?v=20261124-inbox-r95','/mobile-rules-v126.js?v=20261121-pdf-pinch22','/web/premium-shell-v2.js?v=20261128-sidebar-edge-fix','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261124-pricing-r102','/web/sidebar-pricing-v14.css?v=20261124-pricing-r102','/web/mobile-fit-v20.css?v=20261125-r120a','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
+ self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(STATIC.map(u=>c.add(u)))))});
+ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('autotax-root-static-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+ const offlinePage=()=>new Response('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoTax</title><body style="font:16px system-ui;padding:32px;background:#f5f7fa;color:#19232d"><h2>AutoTax</h2><p>Đang khôi phục kết nối. Dữ liệu trên thiết bị vẫn được giữ nguyên.</p><button onclick="location.reload()">Thử lại</button></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+diff --git a/docs/web/account-embedded.html b/docs/web/account-embedded.html
+index 21fb3e9..df9dc73 100644
+--- a/docs/web/account-embedded.html
++++ b/docs/web/account-embedded.html
+@@ -584,7 +584,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
+ </main>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
+ <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
+-<script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
++<script src="/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0"></script>
+ <script src="./mst-sync.js?v=1.2.30.4.12"></script>
+ <script src="./profile-credential.js?v=20261108password12454"></script>
+ 
+diff --git a/docs/web/vault.js b/docs/web/vault.js
+index b732651..6b8760b 100644
+--- a/docs/web/vault.js
++++ b/docs/web/vault.js
+@@ -159,7 +159,7 @@ function updateChosen(){emitProfiles()}
+ async function select(mst,{userAction=false}={}){
+  if(owner&&validMst(mst)&&userAction&&!mutingMstSync){
+   document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
+-   detail:{userId:owner,mst}
++   detail:{userId:owner,mst,intent:'selection'}
+   }));
+  }
+  const input=$('gdtPassword');input.value='';input.classList.remove('tax-secret-revealed');
+@@ -278,6 +278,8 @@ async function setUser(userId,rows,mode='mst'){
+   void select(normalize($('mstFree').value||$('mst').value))
+    .catch(error=>notify('Chưa điền được mật khẩu MST: '+error.message,true));
+  if(!owner)notify('Đăng nhập AutoTax để xem hồ sơ MST đã liên kết.');
++ // Signal after the current owner and profiles are actually installed.
++ if(owner)document.dispatchEvent(new CustomEvent('autotax-vault-mst-ready',{detail:{userId:owner}}));
+ }
+ async function saveAfterLogin(mst,password){
+  // Borrowed group credentials must not become a permanent personal copy:
+@@ -286,6 +288,7 @@ async function saveAfterLogin(mst,password){
+   return {stored:false,source:'share',shared:true};
+  if(!owner||
+     !/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!password||password.length>MAX_PASS)return {stored:false};
++ const credentialOwner=owner,credentialEpoch=keyEpoch;
+  try{
+   let previous=null;
+   try{
+@@ -295,9 +298,10 @@ async function saveAfterLogin(mst,password){
+   await writeStore('credentials',entryKey(mst),await encryptPassword(password));
+   // Publish MST metadata only; the Add-on reads the personal credential
+   // from the authenticated Web page and encrypts it in its own IndexedDB.
+-  document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
+-   detail:{userId:owner,mst}
+-  }));
++  if(owner===credentialOwner&&keyEpoch===credentialEpoch)
++   document.dispatchEvent(new CustomEvent('autotax-web-mst-credential-updated',{
++    detail:{userId:credentialOwner,mst}
++   }));
+   try{const {error}=await window.AutoTaxSharedClient.rpc('autotax_share_owner_password_sync_v1',{p_mst:mst,p_password:password});if(error)throw error;}
+   catch(e){console.warn('Chưa đồng bộ mật khẩu cho nhóm:',e.message)}
+   try{
+@@ -383,9 +387,26 @@ function init(){
+    void select(mst).catch(error=>notify('Kho MST chưa tự điền lại được: '+error.message,true));
+  });
+  const input=$('mstFree'),selector=$('mst');
+- selector.addEventListener('change',()=>{
++ // Web/Lite use a visible “Dùng MST này” button and a hidden select.
++ // query-controls chooses synchronously via a synthetic change. Capture
++ // exactly that trusted row action, bound to its MST and owner for this turn.
++ let pickerAction=null;
++ document.addEventListener('click',event=>{
++  if(!event.isTrusted||!owner||!$('atMstList')?.open)return;
++  const button=event.target?.closest?.('#atMstRows .at-mst-actions > button:first-child');
++  if(!button||button.disabled||button.textContent!=='Dùng MST này')return;
++  const row=button.closest('.at-mst-row'),mst=normalize(row?.firstElementChild?.textContent);
++  if(!validMst(mst)||!profiles.some(p=>p.mst===mst))return;
++  const action={owner,epoch:keyEpoch,mst};pickerAction=action;
++  // Native event dispatch may drain microtasks between capture and target.
++  // Keep only this bounded, one-use action through the current event task.
++  setTimeout(()=>{if(pickerAction===action)pickerAction=null},0);
++ },true);
++ selector.addEventListener('change',event=>{
+   input.value=selector.value;
+-  void select(selector.value,{userAction:true});
++  const action=pickerAction;pickerAction=null;
++  const fromPicker=action?.owner===owner&&action.epoch===keyEpoch&&action.mst===selector.value;
++  void select(selector.value,{userAction:event.isTrusted===true||fromPicker});
+  });
+ 
+ }
+diff --git a/docs/web/web.js b/docs/web/web.js
+index 3a5e3a7..69011a9 100644
+--- a/docs/web/web.js
++++ b/docs/web/web.js
+@@ -501,6 +501,19 @@ async function shareProfilesFromEntitlementsOrFetch(ent,fetchFallback){
+  if(Array.isArray(rows))return {data:rows,error:null};
+  return fetchFallback();
+ }
++function applyVerifiedTier(tier,owner,epoch){
++ if(epoch!==accountRefreshEpoch||account?.id!==owner)return false;
++ if(tier?.error||typeof tier?.data?.free_only!=='boolean'){
++  // An initial unknown tier is already reset. Only invalidate rendered rights
++  // when this owner previously had a verified tier.
++  const hadVerifiedTier=!!window.AutoTaxTier&&verifiedTierOwner===owner;
++  verifiedTierOwner='';
++  if(hadVerifiedTier)syncTierUi({free_only:false,free_active:false});
++  return false;
++ }
++ verifiedTierOwner=owner;syncTierUi(tier.data);
++ return true;
++}
+ function refreshAccount({force=false}={}){
+  const wanted=account?.id||null;
+  if(!force&&accountRefreshFlight&&accountRefreshOwner===wanted)
+@@ -570,7 +583,7 @@ async function refreshAccountCore(epoch){
+    ]);
+   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+    if(tier?.error)console.warn('Chưa nhận được quyền TRACUU:',tier.error.message);
+-   if(!tier?.error&&tier?.data&&typeof tier.data.free_only==='boolean'){verifiedTierOwner=requestedUserId;syncTierUi(tier.data);}
++   applyVerifiedTier(tier,requestedUserId,epoch);
+    $('webLiteHeader')?.removeAttribute('aria-disabled');
+   const sharedRows=await shareProfilesFromEntitlementsOrFetch(ent,
+    ()=>client.rpc('autotax_share_profiles_v1'));
+@@ -589,6 +602,7 @@ async function refreshAccountCore(epoch){
+    const fallback=await client.from('addon_mst_assignments')
+     .select('id,mst,display_name,assigned_at,password_updated_at,name_verified_at,mst_allowed')
+     .order('assigned_at',{ascending:true});
++   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+    if(!fallback.error&&Array.isArray(fallback.data))profiles=fallback;
+    else console.warn('Không tải được hồ sơ MST dự phòng:',fallback.error?.message||'empty fallback');
+   }
+@@ -606,7 +620,7 @@ async function refreshAccountCore(epoch){
+   // Only authoritative profile snapshots may remove cached credentials.
+   if(profiles.error||sharedRows.error||!Array.isArray(profiles.data)||!Array.isArray(sharedRows.data)){show('Đang đồng bộ lại hồ sơ MST.');return;}
+   // Successful entitlement path renders the picker once, after mode is known.
+-  if(ent.error)await window.GdtVault?.setUser(account.id,[...previewMerged.values()],selectedMode);
++  if(ent.error)await window.GdtVault?.setUser(requestedUserId,[...previewMerged.values()],selectedMode);
+   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+ 
+   if(ent.error){
+@@ -642,7 +656,7 @@ async function refreshAccountCore(epoch){
+    profileDisplayNames.set(normalizedMst(item.mst),String(item.display_name||'').trim());
+    if(item.name_verified_at)profileVerifiedNames.add(normalizedMst(item.mst));
+   }
+-  await window.GdtVault?.setUser(account.id,allProfiles,selectedMode);
++  await window.GdtVault?.setUser(requestedUserId,allProfiles,selectedMode);
+   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+   // Migrate old personal device credentials only after the ownership and
+   // shared-profile catalogs succeeded. Shared passwords stay live/read-only.
+@@ -796,7 +810,9 @@ async function ensurePermission(mst){
+  }
+  selectedMode=data.mode||selectedMode;
+ }
+-async function claimRows(all,mst){
++async function claimRows(all,mst,authorization){
++ // Optional per-lookup evidence; never changes quota accounting or allowed rows.
++ const incomplete=()=>{if(authorization)authorization.complete=false};
+  if(!all.length)return all;
+   // Free-only Lite never consumes a paid invoice quota.
+   // Each GDT GET is still checked at the server using the taxpayer token.
+@@ -807,8 +823,11 @@ async function claimRows(all,mst){
+     const {data,error}=await client.rpc('autotax_free_invoice_quota_v120',{p_mst:mst,p_keys:keys,p_claim:true});
+     if(error)throw Error('Không xác minh được hạn mức Free.');
+     if(!Array.isArray(data?.allowed_indexes))throw Error('Không xác minh được hạn mức Free.');
+-    if(data.reason)continue;
++    if(data.reason){incomplete();continue;}
+     const allowed=new Set(data.allowed_indexes);
++    const allowedKeys=new Set(keys.filter((_,j)=>allowed.has(j)).map(k=>JSON.stringify(k)));
++    if(data.allowed_indexes.some(j=>!Number.isInteger(j)||j<0||j>=batch.length)||
++       keys.some(k=>!allowedKeys.has(JSON.stringify(k))))incomplete();
+     accepted.push(...batch.filter((_,j)=>allowed.has(j)));
+     if(allowed.size<batch.length)progress('Gói Free: đã đạt giới hạn 20 hóa đơn/tháng.');
+    }
+@@ -835,6 +854,10 @@ async function claimRows(all,mst){
+   const {data,error}=await client.rpc('autotax_claim_invoice_quota_v118',{p_items:items});
+   if(error)throw Error('Không kiểm tra được lượt hóa đơn: '+error.message);
+   const allowed=new Set((data.allowed_items||[]).map(key));
++  const denied=data.denied===undefined?0:Number(data.denied);
++  const requested=new Set(items.map(key));
++  if(!Array.isArray(data.allowed_items)||!Number.isSafeInteger(denied)||denied!==0||data.reason||
++     [...allowed].some(k=>!requested.has(k))||items.some(item=>!allowed.has(key(item))))incomplete();
+   for(let i=0;i<items.length;i++)if(allowed.has(key(items[i])))accepted.push(batch[i].row);
+   scanQuotaCounter?.add(data);
+   progress('Lô xác minh: trừ '+Number(data.deducted||0)+' lượt số tờ (nhóm: '+
+@@ -890,6 +913,7 @@ async function search(e,{forceXml=false}={}){
+  const mst=currentSearchMst();
+  const start=readVnDate('fromDate'),end=readVnDate('toDate');
+  if(!account)return show('Bấm Đăng nhập tại ô Chế độ sử dụng để bắt đầu.');
++ if(verifiedTierOwner!==account.id)return show('Chưa xác minh được quyền sử dụng. Vui lòng đồng bộ tài khoản trước khi tra cứu.');
+ 
+  if(account.app_metadata?.autotax_force_password_change)return show('Bạn cần đổi mật khẩu do Admin cấp lại trước khi tra cứu.');
+  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
+@@ -924,7 +948,6 @@ async function search(e,{forceXml=false}={}){
+   const info=await HDDT.getSessionInfo();
+   if(!info?.ready||String(info.mst||'').replace(/\D/g,'')!==mst)
+     throw Error('Phiên cổng Thuế hết hạn hoặc MST không khớp.');
+-  window.GdtVault?.rememberSearch?.(mst);
+   if(info.company)await assignAutoMstName(mst,info.company,'cổng Thuế đã đăng nhập');
+   // Read the next GDT page while Supabase validates the previous one.
+   // Nothing reaches the result table until server quota returns allowed_items.
+@@ -933,7 +956,7 @@ async function search(e,{forceXml=false}={}){
+   const cacheQuery=localSearchQuery(start,end);
+   const searchToken=govtToken;
+   const activeSearchScope=()=>!stopped&&account?.id===searchUser&&cacheScope.userId===searchUser&&
+-   detailEpoch===searchEpoch&&currentSearchMst()===mst&&govtMst===mst&&govtToken===searchToken&&
++   verifiedTierOwner===searchUser&&detailEpoch===searchEpoch&&currentSearchMst()===mst&&govtMst===mst&&govtToken===searchToken&&
+    selectedMode===cacheQuery.mode;
+   // QA13 native-runner: take a complete scoped snapshot under five minutes,
+   // otherwise perform one sequential list scan, then authorize the result.
+@@ -961,7 +984,8 @@ async function search(e,{forceXml=false}={}){
+   }
+   const portalMs=Math.round(timingNow()-portalStarted);
+   if(!activeSearchScope())throw Error('Đã dừng theo yêu cầu hoặc phiên đã thay đổi.');
+-  const accepted=await claimRows(result.rows,mst);
++  const authorization={complete:true};
++  const accepted=await claimRows(result.rows,mst,authorization);
+   if(!activeSearchScope())throw Error('Phiên tra cứu đã thay đổi.');
+   for(const row of accepted)authorized.set(idOf(row),row);
+   rows=result.rows.filter(row=>authorized.has(idOf(row)));
+@@ -1010,14 +1034,21 @@ async function search(e,{forceXml=false}={}){
+    target.scrollIntoView({behavior:reduce?'instant':'smooth',block:'start'});
+   });
+   if(isTracuuOnly()){
+-   const {data:tier,error:tierError}=await client.rpc('autotax_tracuu_access_v1');
+-   if(!tierError&&tier){syncTierUi(tier);if(tier.free_only===true)progress('Gói Free: '+Number(tier.monthly_invoice_used||0)+'/20 hóa đơn tháng này · còn '+Number(tier.monthly_invoice_remaining??20)+' tờ.');}
++   const tierEpoch=accountRefreshEpoch;
++   const tier=await Promise.resolve().then(()=>client.rpc('autotax_tracuu_access_v1'))
++    .catch(error=>({data:null,error}));
++   if(activeSearchScope()&&applyVerifiedTier(tier,searchUser,tierEpoch)&&tier.data.free_only===true)
++    progress('Gói Free: '+Number(tier.data.monthly_invoice_used||0)+'/20 hóa đơn tháng này · còn '+Number(tier.data.monthly_invoice_remaining??20)+' tờ.');
+   }
+   timingState.list={totalMs:listReadyMs,portalMs,rows:rows.length,
+    restoredFromCache,recordedAt:new Date().toISOString()};
+   progress('Thời gian lên danh sách: '+timingState.list.totalMs+' ms (cổng Thuế: '+
+    timingState.list.portalMs+' ms; '+rows.length+' hóa đơn).');
+-  window.GdtVault?.rememberSearch?.(mst); // Account-scoped, ID only; no passwords or tokens.
++  // Only a complete, still-current scan can replace the account-scoped recent MST.
++  // Keep the result/diagnostic UI independent of this persistence decision.
++  if(activeSearchScope()&&result.listComplete===true&&!result.stopped&&!result.skipped?.length&&
++     authorization.complete&& !quotaExceededDuringSearch&&(!xmlSummary||!xmlSummary.failed&&!xmlSummary.unsaved))
++   window.GdtVault?.rememberSearch?.(mst); // ID only; no passwords or tokens.
+  }catch(error){
+   const msg=error?.message||'Tra cứu không thành công.';
+   if(isQuotaMessage(msg)&&!quotaExceededDuringSearch)showQuotaWarning(selectedMode);

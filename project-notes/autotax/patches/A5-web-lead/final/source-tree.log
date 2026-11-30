@@ -1,0 +1,20 @@
+base commit bcce8d96230339c79bdb331b2159a11cdb21eea6
+verified tree objects 74 blob metadata 562 local verified blobs 17
+base full logical tree f0473aaef19787c88b167af04e640dd62af821f8
+candidate full logical tree d51b15f4e2373b9e01ed7ca4ebf47b80952b2a5b
+CHANGE 94ebc0e2d3f7cf4855fb6dec2f33ba17ede27cbd docs/auth-extension-bridge.js
+CHANGE 103223a11a44ef7275fe2b856e032838cf62cbdb docs/customer.js
+CHANGE 1f19fdc9740ccbb9e721221cf81f18cf42fb6dd4 docs/index.html
+CHANGE d738a18181cad8cbc351b1a20a95e6390234bf22 docs/lite/index.html
+CHANGE bcddac5ab42f5d92caf06f40f535f8bddefc7686 docs/lite/sw.js
+CHANGE c6030d98dbd854e346d1e6bf0f7846b8d322c3c6 docs/login/index.html
+CHANGE f0f5e1a6dfd9c9ca712b24defcefca32f584886b docs/signin/index.html
+CHANGE bcca715637c71d35adffe791a72c2899b61ef162 docs/sw.js
+CHANGE df9dc7388278278656a1df4b4b5ed960333650bc docs/web/account-embedded.html
+CHANGE 6b8760baa2dce4f271ee15c0c7136fefe8358904 docs/web/vault.js
+CHANGE 69011a953cda8172861477337bf3a4ac9e079cef docs/web/web.js
+sparse workspace: missing source blobs not materialized, NOT full checkout or build
+cumulative patch apply/check/cmp 11/11 + JS syntax PASS
+One unchanged lazy module initially recovered from paired; restored exact main bytes in all scratch roots, no patch touches it; scoped fixtures do not load it.
+clean synthetic sparse base 61b96af2727d56cda261eb76d82e2c30124a16f0; candidate bff7357a1d539d1573fb18dbc49933c49ba6ee34; sparse tree 25a5fec56bbe9827669429b596c7b88337d688cd
+clean local synthetic candidate; exact 17 blob checkout

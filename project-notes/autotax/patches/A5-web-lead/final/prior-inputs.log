@@ -1,0 +1,33 @@
+A5-01-recent-mst.patch: OK
+A5-02-tracuu.patch: OK
+A5-03-payment.patch: OK
+A5-R1-after.log: OK
+A5-R1-before.log: OK
+A5-R1-fixture.mjs: OK
+A5-R1-regression-after.log: OK
+A5-R1-regression-before.log: OK
+A5-R2-04-zero-activation.patch: OK
+A5-R2-after.log: OK
+A5-R2-before.log: OK
+A5-R2-fixture.mjs: OK
+A5-R2-pristine.log: OK
+A5-R2-regression-base.failures: OK
+A5-R2-regression-base.log: OK
+A5-R2-regression-work.failures: OK
+A5-R2-regression-work.log: OK
+A5-R2-verify.log: OK
+A4-coordination.md: OK
+recent-mst-fixture.mjs: OK
+recent-mst.log: OK
+refresh-account-fixture.mjs: OK
+refresh-base.log: OK
+refresh.log: OK
+verify.log: OK
+d68875792a07cbfe4011408d7095b0a2d545697de52b63cf16e5bbc415689831  old/A1-R2-auth-mst-p0.patch
+dee9cfe7d7371f99fa73ec9970d20ede3781ad919492f54ba34e08a62e78aeac  old/A1-round3/A1-R3-bridge-vault.patch
+c08a560b4b32cc49c496818bee8f12ce357a3d49f03a99b98359eb1d7d953c97  old/A1-followup4/A1-FU4-scheduling.patch
+11160ed1c95cbd2479a52e372b602bf1d74cbb1a23e7f8865a31cbbed02cab3e  old/A2-R2-auth-candidate.patch
+902ccc95d533ef3bf5116864d6c66b03c56dde9c52737158280a607e17a005e5  old/A2-round3/A2-R3-reconstructed-incremental.patch
+A2 reconstructed actual handler final blobs:
+d4dcc4ffee9391f6625bdb13ff9b132806022ba5
+246cbeef97e75f3e78e10074ab301e7b3e3e0f2a
