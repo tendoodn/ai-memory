@@ -1,0 +1,2 @@
+# A2 — Auth idempotence — 2026-11-30
+TEST / NO-GO. NO GITHUB ACTIONS / LOCAL BUILD ONLY. Owner scope: tax official/background.js commitAuthState/commitWebMst only, official/web-auth-sync.js, new tests/p0/. Local candidate based on unified 81e775b03172e8a09bf5ca0b85ab60339a2a728d; Web main/paired read-only. No merge/push of product, package/deploy, DB, CHECKPOINT, or other scope changes. Recover W2 exact patch and verify before local application; no full-suite PASS from partial checkout. Rollback anchor: unchanged unified HEAD. Separate A2 receipt closes scope.
