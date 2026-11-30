@@ -1,0 +1,60 @@
+✔ same MST explicit selection permits one retry, duplicate is silent (3.916674ms)
+✔ explicit new selection may retry again, legacy and declared echo never retry (1.997465ms)
+✔ declared passive echo neither changes MST nor fences a genuine selection (2.827897ms)
+✔ unknown intent, invalid sender, owner mismatch and logout reject retry (2.847039ms)
+✔ late auth observation rejects distinct revision without publish (12.186591ms)
+✔ late same-source auth revision does not prevent next fresh token (3.786685ms)
+✔ passive no-op cannot veto explicit login or logout (2.287683ms)
+✔ same MST late revision rejected and next newer choice accepted (2.222082ms)
+✔ stale observation cannot cross account switch (2.338378ms)
+✖ GATE: auth observed ordering survives worker restart (6.390206ms)
+✖ GATE: MST observed ordering survives worker restart (4.457937ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.335416
+
+✖ failing tests:
+
+test at tests/p0/auth-revision-contract.test.mjs:51:1
+✖ GATE: auth observed ordering survives worker restart (6.390206ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'late'
+  - 'fake-access'
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/auth-revision-contract.test.mjs:51:238)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'late',
+    expected: 'fake-access',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/auth-revision-contract.test.mjs:52:1
+✖ GATE: MST observed ordering survives worker restart (4.457937ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '1234567891'
+  - '1234567890'
+              ^
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/auth-revision-contract.test.mjs:52:195)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '1234567891',
+    expected: '1234567890',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

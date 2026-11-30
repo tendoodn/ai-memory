@@ -1,0 +1,9 @@
+official/background.js 08c7fa64f793a4415babb40ce78cda77c843003c
+official/license.js 687f0fa03a5861f5c3620aba312dcea9e66a1f93
+official/web-auth-sync.js 21c83f262ab16f70ad871bd460f70ef9294ad954
+tests/p0/auth-idempotence.test.mjs 97ca03ecb6a185c9a757b6ba2d297f4dc90d646b
+tests/p0/auth-revision-contract.test.mjs e0d79d8f2a7d3619b08add88446b2e3a36357fba
+tests/p0/durable-revision.test.mjs 39dbbb83e3e64e4a1608b4c82ad14641a02337d9
+tests/p0/native-harness.mjs 697000b8497c78aa82d1095914ce4bba3706b2e0
+tests/p0/verify-fix.mjs 18484e6ed5d72a1bd5e23caf2d58d137ccb3a56f
+tests/p0/verify-aba-integration.mjs 5ca46a55dbe7953c611e70f18708610ae2a81319

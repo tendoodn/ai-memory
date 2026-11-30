@@ -1,0 +1,332 @@
+✖ old refresh after logout/relogin same owner + restart, storage delayed (22.847839ms)
+✔ logout during refresh, early events (2.9311ms)
+✖ A to B to A, held HTTP, delayed events, restart (10.442186ms)
+✖ two native panels share lock, second adopts canonical rotated token (6.998108ms)
+✖ CAS conflict after Web MST action, no restamp (3.994573ms)
+✖ old ACK arrives after newer same-owner login (7.677543ms)
+✖ old network failure cannot adopt new login as successful refresh (6.237025ms)
+✖ replay actual native refresh after new login and restart (6.859963ms)
+✖ held status entitlement after same-owner relogin cannot grant old result (4.758103ms)
+✖ forced reset stale completion cannot logout new same-owner login (5.383197ms)
+✖ early migration epoch change cancels pending native result before send (4.928686ms)
+✖ native refresh on migration, canonical ACK and no extra passive writes (9.707601ms)
+✖ legacy stale token rejected; native authority read restricted (14.882271ms)
+✔ network failure retains stored session (3.138213ms)
+✖ commit before publish, storage early ACK (6.229747ms)
+✖ commit before publish, storage late ACK (4.041254ms)
+✖ lost ACK resends exact action, one write (2.498784ms)
+✖ native explicit login/logout (10.412811ms)
+✔ status/check gets entitlement and identity without passive write (3.971856ms)
+✔ ordinary password change commits verified token before PUT (2.698739ms)
+✖ forced password reset canonically logs out (2.890158ms)
+✖ OTP actual event path commit before publish (6.303118ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 4
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 279.569027
+
+✖ failing tests:
+
+test at tests/p0/verify-aba-integration.mjs:4:1
+✖ old refresh after logout/relogin same owner + restart, storage delayed (22.847839ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:8:54)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-aba-integration.mjs:13:1
+✖ A to B to A, held HTTP, delayed events, restart (10.442186ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:16:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-aba-integration.mjs:18:1
+✖ two native panels share lock, second adopts canonical rotated token (6.998108ms)
+  Error: wait: first refresh
+      at until (file:///tmp/a2r5/tax/tests/p0/native-harness.mjs:13:94)
+      at async TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:20:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/p0/verify-aba-integration.mjs:23:1
+✖ CAS conflict after Web MST action, no restamp (3.994573ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:25:142)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-aba-integration.mjs:27:1
+✖ old ACK arrives after newer same-owner login (7.677543ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'fresh-old'
+  - 'initial'
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:30:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'fresh-old',
+    expected: 'initial',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-aba-integration.mjs:33:1
+✖ old network failure cannot adopt new login as successful refresh (6.237025ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:36:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-aba-integration.mjs:38:1
+✖ replay actual native refresh after new login and restart (6.859963ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'type')
+      at file:///tmp/a2r5/tax/tests/p0/native-harness.mjs:50:33
+      at new Promise (<anonymous>)
+      at Object.dispatch (file:///tmp/a2r5/tax/tests/p0/native-harness.mjs:48:44)
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:39:188)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/p0/verify-aba-integration.mjs:41:1
+✖ held status entitlement after same-owner relogin cannot grant old result (4.758103ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:44:36)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-aba-integration.mjs:46:1
+✖ forced reset stale completion cannot logout new same-owner login (5.383197ms)
+  TypeError [Error]: Cannot read properties of null (reading 'access_token')
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:49:251)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/p0/verify-aba-integration.mjs:52:1
+✖ early migration epoch change cancels pending native result before send (4.928686ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-aba-integration.mjs:55:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-fix.mjs:4:1
+✖ native refresh on migration, canonical ACK and no extra passive writes (9.707601ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-fix.mjs:6:163)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-fix.mjs:10:1
+✖ legacy stale token rejected; native authority read restricted (14.882271ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'upgrade_required'
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-fix.mjs:13:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'upgrade_required',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-fix.mjs:22:38
+✖ commit before publish, storage early ACK (6.229747ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'fresh-panel'
+  - 'initial'
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-fix.mjs:25:64)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'fresh-panel',
+    expected: 'initial',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-fix.mjs:22:38
+✖ commit before publish, storage late ACK (4.041254ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'fresh-panel'
+  - 'initial'
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-fix.mjs:25:64)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'fresh-panel',
+    expected: 'initial',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-fix.mjs:28:1
+✖ lost ACK resends exact action, one write (2.498784ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-fix.mjs:30:83)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-fix.mjs:32:1
+✖ native explicit login/logout (10.412811ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(x.messages.some(x=>x.msg.explicitLogin&&x.msg.p0))
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-fix.mjs:35:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-fix.mjs:46:1
+✖ forced password reset canonically logs out (2.890158ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(x.messages.some(x=>x.msg.explicitLogout&&x.msg.p0))
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-fix.mjs:48:150)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/p0/verify-fix.mjs:50:1
+✖ OTP actual event path commit before publish (6.303118ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   access_token: 'otp-verified',
+  +   expires_at: 1800003600,
+  +   refresh_token: 'R-otp-verified',
+  +   user: {
+  +     app_metadata: {},
+  +     email: 'first@gmail.com',
+  +     email_confirmed_at: '2026-01-01',
+  +     id: '11111111-1111-4111-8111-111111111111'
+  +   }
+  + }
+  - null
+  
+      at TestContext.<anonymous> (file:///tmp/a2r5/tax/tests/p0/verify-fix.mjs:52:125)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { user: { id: '11111111-1111-4111-8111-111111111111', email: 'first@gmail.com', email_confirmed_at: '2026-01-01', app_metadata: {} }, access_token: 'otp-verified', refresh_token: 'R-otp-verified', expires_at: 1800003600 },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

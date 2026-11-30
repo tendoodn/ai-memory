@@ -1,0 +1,24 @@
+✔ bootstrap snapshot read only; no secrets in authority (4.110528ms)
+✔ auth restart: accepted rotation, identical passive no write, stale CAS and replay rejected (4.358382ms)
+✔ MST restart: same-MST action persists metadata only, old revision cannot overwrite (3.568071ms)
+✔ two-tab CAS: one winner, conflict returns canonical value; no restamp (2.075037ms)
+✔ actionId reuse with different payload is conflict, duplicate never writes (1.887278ms)
+✔ epoch rotates on explicit same-owner login, logout, account switch and ABA (3.291787ms)
+✔ invalid owner, stale logout, invalid origin, forged sender, echo action rejected (1.806221ms)
+✔ passive echo and legacy mutating Web cannot downgrade after canonical activation (2.174122ms)
+✔ bounded durable replay ledger, no token/password duplication (15.029861ms)
+✔ torn canonical metadata fails closed; no legacy reinitialization (2.880891ms)
+✔ credential request epoch + revision guard; coalescing, failure retry, success suppression (13.265474ms)
+✔ credential request from old epoch rejected after logout and same-account relogin + restart (2.97272ms)
+✔ credential dispatch replay after restart rejected; a new explicit action can retry (4.194285ms)
+✔ actual content relay forwards envelope and sends ACK; metadata-only update does not republish auth (5.251387ms)
+✔ native legacy still works for current explicit logout; durable epoch invalidates old versioned action (2.444779ms)
+✔ GATE native unversioned stale same-owner refresh must not overwrite relogin after restart (2.54121ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 137.492691
