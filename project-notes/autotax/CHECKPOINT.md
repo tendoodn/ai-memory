@@ -225,3 +225,6 @@ Read SESSION-HANDOFF-20261130-A3-FINAL-SAFETY-DISPOSITION.md at 436791df3ab21271
 
 ## Owner approved narrow A2 legacy ordering repair
 See WORK-SCOPE-20261130-A2-LEGACY-ORDERING-APPROVED.md. A2 READY, official/background.js only legacy preactivation durable ordering + targeted tests/p0; preserve frozen baseline and existing canonical contracts. A3 WAIT_A2 validated patch; A5 HOLD. No broader product authorization. TEST/NO-GO.
+
+## A8 — A2 recovery runtime verified
+See A8-LEGACY-RECOVERY-RUNTIME-20261130.md and patches/A8-legacy-recovery/recover-baseline.sh. A8 actually reconstructed exact tax711/Web562 in isolated Vercel Sandbox from codeload and raw pinned patches. A2 READY_RESUME under existing approved narrow scope; A3 WAIT_A2; A5 HOLD. Repair NOT_RUN. No CI/deploy/product edits. Do not rely on expired scratch or repeat failing terminal DNS.
