@@ -1,0 +1,37 @@
+ tests/v32/addon-auth-console-mst-v134.test.mjs     |  70 ++++++--
+ tests/v32/addon-console-signup-mst-v133.test.mjs   | 190 +++++++++++++++++----
+ ...ddon-persistent-login-unified-mst-v135.test.mjs |  63 +++++--
+ tests/v32/fastboot-coalescing-v145.test.mjs        | 138 +++++++++++++--
+ tests/v32/nov-admin-mst-pdf.test.mjs               |  99 ++++++-----
+ tests/v32/ui-v1120a.test.mjs                       |  68 ++++++--
+ 6 files changed, 504 insertions(+), 124 deletions(-)
+ M tests/v32/addon-console-signup-mst-v133.test.mjs
+ M tests/v32/fastboot-coalescing-v145.test.mjs
+ M tests/v32/ui-v1120a.test.mjs
+node v22.23.5
+related exit=1
+ok 1 - tests/v32/addon-auth-console-mst-v134.test.mjs
+ok 2 - v133 fixed 10 rows, filter and confirmed status; shared profiles read-only
+ok 3 - v133 per-profile grant is explicit delta, owner/paid/shared guards and server readback
+not ok 4 - v133 bulk grant controller: cross-page draft, owner fencing, quota, conflict and confirmed readback
+not ok 5 - v133 importQuick never overwrites another tab grant using stale full whitelist
+ok 3 - tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+ok 7 - v145 actual automatic Tax login mst does not grant quota implicitly
+ok 8 - v145 actual automatic Tax login invoice does not grant quota implicitly
+ok 9 - v145 expired or missing AutoTax entitlement blocks actual scan entry
+ok 10 - v145 full hydration same owner renders catalog and ready once
+ok 11 - v145 late shared RPC owner change fences render
+ok 12 - v145 late RLS fallback owner change fences catalog and final render
+ok 13 - v145 late RLS fallback logout fences catalog and final render
+ok 14 - v145 late RLS fallback newer refresh epoch fences catalog and final render
+not ok 15 - v145 late RLS fallback with failed entitlement never hydrates wrong owner
+ok 16 - v145 late vault await account switch fences ready/reminder/render
+ok 17 - v145 late vault await entitlement failure fences ready/reminder/render
+ok 5 - tests/v32/nov-admin-mst-pdf.test.mjs
+ok 6 - tests/v32/ui-v1120a.test.mjs
+# tests 19
+# pass 16
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0

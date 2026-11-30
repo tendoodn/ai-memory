@@ -1,0 +1,238 @@
+diff --git a/tests/v32/addon-console-signup-mst-v133.test.mjs b/tests/v32/addon-console-signup-mst-v133.test.mjs
+index 728001b..3b43f1a 100644
+--- a/tests/v32/addon-console-signup-mst-v133.test.mjs
++++ b/tests/v32/addon-console-signup-mst-v133.test.mjs
+@@ -1,3 +1,4 @@
++import test from 'node:test';
+ import {execFileSync} from 'node:child_process';
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+@@ -68,15 +69,124 @@ assert.match(lite,/id="mstPermissionManageLink"[^>]*href="\/lite\/\?panel=mst"/)
+ assert.match(deepLinks,/window\.AutoTaxQueryControls\?\.openMst\(mst\)/);
+ assert.match(query,/function openMst\(/);
+ assert.match(query,/document\.addEventListener\('autotax-query-profiles',retry\)/);
+-// Old 3/5/10 selector and cross-page bulk grant contract remain unresolved.
+-// Preserve each original condition explicitly rather than silently accepting the new layout.
+-const unresolved=[];
+-for(const name of ['mstPageSize','mstPagePrev','mstPageNext','mstPageInfo'])if(!user.includes('id="'+name+'"'))unresolved.push(name);
+-for(const option of ['<option value="3" selected>3</option>','<option value="5">5</option>','<option value="10">10</option>'])if(!user.includes(option))unresolved.push(option);
+-if(!customer.includes('function applyMstPagination()'))unresolved.push('applyMstPagination');
+-if(!customer.includes("list.querySelectorAll(':scope > .mst-row')"))unresolved.push('preserve off-page checkbox elements');
+-if(!customer.includes('document.querySelectorAll("#mstList .mst-allow-checkbox:checked")'))unresolved.push('bulk save selected MSTs across pages');
+-assert.deepEqual(unresolved,[],'OWNER DECISION REQUIRED: current workspace vs old 3/5/10 and cross-page bulk grant contract');
++// Owner-approved 30/11: fixed 10 rows; bulk edits retain account/MST intent.
++// Never accept a replacement whitelist based on stale snapshots.
+ new vm.Script(license);
+ execFileSync(process.execPath,['--check','official/panel.js'],{stdio:'pipe'});
+-console.log('PASS: AutoTax 1.3.0.4.18 signup close, three account actions and separate MST controls, live Console, MST Web deep-link & paging.');
++
++const extract=(src,start,end)=>{
++ const a=src.indexOf(start),b=src.indexOf(end,a+start.length);
++ assert.ok(a>=0&&b>a,'Missing source section: '+start);return src.slice(a,b);
++};
++const mkNode=()=>({children:[],textContent:'',append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]},addEventListener(){}});
++const catalog=Array.from({length:23},(_,i)=>({mst:String(2000000000+i),display_name:'Profile '+i,mst_allowed:i%2===0,shared_readonly:i===10}));
++const borrowed=query.split('\n').find(l=>l.trim().startsWith('const borrowed='));
++assert.ok(borrowed);
++test('v133 fixed 10 rows, filter and confirmed status; shared profiles read-only',()=>{
++ const els={atMstFilter:{value:''},atMstRows:mkNode(),atMstPage:{},atMstPrev:{},atMstNext:{},mst:{value:'',dispatchEvent(){}},atMstList:{close(){this.open=false}}};
++ const env={$:id=>els[id],page:1,working:false,profiles:()=>catalog,owner:()=>'A',label:p=>p.display_name,document:{createElement:mkNode},cloudLabel:()=>['fixture','none'],button:(label,fn)=>({label,click:fn}),locked:()=>false,active:()=>els.mst.value,window:{},requestAnimationFrame(){},measureCloudListNames(){},openEdit(){},openDelete(){},refresh(){},Event:class{}};
++ vm.runInNewContext(borrowed+'\n'+extract(query,'function renderList(){','function manage(){')+extract(query,'function choose(mst){','function openEdit('),env);
++ for(const [page,size] of [[1,10],[2,10],[3,3],[1,10]]){
++  env.page=page;env.renderList();assert.equal(els.atMstRows.children.length,size);assert.equal(els.atMstPage.textContent,page+' / 3');
++  assert.equal(els.atMstPrev.disabled,page===1);assert.equal(els.atMstNext.disabled,page===3);
++  for(let i=0;i<size;i++){
++   const p=catalog[(page-1)*10+i],row=els.atMstRows.children[i],strip=row.children[2];
++   assert.equal(row.children[0].textContent,p.mst);assert.equal(strip.children[0].textContent,p.mst_allowed?'Đã cấp quyền gói MST':'Chưa cấp quyền gói MST');
++   assert.equal(strip.children[2].children[1].disabled,p.shared_readonly);assert.equal(strip.children[2].children[2].disabled,p.shared_readonly);
++  }
++ }
++ els.atMstFilter.value='Profile 22';env.renderList();assert.equal(els.atMstRows.children.length,1);env.choose(catalog[22].mst);assert.equal(els.mst.value,catalog[22].mst);
++ env.choose('2999999999');assert.equal(els.mst.value,catalog[22].mst);
++ env.locked=()=>true;env.choose(catalog[0].mst);assert.equal(els.mst.value,catalog[22].mst);
++});
++test('v133 per-profile grant is explicit delta, owner/paid/shared guards and server readback',async()=>{
++ const p=catalog[1],els={atEditMst:{value:p.mst},atEditName:{value:p.display_name},atEditPassword:{value:''},atEditGrant:{checked:true},atMstSave:{},atMstAccountSecret:{value:''},atMstEdit:{close(){this.closed=true}},atMstEditStatus:{},atMstListStatus:{}};
++ let account='A',paid=true,result={success:true,allowed:true},calls=[],messages=[],refreshes=0;
++ const env={$:id=>els[id],working:false,editing:p,editingOwner:'A',owner:()=>account,profiles:()=>catalog,normalize:v=>String(v).replace(/\D/g,''),valid:v=>/^\d{10}$/.test(v),status:(id,msg)=>messages.push(msg),window:{AutoTaxRequirePaid:()=>paid,AutoTaxRefreshWebAccount:async()=>{refreshes++},GdtVault:{}},rpc:async(n,p)=>{calls.push([n,p.p_mst,p.p_grant]);return result},active:()=>'',refresh(){}};
++ vm.runInNewContext(borrowed+'\n'+extract(query,'async function saveEdit(e){','function openDelete('),env);
++ const submit=()=>env.saveEdit({preventDefault(){}});
++ await submit();assert.deepEqual(calls,[['autotax_mst_permission_set_v129',p.mst,true]]);assert.equal(refreshes,1);assert.equal(els.atMstEdit.closed,true);
++ calls=[];els.atMstEdit.closed=false;env.editing=catalog[10];els.atEditMst.value=catalog[10].mst;await submit();assert.equal(calls.length,0);
++ env.editing=p;els.atEditMst.value=p.mst;account='B';await submit();assert.equal(calls.length,0);
++ account='A';paid=false;await submit();assert.equal(calls.length,0);
++ paid=true;result={success:false,allowed:false};await submit();assert.equal(calls.length,1);assert.equal(els.atMstEdit.closed,false);assert(messages.some(x=>x.includes('Máy chủ chưa xác nhận')));
++});
++// PROPOSED seam, not implemented as a fake product. Contract tests fail if real
++// controller/controls are missing. Backend fixture is only an injected transport.
++test('v133 bulk grant controller: cross-page draft, owner fencing, quota, conflict and confirmed readback',async()=>{
++ for(const id of ['atMstBulkOpen','atMstBulkSave','atMstBulkCancel','atMstBulkSummary'])
++  assert.ok(web.includes('id="'+id+'"')&&lite.includes('id="'+id+'"'),'UNIMPLEMENTED bulk grant UI: '+id);
++ assert.match(query,/function createMstGrantDraft\s*\(/,'UNIMPLEMENTED real bulk grant controller');
++ const env={window:{},document:{readyState:'loading',addEventListener(){}}};
++ const end=query.lastIndexOf('})();');assert.ok(end>0);
++ // Only expose existing lexical function inside the VM; no product export needed.
++ vm.runInNewContext(query.slice(0,end)+'\nwindow.testCreate=createMstGrantDraft;\n'+query.slice(end),env);
++ const A='A',B='B',first=catalog[1].mst,second=catalog[13].mst,third=catalog[21].mst,shared=catalog[10].mst,foreign='2999999999';
++ let owner=A,sessionEpoch=1,capacity=4,revision=1,allowed=new Set([catalog[0].mst]),calls=[],reads=0,failReadback=false,delay=null;
++ const clone=()=>({owner,epoch:sessionEpoch,revision,capacity,profiles:catalog.map(p=>({...p,mst_allowed:allowed.has(p.mst)})),allowed:[...allowed]});
++ const controller=env.window.testCreate({getContext:clone,applyDelta:async req=>{
++  calls.push(JSON.parse(JSON.stringify(req)));
++  if(delay)await delay.promise;
++  if(req.owner!==owner||req.epoch!==sessionEpoch)return {success:false,code:'account_changed'};
++  if(req.expectedRevision!==revision)return {success:false,code:'revision_conflict'};
++  assert.ok(Array.isArray(req.changes));assert.ok(!('p_msts' in req)&&!('msts' in req),'No stale full whitelist');
++  const next=new Set(allowed);
++  for(const c of req.changes){
++   const p=catalog.find(p=>p.mst===c.mst);
++   if(!p||p.shared_readonly)return {success:false,code:'forbidden'};
++   c.grant?next.add(c.mst):next.delete(c.mst);
++  }
++  if(next.size>capacity)return {success:false,code:'mst_capacity_reached'};
++  allowed=next;revision++;return {success:true,revision,allowed:[...allowed]};
++ },readback:async()=>{reads++;if(failReadback)throw Error('readback_failed');return clone()}});
++ const pending=()=>JSON.parse(JSON.stringify(controller.getPending())).sort((a,b)=>a.mst.localeCompare(b.mst));
++ controller.begin();controller.toggle(first,true);controller.toggle(second,true);
++ // Different pages / filter / cloud rerender all reconstruct rows from same draft.
++ for(const visible of [catalog.slice(0,10),catalog.slice(10,20),catalog.slice(20),catalog.filter(p=>p.mst===first)]){
++  const view=controller.view(visible);assert.equal(view.length,visible.length);
++  for(const mst of [first,second])if(visible.some(p=>p.mst===mst))assert.equal(view.find(p=>p.mst===mst)?.checked,true,'Selected MST must appear checked on every visit');
++  if(visible.some(p=>p.mst===shared))assert.equal(view.find(p=>p.mst===shared)?.disabled,true,'Shared rows cannot be toggled');
++ }
++ assert.deepEqual(pending(),[{mst:first,grant:true},{mst:second,grant:true}]);
++ controller.toggle(shared,true);controller.toggle(foreign,true);assert.equal(pending().length,2,'shared/foreign denied');
++ // Another tab changed unrelated MST; stale revision must reject, not revoke it.
++ allowed.add(third);revision++;
++ assert.equal((await controller.save()).success,false);assert.equal(allowed.has(third),true);assert.equal(pending().length,2);
++ controller.reconcile(clone());assert.equal((await controller.save()).success,true);
++ assert.equal(calls.length,2);assert.deepEqual([...allowed].sort(),[catalog[0].mst,first,second,third].sort());assert.ok(reads>0);assert.equal(pending().length,0);
++ controller.begin();controller.toggle(first,false);controller.toggle(catalog[3].mst,true);assert.equal((await controller.save()).success,true,'quota-neutral revoke/grant swap is atomic');assert(!allowed.has(first));
++ controller.begin();controller.toggle(first,true);assert.equal((await controller.save()).success,false,'quota exceeded');assert(!allowed.has(first));
++ controller.cancel();assert.equal(pending().length,0);
++ // External revocation must never be restored by an unrelated stale grant.
++ controller.begin();controller.toggle(first,true);allowed.delete(catalog[0].mst);revision++;
++ assert.equal((await controller.save()).success,false);controller.reconcile(clone());
++ assert.equal((await controller.save()).success,true);assert(!allowed.has(catalog[0].mst));
++ controller.begin();controller.toggle(first,false);controller.toggle(catalog[5].mst,true);capacity=0;
++ assert.equal((await controller.save()).success,false,'Expired package cannot gain new grants');assert(!allowed.has(catalog[5].mst));
++ capacity=4;controller.cancel();
++ controller.begin();controller.toggle(second,false);controller.toggle(first,true);owner=B;sessionEpoch++;
++ const before=calls.length;assert.equal((await controller.save()).success,false);assert.equal(calls.length,before);assert.equal(pending().length,0,'never leak draft to next account');
++ owner=A;sessionEpoch++;controller.begin();controller.toggle(second,false);failReadback=true;
++ assert.equal((await controller.save()).success,false,'RPC success without confirmed readback is not UI success');
++ // In-flight duplicate save is coalesced, account switch/logout fences stale completion.
++ failReadback=false;controller.reconcile(clone());controller.begin();controller.toggle(third,false);
++ let release;delay={promise:new Promise(r=>release=r)};const count=calls.length;
++ const one=controller.save(),two=controller.save();await Promise.resolve();assert.equal(calls.length,count+1);
++ owner='';sessionEpoch++;release();assert.equal((await one).success,false);assert.equal((await two).success,false);assert.equal(pending().length,0);
++});
++test('v133 importQuick never overwrites another tab grant using stale full whitelist',async()=>{
++ const start=query.indexOf('if(decision===\'grant\'){',query.indexOf('async function importQuick()'));
++ assert.ok(start>=0);const grant=extract(query.slice(start),'pendingGrant=true;','}catch(error){');
++ const A='2000000000',B='2000000001',C='2000000002',D='2000000003';
++ let server=new Set([A,B]),calls=[];
++ const env={r:{mst:C},pendingGrant:false,same(){},rpc:async(n,p)=>{
++  calls.push(n);
++  if(n==='addon_list_my_mst_assignments'){const snapshot=[...server].map(mst=>({mst,mst_allowed:true}));server.add(D);return snapshot}
++  if(n==='addon_set_allowed_msts_v115'){server=new Set(p.p_msts);return {success:true}}
++  if(n==='autotax_mst_permission_set_v129'){assert.equal(p.p_mst,C);assert.equal(p.p_grant,true);server.add(D);server.add(C);return {success:true,allowed:true}}
++  assert.fail('Unexpected RPC '+n);
++ }};
++ vm.runInNewContext('this.run=async()=>{'+grant.replace('try{','')+'}',env);await env.run();
++ assert.ok(server.has(C)&&server.has(D),'Concurrent D grant must survive import of C; stale full-list write loses D');
++ assert.ok(!calls.includes('addon_set_allowed_msts_v115'),'Use owner-safe delta, not full whitelist overwrite');
++});
+diff --git a/tests/v32/fastboot-coalescing-v145.test.mjs b/tests/v32/fastboot-coalescing-v145.test.mjs
+index bc1f20c..b7e0394 100644
+--- a/tests/v32/fastboot-coalescing-v145.test.mjs
++++ b/tests/v32/fastboot-coalescing-v145.test.mjs
+@@ -1,3 +1,4 @@
++import test from "node:test";
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import vm from 'node:vm';
+@@ -165,3 +166,71 @@ for(const [path,source] of [
+  ['docs/web/vault.js',vault],['docs/web/account-modal.js',modal]
+ ])new vm.Script(source,{filename:path});
+ console.log('PASS AutoTax: deduplicated Add-on/Web refresh, concurrent credential reads and lock-safe device keys');
++
++ // Owner approves both modes, not bypassing normal login and scan permissions.
++ for(const mode of ['mst','invoice']){
++  await checkAutoLogin(mode,{blocked:true});await checkAutoLogin(mode,{manual:true});await checkAutoLogin(mode,{dialog:true});await checkAutoLogin(mode,{stale:true});
++ }
++ const loginStart=addon.indexOf('async function login({automatic=false}={})'),loginEnd=addon.indexOf('let mstUiBusy=',loginStart);
++ assert.ok(loginStart>=0&&loginEnd>loginStart);
++ for(const mode of ['mst','invoice']){
++  test('v145 actual automatic Tax login '+mode+' does not grant quota implicitly',async()=>{
++   const mst='0101234567',account='A',token='a.b.c',registered=[],notices=[],posts=[];
++   const fields={demoGdtPassword:{value:'fixture-password'},taxCredentialDialog:{open:false},demoGdtCaptchaInput:{value:'fixture-captcha'},demoGdtCaptchaBox:{},'lic-mst-limit-dialog':{open:false,showModal(){this.open=true}}};
++   const env={currentMst:mst,currentAccountId:account,authEpoch:1,recentLoadedFor:'',recentMst:'',state:{working:false,key:'fixture-key',captchaIssued:Date.now(),captchaValue:'fixture-captcha'},$:id=>fields[id],validMst:m=>m===mst,MST:String,sameProfile:(a,m,e)=>a===account&&m===mst&&e===1,update(){},notice:m=>notices.push(m),jwtSub:()=>mst,showCaptchaConfidence(){},captchaRecognitionScore:null,sessionChanged(){},closeCredentials(){},blockedKey:()=> 'blocked',lastMstKey:()=> 'recent',profileKey:()=> 'fixture-key',request:async(n,p)=>{posts.push(n);assert.equal(p.username,mst);return {ok:true,json:async()=>({token})}},chrome:{storage:{local:{set:async()=>{},remove:async()=>{}}}},window:{HDDT:{getSessionInfo:async()=>({})},License:{getState:()=>({mode}),getAllowedProfiles:()=>[],getSharedMsts:()=>[],getProfiles:()=>[],mstConsentStatus:async()=>({should_ask:true}),rememberSignedInMst:async(m,o)=>{registered.push([m,o.grant]);return {allowed:false}},rpcForOwner(){assert.fail('No automatic grant RPC')},mstConsentDecide(){assert.fail('No implicit grant consent')}},DemoSecureStorage:{getItem:async()=>null,setItem:async()=>{}},AutoTaxSharedMstVault:{unlocked:async()=>true,save:async()=>{}},AutoTaxMstGrantDialog:()=>false},console};
++   vm.runInNewContext(addon.slice(loginStart,loginEnd),env);await env.login({automatic:true});
++   assert.deepEqual(posts,['authenticate']);assert.deepEqual(registered,[[mst,false]]);
++   assert.equal(env.state.token,token);assert.equal(env.state.working,false);
++   if(mode==='mst')assert(notices.some(m=>m.includes('chưa được cấp quyền')),'Unentitled MST login must not imply scan authorization');
++   else assert(notices.some(m=>m.includes('không cần cấp quyền MST')),'Invoice mode does not consume MST slot');
++  });
++ }
++ const panelSource=read('official/panel.js');
++ test('v145 expired or missing AutoTax entitlement blocks actual scan entry',async()=>{
++  const a=panelSource.indexOf('async function run() {'),b=panelSource.indexOf('if (!tabId || !connected)',a);
++  assert.ok(a>=0&&b>a);
++  const env={busy:false,License:{canUse:()=>false},log:(m,level)=>{assert.equal(level,'warn');assert.match(m,/chưa có quyền sử dụng/);env.warned=true}};
++  vm.runInNewContext(panelSource.slice(a,b)+'\nthrow Error("Unauthorized scan reached");}',env);await env.run();assert.equal(env.warned,true);
++ });
++ // Run the entire current refreshAccountCore, not a stubbed return after first RPC.
++ const fullHydrationEnd=web.indexOf('async function signIntoTax(',hydrationStart);
++ const shareStart=web.indexOf('async function shareProfilesFromEntitlementsOrFetch('),shareEnd=web.indexOf('function refreshAccount(',shareStart);
++ assert.ok(fullHydrationEnd>hydrationStart&&shareEnd>shareStart&&shareStart>=0);
++ const hydrateSource=web.slice(shareStart,shareEnd)+web.slice(hydrationStart,fullHydrationEnd);
++ async function lateHydration({stage='none',fallback=false,entError=false,logout=false,epochOnly=false}={}){
++  const A={id:'A',email:'a@example.invalid'},B={id:'B',email:'b@example.invalid'},mst='0101234567',other='0201234567',calls=[],events=[],writes=[],errors=[],gate=deferred(),entered=deferred();
++  const hold=(name,value)=>{calls.push(name);if(name===stage){entered.resolve();return gate.promise}return Promise.resolve(value)};
++  const own={data:[{mst,display_name:'A fixture',mst_allowed:true}],error:null},shared={data:[],error:null},ent={data:{packages:{mst:{active_quantity:1}},share_mst_allowed:[]},error:entError?{message:'entitlement unavailable'}:null};
++  // Force share fallback for all cases so we exercise the actual fallback helper.
++  const rpc={autotax_my_entitlements_v118:ent,addon_list_my_mst_assignments:fallback?{data:null,error:{message:'profiles unavailable'}}:own,autotax_tracuu_access_v1:{data:{free_only:false},error:null},autotax_share_profiles_v1:shared};
++  const env={account:A,accountRefreshEpoch:1,accountRefreshOwner:'A',profileMsts:[other],profileAllowedMsts:[other],sharedAllowedMsts:[],profileDisplayNames:new Map([[other,'prior']]),profileVerifiedNames:new Set(),rows:[{}],busy:false,selectedMode:'mst',modeOptions:['mst'],verifiedTierOwner:'A',cloudRestoreRun:null,cloudRestorePaused:null,
++   client:{auth:{getSession:async()=>({data:{session:{user:A,access_token:'fixture'}},error:null})},rpc:n=>hold(n,rpc[n]),from:n=>{assert.equal(n,'addon_mst_assignments');return {select(){return {order:()=>hold('rls',own)}}}}},
++   window:{AutoTaxWebAccount:{sync(){}},AutoTaxMemberCacheReset:{check:async()=>null},GdtVault:{setUser:(id,p,m)=>{writes.push([id,Array.from(p,x=>x.mst),m]);return hold('vault',undefined)}},AutoTaxAccountFlow:{quotaModes:()=>({selected:'mst',options:['mst']})},AutoTaxSharedMstVault:{unlocked:async()=>false}},
++   document:{documentElement:{dataset:{}},dispatchEvent:e=>events.push([e.type,e.detail.userId])},CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail}},
++   normalizedMst:v=>String(v||'').replace(/\D/g,''),show:m=>calls.push('show:'+m),$:()=>({removeAttribute(){},textContent:''}),syncTierUi(){},syncUsageMode:()=>calls.push('mode'),isTracuuOnly:()=>false,maybeRemindTaxPassword:()=>calls.push('reminder'),warmCloudXml:()=>calls.push('warm'),setPlanStatusLine:()=>calls.push('plan'),restoreLatestLocalResults:async()=>{},console:{warn:m=>errors.push(m)}};
++  vm.runInNewContext(hydrateSource+'\nthis.hydrate=refreshAccountCore;',env);
++  const flight=env.hydrate(1);
++  if(stage==='none'){
++   await flight;assert.deepEqual(writes,[['A',[mst],'mst']]);assert.deepEqual(events,[['autotax-web-user-ready','A']]);assert.deepEqual(Array.from(env.profileMsts),[mst]);assert(calls.includes('plan'));return;
++  }
++  await Promise.race([entered.promise,new Promise((_,reject)=>setTimeout(()=>reject(Error('Await not reached: '+stage)),500))]);
++  // Represent the new account's already-rendered state or confirmed logout.
++  if(!epochOnly)env.account=logout?null:B;env.accountRefreshEpoch++;
++  env.profileMsts=[other];env.profileAllowedMsts=[other];env.profileDisplayNames=new Map([[other,'new owner']]);env.profileVerifiedNames=new Set([other]);
++  const priorWrites=writes.length,priorEvents=events.length,priorCalls=calls.length;
++  gate.resolve(stage==='rls'?own:stage==='autotax_share_profiles_v1'?shared:undefined);await flight;
++  assert.deepEqual(Array.from(env.profileMsts),[other],'Stale continuation overwrote new account catalog after '+stage);
++  assert.deepEqual(Array.from(env.profileAllowedMsts),[other],'Stale continuation overwrote allowed MSTs after '+stage);
++  assert.deepEqual([...env.profileDisplayNames],[[other,'new owner']]);
++  assert.equal(writes.length,priorWrites,'Stale continuation called setUser after '+stage);
++  assert.equal(events.length,priorEvents,'Stale continuation published ready after '+stage);
++  assert(!calls.slice(priorCalls).some(x=>['mode','reminder','warm','plan'].includes(x)),'Stale continuation rendered after '+stage);
++ }
++ test('v145 full hydration same owner renders catalog and ready once',()=>lateHydration());
++ test('v145 late shared RPC owner change fences render',()=>lateHydration({stage:'autotax_share_profiles_v1'}));
++ test('v145 late RLS fallback owner change fences catalog and final render',()=>lateHydration({stage:'rls',fallback:true}));
++ test('v145 late RLS fallback logout fences catalog and final render',()=>lateHydration({stage:'rls',fallback:true,logout:true}));
++ test('v145 late RLS fallback newer refresh epoch fences catalog and final render',()=>lateHydration({stage:'rls',fallback:true,epochOnly:true}));
++ test('v145 late RLS fallback with failed entitlement never hydrates wrong owner',()=>lateHydration({stage:'rls',fallback:true,entError:true}));
++ test('v145 late vault await account switch fences ready/reminder/render',()=>lateHydration({stage:'vault'}));
++ test('v145 late vault await entitlement failure fences ready/reminder/render',()=>lateHydration({stage:'vault',entError:true}));
+diff --git a/tests/v32/ui-v1120a.test.mjs b/tests/v32/ui-v1120a.test.mjs
+index cc83366..36504ab 100644
+--- a/tests/v32/ui-v1120a.test.mjs
++++ b/tests/v32/ui-v1120a.test.mjs
+@@ -68,7 +68,7 @@ assert(!pdf.includes('IssuerPdf?.open'),'Rebuilt preview must not invoke issuer
+ const metaStart=pdf.indexOf('function renderMeta('),metaEnd=pdf.indexOf('function clear(',metaStart);assert.ok(metaStart>=0&&metaEnd>metaStart);
+ const meta={replaceChildren(...nodes){this.nodes=nodes}},metaEnv={document:{createElement:()=>({addEventListener(){}}),createTextNode:text=>({textContent:text})}};
+ vm.runInNewContext(pdf.slice(metaStart,metaEnd)+'\nthis.renderMeta=renderMeta;',metaEnv);
+-metaEnv.renderMeta(meta,{nbmst:'0101234567'},null);assert.equal(meta.nodes[0].textContent,'Đây là bản dựng');assert.equal(meta.nodes[2].textContent,'MST người bán: 0101234567');
++metaEnv.renderMeta(meta,{nbmst:'0101234567'},null);assert.match(meta.nodes[0].textContent,/(?:bản dựng|không phải (?:là )?PDF gốc)/iu,'Preview must identify the reconstructed copy, not claim issuer original');assert.doesNotMatch(meta.nodes[0].textContent,/^(?:PDF gốc|bản gốc nhà phát hành)$/iu);assert.equal(meta.nodes[2].textContent,'MST người bán: 0101234567');
+ const marker=results.indexOf("const button=event.target.closest('[data-issuer-popup]')"),issuerStart=results.lastIndexOf("$('resultRows').addEventListener",marker),issuerEnd=results.indexOf('\n });',marker);assert.ok(issuerStart>=0&&issuerEnd>marker);
+ let handler;const row={key:'fixture'},calls=[];
+ vm.runInNewContext(results.slice(issuerStart,issuerEnd+5),{$:()=>({addEventListener:(event,fn)=>{assert.equal(event,'click');handler=fn}}),dataset:[row],keyOf:r=>r.key,window:{IssuerPdf:{open:(r,b)=>{assert.equal(r,row);calls.push('issuer')}},WebPdfPreview:{open:()=>assert.fail('Issuer click opened rebuilt preview')}}});
