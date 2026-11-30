@@ -1,0 +1,2 @@
+# A2 round 2 — TEST/NO-GO
+Owner assigned four mixed failures, local proposal only. Scope official/background.js auth/MST commit region, official/web-auth-sync.js, tests/p0/; docs under patches/A2-R2-* and separate SESSION-HANDOFF-20261130-A2-R2.md. No Web edits, product refs, CHECKPOINT, merge, deploy, package, DB, CI. A1 owns Web proposal; any new explicit/passive protocol or durable revision metadata requires owner approval. Pin unified 81e775b03172e8a09bf5ca0b85ab60339a2a728d or verified descendant; preserve all other work. NO GITHUB ACTIONS / LOCAL BUILD ONLY.
