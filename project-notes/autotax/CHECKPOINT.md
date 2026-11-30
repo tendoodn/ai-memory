@@ -234,3 +234,6 @@ See A8-FINAL-LEGACY-QA-LOCK-20261130.md. A2 delivered final tax713 tree7cb0551f7
 
 ## A8 intake — A3 final legacy partial acceptance
 A3 confirmed original legacy restart security gate1/1 and adapted producer3/3; fixture classifications accepted for raw producer1/3 and native4/5, no A2/A5 repair requested. See A8-FINAL-LEGACY-ACCEPTANCE-DISPOSITION-20261130.md. A3 WAIT_AUTHORIZED_FULL_SOURCE: physical tax23/713, Web4/562, final52 and exact staged callback NOT_RUN, full ZIP inventory NOT_READY. Respect explicit transfer safety block; authorized complete archive needed. No normal TEST ZIP or production GO. A2/A5 HOLD.
+
+## A8 full physical recovery and diagnostic ZIP delivered
+See A8-FULL-RECOVERY-DIAGNOSTIC-DELIVERY-20261130.md. Exact tax713/Web562 restored from owner archives, final original52 raw57/79 with unchanged red identities, core52/52 + restart1/1 + joint9/9. Diagnostic ZIP delivered and exact Drive readback SHA256 verified; no official release. Remaining exact staged callback, matched real Chrome, approved production integration. A2/A5 HOLD, no duplicate full52 absent code changes. TEST/NO-GO.
