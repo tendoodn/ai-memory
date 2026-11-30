@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),cp=require('node:child_process');
+const root='/tmp/a4r3/';
+function read(name,want){const p=root+name;assert.equal(cp.execFileSync('git',['hash-object',p],{encoding:'utf8'}).trim(),want);console.log('verified '+name+' '+want);return fs.readFileSync(p,'utf8')}
+const old=read('legacy.js','b08d485c74a13e3509c8bcc5836bc88a932c36b5'),cur=read('current.js','16b91b541f4544a94bdf5b4d751dd50ee096f975');let passed=0;
+function piece(src,a,b){const start=src.indexOf(a),end=src.indexOf(b,start+a.length);assert(start>=0&&end>start,a);return src.slice(start,end)}
+function run(src,ctx){vm.runInNewContext(src,ctx,{timeout:1000})}
+function ok(label){passed++;console.log('PASS '+label)}
+(async()=>{
+console.log('Node '+process.version+'; read-only diagnostic, mock DOM/RPC; no network');
+const rows=Array.from({length:23},(_,i)=>({dataset:{mst:String(1000000000+i),searchText:'fixture '+i},hidden:false,checked:false,value:String(1000000000+i)}));
+const ids={mstList:{querySelectorAll:s=>{assert.equal(s,':scope > .mst-row');return rows}},mstPageSize:{value:'3'},mstPermissionSearch:{value:''},mstSearchEmpty:{},mstPageInfo:{},mstPagePrev:{},mstPageNext:{},mstGrantAllow:{addEventListener:(e,f)=>{ids.mstGrantAllow.click=f}},mstProfileLimitDialog:{open:false,showModal(){this.open=true}}};let saved=[],capacity=2;
+const env={$:id=>ids[id],mstPage:1,document:{querySelectorAll:s=>{assert.equal(s,'#mstList .mst-allow-checkbox:checked');return rows.filter(x=>x.checked)}},mstGrantUnlocked:true,personalMstCapacity:()=>capacity,showMessage(){},rpc:async(name,p)=>{saved.push([name,Array.from(p.p_msts)]);return {count:p.p_msts.length,capacity}},setMstGrantUnlocked(){},loadMstAssignments:async()=>{},prettyError:e=>e.message};
+run(piece(old,'function applyMstPagination(){','// Search changes only'),env);
+env.applyMstPagination();assert.equal(rows.filter(x=>!x.hidden).length,3);rows[0].checked=true;
+env.mstPage=2;env.applyMstPagination();rows[3].checked=true;assert.equal(rows[0].hidden,true);assert.equal(rows[0].checked,true);
+ids.mstPageSize.value='5';env.mstPage=1;env.applyMstPagination();assert.equal(rows.filter(x=>!x.hidden).length,5);
+ids.mstPageSize.value='10';env.mstPage=1;env.applyMstPagination();assert.equal(rows.filter(x=>!x.hidden).length,10);
+ids.mstPermissionSearch.value='fixture 20';env.applyMstPagination();assert.equal(rows.filter(x=>!x.hidden).length,1);assert(rows[0].checked&&rows[3].checked);ok('legacy 3/5/10 + page/filter preserves checked off-page rows');
+const bulk=piece(old,'$("mstGrantAllow").addEventListener("click",async()=>{','$("mstProfileCancel").addEventListener');run(bulk,env);await ids.mstGrantAllow.click();assert.deepEqual(saved,[['addon_set_allowed_msts_v115',[rows[0].value,rows[3].value]]]);ok('legacy save includes checked rows on other pages/filtered out');
+rows[4].checked=true;await ids.mstGrantAllow.click();assert.equal(saved.length,1);assert.equal(ids.mstProfileLimitDialog.open,true);ok('legacy capacity check blocks excess before RPC');
+function node(){return {children:[],textContent:'',append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},addEventListener(){}}}
+const catalog=Array.from({length:23},(_,i)=>({mst:String(2000000000+i),display_name:'Profile '+i,mst_allowed:i%2===0,shared_readonly:i===10}));
+const view={atMstFilter:{value:''},atMstRows:node(),atMstPage:{},atMstPrev:{},atMstNext:{},mst:{value:'',dispatchEvent(){}},atMstList:{close(){this.open=false}}};
+let account='A';let calls=[];const borrowed=cur.split('\n').find(l=>l.trim().startsWith('const borrowed='));assert(borrowed);
+let renderEnv={$:id=>view[id],page:1,working:false,profiles:()=>catalog,owner:()=>account,label:p=>p.display_name,document:{createElement:node},cloudLabel:()=>['fixture','none'],button:(label,fn)=>({label,click:fn}),locked:()=>false,active:()=>view.mst.value,window:{},requestAnimationFrame(){},measureCloudListNames(){},openEdit:p=>calls.push(['edit',p.mst]),openDelete:p=>calls.push(['delete',p.mst]),refresh(){},Event:class{}};
+run(borrowed+'\n'+piece(cur,'function renderList(){','function manage(){')+piece(cur,'function choose(mst){','function openEdit('),renderEnv);
+for(const [page,size] of [[1,10],[2,10],[3,3],[1,10]]){renderEnv.page=page;renderEnv.renderList();assert.equal(view.atMstRows.children.length,size);assert.equal(view.atMstPage.textContent,page+' / 3');for(let j=0;j<size;j++){const p=catalog[(page-1)*10+j],row=view.atMstRows.children[j];assert.equal(row.children[0].textContent,p.mst);assert.equal(row.children[2].children[0].textContent,p.mst_allowed?'Đã cấp quyền gói MST':'Chưa cấp quyền gói MST');const act=row.children[2].children[2].children;assert.equal(act[1].disabled,p.shared_readonly);assert.equal(act[2].disabled,p.shared_readonly)}}
+assert.equal(calls.length,0);ok('current 10/10/3 paging preserves confirmed catalogue status; shared edit/delete disabled');
+view.atMstFilter.value='Profile 22';renderEnv.renderList();assert.equal(view.atMstRows.children.length,1);assert.equal(view.atMstRows.children[0].children[0].textContent,catalog[22].mst);renderEnv.choose(catalog[22].mst);assert.equal(view.mst.value,catalog[22].mst);renderEnv.choose('2999999999');assert.equal(view.mst.value,catalog[22].mst);renderEnv.locked=()=>true;renderEnv.choose(catalog[0].mst);assert.equal(view.mst.value,catalog[22].mst);ok('current choose one profile rejects unknown and different locked MST');
+const saveFn=piece(cur,'async function saveEdit(e){','function openDelete(');const data={atEditMst:{value:catalog[1].mst},atEditName:{value:catalog[1].display_name},atEditPassword:{value:''},atEditGrant:{checked:true},atMstSave:{},atMstAccountSecret:{value:''},atMstEdit:{close(){this.closed=true}},atMstEditStatus:{},atMstListStatus:{}};
+let request=[],messages=[],confirm={success:true,allowed:true},paid=true;const e={preventDefault(){}};
+const saveEnv={$:id=>data[id],working:false,editing:catalog[1],editingOwner:'A',owner:()=>account,profiles:()=>catalog,normalize:v=>String(v).replace(/\D/g,''),valid:v=>/^\d{10}$/.test(v),status:(id,msg)=>messages.push([id,msg]),window:{AutoTaxRequirePaid:()=>paid,AutoTaxRefreshWebAccount:async()=>{},GdtVault:{}},rpc:async(n,p)=>{request.push([n,p.p_mst,p.p_grant]);return confirm},active:()=>'',refresh(){}};
+run(borrowed+'\n'+saveFn,saveEnv);
+await saveEnv.saveEdit(e);assert.deepEqual(request,[['autotax_mst_permission_set_v129',catalog[1].mst,true]]);assert.equal(data.atMstEdit.closed,true);ok('current saveEdit sends single-MST delta, not full whitelist');
+request=[];data.atMstEdit.closed=false;saveEnv.editing=catalog[10];data.atEditMst.value=catalog[10].mst;await saveEnv.saveEdit(e);assert.equal(request.length,0);ok('current saveEdit blocks shared profile before RPC');
+saveEnv.editing=catalog[1];data.atEditMst.value=catalog[1].mst;saveEnv.editingOwner='B';await saveEnv.saveEdit(e);assert.equal(request.length,0);saveEnv.editingOwner='A';paid=false;await saveEnv.saveEdit(e);assert.equal(request.length,0);ok('current saveEdit blocks wrong owner and unpaid new grant');
+paid=true;confirm={success:false,allowed:false};await saveEnv.saveEdit(e);assert.equal(request.length,1);assert.equal(data.atMstEdit.closed,false);assert(messages.some(x=>x[1].includes('Máy chủ chưa xác nhận')));ok('current saveEdit does not report success on negative server result');
+const readReplace=piece(cur,"const grants=await rpc('addon_list_my_mst_assignments');same();","}catch(error){");let server=new Set(['A','B']),out=[];
+const race={r:{mst:'C'},same(){},rpc:async(n,p)=>{if(n==='addon_list_my_mst_assignments'){const snapshot=[...server].map(mst=>({mst,mst_allowed:true}));server.add('D');return snapshot}if(n==='addon_set_allowed_msts_v115'){out.push([...p.p_msts]);server=new Set(p.p_msts)} }};
+run('this.step=async()=>{'+readReplace+'}',race);await race.step();assert.deepEqual(out,[['A','B','C']]);assert(!server.has('D'));console.log('RISK REPRODUCED mock: importQuick read/replace can omit concurrently granted D (server full-replace semantics assumed; not live DB)');
+console.log('SUMMARY '+passed+' bounded checks PASS; 1 modeled race; not full regression, not DB authorization proof');
+})().catch(e=>{console.error(e);process.exitCode=1})
