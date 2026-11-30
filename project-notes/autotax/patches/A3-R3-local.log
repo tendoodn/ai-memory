@@ -1,0 +1,7 @@
+A3 round3 actual local receipts; no Chrome launch.
+node v22.16.0; git 2.47.3. git ls-remote https://github.com/tendoodn/tax.git HEAD exit128 Could not resolve host.
+Authorized GitHub API base64 -> private temporary Google Docs text export -> recover.py -> git hash-object. 150 tax, 10 paired Web, 10 Web main local blobs exact. Full tree metadata checks, not full source. See tree-audit.log and JSON.
+A1 patch git apply --check --unidiff-zero and apply exit0; A2-R2 patch same exit0; node --check full patched background/content/bridge exit0.
+Initial 52 file Node run 60 PASS 19 FAIL (font missing); recovered three exact fonts, reran. Baseline 61/79, 18 FAIL (exit1), A2 61/79, combined A1/A2 61/79, identical FAIL identities, A8/A5 ledger 18/18; no skipped/cancelled/todo. A2 26 separate tests 24 PASS 2 FAIL (exit1), both restart gates. See raw log checksums and gzip files.
+Static harness: python -m py_compile prepare.py run.py audit.py regression.py tree_audit.py recover.py exit0; python audit.py exit0; embedded JS snippets 44 syntax checks exit0; plan only 171 NOT_RUN. ExtensionInstallBlocklist [*] still present (policy file read only), no Chrome preflight or launch rerun.
+23 private temporary Google Docs transferred to Trash (confirmed), no permission/share edits.

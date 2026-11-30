@@ -1,0 +1,1370 @@
+[
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "mst-1",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "mst-3",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "mst-8",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "mst-20",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "stable",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "web-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "addon-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "web-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "addon-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "late-install",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "stale-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "retry-same-mst",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "late-auth-revision",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "late-mst-revision",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "restart-auth",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "restart-mst",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "restart-logout",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "restart-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "retry-two-tabs",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "mst-1",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "mst-3",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "mst-8",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "mst-20",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "stable",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "web-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "addon-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "web-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "addon-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "late-install",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "stale-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "retry-same-mst",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "late-auth-revision",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "late-mst-revision",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "restart-auth",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "restart-mst",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "restart-logout",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "restart-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "retry-two-tabs",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "mst-1",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "mst-3",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "mst-8",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "mst-20",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "stable",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "web-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "addon-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "web-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "addon-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "late-install",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "stale-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "retry-same-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "late-auth-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "late-mst-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "restart-auth",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "restart-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "restart-logout",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "restart-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "main",
+    "addon": "a2",
+    "case": "retry-two-tabs",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "mst-1",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "mst-3",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "mst-8",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "mst-20",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "stable",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "web-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "addon-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "web-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "addon-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "late-install",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "stale-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "retry-same-mst",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "late-auth-revision",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "late-mst-revision",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "restart-auth",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "restart-mst",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "restart-logout",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "restart-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "retry-two-tabs",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "mst-1",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "mst-3",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "mst-8",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "mst-20",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "stable",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "web-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "addon-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "web-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "addon-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "late-install",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "stale-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "retry-same-mst",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "late-auth-revision",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "late-mst-revision",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "restart-auth",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "restart-mst",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "restart-logout",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "restart-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "retry-two-tabs",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "mst-1",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "mst-3",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "mst-8",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "mst-20",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "stable",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "web-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "addon-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "web-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "addon-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "late-install",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "stale-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "retry-same-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "late-auth-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "late-mst-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "restart-auth",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "restart-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "restart-logout",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "restart-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "p0",
+    "addon": "a2",
+    "case": "retry-two-tabs",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "mst-1",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "mst-3",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "mst-8",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "mst-20",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "stable",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "web-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "addon-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "web-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "addon-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "late-install",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "stale-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "retry-same-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "late-auth-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "late-mst-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "restart-auth",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "restart-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "restart-logout",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "restart-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "main",
+    "case": "retry-two-tabs",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "mst-1",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "mst-3",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "mst-8",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "mst-20",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "stable",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "web-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "addon-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "web-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "addon-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "late-install",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "stale-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "retry-same-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "late-auth-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "late-mst-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "restart-auth",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "restart-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "restart-logout",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "restart-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "unified",
+    "case": "retry-two-tabs",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "mst-1",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "mst-3",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "mst-8",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "mst-20",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "stable",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "web-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "addon-A-B",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "web-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "addon-logout-relogin",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "late-install",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "stale-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "retry-same-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "late-auth-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "late-mst-revision",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "restart-auth",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "restart-mst",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "restart-logout",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "restart-owner",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  },
+  {
+    "web": "a1",
+    "addon": "a2",
+    "case": "retry-two-tabs",
+    "group": "patch",
+    "status": "NOT_RUN",
+    "reason": "Managed ExtensionInstallBlocklist [*] unchanged; no browser launched R3"
+  }
+]
