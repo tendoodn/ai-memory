@@ -1,0 +1,2 @@
+# A7 CACHE PARITY REVIEW — TEST/NO-GO
+Owner-approved read-only behavioral audit of speed-cache-stream-worker.test.mjs against actual pinned Web and Add-on cache, Cloud, stream and worker callers. Write only this scope and unique audit report/handoff in ai-memory. Decoder closed; no edits to product/tests/Cloud protocol/worker/rights/CHECKPOINT; no integration/deploy/package/CI. NO GITHUB ACTIONS / LOCAL BUILD ONLY.
