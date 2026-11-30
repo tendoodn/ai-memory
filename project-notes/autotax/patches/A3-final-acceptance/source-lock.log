@@ -1,0 +1,38 @@
+tax 696 f1d7b71c0237604af6e6171ba8702ba45a2abf0b
+web 562 f0473aaef19787c88b167af04e640dd62af821f8
+paired 567 628469ae7986a85d0ab13a13247ad29029fafb92
+inputs/a2.patch: OK
+inputs/a5.patch: OK
+608c2901b49daecc6961359c5bd195317196e0b4
+10bb3d10debde0f7c829e07696e77fbb904d296c
+822ed081ae8c5cea56eb176e55662d9c5fbfb5c1
+M	official/background.js
+M	official/license.js
+M	official/web-auth-sync.js
+A	tests/p0/auth-idempotence.test.mjs
+A	tests/p0/auth-revision-contract.test.mjs
+A	tests/p0/durable-revision.test.mjs
+A	tests/p0/logout-corrective.test.mjs
+A	tests/p0/native-harness.mjs
+A	tests/p0/verify-aba-integration.mjs
+A	tests/p0/verify-fix.mjs
+46dcd54472ebbd183133b85471cdd21d4a058b3b
+M	docs/auth-extension-bridge.js
+M	docs/customer.js
+M	docs/index.html
+M	docs/lite/index.html
+M	docs/lite/sw.js
+M	docs/login/index.html
+M	docs/signin/index.html
+M	docs/sw.js
+M	docs/web/account-embedded.html
+M	docs/web/vault.js
+M	docs/web/web.js
+20c22888fee0e6be1c63d6e4a9ccf870d6541428
+1ad6c164397b15ace91b82e5d8c7b26539084cc9
+21c83f262ab16f70ad871bd460f70ef9294ad954
+6573c4118ac04c23bd1e062f10402a7c2aa59d2d
+4fddb20fb5802bbc8b8b00728fbe67d0494bbe9b
+69011a953cda8172861477337bf3a4ac9e079cef
+103223a11a44ef7275fe2b856e032838cf62cbdb
+syntax/diff checks PASS (customer path corrected)
