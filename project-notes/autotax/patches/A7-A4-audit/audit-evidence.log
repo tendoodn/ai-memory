@@ -1,0 +1,39 @@
+SHA256 MATCH 26c8bda3c813f13efac6a96a48b4dcab8ac0b64dc833a7d17bf5ef45ede45d33 A4-R2.patch
+SHA256 MATCH b5489b608478803b54798343b8b186a22bdfcaed3cdb0041b846b0fe77bd9aaf before-full.tap.gz
+SHA256 MATCH 6319e17a26434ab682ab25283055ffbfd13ccd902882b182c8b464e73003a1aa after-full.tap.gz
+SHA256 MATCH b44a3d136875875c7256d6eff4cadab34234a1d6a9b25f5e6541166d90aca982 test-list.txt
+SHA256 MATCH 1871f10ad5fb7cbad2188138594dc1e960cacdfe8dbc3d4b36e5c5fb31ae37f0 A4-R2-results.log
+gzip -t: 0
+before-full.tap.gz {'tests': 79, 'suites': 0, 'pass': 61, 'fail': 18, 'cancelled': 0, 'skipped': 0, 'todo': 0}
+after-full.tap.gz {'tests': 79, 'suites': 0, 'pass': 66, 'fail': 13, 'cancelled': 0, 'skipped': 0, 'todo': 0}
+79 unique case identities match exactly (TAP numeric prefix ignored)
+Recovered:
+tests/v32/addon-auth-console-mst-v134.test.mjs
+tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+tests/v32/fastboot-coalescing-v145.test.mjs
+tests/v32/nov-admin-mst-pdf.test.mjs
+tests/v32/ui-v1120a.test.mjs
+New FAIL: 0
+Remaining FAIL:
+Chrome Add-on has independent user-selected theme, not system-driven
+source metadata does not claim published signed APK/CRX or proven PDF.zip
+tests/addon-frontend-css-extraction.test.mjs
+tests/v32/addon-console-signup-mst-v133.test.mjs
+tests/v32/captcha-lazy-v130.test.mjs
+tests/v32/gdt-scan-throughput.test.mjs
+tests/v32/portal-username-fast-login-v136.test.mjs
+tests/v32/pwa-install-v132.test.mjs
+tests/v32/recent-mst-fastboot-v144.test.mjs
+tests/v32/speed-cache-stream-worker.test.mjs
+tests/v32/surface-parity-v131.test.mjs
+tests/v32/team-mst-password-mode-v122.test.mjs
+tests/v32/web-export-layout.test.mjs
+git apply --numstat (read-only):
+56	14	tests/v32/addon-auth-console-mst-v134.test.mjs
+51	29	tests/v32/addon-console-signup-mst-v133.test.mjs
+46	17	tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+56	13	tests/v32/fastboot-coalescing-v145.test.mjs
+60	39	tests/v32/nov-admin-mst-pdf.test.mjs
+56	12	tests/v32/ui-v1120a.test.mjs
+Scope: exact 6 modified tests, +325/-124, no mode/file/rename changes; 52 test-list entries
+NO regression or application executed by auditor.
