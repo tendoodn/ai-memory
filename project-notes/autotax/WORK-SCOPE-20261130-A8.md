@@ -1,0 +1,2 @@
+# A8 — 2026-11-30 — TEST / NO-GO
+Coordinator, owner assigned. Documentation only: CHECKPOINT.md (A8 exclusive), scope, SESSION-HANDOFF-20261130-A8.md and patches/ verified receipts/decision ledger. No application/test edits, integration, deploy, package, remote Web branch, DB or CI. NO GITHUB ACTIONS / LOCAL BUILD ONLY. Expected parent 4073d485c3310c40ca7ed5dd2f97fecd790256a8; preserve concurrent A1–A7 changes. Rollback: revert A8 docs only.
