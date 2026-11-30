@@ -4,3 +4,5 @@ A4: implement behavioral test contract within existing six-test ownership (v133 
 
 ## P0 streamlined follow-up — three decisions explicitly approved
 A2 durable revision implementation approved, within WORK-SCOPE-20261130-A2-R4-APPROVED.md; A1 final compatible producer within existing approved bridge/vault event scope; A5 web.js repair approved within WORK-SCOPE-20261130-A5-R4-APPROVED.md. Defer A4 bulk/importQuick, A6 late skip/revoke, A7 cache parity (retain release gates). A2 R2 artifacts supplied by owner exist at pinned 88cbac0c; these are not the missing R3 bytes. Reuse exact R2 patch and recreate only missing R3 retry changes plus approved durable contract. A1/A3 wait on actual durable handoff; A1 may coordinate wire in parallel. No redundant assignments. No new scope/production permission implied.
+
+Owner additionally approved A2 official/license.js narrow native AutoTax session producer repair (capture authority before async refresh/login/logout, reject stale response at writer), scope WORK-SCOPE-20261130-A2-P0-NATIVE-APPROVED.md. No change to business licensing or other login systems, no deployment permission. Native stale refresh remains P0 gate.
