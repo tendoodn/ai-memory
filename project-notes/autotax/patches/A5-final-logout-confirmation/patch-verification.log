@@ -1,0 +1,10 @@
+A5-P0-Web-logout-confirmation-incremental.patch e245ffd4c4c8edaceb57ea34c27608cc6ed71fc75f7a3baf979d99dfaf566b02 bc50e4c0fac4beeeeccf1c9e36ca0588e2c8f215 paths 2 check/apply/cmp PASS
+A5-P0-Web-logout-confirmation-cumulative.patch 16179e1255694c4a002fe5221dd0872ddb572109bcdca2295d4790816df318e7 a35449fc7f668654e255c26b9dd0326523950611 paths 11 check/apply/cmp PASS
+final docs/auth-extension-bridge.js 48739e6ca7027ccdc4f97139e7e109acc9621035
+final docs/customer.js 387ca308d8116bbf81aad40dd0b4e9408f1204f3
+final docs/web/vault.js 4fddb20fb5802bbc8b8b00728fbe67d0494bbe9b
+final docs/web/web.js 69011a953cda8172861477337bf3a4ac9e079cef
+final docs/web/query-controls-v1.js 16b91b541f4544a94bdf5b4d751dd50ee096f975
+logical tree base f0473aaef19787c88b167af04e640dd62af821f8 verified source blobs 12 metadata 562 changed 0
+logical tree old 46dcd54472ebbd183133b85471cdd21d4a058b3b verified source blobs 12 metadata 562 changed 11
+logical tree web 22957cf6488c4e120c8dcbf8f84c1868ab398866 verified source blobs 12 metadata 562 changed 11

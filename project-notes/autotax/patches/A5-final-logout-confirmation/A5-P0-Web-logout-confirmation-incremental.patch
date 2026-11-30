@@ -1,0 +1,137 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index 6573c4118ac04c23bd1e062f10402a7c2aa59d2d..48739e6ca7027ccdc4f97139e7e109acc9621035 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -378,6 +378,8 @@ function acceptP0(raw){
+  }
+  p0Blocked=false;p0Peer=true;return a;
+ }
++// Read-only logout guard for the customer caller; no session/token or new wire action.
++window.AutoTaxAuthBridgeLogoutContext=()=>{const a=currentP0();return {login:explicitLoginAt(),blocked:p0Blocked||!!(a?.active&&!p0Peer),authority:a?{...a}:null};};
+ window.AutoTaxAuthBridgeCredentialEpoch=userId=>{
+  const a=currentP0();return !p0Blocked&&p0Peer&&a?.state==='signed_in'&&a.ownerId===userId?a.epoch:'';
+ };
+diff --git a/docs/customer.js b/docs/customer.js
+index 103223a11a44ef7275fe2b856e032838cf62cbdb..387ca308d8116bbf81aad40dd0b4e9408f1204f3 100644
+--- a/docs/customer.js
++++ b/docs/customer.js
+@@ -790,7 +790,90 @@ async function action(id,fn){
+  finally{button.disabled=false}
+ }
+ // The customer portal does not accept credentials. Sign in/up/reset on / only.
+-$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();closePaymentSuccess();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
++let logoutAttempt=null,logoutConfirmation=null,logoutGeneration=0,logoutObservedOwner,logoutWarning='';
++const logoutContext=()=>window.AutoTaxAuthBridgeLogoutContext?.()||null;
++const sameLogoutSession=(a,b)=>!!a&&!!b&&a.user?.id===b.user?.id&&a.access_token===b.access_token&&a.refresh_token===b.refresh_token;
++const sameLogoutAuthority=(a,b)=>!a&&!b||!!a&&!!b&&a.active===b.active&&a.epoch===b.epoch&&a.revision===b.revision&&a.ownerId===b.ownerId&&a.state===b.state;
++const sameLogoutContext=(a,b)=>!!a&&!!b&&!a.blocked&&!b.blocked&&a.login===b.login&&sameLogoutAuthority(a.authority,b.authority);
++function validLogoutAck(before,after){
++ if(!before||!after||before.blocked||after.blocked||before.login!==after.login)return false;
++ const a=before.authority,b=after.authority;
++ // A legacy ACK is valid only while the connection remains legacy. A
++ // versioned ACK must confirm a newer, rotated, signed-out authority.
++ if(!a)return !b;
++ return a.state==='signed_in'&&!!b&&b.active&&b.state==='signed_out'&&b.epoch!==a.epoch&&b.revision>a.revision;
++}
++function invalidateCustomerLogout(){
++ ++logoutGeneration;logoutConfirmation=null;
++ if(logoutAttempt){logoutAttempt=null;$("logoutBtn").disabled=false;}
++ if(logoutWarning){
++  if($("accountMessage").textContent===logoutWarning)showMessage('');
++  logoutWarning='';$("logoutBtn").textContent='Đăng xuất';
++ }
++}
++window.addEventListener?.('pagehide',invalidateCustomerLogout);
++function closeLogoutPayment(attempt){
++ if(attempt?.cleaned)return;
++ if(attempt)attempt.cleaned=true;
++ closePayment();closePaymentSuccess();
++}
++async function logoutSession(){
++ const result=await client.auth.getSession();
++ if(result.error||!result.data)throw Error('Chưa xác minh được phiên đăng nhập.');
++ return result.data.session;
++}
++$("logoutBtn").addEventListener("click",async()=>{
++ if(logoutAttempt)return;
++ const button=$("logoutBtn"),attempt={generation:logoutGeneration,cleaned:false};
++ logoutAttempt=attempt;button.disabled=true;
++ const current=()=>logoutAttempt===attempt&&attempt.generation===logoutGeneration;
++ const fail=()=>{throw Error('Add-on chưa xác nhận đăng xuất toàn hệ thống. Vui lòng kiểm tra kết nối.');};
++ const changed=()=>{throw Error('Phiên đăng nhập đã thay đổi.');};
++ try{
++  const initial=logoutContext(),session=await logoutSession();
++  if(!current())return;
++  if(!initial||initial.blocked)return fail();
++  if(!sameLogoutContext(initial,logoutContext()))return changed();
++  if(session?.user?.id)logoutObservedOwner=session.user.id;
++  // A confirmed global logout may need a retry of local SDK cleanup only.
++  // Reuse that proof solely for the same session and unchanged authority.
++  let proof=logoutConfirmation;
++  if(!proof||!sameLogoutContext(proof.context,initial)||(session&&!sameLogoutSession(proof.session,session))){
++   logoutConfirmation=null;
++   if(!session?.user?.id||!session.access_token||!session.refresh_token||typeof window.AutoTaxAuthBridgeExplicitLogout!=='function')return fail();
++   if(initial.authority&&initial.authority.ownerId!==session.user.id)return changed();
++   const ack=await window.AutoTaxAuthBridgeExplicitLogout();
++   if(!current())return;
++   if(ack!==true)return fail();
++   const confirmed=logoutContext();
++   if(!validLogoutAck(initial,confirmed))return changed();
++   proof={context:confirmed,session};logoutConfirmation=proof;
++  }
++  const valid=()=>current()&&sameLogoutContext(proof.context,logoutContext());
++  const remaining=await logoutSession();
++  if(!current())return;
++  if(!valid()||(remaining&&!sameLogoutSession(proof.session,remaining)))return changed();
++  // The bridge may have already applied the confirmed signed-out snapshot.
++  if(remaining){
++   const result=await client.auth.signOut({scope:'local'});
++   if(!current())return;
++   if(!valid())return changed();
++   if(result?.error)throw Error('Add-on đã xác nhận đăng xuất nhưng chưa hoàn tất phiên Web.');
++  }
++  const finalSession=await logoutSession();
++  if(!current())return;
++  if(!valid()||finalSession)return changed();
++  closeLogoutPayment(attempt);logoutConfirmation=null;logoutWarning='';button.textContent='Đăng xuất';
++  location.replace('/');
++ }catch(error){
++  if(current()){
++   logoutWarning='Đăng xuất chưa hoàn tất. '+prettyError(error)+' Bấm Thử lại đăng xuất.';
++   button.textContent='Thử lại đăng xuất';showMessage(logoutWarning,true,'accountMessage');
++  }
++ }finally{
++  if(logoutAttempt===attempt){logoutAttempt=null;button.disabled=false;}
++ }
++});
+ 
+ $("passwordOpenBtn").addEventListener("click",()=>{
+  $("passwordPanel").hidden=false;
+@@ -933,17 +1016,24 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refre
+ // account details exposed. Confirm the session, then hide the workspace only.
+ client.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'){
++  logoutObservedOwner=null;
++  const attempt=logoutAttempt,generation=logoutGeneration;
+   queueMicrotask(async()=>{
+    const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));
+-   if(error||data?.session)return;
+-   closePayment();closePaymentSuccess();
++   if(error||generation!==logoutGeneration)return;
++   if(data?.session){if(logoutObservedOwner===null)logoutObservedOwner=data.session.user?.id;return;}
++   closeLogoutPayment(attempt);
+    state=null;lastQuotaSnapshot='';
+    $("dashboard").hidden=true;
+    const pending=$("accountSessionPending");
+    pending.textContent='Phiên đăng nhập đã kết thúc. Quay trở lại trang tra cứu để đăng nhập.';
+    pending.hidden=false;
+   });
+- }else if(event==='SIGNED_IN'&&session?.user){
++ }else if(session?.user){
++  const owner=session.user.id;
++  if(owner!==logoutObservedOwner&&(logoutObservedOwner!==undefined||logoutAttempt))invalidateCustomerLogout();
++  logoutObservedOwner=owner;
++  if(event!=='SIGNED_IN')return;
+   // Same-owner token events are harmless; a different owner invalidates the QR.
+   if(paymentOwnerId&&paymentOwnerId!==session.user.id){closePayment();closePaymentSuccess();}
+   if(!state&&!checking)queueMicrotask(()=>{void refresh()});
