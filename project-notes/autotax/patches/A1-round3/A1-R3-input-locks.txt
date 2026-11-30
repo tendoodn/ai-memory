@@ -1,0 +1,16 @@
+Web main bcce8d96230339c79bdb331b2159a11cdb21eea6
+Web paired 346de5e3af530a48598fe2cc8361133d2b5f9e50
+Tax unified 81e775b03172e8a09bf5ca0b85ab60339a2a728d
+R2 commit 9f784217cec22e5ddbddce8ad1062c93735aba2b tree 433dfce4686ea4170093d22d2645f9f8fdc4940a
+R2 bridge 4c32df22c4f6b1c33540a9c4ff9d123a3bb0de63
+R2 vault b732651241e4caf6d0d189262556ef26bf597c16
+Production query-controls 16b91b541f4544a94bdf5b4d751dd50ee096f975 (read only)
+Paired bridge 0c82c1a42df7f609e9b1c9fcb8a1e58d3bd9951d (read only)
+Unified background ecb5e82c65dde7ce32ac712a4f269c4949d139c1
+Unified content b4700657bc01d32f9421fe690dc99f196f470c4c
+A2 R2 exact patch SHA256 11160ed1c95cbd2479a52e372b602bf1d74cbb1a23e7f8865a31cbbed02cab3e; applied to full background/content copies with git apply --check, node --check
+A2 R2 patched background e77d36283410414f871038b0f54637a29dc560b6
+A2 R2 patched content de711ceaf59d3bcb9698fc2e780432f25790afd5
+A2 R2 original mixed harness blob 34e26523bfab649bb59daf3f8e1a2cb20cb58aee
+A1 R3 local commit 1f4f01e1606136a9b53d1099a4de74535c9199fe tree f0a02981560d573224358234ccdb803e15a0c265
+Node v22.16.0, Git 2.47.3; regression tax 145/696 blobs, 52 test files +93 dependencies from R2 verified source recovery; no complete checkout/build. Identical dependency sets 16 Web files base and candidate.

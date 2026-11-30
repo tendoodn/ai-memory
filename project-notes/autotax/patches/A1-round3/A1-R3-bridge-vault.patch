@@ -1,0 +1,320 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index 4c32df2..c6cf88a 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -15,7 +15,14 @@ const WEB_LOGOUT_FENCE=CONTRACT?.auth.webLogoutFenceKey||'autotax_web_logout_fen
+ const WEB_EXPLICIT_LOGIN_AT='autotax_web_explicit_login_at_w1';
+ const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
+ if(!client)return;
+-let applying=false,resolved=false,lastSent='',lastObservedToken='',lastRepair='',stateQueue=Promise.resolve();
++let applying=false,resolved=false,lastSent='',lastObservedToken='',lastRepair=null,stateQueue=Promise.resolve();
++let activeOwner,accountGeneration=0,pendingMst=null,lastMstConflict='';
++function clearRepair(){if(lastRepair?.timer)clearTimeout(lastRepair.timer);lastRepair=null;}
++function invalidateAccountWork(){accountGeneration++;pendingMst=null;lastMstConflict='';clearRepair();}
++function observeAccount(session){
++ const owner=session?.user?.id||null;
++ if(activeOwner!==owner){activeOwner=owner;invalidateAccountWork();}
++}
+ let resolveReady;
+ window.AutoTaxAuthBridgeReady=new Promise(resolve=>{resolveReady=resolve});
+ const finish=()=>{if(resolved)return;resolved=true;resolveReady?.()};
+@@ -43,14 +50,14 @@ window.AutoTaxAuthBridgeExplicitLogin=session=>{
+  if(!validSession(session))return;
+  // The Web login form confirmed real credentials, not a focus/refresh event.
+  setLogoutFence(false);
+- lastRepair='';
++ observeAccount(session);invalidateAccountWork();
+  lastObservedToken=sessionKey(session);
+  pushState('signed_in',session,Date.now(),true);
+ };
+ const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
+ window.AutoTaxAuthBridgeExplicitLogout=()=>{
+  const at=Math.max(Date.now(),webAt()+1);
+- setLogoutFence(true,at);setWebAt(at);lastObservedToken='';lastRepair='';
++ setLogoutFence(true,at);setWebAt(at);lastObservedToken='';invalidateAccountWork();
+  const requestId=crypto.randomUUID();
+  return new Promise(resolve=>{
+   let settled=false;
+@@ -76,24 +83,44 @@ function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explici
+  const fp=JSON.stringify([payload.state,payload.session?.access_token||'',payload.session?.refresh_token||'',at,explicitLogin,explicitLogout]);
+  if(fp===lastSent)return;
+  lastSent=fp;setWebAt(at);if(explicitLogin)rememberExplicitLogin(at);post('push',payload);
++ return payload;
+ }
++// A matching snapshot is the legacy Add-on's implicit seed ACK.  Only an
++// uninitialized peer may retry, with the SAME logical revision, at most twice
++// per local attempt. A rejected different-account repair remains one-shot.
++const SEED_RETRY_MS=400,SEED_MAX_SENDS=2;
+ function repairExtension(current,msg,extAt){
+  if(!validSession(current)||logoutFenced()||sameSession(current,msg.session))return;
+- // A rejected passive repair (e.g. different account) may publish the same
+- // snapshot again. Its timestamp is not a new session or a reason to retry.
+- const fp=JSON.stringify([sessionKey(current),msg.state,sessionKey(msg.session),!!msg.initialInstall]);
+- if(lastRepair===fp)return;
+- lastRepair=fp;
+- pushState('signed_in',current,Math.max(Date.now(),extAt+1));
++ const seed=!validSession(msg.session)&&(msg.state==='unknown'||
++  (msg.state==='signed_out'&&!['extension','web'].includes(msg.authSource))||msg.initialInstall===true);
++ const fp=JSON.stringify([sessionKey(current),seed?'seed':msg.state,seed?'':sessionKey(msg.session)]);
++ const epoch=explicitLoginAt();
++ if(lastRepair?.fp===fp&&lastRepair.generation===accountGeneration&&lastRepair.epoch===epoch){
++  const attempt=lastRepair;
++  if(seed&&attempt.payload&&attempt.sends<SEED_MAX_SENDS&&Date.now()>=attempt.retryAt){
++   attempt.sends++;post('push',attempt.payload);
++  }
++  return;
++ }
++ clearRepair();
++ const attempt={fp,generation:accountGeneration,epoch,sends:1,retryAt:Date.now()+SEED_RETRY_MS};
++ lastRepair=attempt;
++ attempt.payload=pushState('signed_in',current,Math.max(Date.now(),extAt+1));
++ if(seed&&attempt.payload)attempt.timer=setTimeout(()=>{
++  if(lastRepair===attempt&&accountGeneration===attempt.generation&&
++     explicitLoginAt()===attempt.epoch&&!logoutFenced())post('pull');
++ },SEED_RETRY_MS);
+ }
+ async function applyExtensionState(msg){
+  const extAt=Number(msg.syncedAt)||0;
++ const generation=accountGeneration,epoch=explicitLoginAt();
+  const {data:{session:current}}=await client.auth.getSession();
++ if(generation!==accountGeneration||epoch!==explicitLoginAt()){finish();return;}
+  // Explicit user login takes precedence over an extension state arriving
+  // during the password verification request.
+  if(window.__autotaxLoginBusy){finish();return}
+  // A matching state acknowledges the repair; allow a later reinstall to seed.
+- if(msg.state==='signed_in'&&sameSession(current,msg.session))lastRepair='';
++ if(msg.state==='signed_in'&&sameSession(current,msg.session))clearRepair();
+  // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
+  // Apply it once, across every Web tab, even if webAt was artificially newer.
+  const authoritativeLogout=msg.state==='signed_out'&&msg.explicitLogout===true&&
+@@ -103,7 +130,7 @@ async function applyExtensionState(msg){
+  if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
+   setLogoutFence(true,extAt);
+   setWebAt(Math.max(extAt,webAt()));
+-  lastObservedToken='';
++  lastObservedToken='';invalidateAccountWork();
+   applying=true;
+   try{
+    if(current)await client.auth.signOut({scope:'local'});
+@@ -136,7 +163,9 @@ async function applyExtensionState(msg){
+     if(error)throw error;
+    }
+   }finally{applying=false}
+-  setLogoutFence(false);rememberExplicitLogin(extAt);
++  setLogoutFence(false);
++  if(extAt>explicitLoginAt())invalidateAccountWork();
++  rememberExplicitLogin(extAt);
+   lastObservedToken=sessionKey(msg.session);
+   setWebAt(Math.max(extAt,webAt()));
+   finish();return;
+@@ -176,47 +205,92 @@ async function applyExtensionState(msg){
+  finish();
+ }
+ const MST_AT_PREFIX='autotax_mst_web_sync_at_v124g:';
++// This is a Web mirror, not an Add-on authoritative revision allocator.
++// Keep the legacy numeric key for compatibility; associate its MST so equal
++// revisions can converge across tabs without accepting conflicting values.
++const MST_RECORD_PREFIX='autotax_mst_web_sync_record_r3:';
+ const normalizeMst=value=>String(value||'').replace(/\D/g,'');
+ const validMst=mst=>/^(?:\d{10}|\d{12}|\d{13})$/.test(mst);
+-const mstAt=user=>{try{return Number(localStorage.getItem(MST_AT_PREFIX+user)||0)||0}catch{return 0}};
+-const setMstAt=(user,at)=>{try{localStorage.setItem(MST_AT_PREFIX+user,String(at))}catch{}};
++const validMstOwner=user=>typeof user==='string'&&/^[0-9a-f-]{36}$/i.test(user);
++function mstRecord(user){try{
++ const r=JSON.parse(localStorage.getItem(MST_RECORD_PREFIX+user)||'null');
++ return r&&validMst(r.mst)&&Number.isSafeInteger(r.syncedAt)&&r.syncedAt>0?r:null;
++}catch{return null}}
++const mstAt=user=>{try{return Math.max(Number(localStorage.getItem(MST_AT_PREFIX+user)||0)||0,mstRecord(user)?.syncedAt||0)}catch{return 0}};
++function setMstRecord(user,mst,at){try{
++ const old=mstRecord(user);
++ if(!old||old.syncedAt!==at||old.mst!==mst)localStorage.setItem(MST_RECORD_PREFIX+user,JSON.stringify({mst,syncedAt:at}));
++ if(Number(localStorage.getItem(MST_AT_PREFIX+user)||0)!==at)localStorage.setItem(MST_AT_PREFIX+user,String(at));
++}catch{}}
+ const selectedWebMst=()=>normalizeMst(document.getElementById('mstFree')?.value||
+  document.getElementById('mst')?.value||'');
+-let pendingMst=null;
+-function sendWebMst(user,mst,at=Math.max(Date.now(),mstAt(user)+1)){
+- if(!user||!validMst(mst)||logoutFenced())return;
+- setMstAt(user,at);
+- post('mst-push',{userId:user,mst,syncedAt:at});
++const currentMstOwner=user=>validMstOwner(user)&&activeOwner===user&&!logoutFenced();
++function reconcileMst(user,at){
++ const key=JSON.stringify([accountGeneration,explicitLoginAt(),user,at]);
++ if(lastMstConflict===key)return;
++ lastMstConflict=key;post('pull');
++}
++function sendWebMst(user,mst,intent){
++ if(!currentMstOwner(user)||!validMst(mst)||window.GdtVault?.getOwner?.()!==user)return;
++ // Existing legacy event remains compatible; only the verified producer
++ // supplies selection intent. Passive restore never calls this function.
++ const at=Math.max(Date.now(),mstAt(user)+1);
++ if(!Number.isSafeInteger(at))return;
++ setMstRecord(user,mst,at);pendingMst=null;lastMstConflict='';
++ post('mst-push',{userId:user,mst,syncedAt:at,...(intent==='selection'?{intent}:{})});
+ }
+ function applyPendingMst(userId){
+  const item=pendingMst;
+  if(!item||item.userId!==userId)return;
+- pendingMst=null;
+- if(logoutFenced()||window.GdtVault?.getOwner?.()!==userId)return;
+- const localAt=mstAt(userId),current=selectedWebMst();
+- // Only explicit local selection creates a revision. Never echo an older
+- // snapshot with a fresh timestamp; another tab may have advanced localAt.
+- if(item.syncedAt<localAt)return;
+- if(item.syncedAt>localAt)setMstAt(userId,item.syncedAt);
+- if(current!==item.mst)document.dispatchEvent(new CustomEvent('autotax-sync-selected-mst',{detail:item}));
++ if(!currentMstOwner(userId)||item.generation!==accountGeneration||item.epoch!==explicitLoginAt()){
++  pendingMst=null;return;
++ }
++ // An early ready event is not proof the vault has installed the owner or
++ // its profile list. Retain one bounded pending snapshot until it actually can apply.
++ const vault=window.GdtVault;
++ if(vault?.getOwner?.()!==userId)return;
++ const localAt=mstAt(userId),record=mstRecord(userId);
++ if(item.syncedAt<localAt){pendingMst=null;return;}
++ if(record?.syncedAt===item.syncedAt&&record.mst!==item.mst){pendingMst=null;reconcileMst(userId,item.syncedAt);return;}
++ if(typeof vault.getProfiles==='function'&&!vault.getProfiles().some(p=>p.mst===item.mst))return;
++ if(selectedWebMst()!==item.mst)document.dispatchEvent(new CustomEvent('autotax-sync-selected-mst',{
++  detail:{userId,mst:item.mst,syncedAt:item.syncedAt}}));
++ if(!currentMstOwner(userId)||pendingMst!==item||item.epoch!==explicitLoginAt())return;
++ if(selectedWebMst()!==item.mst)return;
++ setMstRecord(userId,item.mst,item.syncedAt);pendingMst=null;
+ }
+-document.addEventListener('autotax-web-user-ready',event=>{
++function onMstReady(event){
+  const userId=event.detail?.userId;
+- if(!userId||(pendingMst&&pendingMst.userId!==userId))pendingMst=null;
+- if(userId)applyPendingMst(userId);
+-});
++ if(userId&&currentMstOwner(userId))applyPendingMst(userId);
++}
++document.addEventListener('autotax-web-user-ready',onMstReady);
++document.addEventListener('autotax-vault-mst-ready',onMstReady);
+ document.addEventListener('autotax-web-mst-selected',event=>{
++ const {userId,mst,intent}=event.detail||{};
++ if(intent!==undefined&&intent!=='selection')return;
++ sendWebMst(userId,mst,intent);
++});
++document.addEventListener('autotax-web-mst-credential-updated',event=>{
+  const {userId,mst}=event.detail||{};
+- if(userId&&validMst(mst)&&window.GdtVault?.getOwner?.()===userId)sendWebMst(userId,mst);
++ if(currentMstOwner(userId)&&validMst(mst)&&window.GdtVault?.getOwner?.()===userId)
++  post('mst-password-updated',{userId,mst});
+ });
+ async function receiveMstState(msg){
+  const mst=normalizeMst(msg.mst),userId=String(msg.userId||''),syncedAt=Number(msg.syncedAt);
+- if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId)||!Number.isSafeInteger(syncedAt)||syncedAt<=0||logoutFenced())return;
++ if(!validMst(mst)||!validMstOwner(userId)||!Number.isSafeInteger(syncedAt)||syncedAt<=0||syncedAt>Date.now()+300000||logoutFenced())return;
++ const generation=accountGeneration,epoch=explicitLoginAt();
+  const {data:{session}}=await client.auth.getSession();
+- if(session?.user?.id!==userId||logoutFenced()||syncedAt<mstAt(userId))return;
+- if(pendingMst?.userId===userId&&pendingMst.syncedAt>syncedAt)return;
+- pendingMst={userId,mst,syncedAt};
+- if(window.GdtVault?.getOwner?.()===userId)applyPendingMst(userId);
++ if(generation!==accountGeneration||epoch!==explicitLoginAt()||session?.user?.id!==userId||logoutFenced())return;
++ if(activeOwner===undefined)observeAccount(session);
++ if(!currentMstOwner(userId)||syncedAt<mstAt(userId))return;
++ const record=mstRecord(userId);
++ if(record?.syncedAt===syncedAt&&record.mst!==mst){reconcileMst(userId,syncedAt);return;}
++ if(pendingMst?.userId===userId){
++  if(pendingMst.syncedAt>syncedAt)return;
++  if(pendingMst.syncedAt===syncedAt&&pendingMst.mst!==mst){reconcileMst(userId,syncedAt);return;}
++ }
++ pendingMst={userId,mst,syncedAt,generation:accountGeneration,epoch};
++ applyPendingMst(userId);
+ }
+ window.addEventListener('message',event=>{
+  if(event.source!==window||event.origin!==location.origin)return;
+@@ -232,6 +306,8 @@ window.addEventListener('message',event=>{
+ client.auth.onAuthStateChange((event,session)=>{
+  // Capture the origin now, not after the deferred Supabase callback runs.
+  const receivedFromExtension=applying;
++ // Capture owner changes synchronously before delayed ready/MST callbacks.
++ observeAccount(session);
+  setTimeout(()=>{
+   if(event==='INITIAL_SESSION'){lastObservedToken=sessionKey(session);return}
+   if(receivedFromExtension||applying)return;
+@@ -241,10 +317,10 @@ client.auth.onAuthStateChange((event,session)=>{
+    // a fresh login and must not override a newer Add-on logout.
+    const key=sessionKey(session);
+    if(!key||lastObservedToken===key)return;
+-   lastObservedToken=key;lastRepair='';
++   lastObservedToken=key;clearRepair();
+    pushState('signed_in',session);
+   }else if(event==='SIGNED_OUT'){
+-   lastObservedToken='';
++   lastObservedToken='';clearRepair();
+    // ExplicitLogout already sends a fenced, acknowledged push. A local
+    // callback (including another tab or refresh failure) must not echo it.
+   }
+diff --git a/docs/web/vault.js b/docs/web/vault.js
+index b732651..8c13f13 100644
+--- a/docs/web/vault.js
++++ b/docs/web/vault.js
+@@ -159,7 +159,7 @@ function updateChosen(){emitProfiles()}
+ async function select(mst,{userAction=false}={}){
+  if(owner&&validMst(mst)&&userAction&&!mutingMstSync){
+   document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
+-   detail:{userId:owner,mst}
++   detail:{userId:owner,mst,intent:'selection'}
+   }));
+  }
+  const input=$('gdtPassword');input.value='';input.classList.remove('tax-secret-revealed');
+@@ -278,6 +278,8 @@ async function setUser(userId,rows,mode='mst'){
+   void select(normalize($('mstFree').value||$('mst').value))
+    .catch(error=>notify('Chưa điền được mật khẩu MST: '+error.message,true));
+  if(!owner)notify('Đăng nhập AutoTax để xem hồ sơ MST đã liên kết.');
++ // Signal after the current owner and profiles are actually installed.
++ if(owner)document.dispatchEvent(new CustomEvent('autotax-vault-mst-ready',{detail:{userId:owner}}));
+ }
+ async function saveAfterLogin(mst,password){
+  // Borrowed group credentials must not become a permanent personal copy:
+@@ -286,6 +288,7 @@ async function saveAfterLogin(mst,password){
+   return {stored:false,source:'share',shared:true};
+  if(!owner||
+     !/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!password||password.length>MAX_PASS)return {stored:false};
++ const credentialOwner=owner,credentialEpoch=keyEpoch;
+  try{
+   let previous=null;
+   try{
+@@ -295,9 +298,10 @@ async function saveAfterLogin(mst,password){
+   await writeStore('credentials',entryKey(mst),await encryptPassword(password));
+   // Publish MST metadata only; the Add-on reads the personal credential
+   // from the authenticated Web page and encrypts it in its own IndexedDB.
+-  document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
+-   detail:{userId:owner,mst}
+-  }));
++  if(owner===credentialOwner&&keyEpoch===credentialEpoch)
++   document.dispatchEvent(new CustomEvent('autotax-web-mst-credential-updated',{
++    detail:{userId:credentialOwner,mst}
++   }));
+   try{const {error}=await window.AutoTaxSharedClient.rpc('autotax_share_owner_password_sync_v1',{p_mst:mst,p_password:password});if(error)throw error;}
+   catch(e){console.warn('Chưa đồng bộ mật khẩu cho nhóm:',e.message)}
+   try{
+@@ -383,9 +387,24 @@ function init(){
+    void select(mst).catch(error=>notify('Kho MST chưa tự điền lại được: '+error.message,true));
+  });
+  const input=$('mstFree'),selector=$('mst');
+- selector.addEventListener('change',()=>{
++ // Web/Lite use a visible “Dùng MST này” button and a hidden select.
++ // query-controls chooses synchronously via a synthetic change. Capture
++ // exactly that trusted row action, bound to its MST and owner for this turn.
++ let pickerAction=null;
++ document.addEventListener('click',event=>{
++  if(!event.isTrusted||!owner||!$('atMstList')?.open)return;
++  const button=event.target?.closest?.('#atMstRows .at-mst-actions > button:first-child');
++  if(!button||button.disabled||button.textContent!=='Dùng MST này')return;
++  const row=button.closest('.at-mst-row'),mst=normalize(row?.firstElementChild?.textContent);
++  if(!validMst(mst)||!profiles.some(p=>p.mst===mst))return;
++  const action={owner,epoch:keyEpoch,mst};pickerAction=action;
++  Promise.resolve().then(()=>{if(pickerAction===action)pickerAction=null});
++ },true);
++ selector.addEventListener('change',event=>{
+   input.value=selector.value;
+-  void select(selector.value,{userAction:true});
++  const action=pickerAction;pickerAction=null;
++  const fromPicker=action?.owner===owner&&action.epoch===keyEpoch&&action.mst===selector.value;
++  void select(selector.value,{userAction:event.isTrusted===true||fromPicker});
+  });
+ 
+ }

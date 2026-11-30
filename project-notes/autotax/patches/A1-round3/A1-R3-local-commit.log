@@ -1,0 +1,10 @@
+R2 anchor=9f784217cec22e5ddbddce8ad1062c93735aba2b
+R2 tree=433dfce4686ea4170093d22d2645f9f8fdc4940a
+R3 local commit=1f4f01e1606136a9b53d1099a4de74535c9199fe
+R3 tree=f0a02981560d573224358234ccdb803e15a0c265
+M	docs/auth-extension-bridge.js
+M	docs/web/vault.js
+100644 blob c6cf88a508864cf6435ff69c303c6c416ac535f0	docs/auth-extension-bridge.js
+100644 blob 8c13f1344b19bbdb914bd5707e436f4800214ca7	docs/web/vault.js
+git apply --check, apply, cmp, node --check, git diff --check: PASS
+Sparse workspace 9/562 blobs, not a complete build. R2 remains parent. No remote product write.
