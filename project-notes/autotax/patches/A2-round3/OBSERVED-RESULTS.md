@@ -1,0 +1,7 @@
+# A2 R3 observed execution receipt (NOT raw TAP)
+Sandbox session sbx_kQ6jUPuMVE0WZrAVXkVwBU2LLLaa expired before raw export. These are observed results copied from actual tool outputs; not reconstructed raw logs. A1 actual R3 (Web tree f0a02981560d573224358234ccdb803e15a0c265) plus A2 R2 and R3:
+- Actual-handler command cmd_8abc7a629d4c49e7af4751ef95bd: before exit 1, after exit 0. CORE 9/9 both. CREDENTIAL REQUEST GATES before 0/2, after 2/2. ACTUAL HANDLER GATES before 2/7, after 7/7. All mocks for vault/Chrome/RPC; actual Web intent producer and A2 handler run.
+- Unit before 15/15, after 15/15. Revision before 9/11, after 9/11 (two restart failures). Original R2 legacy mixed NOT_RUN in R3.
+- Original 52 files before 61/79, after 61/79, both 18 FAIL, 0 skipped/cancelled/todo. Same total only; exact failure identities NOT verified because diff absent and sandbox expired. Real Chrome NOT_RUN.
+- Reconstructed fixture below follows exact executed generator transformations from pinned A1 fixture; original raw fixture SHA not recorded before expiry. Not independently rerun after reconstruction. Apply R2 then A2-R3-reconstructed-incremental.patch, verify exact output blobs. node A2-R3-reconstructed-actual-handler.mjs <A1-R3-web-root> <A2-tax-root> <web-root>/docs/web/query-controls-v1.js
+- Corrected R3 background output d4dcc4ffee9391f6625bdb13ff9b132806022ba5; content 246cbeef97e75f3e78e10074ab301e7b3e3e0f2a. Patch reconstruction commit a00d1d2e. No new persistent storage or wire revision adopted, no integration. TEST/NO-GO.
