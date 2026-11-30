@@ -1,0 +1,2 @@
+# A2 R5 final — TEST/NO-GO
+Owner assigned Claude method on verified R4; license.js native session synchronization, background.js legacy refresh guard and necessary canonical snapshot read in auth region, tests/p0/; no new wire, no Web changes. Commit-before-publish, retain old assertions. A3/owner Chrome and final regression. Unique patches/A2-round5-final and own receipt. No product refs, merge, deploy, package, DB, cache bump, CHECKPOINT or CI. NO GITHUB ACTIONS / LOCAL BUILD ONLY.
