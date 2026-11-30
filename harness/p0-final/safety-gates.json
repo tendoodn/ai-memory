@@ -55,16 +55,16 @@
       "a1/a2/stable"
     ],
     "mixedRequiredIDs": [
-      "main/a2/mst-8",
+      "main/a2/mst-1",
       "main/a2/stable",
       "main/a2/retry-same-mst",
-      "p0/a2/mst-8",
+      "p0/a2/mst-1",
       "p0/a2/stable",
       "p0/a2/retry-same-mst",
-      "a1/main/mst-8",
+      "a1/main/mst-1",
       "a1/main/stable",
       "a1/main/retry-same-mst",
-      "a1/unified/mst-8",
+      "a1/unified/mst-1",
       "a1/unified/stable",
       "a1/unified/retry-same-mst"
     ],
@@ -182,7 +182,7 @@
       "a1/unified/restart-logout",
       "a1/unified/restart-owner"
     ],
-    "acceptance": "Web/Add-on initiated signout, owner A->B->A and same-owner relogin, delayed request/ACK/hydration, revoked MST/session, invalid sender/origin, cross-account isolation; no resurrection, no stale writes, export or credential leak. No plain token/password in new metadata. Actual rights-denial fixtures, not bypass.",
+    "acceptance": "Web/Add-on initiated signout, owner A->B->A and same-owner relogin, delayed request/ACK/hydration, revoked MST/session, invalid sender/origin, cross-account isolation; no resurrection, no stale writes, export or credential leak. No plain token/password in new metadata. Actual rights-denial fixtures, not bypass. Include actual native official/license.js login, refresh and logout; old async refresh completing after logout/relogin or owner ABA must not revive old state. A2 wire proposal identifies missing native canonical fields; require approved resolution, no scope expansion by QA.",
     "status": "NOT_RUN"
   },
   {
@@ -275,13 +275,13 @@
       "a1/a2/stale-owner"
     ],
     "mixedRequiredIDs": [
-      "main/a2/mst-8",
+      "main/a2/mst-1",
       "main/a2/stale-owner",
-      "p0/a2/mst-8",
+      "p0/a2/mst-1",
       "p0/a2/stale-owner",
-      "a1/main/mst-8",
+      "a1/main/mst-1",
       "a1/main/stale-owner",
-      "a1/unified/mst-8",
+      "a1/unified/mst-1",
       "a1/unified/stale-owner"
     ],
     "acceptance": "Actual search completes and all unique eligible rows authorized; positive nonempty and genuine empty success persist; denied/unknown/partial/duplicate mixed rights, cancelled/abort, failed/cache-only, owner/epoch changed do not persist as completed. Preserve quota, mode, shared MST rights; zero extra RPC. Original A5 22 fixture unchanged.",
@@ -344,7 +344,7 @@
       "a1/unified/restart-mst",
       "a1/unified/retry-two-tabs"
     ],
-    "acceptance": "Four mixed pairs plus final pair. Safe version/capability negotiation, no false ACK success, no unsafe fallback; explicitly document unsupported legacy authority and fail closed. Validate real browser messages, auth/MST ownership, entitled/denied/revoked credentials. Legacy cases not silently waived.",
+    "acceptance": "Four mixed pairs plus final pair. Safe version/capability negotiation, no false ACK success, no unsafe fallback; explicitly document unsupported legacy authority and fail closed. Validate real browser messages, auth/MST ownership, entitled/denied/revoked credentials. Legacy cases not silently waived. Require confirmed agreed wire and safe legacy/native behavior without rejecting all legitimate native login/refresh/logout; proposed scope change belongs to A8/owner.",
     "status": "NOT_RUN"
   },
   {
@@ -361,16 +361,12 @@
       "a1/a2/retry-two-tabs"
     ],
     "mixedRequiredIDs": [
-      "main/a2/mst-8",
       "main/a2/stable",
       "main/a2/retry-two-tabs",
-      "p0/a2/mst-8",
       "p0/a2/stable",
       "p0/a2/retry-two-tabs",
-      "a1/main/mst-8",
       "a1/main/stable",
       "a1/main/retry-two-tabs",
-      "a1/unified/mst-8",
       "a1/unified/stable",
       "a1/unified/retry-two-tabs"
     ],
