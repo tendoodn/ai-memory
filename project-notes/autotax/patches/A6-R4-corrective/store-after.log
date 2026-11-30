@@ -1,0 +1,17 @@
+PASS pre-POST none {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"error":null} expectedPosts=1
+PASS pre-POST owner {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expectedPosts=0
+PASS pre-POST aba {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expectedPosts=0
+PASS pre-POST tendoo {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Tendoo changed"} expectedPosts=0
+PASS pre-POST after-lock {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expectedPosts=0
+PASS pre-POST job-replaced {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Đã có lệnh tạo phiếu NH, không gọi trùng."} expectedPosts=0
+PASS pre-POST store-replaced {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Đã có lệnh tạo phiếu NH, không gọi trùng."} expectedPosts=0
+PASS pre-POST manual-incomplete {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":true,"attempt":"CONFIRMED","finalState":"DRAFT_SAVED","identityChecks":2,"error":null} expectedPosts=1
+PASS pre-POST auto-incomplete {"posts":0,"state":"LINKING_REQUIRED","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"error":"Ticket còn 1/1 sản phẩm chưa liên kết SKU. Có thể bấm Tạo phiếu nhập để lưu nháp."} expectedPosts=0
+PASS pre-POST permission-revoked {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":0,"error":"fixture denied"} expectedPosts=0
+PASS pre-POST skip {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":0,"error":"Hóa đơn đã bỏ qua. Bấm Nhập hàng lại để tiếp tục."} expectedPosts=0
+PASS pre-POST lost-response {"posts":1,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"UNCONFIRMED","finalState":null,"identityChecks":2,"error":"fixture response lost"} expectedPosts=1
+PASS pre-POST sidepanel {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"error":null} expectedPosts=1
+PASS pre-POST batch-match {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"error":null} expectedPosts=1
+PASS pre-POST batch-wrong-account {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"error":"Tài khoản hoặc cửa hàng Tendoo đã đổi trong khi nhập hàng loạt."} expectedPosts=0
+PASS pre-POST batch-wrong-store {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"error":"Tài khoản hoặc cửa hàng Tendoo đã đổi trong khi nhập hàng loạt."} expectedPosts=0
+TOTAL 16 PASS 0 FAIL (exact aiCreateNH + assertBatchStore excerpts, mocked dependencies)
