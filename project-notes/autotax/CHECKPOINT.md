@@ -228,3 +228,6 @@ See WORK-SCOPE-20261130-A2-LEGACY-ORDERING-APPROVED.md. A2 READY, official/backg
 
 ## A8 — A2 recovery runtime verified
 See A8-LEGACY-RECOVERY-RUNTIME-20261130.md and patches/A8-legacy-recovery/recover-baseline.sh. A8 actually reconstructed exact tax711/Web562 in isolated Vercel Sandbox from codeload and raw pinned patches. A2 READY_RESUME under existing approved narrow scope; A3 WAIT_A2; A5 HOLD. Repair NOT_RUN. No CI/deploy/product edits. Do not rely on expired scratch or repeat failing terminal DNS.
+
+## A8 — final legacy repair QA lock
+See A8-FINAL-LEGACY-QA-LOCK-20261130.md. A2 delivered final tax713 tree7cb0551f76938be463107808f8344591cd0c870f, Web562 unchanged. A8 independently verified both patch hashes and 49 inner evidence hashes; full checkout retry HTTP404, no independent test rerun yet. A3 READY final affected QA + original52 comparison, A2/A5 HOLD. Raw legacy producer1/3 retained versus adapted3/3. No production acceptance, no ZIP created here. TEST/NO-GO.
