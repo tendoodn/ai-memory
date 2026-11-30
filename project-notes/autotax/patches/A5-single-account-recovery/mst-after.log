@@ -1,0 +1,18 @@
+✔ MST immediately persisted only by trusted picker (13.132017ms)
+✔ passive selection does not update local preference (1.44321ms)
+✔ unauthorized or pending selection not stored (1.329863ms)
+✔ reopen restores Web preference instead of scan record or old mirror (2.609722ms)
+✔ revoked preference not restored; re-login restores authorized choice (1.51942ms)
+✔ account switch clears old selector and uses own preference (1.311276ms)
+✔ peer choice ignored; same-origin preference accepted only with rights (1.555589ms)
+✔ export requires explicit matching canonical scope and current rights (1.350539ms)
+✔ export response discarded on same-owner epoch change (1.406421ms)
+✔ export response discarded on rights revocation (2.527711ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.175931
