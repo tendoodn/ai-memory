@@ -1,0 +1,380 @@
+[
+  {
+    "id": "G01",
+    "name": "cold/late install, reconnect, seed convergence",
+    "caseNames": [
+      "late-install",
+      "stable",
+      "web-A-B",
+      "addon-A-B"
+    ],
+    "finalPairIDs": [
+      "a1/a2/late-install",
+      "a1/a2/stable",
+      "a1/a2/web-A-B",
+      "a1/a2/addon-A-B"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/stable",
+      "main/a2/web-A-B",
+      "main/a2/addon-A-B",
+      "main/a2/late-install",
+      "p0/a2/stable",
+      "p0/a2/web-A-B",
+      "p0/a2/addon-A-B",
+      "p0/a2/late-install",
+      "a1/main/stable",
+      "a1/main/web-A-B",
+      "a1/main/addon-A-B",
+      "a1/main/late-install",
+      "a1/unified/stable",
+      "a1/unified/web-A-B",
+      "a1/unified/addon-A-B",
+      "a1/unified/late-install"
+    ],
+    "acceptance": "Clean allowed Chrome profiles and actual installed extension. Web-first/Add-on-first, late install/reconnect, bounded seed, loss and duplicate delivery, no ping-pong. Count real transport sends, writes and publishes; retry same logical action. No forced profile/policy bypass.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G02",
+    "name": "trusted MST intent and distinction from passive/save",
+    "caseNames": [
+      "mst-1",
+      "mst-3",
+      "mst-8",
+      "mst-20",
+      "retry-same-mst",
+      "stable"
+    ],
+    "finalPairIDs": [
+      "a1/a2/mst-1",
+      "a1/a2/mst-3",
+      "a1/a2/mst-8",
+      "a1/a2/mst-20",
+      "a1/a2/retry-same-mst",
+      "a1/a2/stable"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/mst-8",
+      "main/a2/stable",
+      "main/a2/retry-same-mst",
+      "p0/a2/mst-8",
+      "p0/a2/stable",
+      "p0/a2/retry-same-mst",
+      "a1/main/mst-8",
+      "a1/main/stable",
+      "a1/main/retry-same-mst",
+      "a1/unified/mst-8",
+      "a1/unified/stable",
+      "a1/unified/retry-same-mst"
+    ],
+    "acceptance": "Real Web and Lite controls; actual mouse and keyboard trusted action, same/different MST, synthetic change from real choose path, restore/refresh passive, independent credential-save event. Do not inject intent or use fake vault as acceptance. Both Tax modes retain rights/session checks.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G03",
+    "name": "canonical revision/CAS/ACK",
+    "caseNames": [
+      "late-auth-revision",
+      "late-mst-revision",
+      "stable",
+      "retry-two-tabs"
+    ],
+    "finalPairIDs": [
+      "a1/a2/late-auth-revision",
+      "a1/a2/late-mst-revision",
+      "a1/a2/stable",
+      "a1/a2/retry-two-tabs"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/stable",
+      "main/a2/late-auth-revision",
+      "main/a2/late-mst-revision",
+      "main/a2/retry-two-tabs",
+      "p0/a2/stable",
+      "p0/a2/late-auth-revision",
+      "p0/a2/late-mst-revision",
+      "p0/a2/retry-two-tabs",
+      "a1/main/stable",
+      "a1/main/late-auth-revision",
+      "a1/main/late-mst-revision",
+      "a1/main/retry-two-tabs",
+      "a1/unified/stable",
+      "a1/unified/late-auth-revision",
+      "a1/unified/late-mst-revision",
+      "a1/unified/retry-two-tabs"
+    ],
+    "acceptance": "Final agreed wire fields, canonical owner/login epoch/action ID/base revision and ACK. Drop/delay/duplicate ACK, repeated ID, out-of-order distinct action, same revision conflicting data, cross-tab CAS race, stale ACK ignored; converge to canonical result without fresh passive revision. Legacy capability absent fail-safe; no claim legacy timestamps are authoritative.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G04",
+    "name": "durable restart",
+    "caseNames": [
+      "restart-auth",
+      "restart-mst"
+    ],
+    "finalPairIDs": [
+      "a1/a2/restart-auth",
+      "a1/a2/restart-mst"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/restart-auth",
+      "main/a2/restart-mst",
+      "p0/a2/restart-auth",
+      "p0/a2/restart-mst",
+      "a1/main/restart-auth",
+      "a1/main/restart-mst",
+      "a1/unified/restart-auth",
+      "a1/unified/restart-mst"
+    ],
+    "acceptance": "Actual service worker stop/restart through authorized Chrome, old target gone/new target observed; require request delivery observed independently of ACK; persisted metadata and stale auth/MST rejected, no fake reload; inspect durable snapshots before/after; instrument counter gaps, missing delivery INCONCLUSIVE -> NOT_RUN.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G05",
+    "name": "logout/relogin, owner/ABA and revocation",
+    "caseNames": [
+      "restart-logout",
+      "restart-owner",
+      "web-A-B",
+      "addon-A-B",
+      "web-logout-relogin",
+      "addon-logout-relogin",
+      "stale-owner"
+    ],
+    "finalPairIDs": [
+      "a1/a2/restart-logout",
+      "a1/a2/restart-owner",
+      "a1/a2/web-A-B",
+      "a1/a2/addon-A-B",
+      "a1/a2/web-logout-relogin",
+      "a1/a2/addon-logout-relogin",
+      "a1/a2/stale-owner"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/web-A-B",
+      "main/a2/addon-A-B",
+      "main/a2/web-logout-relogin",
+      "main/a2/addon-logout-relogin",
+      "main/a2/stale-owner",
+      "main/a2/restart-logout",
+      "main/a2/restart-owner",
+      "p0/a2/web-A-B",
+      "p0/a2/addon-A-B",
+      "p0/a2/web-logout-relogin",
+      "p0/a2/addon-logout-relogin",
+      "p0/a2/stale-owner",
+      "p0/a2/restart-logout",
+      "p0/a2/restart-owner",
+      "a1/main/web-A-B",
+      "a1/main/addon-A-B",
+      "a1/main/web-logout-relogin",
+      "a1/main/addon-logout-relogin",
+      "a1/main/stale-owner",
+      "a1/main/restart-logout",
+      "a1/main/restart-owner",
+      "a1/unified/web-A-B",
+      "a1/unified/addon-A-B",
+      "a1/unified/web-logout-relogin",
+      "a1/unified/addon-logout-relogin",
+      "a1/unified/stale-owner",
+      "a1/unified/restart-logout",
+      "a1/unified/restart-owner"
+    ],
+    "acceptance": "Web/Add-on initiated signout, owner A->B->A and same-owner relogin, delayed request/ACK/hydration, revoked MST/session, invalid sender/origin, cross-account isolation; no resurrection, no stale writes, export or credential leak. No plain token/password in new metadata. Actual rights-denial fixtures, not bypass.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G06",
+    "name": "credential retry, dedup and save",
+    "caseNames": [
+      "retry-same-mst",
+      "retry-two-tabs",
+      "restart-mst",
+      "stale-owner"
+    ],
+    "finalPairIDs": [
+      "a1/a2/retry-same-mst",
+      "a1/a2/retry-two-tabs",
+      "a1/a2/restart-mst",
+      "a1/a2/stale-owner"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/stale-owner",
+      "main/a2/retry-same-mst",
+      "main/a2/restart-mst",
+      "main/a2/retry-two-tabs",
+      "p0/a2/stale-owner",
+      "p0/a2/retry-same-mst",
+      "p0/a2/restart-mst",
+      "p0/a2/retry-two-tabs",
+      "a1/main/stale-owner",
+      "a1/main/retry-same-mst",
+      "a1/main/restart-mst",
+      "a1/main/retry-two-tabs",
+      "a1/unified/stale-owner",
+      "a1/unified/retry-same-mst",
+      "a1/unified/restart-mst",
+      "a1/unified/retry-two-tabs"
+    ],
+    "acceptance": "Real handler: first failure then deliberate retry exactly one additional underlying read, success reselect zero, concurrent tabs share one in-flight read, duplicated transport no extra write, credential update after success still independent, update while held invalidates old result; switch/logout/revoke during await blocked. Restart policy from agreed final contract; distinguish message count, actual underlying retrieval and durable writes. No stale or duplicate successful export.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G07",
+    "name": "hydration after awaits / A5 four reds",
+    "caseNames": [
+      "stale-owner",
+      "web-A-B",
+      "web-logout-relogin",
+      "restart-owner"
+    ],
+    "finalPairIDs": [
+      "a1/a2/stale-owner",
+      "a1/a2/web-A-B",
+      "a1/a2/web-logout-relogin",
+      "a1/a2/restart-owner"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/web-A-B",
+      "main/a2/web-logout-relogin",
+      "main/a2/stale-owner",
+      "main/a2/restart-owner",
+      "p0/a2/web-A-B",
+      "p0/a2/web-logout-relogin",
+      "p0/a2/stale-owner",
+      "p0/a2/restart-owner",
+      "a1/main/web-A-B",
+      "a1/main/web-logout-relogin",
+      "a1/main/stale-owner",
+      "a1/main/restart-owner",
+      "a1/unified/web-A-B",
+      "a1/unified/web-logout-relogin",
+      "a1/unified/stale-owner",
+      "a1/unified/restart-owner"
+    ],
+    "acceptance": "Actual Web and Lite refreshAccountCore RLS fallback success and error, captured requestedUserId, stale A->B notice and setUser, logout notice, same-owner ABA; every late share/fallback/final render effect guarded. Test normal current owner as control; original A5 24 fixture and A4 hydration contract retained.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G08",
+    "name": "recent MST complete authorization / A5 five reds",
+    "caseNames": [
+      "mst-1",
+      "mst-3",
+      "mst-8",
+      "mst-20",
+      "stale-owner"
+    ],
+    "finalPairIDs": [
+      "a1/a2/mst-1",
+      "a1/a2/mst-3",
+      "a1/a2/mst-8",
+      "a1/a2/mst-20",
+      "a1/a2/stale-owner"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/mst-8",
+      "main/a2/stale-owner",
+      "p0/a2/mst-8",
+      "p0/a2/stale-owner",
+      "a1/main/mst-8",
+      "a1/main/stale-owner",
+      "a1/unified/mst-8",
+      "a1/unified/stale-owner"
+    ],
+    "acceptance": "Actual search completes and all unique eligible rows authorized; positive nonempty and genuine empty success persist; denied/unknown/partial/duplicate mixed rights, cancelled/abort, failed/cache-only, owner/epoch changed do not persist as completed. Preserve quota, mode, shared MST rights; zero extra RPC. Original A5 22 fixture unchanged.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G09",
+    "name": "mixed legacy/new compatibility and negative paths",
+    "caseNames": [
+      "late-install",
+      "stable",
+      "late-auth-revision",
+      "late-mst-revision",
+      "restart-auth",
+      "restart-mst",
+      "retry-two-tabs",
+      "stale-owner"
+    ],
+    "finalPairIDs": [
+      "a1/a2/late-install",
+      "a1/a2/stable",
+      "a1/a2/late-auth-revision",
+      "a1/a2/late-mst-revision",
+      "a1/a2/restart-auth",
+      "a1/a2/restart-mst",
+      "a1/a2/retry-two-tabs",
+      "a1/a2/stale-owner"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/stable",
+      "main/a2/late-install",
+      "main/a2/stale-owner",
+      "main/a2/late-auth-revision",
+      "main/a2/late-mst-revision",
+      "main/a2/restart-auth",
+      "main/a2/restart-mst",
+      "main/a2/retry-two-tabs",
+      "p0/a2/stable",
+      "p0/a2/late-install",
+      "p0/a2/stale-owner",
+      "p0/a2/late-auth-revision",
+      "p0/a2/late-mst-revision",
+      "p0/a2/restart-auth",
+      "p0/a2/restart-mst",
+      "p0/a2/retry-two-tabs",
+      "a1/main/stable",
+      "a1/main/late-install",
+      "a1/main/stale-owner",
+      "a1/main/late-auth-revision",
+      "a1/main/late-mst-revision",
+      "a1/main/restart-auth",
+      "a1/main/restart-mst",
+      "a1/main/retry-two-tabs",
+      "a1/unified/stable",
+      "a1/unified/late-install",
+      "a1/unified/stale-owner",
+      "a1/unified/late-auth-revision",
+      "a1/unified/late-mst-revision",
+      "a1/unified/restart-auth",
+      "a1/unified/restart-mst",
+      "a1/unified/retry-two-tabs"
+    ],
+    "acceptance": "Four mixed pairs plus final pair. Safe version/capability negotiation, no false ACK success, no unsafe fallback; explicitly document unsupported legacy authority and fail closed. Validate real browser messages, auth/MST ownership, entitled/denied/revoked credentials. Legacy cases not silently waived.",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "G10",
+    "name": "stable idempotence and scope integrity",
+    "caseNames": [
+      "stable",
+      "mst-8",
+      "retry-two-tabs"
+    ],
+    "finalPairIDs": [
+      "a1/a2/stable",
+      "a1/a2/mst-8",
+      "a1/a2/retry-two-tabs"
+    ],
+    "mixedRequiredIDs": [
+      "main/a2/mst-8",
+      "main/a2/stable",
+      "main/a2/retry-two-tabs",
+      "p0/a2/mst-8",
+      "p0/a2/stable",
+      "p0/a2/retry-two-tabs",
+      "a1/main/mst-8",
+      "a1/main/stable",
+      "a1/main/retry-two-tabs",
+      "a1/unified/mst-8",
+      "a1/unified/stable",
+      "a1/unified/retry-two-tabs"
+    ],
+    "acceptance": "100 stable callbacks and duplicate events: passive identical zero authoritative writes/revision/publish; no unbounded retry. Actual genuine action may advance minimal durable watermark once, separate transport retries. Count real storage and request changes, preserve manifest.key/ID, official/ and allowed origins.",
+    "status": "NOT_RUN"
+  }
+]
