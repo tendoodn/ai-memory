@@ -1,0 +1,26 @@
+Pinned main: bcce8d96230339c79bdb331b2159a11cdb21eea6
+5 exact source blobs recovered, partial checkout
+Base:
+docs/web/web.css a22a9b613142eb32a940945e31322a9b5447ad19
+docs/mst-share-v1.js 3b28a6ebe249a7e64c2e8ef06dd7833b54230bc5
+docs/web/mst-share-v1.css d0b81b141d83467745702b8d1834f2f7be6573a2
+docs/web/theme-unified-v12.css 85303b492e198b53cae91c1984d15f85d86ee405
+docs/web/account-contrast-r31.css 241514d2e752be41db59cc0a0b57316aa037bac2
+Candidate:
+docs/web/web.css 71d37a7c29958e37988cf85ffd8d02e350ef9b03
+docs/mst-share-v1.js 22aac90ddc61ccb6691439300c901dca0eb83d38
+docs/web/mst-share-v1.css 76437c8424a7d4d1393d68d17807333332405633
+ docs/mst-share-v1.js      | 32 ++++++++++++++++++++++++++++++++
+ docs/web/mst-share-v1.css | 11 +++++++++++
+ docs/web/web.css          | 33 +++++++++++++++++++++++++--------
+ 3 files changed, 68 insertions(+), 8 deletions(-)
+Fresh git apply --check/apply and cmp: PASS; diff check and node check: PASS
+No HTML/SW or cache bump, no auth source edits.
+v22.16.0
+git version 2.47.3
+Local subset commit (NOT full product tree):
+932c362b446f9cfd7b4799787e20c74995a8eb92
+7e14b0780a4de59d2ca3a2459ae8e1f887c846e0
+docs/mst-share-v1.js
+docs/web/mst-share-v1.css
+docs/web/web.css

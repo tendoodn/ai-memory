@@ -1,0 +1,8 @@
+FAIL light autotax-web-main: theme surface + text-fill + 4.5:1 contrast background #1b1b20 expected #fff
+FAIL light at-lite-page: theme surface + text-fill + 4.5:1 contrast background #1b1b20 expected #fff
+FAIL dark autotax-web-main: theme surface + text-fill + 4.5:1 contrast background #1b1b20 expected #19191d
+FAIL dark at-lite-page: theme surface + text-fill + 4.5:1 contrast background #1b1b20 expected #19191d
+FAIL filtered rows do not occupy space, no-match status hides 
+FAIL search field light palette and width ('#atShareMstSearch', 0)
+FAIL search field dark palette and width ('#atShareMstSearch', 0)
+TOTAL 0 PASS 7 FAIL — static normal-state cascade of relevant pinned CSS, not full-page or Chrome rendering

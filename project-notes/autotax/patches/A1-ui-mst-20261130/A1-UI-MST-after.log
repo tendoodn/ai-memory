@@ -1,0 +1,11 @@
+PASS only granted MSTs displayed; previous checks preserved
+PASS search partial MST, including leading zero
+PASS formatted MST search
+PASS case and Vietnamese accent insensitive search
+PASS filter hidden checked MSTs preserved during save, no search RPC
+PASS unchecking visible row preserves other hidden checks
+PASS no matches and clear search; no unauthorized MSTs surfaced
+PASS dialog reopened for another member resets query and uses own checks
+PASS Enter in search does not submit, IME composition untouched
+PASS empty permitted catalog retains original empty message
+TOTAL 10 PASS 0 FAIL — actual component JS, mocked DOM/RPC/auth, not Chrome

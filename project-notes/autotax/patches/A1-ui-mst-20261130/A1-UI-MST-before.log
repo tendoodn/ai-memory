@@ -1,0 +1,14 @@
+PASS only granted MSTs displayed; previous checks preserved
+FAIL search partial MST, including leading zero search input missing
+FAIL formatted MST search search input missing
+FAIL case and Vietnamese accent insensitive search search input missing
+FAIL filter hidden checked MSTs preserved during save, no search RPC search input missing
+FAIL unchecking visible row preserves other hidden checks search input missing
+FAIL no matches and clear search; no unauthorized MSTs surfaced search input missing
+FAIL dialog reopened for another member resets query and uses own checks search input missing
+FAIL Enter in search does not submit, IME composition untouched The expression evaluated to a falsy value:
+
+  assert(field)
+
+FAIL empty permitted catalog retains original empty message search input missing
+TOTAL 1 PASS 9 FAIL — actual component JS, mocked DOM/RPC/auth, not Chrome

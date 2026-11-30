@@ -1,0 +1,8 @@
+PASS light autotax-web-main: theme surface + text-fill + 4.5:1 contrast #fff; title=16.98, msg=11.54, hint=11.54, mstPermissionManageLink=4.83, mstPermissionRequiredClose=14.99
+PASS light at-lite-page: theme surface + text-fill + 4.5:1 contrast #fff; title=16.98, msg=11.54, hint=11.54, mstPermissionManageLink=4.83, mstPermissionRequiredClose=14.99
+PASS dark autotax-web-main: theme surface + text-fill + 4.5:1 contrast #19191d; title=16.09, msg=10.01, hint=10.01, mstPermissionManageLink=4.83, mstPermissionRequiredClose=12.91
+PASS dark at-lite-page: theme surface + text-fill + 4.5:1 contrast #19191d; title=16.09, msg=10.01, hint=10.01, mstPermissionManageLink=4.83, mstPermissionRequiredClose=12.91
+PASS filtered rows do not occupy space, no-match status hides unfiltered row stays flex; hidden row and status are display:none
+PASS search field light palette and width #182537/#ffffff: 15.46:1
+PASS search field dark palette and width #f3f5fa/#242a34: 13.22:1
+TOTAL 7 PASS 0 FAIL — static normal-state cascade of relevant pinned CSS, not full-page or Chrome rendering
