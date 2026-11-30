@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: compat: UTF8 BOM
+ok 1 - compat: UTF8 BOM
+  ---
+  duration_ms: 31.936651
+  type: 'test'
+  ...
+# Subtest: compat: iso-8859-1 declared
+ok 2 - compat: iso-8859-1 declared
+  ---
+  duration_ms: 15.883867
+  type: 'test'
+  ...
+# Subtest: compat: windows-1258 declared
+ok 3 - compat: windows-1258 declared
+  ---
+  duration_ms: 13.3993
+  type: 'test'
+  ...
+# Subtest: compat: BOM LE is authoritative over declaration
+ok 4 - compat: BOM LE is authoritative over declaration
+  ---
+  duration_ms: 9.234961
+  type: 'test'
+  ...
+# Subtest: compat: BOM BE is authoritative over declaration
+ok 5 - compat: BOM BE is authoritative over declaration
+  ---
+  duration_ms: 11.973221
+  type: 'test'
+  ...
+# Subtest: compat: valid mtt row and locator
+ok 6 - compat: valid mtt row and locator
+  ---
+  duration_ms: 12.067721
+  type: 'test'
+  ...
+# Subtest: compat: sold row with absent buyer in stored identity
+ok 7 - compat: sold row with absent buyer in stored identity
+  ---
+  duration_ms: 7.601877
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 222.572895

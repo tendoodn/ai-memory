@@ -1,0 +1,260 @@
+TAP version 13
+# Subtest: baseline19: UTF8 valid
+ok 1 - baseline19: UTF8 valid
+  ---
+  duration_ms: 33.143528
+  type: 'test'
+  ...
+# Subtest: baseline19: UTF16LE BOM
+ok 2 - baseline19: UTF16LE BOM
+  ---
+  duration_ms: 14.244029
+  type: 'test'
+  ...
+# Subtest: baseline19: UTF16BE BOM
+ok 3 - baseline19: UTF16BE BOM
+  ---
+  duration_ms: 13.231011
+  type: 'test'
+  ...
+# Subtest: baseline19: UTF16LE no BOM declaration=false
+not ok 4 - baseline19: UTF16LE no BOM declaration=false
+  ---
+  duration_ms: 6.963681
+  type: 'test'
+  location: '/mnt/data/a7-followup/tests/xml-cache/strict-local-decoder.test.mjs:104:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    parse / restore / locator / withPending
+    + actual - expected
+    
+      [
+    +   false,
+    +   false,
+    +   false,
+    +   false
+    -   true,
+    -   true,
+    -   true,
+    -   true
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: true
+    1: true
+    2: true
+    3: true
+  actual:
+    0: false
+    1: false
+    2: false
+    3: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    check (file:///mnt/data/a7-followup/tests/xml-cache/strict-local-decoder.test.mjs:84:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: baseline19: UTF16LE no BOM declaration=true
+not ok 5 - baseline19: UTF16LE no BOM declaration=true
+  ---
+  duration_ms: 6.431165
+  type: 'test'
+  location: '/mnt/data/a7-followup/tests/xml-cache/strict-local-decoder.test.mjs:104:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    parse / restore / locator / withPending
+    + actual - expected
+    
+      [
+    +   false,
+    +   false,
+    +   false,
+    +   false
+    -   true,
+    -   true,
+    -   true,
+    -   true
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: true
+    1: true
+    2: true
+    3: true
+  actual:
+    0: false
+    1: false
+    2: false
+    3: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    check (file:///mnt/data/a7-followup/tests/xml-cache/strict-local-decoder.test.mjs:84:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: baseline19: UTF16BE no BOM declaration=false
+not ok 6 - baseline19: UTF16BE no BOM declaration=false
+  ---
+  duration_ms: 6.779428
+  type: 'test'
+  location: '/mnt/data/a7-followup/tests/xml-cache/strict-local-decoder.test.mjs:104:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    parse / restore / locator / withPending
+    + actual - expected
+    
+      [
+    +   false,
+    +   false,
+    +   false,
+    +   false
+    -   true,
+    -   true,
+    -   true,
+    -   true
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: true
+    1: true
+    2: true
+    3: true
+  actual:
+    0: false
+    1: false
+    2: false
+    3: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    check (file:///mnt/data/a7-followup/tests/xml-cache/strict-local-decoder.test.mjs:84:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: baseline19: UTF16BE no BOM declaration=true
+not ok 7 - baseline19: UTF16BE no BOM declaration=true
+  ---
+  duration_ms: 3.32577
+  type: 'test'
+  location: '/mnt/data/a7-followup/tests/xml-cache/strict-local-decoder.test.mjs:104:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    parse / restore / locator / withPending
+    + actual - expected
+    
+      [
+    +   false,
+    +   false,
+    +   false,
+    +   false
+    -   true,
+    -   true,
+    -   true,
+    -   true
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: true
+    1: true
+    2: true
+    3: true
+  actual:
+    0: false
+    1: false
+    2: false
+    3: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    check (file:///mnt/data/a7-followup/tests/xml-cache/strict-local-decoder.test.mjs:84:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: baseline19: wrong seller
+ok 8 - baseline19: wrong seller
+  ---
+  duration_ms: 6.023683
+  type: 'test'
+  ...
+# Subtest: baseline19: wrong buyer
+ok 9 - baseline19: wrong buyer
+  ---
+  duration_ms: 10.218696
+  type: 'test'
+  ...
+# Subtest: baseline19: wrong sample
+ok 10 - baseline19: wrong sample
+  ---
+  duration_ms: 5.817639
+  type: 'test'
+  ...
+# Subtest: baseline19: wrong series
+ok 11 - baseline19: wrong series
+  ---
+  duration_ms: 4.96447
+  type: 'test'
+  ...
+# Subtest: baseline19: wrong invoice number
+ok 12 - baseline19: wrong invoice number
+  ---
+  duration_ms: 5.838549
+  type: 'test'
+  ...
+# Subtest: baseline19: wrong owner
+ok 13 - baseline19: wrong owner
+  ---
+  duration_ms: 1.93013
+  type: 'test'
+  ...
+# Subtest: baseline19: invalid form
+ok 14 - baseline19: invalid form
+  ---
+  duration_ms: 1.818955
+  type: 'test'
+  ...
+# Subtest: baseline19: DOCTYPE denied
+ok 15 - baseline19: DOCTYPE denied
+  ---
+  duration_ms: 2.958868
+  type: 'test'
+  ...
+# Subtest: baseline19: ENTITY denied
+ok 16 - baseline19: ENTITY denied
+  ---
+  duration_ms: 2.49899
+  type: 'test'
+  ...
+# Subtest: baseline19: malformed XML
+ok 17 - baseline19: malformed XML
+  ---
+  duration_ms: 3.614225
+  type: 'test'
+  ...
+# Subtest: baseline19: invalid UTF8
+ok 18 - baseline19: invalid UTF8
+  ---
+  duration_ms: 3.369173
+  type: 'test'
+  ...
+# Subtest: baseline19: oversize XML
+ok 19 - baseline19: oversize XML
+  ---
+  duration_ms: 55.189364
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 15
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 309.567124
