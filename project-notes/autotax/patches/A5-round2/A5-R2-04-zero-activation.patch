@@ -1,0 +1,44 @@
+From 3ec7c870c149943adbb31cd656ace414abcc0e53 Mon Sep 17 00:00:00 2001
+From: A5 <a5@local.invalid>
+Date: Mon, 30 Nov 2026 02:18:01 +0000
+Subject: [PATCH] A5 R2: fence zero-value activation confirmation [skip ci]
+ [CF-Pages-Skip]
+
+---
+ docs/customer.js | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/docs/customer.js b/docs/customer.js
+index 489fb58..103223a 100644
+--- a/docs/customer.js
++++ b/docs/customer.js
+@@ -669,9 +669,16 @@ async function buy(packageCode,button,options={}){
+   if(requestEpoch!==paymentRequestEpoch)return;
+   if(!response.ok||!result.success)throw Error(result.error||("Không tạo được đơn hàng (HTTP "+response.status+")."));
+   if(result.auto_activated||Number(result.order?.amount_vnd)<=0){
++   const activationOwner=paymentOwnerId;
+    closePayment();
+-   paymentOrder=null;
++   // Keep the confirmation owner fenced even though there is no payable QR.
++   paymentOwnerId=activationOwner;
++   const activationEpoch=paymentRequestEpoch;
+    await refresh();
++   if(activationEpoch!==paymentRequestEpoch||paymentOwnerId!==activationOwner)return;
++   const current=await client.auth.getSession().catch(error=>({error}));
++   if(activationEpoch!==paymentRequestEpoch||paymentOwnerId!==activationOwner||
++      current.error||current.data?.session?.user?.id!==activationOwner)return;
+    const note="Mã khuyến mãi đã giảm đơn về 0đ. Gói "+packageCode+" đã được cộng tự động thành công.";
+    showMessage(note,false);
+    const dlg=$('paymentSuccessDialog');
+@@ -783,7 +790,7 @@ async function action(id,fn){
+  finally{button.disabled=false}
+ }
+ // The customer portal does not accept credentials. Sign in/up/reset on / only.
+-$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
++$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();closePaymentSuccess();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
+ 
+ $("passwordOpenBtn").addEventListener("click",()=>{
+  $("passwordPanel").hidden=false;
+-- 
+2.47.3
+

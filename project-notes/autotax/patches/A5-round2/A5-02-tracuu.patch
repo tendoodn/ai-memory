@@ -1,0 +1,77 @@
+From 7fa8ae04658784025f6f2d678d1d26a291aa8685 Mon Sep 17 00:00:00 2001
+From: A5 <a5@local.invalid>
+Date: Mon, 30 Nov 2026 01:30:21 +0000
+Subject: [PATCH] A5: fail closed on unverified TRACUU refresh [skip ci]
+ [CF-Pages-Skip]
+
+---
+ docs/web/web.js | 25 +++++++++++++++++++++----
+ 1 file changed, 21 insertions(+), 4 deletions(-)
+
+diff --git a/docs/web/web.js b/docs/web/web.js
+index d5ebb1d..8e5a553 100644
+--- a/docs/web/web.js
++++ b/docs/web/web.js
+@@ -501,6 +501,19 @@ async function shareProfilesFromEntitlementsOrFetch(ent,fetchFallback){
+  if(Array.isArray(rows))return {data:rows,error:null};
+  return fetchFallback();
+ }
++function applyVerifiedTier(tier,owner,epoch){
++ if(epoch!==accountRefreshEpoch||account?.id!==owner)return false;
++ if(tier?.error||typeof tier?.data?.free_only!=='boolean'){
++  // An initial unknown tier is already reset. Only invalidate rendered rights
++  // when this owner previously had a verified tier.
++  const hadVerifiedTier=!!window.AutoTaxTier&&verifiedTierOwner===owner;
++  verifiedTierOwner='';
++  if(hadVerifiedTier)syncTierUi({free_only:false,free_active:false});
++  return false;
++ }
++ verifiedTierOwner=owner;syncTierUi(tier.data);
++ return true;
++}
+ function refreshAccount({force=false}={}){
+  const wanted=account?.id||null;
+  if(!force&&accountRefreshFlight&&accountRefreshOwner===wanted)
+@@ -570,7 +583,7 @@ async function refreshAccountCore(epoch){
+    ]);
+   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+    if(tier?.error)console.warn('Chưa nhận được quyền TRACUU:',tier.error.message);
+-   if(!tier?.error&&tier?.data&&typeof tier.data.free_only==='boolean'){verifiedTierOwner=requestedUserId;syncTierUi(tier.data);}
++   applyVerifiedTier(tier,requestedUserId,epoch);
+    $('webLiteHeader')?.removeAttribute('aria-disabled');
+   const sharedRows=await shareProfilesFromEntitlementsOrFetch(ent,
+    ()=>client.rpc('autotax_share_profiles_v1'));
+@@ -890,6 +903,7 @@ async function search(e,{forceXml=false}={}){
+  const mst=currentSearchMst();
+  const start=readVnDate('fromDate'),end=readVnDate('toDate');
+  if(!account)return show('Bấm Đăng nhập tại ô Chế độ sử dụng để bắt đầu.');
++ if(verifiedTierOwner!==account.id)return show('Chưa xác minh được quyền sử dụng. Vui lòng đồng bộ tài khoản trước khi tra cứu.');
+ 
+  if(account.app_metadata?.autotax_force_password_change)return show('Bạn cần đổi mật khẩu do Admin cấp lại trước khi tra cứu.');
+  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
+@@ -932,7 +946,7 @@ async function search(e,{forceXml=false}={}){
+   const cacheQuery=localSearchQuery(start,end);
+   const searchToken=govtToken;
+   const activeSearchScope=()=>!stopped&&account?.id===searchUser&&cacheScope.userId===searchUser&&
+-   detailEpoch===searchEpoch&&currentSearchMst()===mst&&govtMst===mst&&govtToken===searchToken&&
++   verifiedTierOwner===searchUser&&detailEpoch===searchEpoch&&currentSearchMst()===mst&&govtMst===mst&&govtToken===searchToken&&
+    selectedMode===cacheQuery.mode;
+   // QA13 native-runner: take a complete scoped snapshot under five minutes,
+   // otherwise perform one sequential list scan, then authorize the result.
+@@ -1009,8 +1023,11 @@ async function search(e,{forceXml=false}={}){
+    target.scrollIntoView({behavior:reduce?'instant':'smooth',block:'start'});
+   });
+   if(isTracuuOnly()){
+-   const {data:tier,error:tierError}=await client.rpc('autotax_tracuu_access_v1');
+-   if(!tierError&&tier){syncTierUi(tier);if(tier.free_only===true)progress('Gói Free: '+Number(tier.monthly_invoice_used||0)+'/20 hóa đơn tháng này · còn '+Number(tier.monthly_invoice_remaining??20)+' tờ.');}
++   const tierEpoch=accountRefreshEpoch;
++   const tier=await Promise.resolve().then(()=>client.rpc('autotax_tracuu_access_v1'))
++    .catch(error=>({data:null,error}));
++   if(activeSearchScope()&&applyVerifiedTier(tier,searchUser,tierEpoch)&&tier.data.free_only===true)
++    progress('Gói Free: '+Number(tier.data.monthly_invoice_used||0)+'/20 hóa đơn tháng này · còn '+Number(tier.data.monthly_invoice_remaining??20)+' tờ.');
+   }
+   timingState.list={totalMs:listReadyMs,portalMs,rows:rows.length,
+    restoredFromCache,recordedAt:new Date().toISOString()};
+-- 
+2.47.3
+

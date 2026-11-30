@@ -1,0 +1,148 @@
+FAIL MST completed Expected values to be strictly equal:
+
+2 !== 1
+
+FAIL MST list error Expected values to be strictly equal:
+
+1 !== 0
+
+FAIL MST stop Expected values to be strictly equal:
+
+1 !== 0
+
+FAIL MST owner switch Expected values to be strictly equal:
+
+1 !== 0
+
+FAIL MST partial list Expected values to be strictly equal:
+
+2 !== 0
+
+FAIL MST incomplete list Expected values to be strictly equal:
+
+2 !== 0
+
+FAIL MST XML exception Expected values to be strictly equal:
+
+1 !== 0
+
+FAIL MST XML failure Expected values to be strictly equal:
+
+2 !== 0
+
+FAIL MST late owner after TRACUU Expected values to be strictly equal:
+
+2 !== 0
+
+Chưa nhận được quyền TRACUU: offline
+FAIL TRACUU same-owner error Expected values to be strictly equal:
+
+true !== false
+
+FAIL TRACUU same-owner missing free_only Expected values to be strictly equal:
+
+true !== false
+
+PASS TRACUU explicit paid
+PASS TRACUU explicit free
+PASS payment waiting / manual
+PASS payment paid cleans timers/channel
+PASS payment close invalidates late response
+FAIL payment replacement polls independently; old response ignored Expected values to be strictly equal:
+
+1 !== 2
+
+PASS payment expired late webhook
+PASS payment disconnect/reconnect polling policy
+PASS payment explicit logout close path
+FAIL payment confirmed cross-tab logout cleans resources Expected values to be strictly equal:
++ actual - expected
+
++ {
++   completed: false,
++   expired: false,
++   id: 'one',
++   packageCode: 'T100',
++   userId: 'a'
++ }
+- null
+
+PASS payment same-owner SIGNED_IN preserves QR
+FAIL payment owner switch invalidates QR Expected values to be strictly equal:
++ actual - expected
+
++ {
++   completed: false,
++   expired: false,
++   id: 'one',
++   packageCode: 'T100',
++   userId: 'a'
++ }
+- null
+
+FAIL payment stale paid balance after closing/replacing Expected "actual" to be strictly unequal to:
+
+'99 / 99'
+FAIL actual buy owns QR; channel reconnect preserves one poll Expected values to be strictly equal:
+
+undefined !== 'a'
+
+FAIL actual buy logout while purchase-mode RPC pending cannot resurrect QR Expected values to be strictly equal:
++ actual - expected
+
++ {
++   cloudMst: undefined,
++   completed: false,
++   expired: false,
++   expiresAt: 1796005725521,
++   id: 'real-buy',
++   packageCode: 'MST1',
++   purchaseMode: 'capacity',
++   serverOffset: 0,
++   userId: undefined
++ }
+- null
+
+FAIL actual buy owner change during pending checkout invalidates response Expected values to be strictly equal:
++ actual - expected
+
++ {
++   cloudMst: undefined,
++   completed: false,
++   expired: false,
++   expiresAt: 1796005725522,
++   id: 'old-owner',
++   packageCode: 'T100',
++   purchaseMode: null,
++   serverOffset: 0,
++   userId: undefined
++ }
+- null
+
+FAIL old Realtime event must not probe replacement order Expected values to be strictly equal:
+
+3 !== 2
+
+PASS zero-cost activation normal, no polling/channel
+FAIL zero-cost switch owner during refresh suppresses popup Expected values to be strictly equal:
+
+true !== false
+
+FAIL zero-cost cross-tab logout during refresh suppresses popup Expected values to be strictly equal:
+
+true !== false
+
+FAIL zero-cost explicit logout during refresh suppresses popup Expected values to be strictly equal:
+
+true !== false
+
+PASS zero-cost same-owner refresh event preserves confirmation
+FAIL zero-cost switch owner after popup closes confirmation Expected values to be strictly equal:
+
+true !== false
+
+FAIL zero-cost explicit logout after popup closes confirmation Expected values to be strictly equal:
+
+true !== false
+
+TOTAL 11 PASS / 24 FAIL

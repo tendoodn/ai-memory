@@ -1,0 +1,18 @@
+not ok 1 - tests/addon-frontend-css-extraction.test.mjs
+not ok 14 - Chrome Add-on has independent user-selected theme, not system-driven
+not ok 16 - source metadata does not claim published signed APK/CRX or proven PDF.zip
+not ok 15 - tests/v32/addon-auth-console-mst-v134.test.mjs
+not ok 16 - tests/v32/addon-console-signup-mst-v133.test.mjs
+not ok 18 - tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+not ok 23 - tests/v32/captcha-lazy-v130.test.mjs
+not ok 24 - tests/v32/fastboot-coalescing-v145.test.mjs
+not ok 26 - tests/v32/gdt-scan-throughput.test.mjs
+not ok 35 - tests/v32/nov-admin-mst-pdf.test.mjs
+not ok 39 - tests/v32/portal-username-fast-login-v136.test.mjs
+not ok 40 - tests/v32/pwa-install-v132.test.mjs
+not ok 41 - tests/v32/recent-mst-fastboot-v144.test.mjs
+not ok 43 - tests/v32/speed-cache-stream-worker.test.mjs
+not ok 45 - tests/v32/surface-parity-v131.test.mjs
+not ok 46 - tests/v32/team-mst-password-mode-v122.test.mjs
+not ok 48 - tests/v32/ui-v1120a.test.mjs
+not ok 50 - tests/v32/web-export-layout.test.mjs

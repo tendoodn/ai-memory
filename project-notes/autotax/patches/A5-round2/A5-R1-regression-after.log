@@ -1,0 +1,3132 @@
+TAP version 13
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: Expected extracted selector missing official/styles/auth-dialog-v1.css
+#     at file:///mnt/data/a5-regression/tests/addon-frontend-css-extraction.test.mjs:27:2
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: false,
+#   code: 'ERR_ASSERTION',
+#   actual: false,
+#   expected: true,
+#   operator: '=='
+# }
+# Node.js v22.16.0
+# Subtest: tests/addon-frontend-css-extraction.test.mjs
+not ok 1 - tests/addon-frontend-css-extraction.test.mjs
+  ---
+  duration_ms: 50.095828
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/addon-frontend-css-extraction.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: 6 Excel optional sheets disappear entirely when Excel unchecked
+ok 2 - 6 Excel optional sheets disappear entirely when Excel unchecked
+  ---
+  duration_ms: 3.058205
+  type: 'test'
+  ...
+# Subtest: Web and Add-on active MST selections are independent
+ok 3 - Web and Add-on active MST selections are independent
+  ---
+  duration_ms: 0.269297
+  type: 'test'
+  ...
+# PASS native-auth: account switch cannot misattribute MST password synchronization
+# Subtest: tests/auth/native-auth-account-switch.test.cjs
+ok 3 - tests/auth/native-auth-account-switch.test.cjs
+  ---
+  duration_ms: 3430.826765
+  type: 'test'
+  ...
+# PASS stale CAPTCHA cannot overwrite latest
+# PASS delayed auto-login cancelled on MST epoch change
+# Subtest: tests/auth/native-auth-async-guards.test.cjs
+ok 4 - tests/auth/native-auth-async-guards.test.cjs
+  ---
+  duration_ms: 42.678963
+  type: 'test'
+  ...
+# PASS Add-on logout -> Web logout
+# PASS stale browser token cannot revive Add-on
+# PASS explicit Web login -> Add-on login
+# PASS Web logout -> Add-on logout
+# PASS explicit Add-on login -> Web login
+# PASS Web existing login seeds new Add-on
+# PASS Add-on saved login seeds fresh Web tab
+# PASS 7/7 Web↔Add-on auth regression scenarios
+# Subtest: tests/auth/session-logout-fence.test.cjs
+ok 5 - tests/auth/session-logout-fence.test.cjs
+  ---
+  duration_ms: 6877.85964
+  type: 'test'
+  ...
+# Subtest: an isolated failed sold or MTT segment cannot skip other direction
+ok 7 - an isolated failed sold or MTT segment cannot skip other direction
+  ---
+  duration_ms: 10.043796
+  type: 'test'
+  ...
+# Subtest: MTT uses v0.2.9 30-day CAPTCHA-first flow
+ok 8 - MTT uses v0.2.9 30-day CAPTCHA-first flow
+  ---
+  duration_ms: 0.29864
+  type: 'test'
+  ...
+# Subtest: symbol then eight-digit number including zero, then seller MST
+ok 9 - symbol then eight-digit number including zero, then seller MST
+  ---
+  duration_ms: 1.556733
+  type: 'test'
+  ...
+# Subtest: old name and new name are one invoice; PDF original takes precedence
+ok 10 - old name and new name are one invoice; PDF original takes precedence
+  ---
+  duration_ms: 3.953564
+  type: 'test'
+  ...
+# Subtest: retain original image, size and Y alignment; shift only X by 6pt
+ok 11 - retain original image, size and Y alignment; shift only X by 6pt
+  ---
+  duration_ms: 1.265474
+  type: 'test'
+  ...
+# Subtest: both renderer paths retain the shared geometry and do not depend on verification flags
+ok 12 - both renderer paths retain the shared geometry and do not depend on verification flags
+  ---
+  duration_ms: 0.441831
+  type: 'test'
+  ...
+# Subtest: unified candidate manifest matches release metadata with stable Chrome extension ID
+ok 13 - unified candidate manifest matches release metadata with stable Chrome extension ID
+  ---
+  duration_ms: 1.570503
+  type: 'test'
+  ...
+# Subtest: Chrome Add-on has independent user-selected theme, not system-driven
+not ok 14 - Chrome Add-on has independent user-selected theme, not system-driven
+  ---
+  duration_ms: 0.602748
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/release-v1301.test.mjs:25:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/mnt/data/a5-regression/official/addon-theme.js'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:442:20)
+    read (file:///mnt/data/a5-regression/tests/release-v1301.test.mjs:10:15)
+    TestContext.<anonymous> (file:///mnt/data/a5-regression/tests/release-v1301.test.mjs:27:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: old standalone user route is not linked from Add-on
+ok 15 - old standalone user route is not linked from Add-on
+  ---
+  duration_ms: 0.50254
+  type: 'test'
+  ...
+# Subtest: source metadata does not claim published signed APK/CRX or proven PDF.zip
+not ok 16 - source metadata does not claim published signed APK/CRX or proven PDF.zip
+  ---
+  duration_ms: 0.786458
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/release-v1301.test.mjs:45:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '1.3.0.4.18'
+    - '1.3.0.1'
+             ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '1.3.0.1'
+  actual: '1.3.0.4.18'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a5-regression/tests/release-v1301.test.mjs:47:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: recognizes all official release asset filenames, not unrelated content
+ok 17 - recognizes all official release asset filenames, not unrelated content
+  ---
+  duration_ms: 1.213407
+  type: 'test'
+  ...
+# Subtest: numeric release sorting and official versus prerelease ordering
+ok 18 - numeric release sorting and official versus prerelease ordering
+  ---
+  duration_ms: 0.371427
+  type: 'test'
+  ...
+# Subtest: accepts current or older releases, unrelated files and folders
+ok 19 - accepts current or older releases, unrelated files and folders
+  ---
+  duration_ms: 1.101302
+  type: 'test'
+  ...
+# Subtest: blocks old workflow before an already newer release can be overwritten or pruned
+ok 20 - blocks old workflow before an already newer release can be overwritten or pruned
+  ---
+  duration_ms: 0.433779
+  type: 'test'
+  ...
+# Subtest: native pricing preserves 2806 / 2000, optional VAT never gates import, ambiguous money is rejected
+ok 21 - native pricing preserves 2806 / 2000, optional VAT never gates import, ambiguous money is rejected
+  ---
+  duration_ms: 2.921724
+  type: 'test'
+  ...
+# Subtest: native server total is authoritative: no additional discount subtraction; mismatch or partial SKU stays unpaid draft
+ok 22 - native server total is authoritative: no additional discount subtraction; mismatch or partial SKU stays unpaid draft
+  ---
+  duration_ms: 1.046742
+  type: 'test'
+  ...
+# Subtest: manual missing SKU creates exactly one NH attempt and marks forceDraft; auto partial never posts
+ok 23 - manual missing SKU creates exactly one NH attempt and marks forceDraft; auto partial never posts
+  ---
+  duration_ms: 8.88583
+  type: 'test'
+  ...
+# Subtest: linked automatic create, skip, and uncertain POST preserve idempotency
+ok 24 - linked automatic create, skip, and uncertain POST preserve idempotency
+  ---
+  duration_ms: 4.654417
+  type: 'test'
+  ...
+# Subtest: only explicitly confirmed matching unlinked ticket may be canceled and deleted; no retry on uncertainty
+ok 25 - only explicitly confirmed matching unlinked ticket may be canceled and deleted; no retry on uncertainty
+  ---
+  duration_ms: 8.644225
+  type: 'test'
+  ...
+# Subtest: extra Excel sheets appear and are individually selectable
+ok 26 - extra Excel sheets appear and are individually selectable
+  ---
+  duration_ms: 0.968416
+  type: 'test'
+  ...
+# Subtest: v0.2.9 CAPTCHA-first MTT with source-isolated error reporting
+ok 27 - v0.2.9 CAPTCHA-first MTT with source-isolated error reporting
+  ---
+  duration_ms: 0.333501
+  type: 'test'
+  ...
+# Subtest: active cache coalesces same account and MST
+ok 28 - active cache coalesces same account and MST
+  ---
+  duration_ms: 6.025587
+  type: 'test'
+  ...
+# Subtest: expiration inside the 60s cache window prevents another Cloud call
+ok 29 - expiration inside the 60s cache window prevents another Cloud call
+  ---
+  duration_ms: 1.840632
+  type: 'test'
+  ...
+# Subtest: unpaid, shared, unknown and disallowed do not read XML
+ok 30 - unpaid, shared, unknown and disallowed do not read XML
+  ---
+  duration_ms: 4.8537
+  type: 'test'
+  ...
+# Subtest: MST share transition during entitlement RPC cannot read Cloud
+ok 31 - MST share transition during entitlement RPC cannot read Cloud
+  ---
+  duration_ms: 5.991366
+  type: 'test'
+  ...
+# Subtest: account transition during RPC aborts before any XML read
+ok 32 - account transition during RPC aborts before any XML read
+  ---
+  duration_ms: 3.18382
+  type: 'test'
+  ...
+# PASS: Add-on announcement budget, transient outage retry, no network; 5 simulated reads
+# Subtest: tests/v32/addon-announcement-resource.test.mjs
+ok 14 - tests/v32/addon-announcement-resource.test.mjs
+  ---
+  duration_ms: 37.501725
+  type: 'test'
+  ...
+# node:fs:442
+#     return binding.readFileUtf8(path, stringToFlags(options.flag));
+#                    ^
+# Error: ENOENT: no such file or directory, open 'official/mst-search-v120a.js'
+#     at Object.readFileSync (node:fs:442:20)
+#     at read (file:///mnt/data/a5-regression/tests/v32/addon-auth-console-mst-v134.test.mjs:4:18)
+#     at file:///mnt/data/a5-regression/tests/v32/addon-auth-console-mst-v134.test.mjs:6:77
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   errno: -2,
+#   code: 'ENOENT',
+#   syscall: 'open',
+#   path: 'official/mst-search-v120a.js'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/addon-auth-console-mst-v134.test.mjs
+not ok 15 - tests/v32/addon-auth-console-mst-v134.test.mjs
+  ---
+  duration_ms: 50.168185
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/addon-auth-console-mst-v134.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: Addon header must have exactly four ordered MST, renew, account and logout controls
+#     at file:///mnt/data/a5-regression/tests/v32/addon-console-signup-mst-v133.test.mjs:20:1
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: false,
+#   code: 'ERR_ASSERTION',
+#   actual: false,
+#   expected: true,
+#   operator: '=='
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/addon-console-signup-mst-v133.test.mjs
+not ok 16 - tests/v32/addon-console-signup-mst-v133.test.mjs
+  ---
+  duration_ms: 47.939662
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/addon-console-signup-mst-v133.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS: Add-on QR polling single-flight, visible/hidden cadence and official status RPC
+# Subtest: tests/v32/addon-payment-poll-budget.test.mjs
+ok 17 - tests/v32/addon-payment-poll-budget.test.mjs
+  ---
+  duration_ms: 60.708698
+  type: 'test'
+  ...
+# node:fs:442
+#     return binding.readFileUtf8(path, stringToFlags(options.flag));
+#                    ^
+# Error: ENOENT: no such file or directory, open 'official/mst-search-v120a.js'
+#     at Object.readFileSync (node:fs:442:20)
+#     at read (file:///mnt/data/a5-regression/tests/v32/addon-persistent-login-unified-mst-v135.test.mjs:4:18)
+#     at file:///mnt/data/a5-regression/tests/v32/addon-persistent-login-unified-mst-v135.test.mjs:6:52
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   errno: -2,
+#   code: 'ENOENT',
+#   syscall: 'open',
+#   path: 'official/mst-search-v120a.js'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+not ok 18 - tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+  ---
+  duration_ms: 30.710142
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/addon-persistent-login-unified-mst-v135.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS: admin mode popup, null guards, forced reset auto close, candidate version
+# Subtest: tests/v32/admin-mode-v1120.test.mjs
+ok 19 - tests/v32/admin-mode-v1120.test.mjs
+  ---
+  duration_ms: 35.717006
+  type: 'test'
+  ...
+# PASS: 12 mocked consent/auth cases; explicit grant/deny, automatic no-grant, shared read-only, stale and failed authentication.
+# READ-ONLY registration trace: checked/unchecked addon_add_mst_profile_v33 calls 1 2
+# PASS: canonical Admin, server-backed one-time MST consent, automatic HDDT + MTT
+# Subtest: tests/v32/admin-ux-mst-consent.test.mjs
+ok 20 - tests/v32/admin-ux-mst-consent.test.mjs
+  ---
+  duration_ms: 83.87511
+  type: 'test'
+  ...
+# Subtest: Android old and new signed shells keep APK-only storage scope
+ok 40 - Android old and new signed shells keep APK-only storage scope
+  ---
+  duration_ms: 3.766208
+  type: 'test'
+  ...
+# Subtest: PWA/browser remain separate from APK
+ok 41 - PWA/browser remain separate from APK
+  ---
+  duration_ms: 1.034474
+  type: 'test'
+  ...
+# PASS APK Full/Lite native download bridge: external success and failure acknowledgements
+# Subtest: tests/v32/apk-native-download-ack.test.mjs
+ok 22 - tests/v32/apk-native-download-ack.test.mjs
+  ---
+  duration_ms: 36.688088
+  type: 'test'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: Web and Add-on HDDT API must keep identical CAPTCHA logic
+# + actual - expected
+# ... Skipped lines
+#   "// AutoTax Web adapter — copied from the extension's invoice engine; only token and fetch transport differ.\\n" +
+#     '// Mọi URL + tham số API của hoadondientu.gdt.gov.vn nằm ở đây.\\n' +
+#     '// Khi Tổng cục Thuế đổi API, chỉ cần sửa file này.\\n' +
+#     '(() => {\\n' +
+#     '  const SCRIPT_BASE = (() => {\\n' +
+# ...
+#     "      await loadLocalScript('captcha-svg-templates.js?v=123captcha3');\\n" +
+# +   "      await loadLocalScript('captcha-svg.js?v=20261120-local029');\\n" +
+# -   "      await loadLocalScript('captcha-svg.js?v=123captcha3');\\n" +
+#     "      if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');\\n" +
+#     '      return globalThis.SvgCaptcha;\\n' +
+#     '    })().catch((error) => { captchaLoader = null; throw error; });\\n' +
+#     '    return captchaLoader;\\n' +
+#     '  }\\n' +
+# ...
+#     "      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));\\n" +
+# +   '      return { mst: '... 46386 more characters
+# -   '      return { mst: p.sub,'... 53505 more characters
+#     at file:///mnt/data/a5-regression/tests/v32/captcha-lazy-v130.test.mjs:17:8
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: false,
+#   code: 'ERR_ASSERTION',
+#   actual: "// AutoTax Web adapter — copied from the extension's invoice engine; only token and fetch transport differ.\\n" +
+#     '// Mọi URL + tham số API của hoadondientu.gdt.gov.vn nằm ở đây.\\n' +
+#     '// Khi Tổng cục Thuế đổi API, chỉ cần sửa file này.\\n' +
+#     '(() => {\\n' +
+#     '  const SCRIPT_BASE = (() => {\\n' +
+#     "    try { return new URL('./', document.currentScript?.src || location.href); }\\n" +
+#     '    catch { return null; }\\n' +
+#     '  })();\\n' +
+#     '  let captchaLoader = null;\\n' +
+#     '  function loadLocalScript(name) {\\n' +
+#     "    if (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) return Promise.resolve();\\n" +
+#     "    if (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve) return Promise.resolve();\\n" +
+#     '    const src = SCRIPT_BASE ? new URL(name, SCRIPT_BASE).href : name;\\n' +
+#     '    const existing = [...document.scripts].find((script) => script.src === src);\\n' +
+#     "    if (existing?.dataset.autotaxLoaded === '1' ||\\n" +
+#     "        (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) ||\\n" +
+#     "        (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve)) return Promise.resolve();\\n" +
+#     '    return new Promise((resolve, reject) => {\\n' +
+#     "      const script = existing || document.createElement('script');\\n" +
+#     "      const done = () => { script.dataset.autotaxLoaded = '1'; resolve(); };\\n" +
+#     "      const fail = () => { script.dataset.autotaxFailed = '1'; reject(new Error('Không tải được bộ giải CAPTCHA cục bộ.')); };\\n" +
+#     "      script.addEventListener('load', done, { once: true });\\n" +
+#     "      script.addEventListener('error', fail, { once: true });\\n" +
+#     '      if (!existing) {\\n' +
+#     '        script.src = src;\\n' +
+#     '        script.async = true;\\n' +
+#     '        document.head.append(script);\\n' +
+#     '      }\\n' +
+#     '    });\\n' +
+#     '  }\\n' +
+#     '  async function ensureCaptchaSolver() {\\n' +
+#     '    if (globalThis.SvgCaptcha?.solve) return globalThis.SvgCaptcha;\\n' +
+#     '    if (!captchaLoader) captchaLoader = (async () => {\\n' +
+#     "      await loadLocalScript('captcha-svg-templates.js?v=123captcha3');\\n" +
+#     "      await loadLocalScript('captcha-svg.js?v=20261120-local029');\\n" +
+#     "      if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');\\n" +
+#     '      return globalThis.SvgCaptcha;\\n' +
+#     '    })().catch((error) => { captchaLoader = null; throw error; });\\n' +
+#     '    return captchaLoader;\\n' +
+#     '  }\\n' +
+#     '  // Không thao tác giao diện của cổng: mọi việc đi qua fetch tới API của cổng, kèm đúng các header\\n' +
+#     '  // mà axios của cổng tự gắn (Authorization, request-id, Action, End-Point). Thiếu header → 403\\n' +
+#     '  // "Hệ thống phát hiện hành vi không hợp lệ".\\n' +
+#     "  const API = 'https://hoadondientu.gdt.gov.vn/api';\\n" +
+#     '  const URL_PROFILE = `${API}/security-taxpayer/profile`;\\n' +
+#     '  const URL_CAPTCHA = `${API}/captcha`; // → { key, content: "<svg …>" } (svg-captcha)\\n' +
+#     '  const URL_SEARCH = (ep, path, search, state) =>\\n' +
+#     "    `${API}/${ep}/invoices/${path}?sort=tdlap:desc&size=${PAGE_SIZE}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;\\n" +
+#     '  const invParams = (inv) => new URLSearchParams({ nbmst: inv.nbmst, khhdon: inv.khhdon, shdon: inv.shdon, khmshdon: inv.khmshdon });\\n' +
+#     '  const URL_XML = (ep, inv) => `${API}/${ep}/invoices/export-xml?${invParams(inv)}`;\\n' +
+#     '  const URL_DETAIL = (ep, inv) => `${API}/${ep}/invoices/detail?${invParams(inv)}`;\\n' +
+#     "  const END_POINT = '/tra-cuu/tra-cuu-hoa-don';\\n" +
+#     '  // Danh sách công khai "Người mua / người bán sử dụng hóa đơn không hợp pháp" (trang /nguoi-su-dung-hoa-don-bat-hop-phap\\n' +
+#     '  // của cổng, không cần đăng nhập). Lấy từ JS của cổng 26/10/2026: search kiểu RSQL như tra cứu hóa đơn, mst=in=(a,b,…)\\n' +
+#     '  // tra nhiều MST trong 1 request; bản ghi { id, mst, nbten, loai (1 người bán, 2 người mua), cqt, ldo, nckhai, ncnhat }.\\n' +
+#     '  // DS hóa đơn của 1 bản ghi: findByNNT/{id}/{mst} ở invoice (HĐĐT) và mtt-invoice (máy tính tiền), trả mảng hóa đơn.\\n' +
+#     "  const URL_BHP = (search, state, size) => `${API}/invoice/nbhdbhp/guest?sort=ncnhat:desc&size=${size}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;\\n" +
+#     '  const URL_BHP_INV = (ep, rec) => `${API}/${ep}/hdbhp/guest/findByNNT/${rec.id}/${rec.mst}?byNmua=${rec.loai !== 1}`;\\n' +
+#     "  const BHP_END_POINT = '/nguoi-su-dung-hoa-don-bat-hop-phap';\\n" +
+#     '\\n' +
+#     '  // Cổng tra cứu của nhà cung cấp HĐĐT (theo MSTTCGP – MST tổ chức cung cấp giải pháp) để người dùng TỰ mở và tải\\n' +
+#     '  // PDF gốc khi cần. Extension không gọi các cổng này (đa số có captcha) – chỉ ghi link vào Excel / PDF.\\n' +
+#     '  // Khảo sát 24/10/2026 (docs/FINDINGS.md). Link trong XML (TTKhac, vd PortalLink) được ưu tiên hơn link ở đây.\\n' +
+#     '  const PROVIDERS = {\\n' +
+#     "    '0101243150': { name: 'MISA meInvoice', url: 'https://www.meinvoice.vn/tra-cuu/' },\\n" +
+#     "    '0105987432': { name: 'EasyInvoice', url: 'https://tracuu.easyinvoice.vn/Search/Index' },\\n" +
+#     "    '0101300842': { name: 'Thái Sơn E-invoice', url: 'https://hoadon.thaison.vn/' },\\n" +
+#     "    '0100109106': { name: 'Viettel SInvoice', url: 'https://vinvoice.viettel.vn/utilities/invoice-search' },\\n" +
+#     "    '0100727825': { name: 'FAST e-Invoice', url: 'https://einvoice.fast.com.vn/' },\\n" +
+#     "    '0106713804': { name: 'Hilo', url: 'https://tracuuhddt78.hilo.com.vn/' },\\n" +
+#     "    '0100684378': { name: 'VNPT Invoice' },\\n" +
+#     "    '0101360697': { name: 'BKAV eHoaDon', url: 'https://tchd.ehoadon.vn/TCHD' },\\n" +
+#     "    '0104128565': { name: 'FPT eInvoice', url: 'https://tracuuhoadon.fpt.com.vn/' },\\n" +
+#     '  };\\n' +
+#     '\\n' +
+#     '  // Loại hóa đơn (mua vào / bán ra) × hình thức (tab trên trang tra cứu của cổng).\\n' +
+#     '  const KINDS = {\\n' +
+#     "    purchase: { path: 'purchase', label: 'Mua vào', folder: 'MuaVao', act: 'mua vào' },\\n" +
+#     "    sold: { path: 'sold', label: 'Bán ra', folder: 'BanRa', act: 'bán ra' },\\n" +
+#     '  };\\n' +
+#     '  // query không lọc ttxly = có mã (5) + không mã (6) (kiểm chứng 14/10/2026: 154 = 95 + 59).\\n' +
+#     '  // Máy tính tiền mua vào: cổng luôn gửi ttxly==8; bán ra: mặc định "Tất cả" (không lọc).\\n' +
+#     '  const FORMS = {\\n' +
+#     "    hddt: { ep: 'query', label: 'Hóa đơn điện tử', name: 'hóa đơn điện tử', act: 'hóa đơn', filter: { purchase: '', sold: '' } },\\n" +
+#     '    // sco-query chậm hơn hẳn: 22/10/2026 mỗi lần tra ~46–49 s (kể cả 1 ngày, 0 kết quả), query ~0,3 s.\\n' +
+#     '    // Từ bản cổng 26/10/2026 mỗi lần tra sco-query (cả lật trang) cần 1 captcha mới (ckey + cvalue ở query string và header).\\n' +
+#     '    // V3 cố định đoạn tra cứu MTT tối đa 10 ngày; không phụ thuộc cấu hình cũ trong storage.\\n' +
+#     "    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 90000, retries: 0, captcha: true, days: 30 },\\n" +
+#     '  };\\n' +
+#     '  const action = (verb, row) => `${verb} (${FORMS[row.form].act} ${KINDS[row.kind].act})`;\\n' +
+#     '\\n' +
+#     '  // Nhãn lấy từ JS của cổng\\n' +
+#     "  const TTHAI = { 1: 'Hóa đơn mới', 2: 'Hóa đơn thay thế', 3: 'Hóa đơn điều chỉnh', 4: 'Hóa đơn đã bị thay thế', 5: 'Hóa đơn đã bị điều chỉnh', 6: 'Hóa đơn đã bị hủy' };\\n" +
+#     "  const TTXLY = { 0: 'Cục Thuế đã nhận', 5: 'Đã cấp mã hóa đơn', 6: 'Cục Thuế đã nhận không mã', 8: 'Có mã khởi tạo từ máy tính tiền' };\\n" +
+#     "  const TCHAT = { 1: 'Hàng hóa, dịch vụ', 2: 'Khuyến mại', 3: 'Chiết khấu thương mại', 4: 'Ghi chú, diễn giải' };\\n" +
+#     '\\n' +
+#     '  // Máy chủ chặn khoảng > 1 tháng ("Khoảng thời gian tìm kiếm không được lớn hơn 1 tháng."), cả tra cứu\\n' +
+#     '  // lẫn xuất Excel → tự chia khoảng người dùng chọn thành từng tháng dương lịch.\\n' +
+#     '  const PAGE_SIZE = 50;    // size=100 → HTTP 500 (kiểm chứng 14/10/2026)\\n' +
+#     '  const DELAY = 2000;      // nghỉ giữa 2 request (cả khi thử lại), không gửi song song – 1 s hay bị 429\\n' +
+#     '  const TIMEOUT = 20000;   // mặc định; FORMS[…].timeout ghi đè cho nguồn chậm\\n' +
+#     '  const RETRIES = 3;       // lỗi 500 tạm thời / 429 / mạng / hết giờ\\n' +
+#     '  // Lỗi 500 mang thông báo này là lỗi cố định (vd. hóa đơn không mã không có XML gốc) → không thử lại\\n' +
+#     '  const PERMANENT = /không tồn tại|không có quyền|không tìm thấy|chưa có thông tin/i;\\n' +
+#     '  // Captcha giải sai → lấy captcha mới, tối đa ngần ấy lần cho 1 request. Cổng báo sai captcha thế nào chưa kiểm chứng\\n' +
+#     '  // (26/10/2026): coi là sai captcha khi thông báo nhắc tới captcha / mã xác nhận, hoặc mã 400.\\n' +
+#     '  const CAPTCHA_TRIES = 3;\\n' +
+#     '  const CAPTCHA_ERR = /captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i;\\n' +
+#     '\\n' +
+#     '  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\\n' +
+#     '  // Chờ được ngắt bằng Dừng (kiểm tra mỗi giây); onSec(giây còn lại) để giao diện đếm ngược\\n' +
+#     '  async function pause(ms, shouldStop = () => false, onSec) {\\n' +
+#     '    for (let left = Math.ceil(ms / 1000); left > 0; left--) {\\n' +
+#     '      if (shouldStop()) throw new Error(STOPPED);\\n' +
+#     '      onSec?.(left);\\n' +
+#     '      await sleep(1000);\\n' +
+#     '    }\\n' +
+#     '  }\\n' +
+#     '\\n' +
+#     '  // 429 Too Many Requests: cổng giới hạn tần suất theo phiên (cả /api/captcha). Mọi request đi qua get() cách nhau\\n' +
+#     '  // ≥ gap; mỗi lần 429 thì gap tăng gấp đôi (tối đa MAX_GAP), sau mỗi RECOVER request thành công liền thì giảm một nửa\\n' +
+#     '  // (không dưới DELAY). Chờ Retry-After (không có: RATE_WAITS) rồi thử lại – tối đa RATE_RETRIES lần, kể cả nguồn không\\n' +
+#     '  // thử lại lỗi khác (máy tính tiền). 26/10/2026: lúc tải chi tiết, 429 lác đác (~1/10 request) và gọi lại ngay là được\\n' +
+#     '  // → lần đầu chỉ chờ ngắn; không giữ gap 8 s cho cả job (400 hóa đơn sẽ mất gần 1 giờ).\\n' +
+#     '  const RATE_RETRIES = 3;\\n' +
+#     '  const RATE_WAITS = [5000, 30000, 60000];\\n' +
+#     '  const MAX_GAP = 8000;\\n' +
+#     '  const RECOVER = 20;\\n' +
+#     '  let gap = DELAY, lastAt = 0, okRun = 0;\\n' +
+#     '  const slowDown = () => { gap = Math.min(gap * 2, MAX_GAP); okRun = 0; };\\n' +
+#     '  const recovered = () => { if (++okRun >= RECOVER && gap > DELAY) { gap = Math.max(DELAY, gap / 2); okRun = 0; } };\\n' +
+#     '  const rateWait = (e, n) => Math.min(e.retryAfter ? e.retryAfter * 1000 : RATE_WAITS[Math.min(n, RATE_WAITS.length) - 1], 120000);\\n' +
+#     "  const pad = (n) => String(n).padStart(2, '0');\\n" +
+#     '  const vn = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;\\n' +
+#     '  const ym = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;\\n' +
+#     "  const parseVN = (s) => { const [d, m, y] = s.split('/').map(Number); return new Date(y, m - 1, d); };\\n" +
+#     '\\n' +
+#     '  // Token đăng nhập: cổng tự lưu trong cookie "jwt" và gửi dạng Bearer. Đọc lại mỗi lần gọi, không lưu.\\n' +
+#     '  function token() {\\n' +
+#     '    // Web session lives only in JavaScript memory, never in cookies or localStorage.\\n' +
+#     '    return window.WebTaxState?.token || null;\\n' +
+#     '  }\\n' +
+#     '  function tokenInfo() {\\n' +
+#     '    const t = token();\\n' +
+#     '    if (!t) return null;\\n' +
+#     '    try {\\n' +
+#     "      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));\\n" +
+#     '      return { mst: '... 46386 more characters,
+#   expected: "// AutoTax Web adapter — copied from the extension's invoice engine; only token and fetch transport differ.\\n" +
+#     '// Mọi URL + tham số API của hoadondientu.gdt.gov.vn nằm ở đây.\\n' +
+#     '// Khi Tổng cục Thuế đổi API, chỉ cần sửa file này.\\n' +
+#     '(() => {\\n' +
+#     '  const SCRIPT_BASE = (() => {\\n' +
+#     "    try { return new URL('./', document.currentScript?.src || location.href); }\\n" +
+#     '    catch { return null; }\\n' +
+#     '  })();\\n' +
+#     '  let captchaLoader = null;\\n' +
+#     '  function loadLocalScript(name) {\\n' +
+#     "    if (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) return Promise.resolve();\\n" +
+#     "    if (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve) return Promise.resolve();\\n" +
+#     '    const src = SCRIPT_BASE ? new URL(name, SCRIPT_BASE).href : name;\\n' +
+#     '    const existing = [...document.scripts].find((script) => script.src === src);\\n' +
+#     "    if (existing?.dataset.autotaxLoaded === '1' ||\\n" +
+#     "        (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) ||\\n" +
+#     "        (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve)) return Promise.resolve();\\n" +
+#     '    return new Promise((resolve, reject) => {\\n' +
+#     "      const script = existing || document.createElement('script');\\n" +
+#     "      const done = () => { script.dataset.autotaxLoaded = '1'; resolve(); };\\n" +
+#     "      const fail = () => { script.dataset.autotaxFailed = '1'; reject(new Error('Không tải được bộ giải CAPTCHA cục bộ.')); };\\n" +
+#     "      script.addEventListener('load', done, { once: true });\\n" +
+#     "      script.addEventListener('error', fail, { once: true });\\n" +
+#     '      if (!existing) {\\n' +
+#     '        script.src = src;\\n' +
+#     '        script.async = true;\\n' +
+#     '        document.head.append(script);\\n' +
+#     '      }\\n' +
+#     '    });\\n' +
+#     '  }\\n' +
+#     '  async function ensureCaptchaSolver() {\\n' +
+#     '    if (globalThis.SvgCaptcha?.solve) return globalThis.SvgCaptcha;\\n' +
+#     '    if (!captchaLoader) captchaLoader = (async () => {\\n' +
+#     "      await loadLocalScript('captcha-svg-templates.js?v=123captcha3');\\n" +
+#     "      await loadLocalScript('captcha-svg.js?v=123captcha3');\\n" +
+#     "      if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');\\n" +
+#     '      return globalThis.SvgCaptcha;\\n' +
+#     '    })().catch((error) => { captchaLoader = null; throw error; });\\n' +
+#     '    return captchaLoader;\\n' +
+#     '  }\\n' +
+#     '  // Không thao tác giao diện của cổng: mọi việc đi qua fetch tới API của cổng, kèm đúng các header\\n' +
+#     '  // mà axios của cổng tự gắn (Authorization, request-id, Action, End-Point). Thiếu header → 403\\n' +
+#     '  // "Hệ thống phát hiện hành vi không hợp lệ".\\n' +
+#     "  const API = 'https://hoadondientu.gdt.gov.vn/api';\\n" +
+#     '  const URL_PROFILE = `${API}/security-taxpayer/profile`;\\n' +
+#     '  const URL_CAPTCHA = `${API}/captcha`; // → { key, content: "<svg …>" } (svg-captcha)\\n' +
+#     '  const URL_SEARCH = (ep, path, search, state) =>\\n' +
+#     "    `${API}/${ep}/invoices/${path}?sort=tdlap:desc&size=${PAGE_SIZE}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;\\n" +
+#     '  const invParams = (inv) => new URLSearchParams({ nbmst: inv.nbmst, khhdon: inv.khhdon, shdon: inv.shdon, khmshdon: inv.khmshdon });\\n' +
+#     '  const URL_XML = (ep, inv) => `${API}/${ep}/invoices/export-xml?${invParams(inv)}`;\\n' +
+#     '  const URL_DETAIL = (ep, inv) => `${API}/${ep}/invoices/detail?${invParams(inv)}`;\\n' +
+#     "  const END_POINT = '/tra-cuu/tra-cuu-hoa-don';\\n" +
+#     '  // Danh sách công khai "Người mua / người bán sử dụng hóa đơn không hợp pháp" (trang /nguoi-su-dung-hoa-don-bat-hop-phap\\n' +
+#     '  // của cổng, không cần đăng nhập). Lấy từ JS của cổng 26/10/2026: search kiểu RSQL như tra cứu hóa đơn, mst=in=(a,b,…)\\n' +
+#     '  // tra nhiều MST trong 1 request; bản ghi { id, mst, nbten, loai (1 người bán, 2 người mua), cqt, ldo, nckhai, ncnhat }.\\n' +
+#     '  // DS hóa đơn của 1 bản ghi: findByNNT/{id}/{mst} ở invoice (HĐĐT) và mtt-invoice (máy tính tiền), trả mảng hóa đơn.\\n' +
+#     "  const URL_BHP = (search, state, size) => `${API}/invoice/nbhdbhp/guest?sort=ncnhat:desc&size=${size}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;\\n" +
+#     '  const URL_BHP_INV = (ep, rec) => `${API}/${ep}/hdbhp/guest/findByNNT/${rec.id}/${rec.mst}?byNmua=${rec.loai !== 1}`;\\n' +
+#     "  const BHP_END_POINT = '/nguoi-su-dung-hoa-don-bat-hop-phap';\\n" +
+#     '\\n' +
+#     '  // Cổng tra cứu của nhà cung cấp HĐĐT (theo MSTTCGP – MST tổ chức cung cấp giải pháp) để người dùng TỰ mở và tải\\n' +
+#     '  // PDF gốc khi cần. Extension không gọi các cổng này (đa số có captcha) – chỉ ghi link vào Excel / PDF.\\n' +
+#     '  // Khảo sát 24/10/2026 (docs/FINDINGS.md). Link trong XML (TTKhac, vd PortalLink) được ưu tiên hơn link ở đây.\\n' +
+#     '  const PROVIDERS = {\\n' +
+#     "    '0101243150': { name: 'MISA meInvoice', url: 'https://www.meinvoice.vn/tra-cuu/' },\\n" +
+#     "    '0105987432': { name: 'EasyInvoice', url: 'https://tracuu.easyinvoice.vn/Search/Index' },\\n" +
+#     "    '0101300842': { name: 'Thái Sơn E-invoice', url: 'https://hoadon.thaison.vn/' },\\n" +
+#     "    '0100109106': { name: 'Viettel SInvoice', url: 'https://vinvoice.viettel.vn/utilities/invoice-search' },\\n" +
+#     "    '0100727825': { name: 'FAST e-Invoice', url: 'https://einvoice.fast.com.vn/' },\\n" +
+#     "    '0106713804': { name: 'Hilo', url: 'https://tracuuhddt78.hilo.com.vn/' },\\n" +
+#     "    '0100684378': { name: 'VNPT Invoice' },\\n" +
+#     "    '0101360697': { name: 'BKAV eHoaDon', url: 'https://tchd.ehoadon.vn/TCHD' },\\n" +
+#     "    '0104128565': { name: 'FPT eInvoice', url: 'https://tracuuhoadon.fpt.com.vn/' },\\n" +
+#     '  };\\n' +
+#     '\\n' +
+#     '  // Loại hóa đơn (mua vào / bán ra) × hình thức (tab trên trang tra cứu của cổng).\\n' +
+#     '  const KINDS = {\\n' +
+#     "    purchase: { path: 'purchase', label: 'Mua vào', folder: 'MuaVao', act: 'mua vào' },\\n" +
+#     "    sold: { path: 'sold', label: 'Bán ra', folder: 'BanRa', act: 'bán ra' },\\n" +
+#     '  };\\n' +
+#     '  // query không lọc ttxly = có mã (5) + không mã (6) (kiểm chứng 14/10/2026: 154 = 95 + 59).\\n' +
+#     '  // Máy tính tiền mua vào: cổng luôn gửi ttxly==8; bán ra: mặc định "Tất cả" (không lọc).\\n' +
+#     '  const FORMS = {\\n' +
+#     "    hddt: { ep: 'query', label: 'Hóa đơn điện tử', name: 'hóa đơn điện tử', act: 'hóa đơn', filter: { purchase: '', sold: '' } },\\n" +
+#     '    // sco-query chậm hơn hẳn: 22/10/2026 mỗi lần tra ~46–49 s (kể cả 1 ngày, 0 kết quả), query ~0,3 s.\\n' +
+#     '    // Từ bản cổng 26/10/2026 mỗi lần tra sco-query (cả lật trang) cần 1 captcha mới (ckey + cvalue ở query string và header).\\n' +
+#     '    // V3 cố định đoạn tra cứu MTT tối đa 10 ngày; không phụ thuộc cấu hình cũ trong storage.\\n' +
+#     "    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 90000, retries: 0, captcha: true, days: 30 },\\n" +
+#     '  };\\n' +
+#     '  const action = (verb, row) => `${verb} (${FORMS[row.form].act} ${KINDS[row.kind].act})`;\\n' +
+#     '\\n' +
+#     '  // Nhãn lấy từ JS của cổng\\n' +
+#     "  const TTHAI = { 1: 'Hóa đơn mới', 2: 'Hóa đơn thay thế', 3: 'Hóa đơn điều chỉnh', 4: 'Hóa đơn đã bị thay thế', 5: 'Hóa đơn đã bị điều chỉnh', 6: 'Hóa đơn đã bị hủy' };\\n" +
+#     "  const TTXLY = { 0: 'Cục Thuế đã nhận', 5: 'Đã cấp mã hóa đơn', 6: 'Cục Thuế đã nhận không mã', 8: 'Có mã khởi tạo từ máy tính tiền' };\\n" +
+#     "  const TCHAT = { 1: 'Hàng hóa, dịch vụ', 2: 'Khuyến mại', 3: 'Chiết khấu thương mại', 4: 'Ghi chú, diễn giải' };\\n" +
+#     '\\n' +
+#     '  // Máy chủ chặn khoảng > 1 tháng ("Khoảng thời gian tìm kiếm không được lớn hơn 1 tháng."), cả tra cứu\\n' +
+#     '  // lẫn xuất Excel → tự chia khoảng người dùng chọn thành từng tháng dương lịch.\\n' +
+#     '  const PAGE_SIZE = 50;    // size=100 → HTTP 500 (kiểm chứng 14/10/2026)\\n' +
+#     '  const DELAY = 2000;      // nghỉ giữa 2 request (cả khi thử lại), không gửi song song – 1 s hay bị 429\\n' +
+#     '  const TIMEOUT = 20000;   // mặc định; FORMS[…].timeout ghi đè cho nguồn chậm\\n' +
+#     '  const RETRIES = 3;       // lỗi 500 tạm thời / 429 / mạng / hết giờ\\n' +
+#     '  // Lỗi 500 mang thông báo này là lỗi cố định (vd. hóa đơn không mã không có XML gốc) → không thử lại\\n' +
+#     '  const PERMANENT = /không tồn tại|không có quyền|không tìm thấy|chưa có thông tin/i;\\n' +
+#     '  // Captcha giải sai → lấy captcha mới, tối đa ngần ấy lần cho 1 request. Cổng báo sai captcha thế nào chưa kiểm chứng\\n' +
+#     '  // (26/10/2026): coi là sai captcha khi thông báo nhắc tới captcha / mã xác nhận, hoặc mã 400.\\n' +
+#     '  const CAPTCHA_TRIES = 3;\\n' +
+#     '  const CAPTCHA_ERR = /captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i;\\n' +
+#     '\\n' +
+#     '  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\\n' +
+#     '  // Chờ được ngắt bằng Dừng (kiểm tra mỗi giây); onSec(giây còn lại) để giao diện đếm ngược\\n' +
+#     '  async function pause(ms, shouldStop = () => false, onSec) {\\n' +
+#     '    for (let left = Math.ceil(ms / 1000); left > 0; left--) {\\n' +
+#     '      if (shouldStop()) throw new Error(STOPPED);\\n' +
+#     '      onSec?.(left);\\n' +
+#     '      await sleep(1000);\\n' +
+#     '    }\\n' +
+#     '  }\\n' +
+#     '\\n' +
+#     '  // 429 Too Many Requests: cổng giới hạn tần suất theo phiên (cả /api/captcha). Mọi request đi qua get() cách nhau\\n' +
+#     '  // ≥ gap; mỗi lần 429 thì gap tăng gấp đôi (tối đa MAX_GAP), sau mỗi RECOVER request thành công liền thì giảm một nửa\\n' +
+#     '  // (không dưới DELAY). Chờ Retry-After (không có: RATE_WAITS) rồi thử lại – tối đa RATE_RETRIES lần, kể cả nguồn không\\n' +
+#     '  // thử lại lỗi khác (máy tính tiền). 26/10/2026: lúc tải chi tiết, 429 lác đác (~1/10 request) và gọi lại ngay là được\\n' +
+#     '  // → lần đầu chỉ chờ ngắn; không giữ gap 8 s cho cả job (400 hóa đơn sẽ mất gần 1 giờ).\\n' +
+#     '  const RATE_RETRIES = 3;\\n' +
+#     '  const RATE_WAITS = [5000, 30000, 60000];\\n' +
+#     '  const MAX_GAP = 8000;\\n' +
+#     '  const RECOVER = 20;\\n' +
+#     '  let gap = DELAY, lastAt = 0, okRun = 0;\\n' +
+#     '  const slowDown = () => { gap = Math.min(gap * 2, MAX_GAP); okRun = 0; };\\n' +
+#     '  const recovered = () => { if (++okRun >= RECOVER && gap > DELAY) { gap = Math.max(DELAY, gap / 2); okRun = 0; } };\\n' +
+#     '  const rateWait = (e, n) => Math.min(e.retryAfter ? e.retryAfter * 1000 : RATE_WAITS[Math.min(n, RATE_WAITS.length) - 1], 120000);\\n' +
+#     "  const pad = (n) => String(n).padStart(2, '0');\\n" +
+#     '  const vn = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;\\n' +
+#     '  const ym = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;\\n' +
+#     "  const parseVN = (s) => { const [d, m, y] = s.split('/').map(Number); return new Date(y, m - 1, d); };\\n" +
+#     '\\n' +
+#     '  // Token đăng nhập: cổng tự lưu trong cookie "jwt" và gửi dạng Bearer. Đọc lại mỗi lần gọi, không lưu.\\n' +
+#     '  function token() {\\n' +
+#     '    // Web session lives only in JavaScript memory, never in cookies or localStorage.\\n' +
+#     '    return window.WebTaxState?.token || null;\\n' +
+#     '  }\\n' +
+#     '  function tokenInfo() {\\n' +
+#     '    const t = token();\\n' +
+#     '    if (!t) return null;\\n' +
+#     '    try {\\n' +
+#     "      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));\\n" +
+#     '      return { mst: p.sub,'... 53505 more characters,
+#   operator: 'strictEqual'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/captcha-lazy-v130.test.mjs
+not ok 23 - tests/v32/captcha-lazy-v130.test.mjs
+  ---
+  duration_ms: 57.44891
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/captcha-lazy-v130.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS parallel reads / synced credential wins
+# PASS device recovery after Cloud rejection
+# PASS Web recovery if local and Cloud absent
+# PASS manual input not overwritten
+# PASS stale account response discarded
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: The input did not match the regular expression /window\\.License\\?\\.getState\\?\\.\\(\\)\\?\\.mode==='mst'/. Input:
+# '/* Native GDT account session for AutoTax DEMO.\\n' +
+#   ' * Never needs an open hoadondientu tab. Tax JWT stays in JS memory; passwords\\n' +
+#   ' * use encrypted on-device storage scoped by AutoTax user ID and MST.\\n' +
+#   ' */\\n' +
+#   '(()=>{\\n' +
+#   "'use strict';\\n" +
+#   'const $=id=>document.getElementById(id);\\n' +
+#   "const BASE='https://lggtdlxztweyyzdcjkbg.supabase.co';\\n" +
+#   "const PUBLISHABLE='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';\\n" +
+#   "const GATEWAY=BASE+'/functions/v1/autotax-demo-gateway';\\n" +
+#   "const SESSION='autotax_license_session_v1';\\n" +
+#   "const MST=v=>String(v||'').replace(/\\\\D/g,'');\\n" +
+#   "const state={mst:'',token:'',company:'',key:'',captchaValue:'',captchaIssued:0,captchaSession:'',working:false};\\n" +
+#   "// Keep ONLY a valid government token in Chrome's volatile extension-session\\n" +
+#   '// storage, scoped by AutoTax account and MST. Never send it to the host page,\\n' +
+#   '// persistent local storage, the Web, or Supabase.\\n' +
+#   "const TAX_TRANSIT_KEY='autotax_tax_token_transit_r4';\\n" +
+#   'let taxTransitQueue=Promise.resolve();\\n' +
+#   'function taxTransit(write){\\n' +
+#   ' const next=taxTransitQueue.catch(()=>{}).then(write);\\n' +
+#   ' taxTransitQueue=next;return next;\\n' +
+#   '}\\n' +
+#   'function taxTokenExpiry(token){\\n' +
+#   " try{return Number(JSON.parse(atob(String(token).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp||0)*1000}\\n" +
+#   ' catch{return 0}\\n' +
+#   '}\\n' +
+#   'function holdTaxSession(){\\n' +
+#   ' const uid=currentAccountId,mst=state.mst,token=state.token,company=state.company;\\n' +
+#   ' if(!uid||!mst||!token||jwtSub(token)!==mst)return Promise.resolve(false);\\n' +
+#   ' return taxTransit(async()=>{\\n' +
+#   '  const session=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#   '  const expires=taxTokenExpiry(token);\\n' +
+#   '  if(session?.user?.id!==uid||expires<=Date.now()+30000)return false;\\n' +
+#   '  await chrome.storage.session.set({[TAX_TRANSIT_KEY]:{\\n' +
+#   "   uid,mst,token,company:String(company||'').slice(0,160),expires\\n" +
+#   '  }});return true;\\n' +
+#   ' });\\n' +
+#   '}\\n' +
+#   'function releaseTaxSession(uid,mst){\\n' +
+#   ' if(!uid||!mst)return Promise.resolve(false);\\n' +
+#   ' return taxTransit(async()=>{\\n' +
+#   '  const value=(await chrome.storage.session.get(TAX_TRANSIT_KEY))[TAX_TRANSIT_KEY];\\n' +
+#   '  if(value?.uid===uid&&value?.mst===mst)await chrome.storage.session.remove(TAX_TRANSIT_KEY);\\n' +
+#   '  return true;\\n' +
+#   ' });\\n' +
+#   '}\\n' +
+#   'async function restoreTaxSession(uid,mst,seq){\\n' +
+#   ' try{\\n' +
+#   '  await taxTransitQueue.catch(()=>{});\\n' +
+#   '  const [stored,owner]=(await Promise.all([\\n' +
+#   '   chrome.storage.session.get(TAX_TRANSIT_KEY),chrome.storage.local.get(SESSION)\\n' +
+#   '  ]));\\n' +
+#   '  const entry=stored[TAX_TRANSIT_KEY];\\n' +
+#   '  if(owner[SESSION]?.user?.id!==uid||entry?.uid!==uid||entry?.mst!==mst||\\n' +
+#   '     Number(entry.expires)<=Date.now()+30000||jwtSub(entry.token)!==mst||\\n' +
+#   '     currentAccountId!==uid||currentMst!==mst||profileSeq!==seq)return false;\\n' +
+#   "  state.mst=mst;state.token=entry.token;state.company=String(entry.company||'');\\n" +
+#   '  update();sessionChanged();return true;\\n' +
+#   ' }catch{return false}\\n' +
+#   '}\\n' +
+#   'const sessionChanged=()=>{\\n' +
+#   " document.dispatchEvent(new CustomEvent('autotax-demo-gdt-state',{\\n" +
+#   '  detail:{ready:ready(),mst:state.mst,company:state.company}\\n' +
+#   ' }));\\n' +
+#   ' if(ready())void holdTaxSession().catch(()=>{});\\n' +
+#   '};\\n' +
+#   "const profileKey=(user,mst)=>'gdt:'+user+':'+MST(mst);\\n" +
+#   "const pendingKey=user=>'autotax_mst_pwd_pending_v12412:'+user;\\n" +
+#   'async function markPasswordPending(user,mst){\\n' +
+#   ' if(!user||!validMst(mst))return;\\n' +
+#   ' const key=pendingKey(user);\\n' +
+#   ' try{\\n' +
+#   '  const existing=(await chrome.storage.local.get(key))[key];\\n' +
+#   '  const queued=Array.isArray(existing)?existing.filter(validMst):[];\\n' +
+#   '  if(!queued.includes(mst))queued.push(mst);\\n' +
+#   '  await chrome.storage.local.set({[key]:queued.slice(-100)});\\n' +
+#   " }catch(error){console.warn('Không đánh dấu được MST chờ đồng bộ:',error.message)}\\n" +
+#   " document.dispatchEvent(new CustomEvent('autotax-mst-password-pending',{detail:{userId:user,mst}}));\\n" +
+#   '}\\n' +
+#   "let currentAccountId='',currentMst='',captchaUrl='',profileSeq=0,authEpoch=0,captchaRequestSeq=0,captchaRecognitionScore=null;\\n" +
+#   "const emitSelectedMst=(userAction=false)=>document.dispatchEvent(new CustomEvent('autotax-gdt-selected-mst',{\\n" +
+#   " detail:{mst:currentMst||'',userId:currentAccountId,userAction}\\n" +
+#   '}));\\n' +
+#   "const LAST_MST_PREFIX='autotax_gdt_recent_mst_v1:';\\n" +
+#   "const CLEAR_MST_PREFIX='autotax_gdt_manual_clear_v12304:';\\n" +
+#   "const MST_SYNC='autotax_selected_mst_sync_v124g';\\n" +
+#   "const BLOCKED_PREFIX='autotax_gdt_autologin_blocked_v1:';\\n" +
+#   "let recentLoadedFor='',recentMst='',autoLoginBusy=false,lastSharedFingerprint='',manualClearAt=0;\\n" +
+#   'let selectionStorageFlight=Promise.resolve();\\n' +
+#   'function persistSelection(write){\\n' +
+#   ' // Storage writes for clear/change must be ordered, never race after quick typing.\\n' +
+#   ' const task=selectionStorageFlight.catch(()=>{}).then(write);\\n' +
+#   ' selectionStorageFlight=task;return task;\\n' +
+#   '}\\n' +
+#   "let lastProfilesFingerprint='',profilesGeneration=0;\\n" +
+#   'const autoAttempted=new Set();\\n' +
+#   'const lastMstKey=user=>LAST_MST_PREFIX+user;\\n' +
+#   'const clearMstKey=user=>CLEAR_MST_PREFIX+user;\\n' +
+#   "const blockedKey=(user,mst)=>BLOCKED_PREFIX+user+':'+mst;\\n" +
+#   'async function rememberedMstFor(user){\\n' +
+#   " if(!user)return '';\\n" +
+#   ' if(recentLoadedFor!==user){\\n' +
+#   "  recentLoadedFor=user;recentMst='';\\n" +
+#   '  const stored=await chrome.storage.local.get(lastMstKey(user));\\n' +
+#   '  if(recentLoadedFor===user)recentMst=MST(stored[lastMstKey(user)]);\\n' +
+#   ' }\\n' +
+#   ' return recentMst;\\n' +
+#   '}\\n' +
+#   'async function maybeAutoLogin(){\\n' +
+#   " const account=currentAccountId,mst=currentMst,epoch=authEpoch,marker=account+':'+mst;\\n" +
+#   ' if(!account||mst!==recentMst||!validMst(mst)||ready()||state.working||autoLoginBusy||\\n' +
+#   "    $('taxCredentialDialog')?.open||!$('demoGdtPassword').value||\\n" +
+#   "    !['mst','invoice'].includes(window.License?.getState?.()?.mode)||\\n" +
+#   '    // Saved MSTs may be awaiting whitelist consent; the login flow asks separately.\\n' +
+#   '    autoAttempted.has(marker))return;\\n' +
+#   ' autoLoginBusy=true;\\n' +
+#   ' try{\\n' +
+#   '  const blocked=(await chrome.storage.local.get(blockedKey(account,mst)))[blockedKey(account,mst)];\\n' +
+#   '  if(blocked||!sameProfile(account,mst,epoch)||ready())return;\\n' +
+#   '  autoAttempted.add(marker);\\n' +
+#   "  notice('Đang tự đăng nhập MST gần nhất '+mst+'…');\\n" +
+#   '  await login({automatic:true});\\n' +
+#   ' }catch(error){\\n' +
+#   '  if(currentAccountId===account&&currentMst===mst)\\n' +
+#   "   {notice('Chưa tự đăng nhập được MST '+mst+': '+error.message,true);if(!(window.License?.getSharedMsts?.()||[]).includes(mst)){ $('demoGdtMstNew').readOnly=true;openCredentials(); }}\\n" +
+#   ' }finally{autoLoginBusy=false}\\n' +
+#   '}\\n' +
+#   'const sameProfile=(account,mst,epoch)=>currentAccountId===account&&currentMst===mst&&authEpoch===epoch;\\n' +
+#   'function jwtSub(value){\\n' +
+#   ' try{\\n' +
+#   "  const p=JSON.parse(atob(value.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));\\n" +
+#   "  if(!p.sub||p.exp&&p.exp*1000<Date.now())return '';\\n" +
+#   '  return MST(p.sub);\\n' +
+#   " }catch{return ''}\\n" +
+#   '}\\n' +
+#   'function ready(){return !!state.token&&!!state.mst&&jwtSub(state.token)===state.mst}\\n' +
+#   'function notice(text,bad=false){\\n' +
+#   " const e=$('demoGdtStatus');e.textContent=text;e.classList.toggle('demo-error',bad);\\n" +
+#   " e.classList.toggle('demo-ok',!bad&&ready());\\n" +
+#   " const status=$('atAddonMstNotice');if(status){status.textContent=bad?text:'';status.hidden=!bad;}\\n" +
+#   '}\\n' +
+#   "function showCaptchaConfidence(text=''){\\n" +
+#   " const el=$('demoGdtCaptchaConfidence');if(!el)return;\\n" +
+#   ' el.textContent=text;el.hidden=!text;\\n' +
+#   '}\\n' +
+#   'const validMst=m=>/^(?:\\\\d{10}|\\\\d{12}|\\\\d{13})$/.test(MST(m));\\n' +
+#   "const selectedMst=()=>MST($('demoGdtMstNew')?.value||$('demoGdtMst').value);\\n" +
+#   'function update(){\\n' +
+#   ' const ok=ready(),ms=selectedMst();\\n' +
+#   " $('demoGdtLogout').hidden=!ok;\\n" +
+#   " $('demoGdtLogin').disabled=!validMst(ms)||state.working;\\n" +
+#   " $('demoGdtCaptchaReload').disabled=!validMst(ms)||state.working;\\n" +
+#   " $('demoGdtPassword').disabled=!validMst(ms)||state.working;\\n" +
+#   " const tick=$('demoGdtGrantMst'), granted=(window.License?.getAllowedProfiles?.()||[]).map(MST).includes(ms),shared=(window.License?.getSharedMsts?.()||[]).map(MST).includes(ms);\\n" +
+#   ' if(tick.dataset.mst!==ms||tick.dataset.owner!==currentAccountId){tick.dataset.mst=ms;tick.dataset.owner=currentAccountId;tick.checked=granted||shared;}\\n' +
+#   ' if(shared)tick.checked=true;\\n' +
+#   ' tick.disabled=!validMst(ms)||state.working||shared;\\n' +
+#   ' renderMstPicker();\\n' +
+#   '}\\n' +
+#   'function disconnect(){\\n' +
+#   ' const oldUid=currentAccountId,oldMst=state.mst;\\n' +
+#   ' if(oldUid&&oldMst)void releaseTaxSession(oldUid,oldMst).catch(()=>{});\\n' +
+#   ' ++authEpoch;\\n' +
+#   ' ++captchaRequestSeq;\\n' +
+#   " state.token='';state.mst='';state.company='';state.key='';state.captchaValue='';\\n" +
+#   " state.captchaIssued=0;state.captchaSession='';captchaRecognitionScore=null;\\n" +
+#   ' showCaptchaConfidence();\\n' +
+#   " if(captchaUrl){URL.revokeObjectURL(captchaUrl);captchaUrl=''}\\n" +
+#   " $('demoGdtCaptchaBox').hidden=true;\\n" +
+#   ' update();sessionChanged();\\n' +
+#   '}\\n' +
+#   'async function userSession(){\\n' +
+#   ' let stored=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#   ' if(stored?.expires_at&&stored.expires_at*1000<Date.now()+40000){\\n' +
+#   '  await window.License?.check?.();\\n' +
+#   '  stored=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#   ' }\\n' +
+#   " if(!stored?.user?.id||!stored?.access_token)throw Error('Đăng nhập tài khoản AutoTax trước.');\\n" +
+#   ' return stored;\\n' +
+#   '}\\n' +
+#   'async function request(op,params={},signal){\\n' +
+#   ' const s=await userSession();\\n' +
+#   " const r=await fetch(GATEWAY+'?forceFunctionRegion=ap-southeast-1',{\\n" +
+#   "  method:'POST',signal,cache:'no-store',\\n" +
+#   "  headers:{'Content-Type':'application/json',apikey:PUBLISHABLE,Authorization:'Bearer '+s.access_token},\\n" +
+#   '  body:JSON.stringify({op,...params})\\n' +
+#   ' });\\n' +
+#   ' return r;\\n' +
+#   '}\\n' +
+#   'async function messageOf(response){\\n' +
+#   ' const data=await response.json().catch(()=>({}));\\n' +
+#   ' const code=String(data.error||data.message||response.status);\\n' +
+#   ' const errors={\\n' +
+#   "  origin_not_allowed:'ID tiện ích không trùng phiên kết nối máy chủ.',\\n" +
+#   "  invalid_login_details:'Kiểm tra MST, mật khẩu hoặc CAPTCHA và thử lại.',\\n" +
+#   "  gdt_captcha_unavailable:'Máy chủ chưa lấy được CAPTCHA từ cổng Thuế.',\\n" +
+#   "  gdt_captcha_timeout:'Đã hết thời gian nhận CAPTCHA từ cổng Thuế.',\\n" +
+#   "  gdt_timeout:'Cổng Thuế phản hồi quá chậm.',\\n" +
+#   "  gdt_mst_mismatch:'MST cổng Thuế không trùng hồ sơ đã chọn.',\\n" +
+#   "  autotax_session_expired:'Phiên AutoTax hết hạn. Đăng nhập lại tài khoản.',\\n" +
+#   "  mst_profile_not_configured:'MST chưa được cấu hình cho tài khoản AutoTax.',\\n" +
+#   "  mst_package_expired:'Gói MST đã hết hạn.',\\n" +
+#   "  mst_capacity_reduced:'MST vượt quá hồ sơ đang được cấp phép.'\\n" +
+#   ' };\\n' +
+#   ' return errors[code]||code;\\n' +
+#   '}\\n' +
+#   'function captchaSvg(raw){\\n' +
+#   " let svg=String(raw||'').trim();\\n" +
+#   " if(svg.startsWith('data:image/svg+xml;base64,'))svg=atob(svg.split(',').slice(1).join(','));\\n" +
+#   " else if(svg.startsWith('data:image/svg+xml,'))svg=decodeURIComponent"... 34126 more characters
+#     at file:///mnt/data/a5-regression/tests/v32/fastboot-coalescing-v145.test.mjs:60:8 {
+#   generatedMessage: true,
+#   code: 'ERR_ASSERTION',
+#   actual: '/* Native GDT account session for AutoTax DEMO.\\n' +
+#     ' * Never needs an open hoadondientu tab. Tax JWT stays in JS memory; passwords\\n' +
+#     ' * use encrypted on-device storage scoped by AutoTax user ID and MST.\\n' +
+#     ' */\\n' +
+#     '(()=>{\\n' +
+#     "'use strict';\\n" +
+#     'const $=id=>document.getElementById(id);\\n' +
+#     "const BASE='https://lggtdlxztweyyzdcjkbg.supabase.co';\\n" +
+#     "const PUBLISHABLE='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';\\n" +
+#     "const GATEWAY=BASE+'/functions/v1/autotax-demo-gateway';\\n" +
+#     "const SESSION='autotax_license_session_v1';\\n" +
+#     "const MST=v=>String(v||'').replace(/\\\\D/g,'');\\n" +
+#     "const state={mst:'',token:'',company:'',key:'',captchaValue:'',captchaIssued:0,captchaSession:'',working:false};\\n" +
+#     "// Keep ONLY a valid government token in Chrome's volatile extension-session\\n" +
+#     '// storage, scoped by AutoTax account and MST. Never send it to the host page,\\n' +
+#     '// persistent local storage, the Web, or Supabase.\\n' +
+#     "const TAX_TRANSIT_KEY='autotax_tax_token_transit_r4';\\n" +
+#     'let taxTransitQueue=Promise.resolve();\\n' +
+#     'function taxTransit(write){\\n' +
+#     ' const next=taxTransitQueue.catch(()=>{}).then(write);\\n' +
+#     ' taxTransitQueue=next;return next;\\n' +
+#     '}\\n' +
+#     'function taxTokenExpiry(token){\\n' +
+#     " try{return Number(JSON.parse(atob(String(token).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp||0)*1000}\\n" +
+#     ' catch{return 0}\\n' +
+#     '}\\n' +
+#     'function holdTaxSession(){\\n' +
+#     ' const uid=currentAccountId,mst=state.mst,token=state.token,company=state.company;\\n' +
+#     ' if(!uid||!mst||!token||jwtSub(token)!==mst)return Promise.resolve(false);\\n' +
+#     ' return taxTransit(async()=>{\\n' +
+#     '  const session=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#     '  const expires=taxTokenExpiry(token);\\n' +
+#     '  if(session?.user?.id!==uid||expires<=Date.now()+30000)return false;\\n' +
+#     '  await chrome.storage.session.set({[TAX_TRANSIT_KEY]:{\\n' +
+#     "   uid,mst,token,company:String(company||'').slice(0,160),expires\\n" +
+#     '  }});return true;\\n' +
+#     ' });\\n' +
+#     '}\\n' +
+#     'function releaseTaxSession(uid,mst){\\n' +
+#     ' if(!uid||!mst)return Promise.resolve(false);\\n' +
+#     ' return taxTransit(async()=>{\\n' +
+#     '  const value=(await chrome.storage.session.get(TAX_TRANSIT_KEY))[TAX_TRANSIT_KEY];\\n' +
+#     '  if(value?.uid===uid&&value?.mst===mst)await chrome.storage.session.remove(TAX_TRANSIT_KEY);\\n' +
+#     '  return true;\\n' +
+#     ' });\\n' +
+#     '}\\n' +
+#     'async function restoreTaxSession(uid,mst,seq){\\n' +
+#     ' try{\\n' +
+#     '  await taxTransitQueue.catch(()=>{});\\n' +
+#     '  const [stored,owner]=(await Promise.all([\\n' +
+#     '   chrome.storage.session.get(TAX_TRANSIT_KEY),chrome.storage.local.get(SESSION)\\n' +
+#     '  ]));\\n' +
+#     '  const entry=stored[TAX_TRANSIT_KEY];\\n' +
+#     '  if(owner[SESSION]?.user?.id!==uid||entry?.uid!==uid||entry?.mst!==mst||\\n' +
+#     '     Number(entry.expires)<=Date.now()+30000||jwtSub(entry.token)!==mst||\\n' +
+#     '     currentAccountId!==uid||currentMst!==mst||profileSeq!==seq)return false;\\n' +
+#     "  state.mst=mst;state.token=entry.token;state.company=String(entry.company||'');\\n" +
+#     '  update();sessionChanged();return true;\\n' +
+#     ' }catch{return false}\\n' +
+#     '}\\n' +
+#     'const sessionChanged=()=>{\\n' +
+#     " document.dispatchEvent(new CustomEvent('autotax-demo-gdt-state',{\\n" +
+#     '  detail:{ready:ready(),mst:state.mst,company:state.company}\\n' +
+#     ' }));\\n' +
+#     ' if(ready())void holdTaxSession().catch(()=>{});\\n' +
+#     '};\\n' +
+#     "const profileKey=(user,mst)=>'gdt:'+user+':'+MST(mst);\\n" +
+#     "const pendingKey=user=>'autotax_mst_pwd_pending_v12412:'+user;\\n" +
+#     'async function markPasswordPending(user,mst){\\n' +
+#     ' if(!user||!validMst(mst))return;\\n' +
+#     ' const key=pendingKey(user);\\n' +
+#     ' try{\\n' +
+#     '  const existing=(await chrome.storage.local.get(key))[key];\\n' +
+#     '  const queued=Array.isArray(existing)?existing.filter(validMst):[];\\n' +
+#     '  if(!queued.includes(mst))queued.push(mst);\\n' +
+#     '  await chrome.storage.local.set({[key]:queued.slice(-100)});\\n' +
+#     " }catch(error){console.warn('Không đánh dấu được MST chờ đồng bộ:',error.message)}\\n" +
+#     " document.dispatchEvent(new CustomEvent('autotax-mst-password-pending',{detail:{userId:user,mst}}));\\n" +
+#     '}\\n' +
+#     "let currentAccountId='',currentMst='',captchaUrl='',profileSeq=0,authEpoch=0,captchaRequestSeq=0,captchaRecognitionScore=null;\\n" +
+#     "const emitSelectedMst=(userAction=false)=>document.dispatchEvent(new CustomEvent('autotax-gdt-selected-mst',{\\n" +
+#     " detail:{mst:currentMst||'',userId:currentAccountId,userAction}\\n" +
+#     '}));\\n' +
+#     "const LAST_MST_PREFIX='autotax_gdt_recent_mst_v1:';\\n" +
+#     "const CLEAR_MST_PREFIX='autotax_gdt_manual_clear_v12304:';\\n" +
+#     "const MST_SYNC='autotax_selected_mst_sync_v124g';\\n" +
+#     "const BLOCKED_PREFIX='autotax_gdt_autologin_blocked_v1:';\\n" +
+#     "let recentLoadedFor='',recentMst='',autoLoginBusy=false,lastSharedFingerprint='',manualClearAt=0;\\n" +
+#     'let selectionStorageFlight=Promise.resolve();\\n' +
+#     'function persistSelection(write){\\n' +
+#     ' // Storage writes for clear/change must be ordered, never race after quick typing.\\n' +
+#     ' const task=selectionStorageFlight.catch(()=>{}).then(write);\\n' +
+#     ' selectionStorageFlight=task;return task;\\n' +
+#     '}\\n' +
+#     "let lastProfilesFingerprint='',profilesGeneration=0;\\n" +
+#     'const autoAttempted=new Set();\\n' +
+#     'const lastMstKey=user=>LAST_MST_PREFIX+user;\\n' +
+#     'const clearMstKey=user=>CLEAR_MST_PREFIX+user;\\n' +
+#     "const blockedKey=(user,mst)=>BLOCKED_PREFIX+user+':'+mst;\\n" +
+#     'async function rememberedMstFor(user){\\n' +
+#     " if(!user)return '';\\n" +
+#     ' if(recentLoadedFor!==user){\\n' +
+#     "  recentLoadedFor=user;recentMst='';\\n" +
+#     '  const stored=await chrome.storage.local.get(lastMstKey(user));\\n' +
+#     '  if(recentLoadedFor===user)recentMst=MST(stored[lastMstKey(user)]);\\n' +
+#     ' }\\n' +
+#     ' return recentMst;\\n' +
+#     '}\\n' +
+#     'async function maybeAutoLogin(){\\n' +
+#     " const account=currentAccountId,mst=currentMst,epoch=authEpoch,marker=account+':'+mst;\\n" +
+#     ' if(!account||mst!==recentMst||!validMst(mst)||ready()||state.working||autoLoginBusy||\\n' +
+#     "    $('taxCredentialDialog')?.open||!$('demoGdtPassword').value||\\n" +
+#     "    !['mst','invoice'].includes(window.License?.getState?.()?.mode)||\\n" +
+#     '    // Saved MSTs may be awaiting whitelist consent; the login flow asks separately.\\n' +
+#     '    autoAttempted.has(marker))return;\\n' +
+#     ' autoLoginBusy=true;\\n' +
+#     ' try{\\n' +
+#     '  const blocked=(await chrome.storage.local.get(blockedKey(account,mst)))[blockedKey(account,mst)];\\n' +
+#     '  if(blocked||!sameProfile(account,mst,epoch)||ready())return;\\n' +
+#     '  autoAttempted.add(marker);\\n' +
+#     "  notice('Đang tự đăng nhập MST gần nhất '+mst+'…');\\n" +
+#     '  await login({automatic:true});\\n' +
+#     ' }catch(error){\\n' +
+#     '  if(currentAccountId===account&&currentMst===mst)\\n' +
+#     "   {notice('Chưa tự đăng nhập được MST '+mst+': '+error.message,true);if(!(window.License?.getSharedMsts?.()||[]).includes(mst)){ $('demoGdtMstNew').readOnly=true;openCredentials(); }}\\n" +
+#     ' }finally{autoLoginBusy=false}\\n' +
+#     '}\\n' +
+#     'const sameProfile=(account,mst,epoch)=>currentAccountId===account&&currentMst===mst&&authEpoch===epoch;\\n' +
+#     'function jwtSub(value){\\n' +
+#     ' try{\\n' +
+#     "  const p=JSON.parse(atob(value.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));\\n" +
+#     "  if(!p.sub||p.exp&&p.exp*1000<Date.now())return '';\\n" +
+#     '  return MST(p.sub);\\n' +
+#     " }catch{return ''}\\n" +
+#     '}\\n' +
+#     'function ready(){return !!state.token&&!!state.mst&&jwtSub(state.token)===state.mst}\\n' +
+#     'function notice(text,bad=false){\\n' +
+#     " const e=$('demoGdtStatus');e.textContent=text;e.classList.toggle('demo-error',bad);\\n" +
+#     " e.classList.toggle('demo-ok',!bad&&ready());\\n" +
+#     " const status=$('atAddonMstNotice');if(status){status.textContent=bad?text:'';status.hidden=!bad;}\\n" +
+#     '}\\n' +
+#     "function showCaptchaConfidence(text=''){\\n" +
+#     " const el=$('demoGdtCaptchaConfidence');if(!el)return;\\n" +
+#     ' el.textContent=text;el.hidden=!text;\\n' +
+#     '}\\n' +
+#     'const validMst=m=>/^(?:\\\\d{10}|\\\\d{12}|\\\\d{13})$/.test(MST(m));\\n' +
+#     "const selectedMst=()=>MST($('demoGdtMstNew')?.value||$('demoGdtMst').value);\\n" +
+#     'function update(){\\n' +
+#     ' const ok=ready(),ms=selectedMst();\\n' +
+#     " $('demoGdtLogout').hidden=!ok;\\n" +
+#     " $('demoGdtLogin').disabled=!validMst(ms)||state.working;\\n" +
+#     " $('demoGdtCaptchaReload').disabled=!validMst(ms)||state.working;\\n" +
+#     " $('demoGdtPassword').disabled=!validMst(ms)||state.working;\\n" +
+#     " const tick=$('demoGdtGrantMst'), granted=(window.License?.getAllowedProfiles?.()||[]).map(MST).includes(ms),shared=(window.License?.getSharedMsts?.()||[]).map(MST).includes(ms);\\n" +
+#     ' if(tick.dataset.mst!==ms||tick.dataset.owner!==currentAccountId){tick.dataset.mst=ms;tick.dataset.owner=currentAccountId;tick.checked=granted||shared;}\\n' +
+#     ' if(shared)tick.checked=true;\\n' +
+#     ' tick.disabled=!validMst(ms)||state.working||shared;\\n' +
+#     ' renderMstPicker();\\n' +
+#     '}\\n' +
+#     'function disconnect(){\\n' +
+#     ' const oldUid=currentAccountId,oldMst=state.mst;\\n' +
+#     ' if(oldUid&&oldMst)void releaseTaxSession(oldUid,oldMst).catch(()=>{});\\n' +
+#     ' ++authEpoch;\\n' +
+#     ' ++captchaRequestSeq;\\n' +
+#     " state.token='';state.mst='';state.company='';state.key='';state.captchaValue='';\\n" +
+#     " state.captchaIssued=0;state.captchaSession='';captchaRecognitionScore=null;\\n" +
+#     ' showCaptchaConfidence();\\n' +
+#     " if(captchaUrl){URL.revokeObjectURL(captchaUrl);captchaUrl=''}\\n" +
+#     " $('demoGdtCaptchaBox').hidden=true;\\n" +
+#     ' update();sessionChanged();\\n' +
+#     '}\\n' +
+#     'async function userSession(){\\n' +
+#     ' let stored=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#     ' if(stored?.expires_at&&stored.expires_at*1000<Date.now()+40000){\\n' +
+#     '  await window.License?.check?.();\\n' +
+#     '  stored=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#     ' }\\n' +
+#     " if(!stored?.user?.id||!stored?.access_token)throw Error('Đăng nhập tài khoản AutoTax trước.');\\n" +
+#     ' return stored;\\n' +
+#     '}\\n' +
+#     'async function request(op,params={},signal){\\n' +
+#     ' const s=await userSession();\\n' +
+#     " const r=await fetch(GATEWAY+'?forceFunctionRegion=ap-southeast-1',{\\n" +
+#     "  method:'POST',signal,cache:'no-store',\\n" +
+#     "  headers:{'Content-Type':'application/json',apikey:PUBLISHABLE,Authorization:'Bearer '+s.access_token},\\n" +
+#     '  body:JSON.stringify({op,...params})\\n' +
+#     ' });\\n' +
+#     ' return r;\\n' +
+#     '}\\n' +
+#     'async function messageOf(response){\\n' +
+#     ' const data=await response.json().catch(()=>({}));\\n' +
+#     ' const code=String(data.error||data.message||response.status);\\n' +
+#     ' const errors={\\n' +
+#     "  origin_not_allowed:'ID tiện ích không trùng phiên kết nối máy chủ.',\\n" +
+#     "  invalid_login_details:'Kiểm tra MST, mật khẩu hoặc CAPTCHA và thử lại.',\\n" +
+#     "  gdt_captcha_unavailable:'Máy chủ chưa lấy được CAPTCHA từ cổng Thuế.',\\n" +
+#     "  gdt_captcha_timeout:'Đã hết thời gian nhận CAPTCHA từ cổng Thuế.',\\n" +
+#     "  gdt_timeout:'Cổng Thuế phản hồi quá chậm.',\\n" +
+#     "  gdt_mst_mismatch:'MST cổng Thuế không trùng hồ sơ đã chọn.',\\n" +
+#     "  autotax_session_expired:'Phiên AutoTax hết hạn. Đăng nhập lại tài khoản.',\\n" +
+#     "  mst_profile_not_configured:'MST chưa được cấu hình cho tài khoản AutoTax.',\\n" +
+#     "  mst_package_expired:'Gói MST đã hết hạn.',\\n" +
+#     "  mst_capacity_reduced:'MST vượt quá hồ sơ đang được cấp phép.'\\n" +
+#     ' };\\n' +
+#     ' return errors[code]||code;\\n' +
+#     '}\\n' +
+#     'function captchaSvg(raw){\\n' +
+#     " let svg=String(raw||'').trim();\\n" +
+#     " if(svg.startsWith('data:image/svg+xml;base64,'))svg=atob(svg.split(',').slice(1).join(','));\\n" +
+#     " else if(svg.startsWith('data:image/svg+xml,'))svg=decodeURIComponent"... 34126 more characters,
+#   expected: /window\\.License\\?\\.getState\\?\\.\\(\\)\\?\\.mode==='mst'/,
+#   operator: 'match'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/fastboot-coalescing-v145.test.mjs
+not ok 24 - tests/v32/fastboot-coalescing-v145.test.mjs
+  ---
+  duration_ms: 52.420654
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/fastboot-coalescing-v145.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS: canonical /admin accordions, User and Add-on forced password resets
+# Subtest: tests/v32/forced-reset-admin-accordions.test.mjs
+ok 25 - tests/v32/forced-reset-admin-accordions.test.mjs
+  ---
+  duration_ms: 58.981409
+  type: 'test'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: Web and Add-on must ship the identical GDT engine
+# + actual - expected
+# ... Skipped lines
+#   "// AutoTax Web adapter — copied from the extension's invoice engine; only token and fetch transport differ.\\n" +
+#     '// Mọi URL + tham số API của hoadondientu.gdt.gov.vn nằm ở đây.\\n' +
+#     '// Khi Tổng cục Thuế đổi API, chỉ cần sửa file này.\\n' +
+#     '(() => {\\n' +
+#     '  const SCRIPT_BASE = (() => {\\n' +
+# ...
+#     "      await loadLocalScript('captcha-svg-templates.js?v=123captcha3');\\n" +
+# +   "      await loadLocalScript('captcha-svg.js?v=20261120-local029');\\n" +
+# -   "      await loadLocalScript('captcha-svg.js?v=123captcha3');\\n" +
+#     "      if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');\\n" +
+#     '      return globalThis.SvgCaptcha;\\n' +
+#     '    })().catch((error) => { captchaLoader = null; throw error; });\\n' +
+#     '    return captchaLoader;\\n' +
+#     '  }\\n' +
+# ...
+#     "      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));\\n" +
+# +   '      return { mst: '... 46386 more characters
+# -   '      return { mst: p.sub,'... 53505 more characters
+#     at file:///mnt/data/a5-regression/tests/v32/gdt-scan-throughput.test.mjs:8:8
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: false,
+#   code: 'ERR_ASSERTION',
+#   actual: "// AutoTax Web adapter — copied from the extension's invoice engine; only token and fetch transport differ.\\n" +
+#     '// Mọi URL + tham số API của hoadondientu.gdt.gov.vn nằm ở đây.\\n' +
+#     '// Khi Tổng cục Thuế đổi API, chỉ cần sửa file này.\\n' +
+#     '(() => {\\n' +
+#     '  const SCRIPT_BASE = (() => {\\n' +
+#     "    try { return new URL('./', document.currentScript?.src || location.href); }\\n" +
+#     '    catch { return null; }\\n' +
+#     '  })();\\n' +
+#     '  let captchaLoader = null;\\n' +
+#     '  function loadLocalScript(name) {\\n' +
+#     "    if (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) return Promise.resolve();\\n" +
+#     "    if (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve) return Promise.resolve();\\n" +
+#     '    const src = SCRIPT_BASE ? new URL(name, SCRIPT_BASE).href : name;\\n' +
+#     '    const existing = [...document.scripts].find((script) => script.src === src);\\n' +
+#     "    if (existing?.dataset.autotaxLoaded === '1' ||\\n" +
+#     "        (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) ||\\n" +
+#     "        (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve)) return Promise.resolve();\\n" +
+#     '    return new Promise((resolve, reject) => {\\n' +
+#     "      const script = existing || document.createElement('script');\\n" +
+#     "      const done = () => { script.dataset.autotaxLoaded = '1'; resolve(); };\\n" +
+#     "      const fail = () => { script.dataset.autotaxFailed = '1'; reject(new Error('Không tải được bộ giải CAPTCHA cục bộ.')); };\\n" +
+#     "      script.addEventListener('load', done, { once: true });\\n" +
+#     "      script.addEventListener('error', fail, { once: true });\\n" +
+#     '      if (!existing) {\\n' +
+#     '        script.src = src;\\n' +
+#     '        script.async = true;\\n' +
+#     '        document.head.append(script);\\n' +
+#     '      }\\n' +
+#     '    });\\n' +
+#     '  }\\n' +
+#     '  async function ensureCaptchaSolver() {\\n' +
+#     '    if (globalThis.SvgCaptcha?.solve) return globalThis.SvgCaptcha;\\n' +
+#     '    if (!captchaLoader) captchaLoader = (async () => {\\n' +
+#     "      await loadLocalScript('captcha-svg-templates.js?v=123captcha3');\\n" +
+#     "      await loadLocalScript('captcha-svg.js?v=20261120-local029');\\n" +
+#     "      if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');\\n" +
+#     '      return globalThis.SvgCaptcha;\\n' +
+#     '    })().catch((error) => { captchaLoader = null; throw error; });\\n' +
+#     '    return captchaLoader;\\n' +
+#     '  }\\n' +
+#     '  // Không thao tác giao diện của cổng: mọi việc đi qua fetch tới API của cổng, kèm đúng các header\\n' +
+#     '  // mà axios của cổng tự gắn (Authorization, request-id, Action, End-Point). Thiếu header → 403\\n' +
+#     '  // "Hệ thống phát hiện hành vi không hợp lệ".\\n' +
+#     "  const API = 'https://hoadondientu.gdt.gov.vn/api';\\n" +
+#     '  const URL_PROFILE = `${API}/security-taxpayer/profile`;\\n' +
+#     '  const URL_CAPTCHA = `${API}/captcha`; // → { key, content: "<svg …>" } (svg-captcha)\\n' +
+#     '  const URL_SEARCH = (ep, path, search, state) =>\\n' +
+#     "    `${API}/${ep}/invoices/${path}?sort=tdlap:desc&size=${PAGE_SIZE}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;\\n" +
+#     '  const invParams = (inv) => new URLSearchParams({ nbmst: inv.nbmst, khhdon: inv.khhdon, shdon: inv.shdon, khmshdon: inv.khmshdon });\\n' +
+#     '  const URL_XML = (ep, inv) => `${API}/${ep}/invoices/export-xml?${invParams(inv)}`;\\n' +
+#     '  const URL_DETAIL = (ep, inv) => `${API}/${ep}/invoices/detail?${invParams(inv)}`;\\n' +
+#     "  const END_POINT = '/tra-cuu/tra-cuu-hoa-don';\\n" +
+#     '  // Danh sách công khai "Người mua / người bán sử dụng hóa đơn không hợp pháp" (trang /nguoi-su-dung-hoa-don-bat-hop-phap\\n' +
+#     '  // của cổng, không cần đăng nhập). Lấy từ JS của cổng 26/10/2026: search kiểu RSQL như tra cứu hóa đơn, mst=in=(a,b,…)\\n' +
+#     '  // tra nhiều MST trong 1 request; bản ghi { id, mst, nbten, loai (1 người bán, 2 người mua), cqt, ldo, nckhai, ncnhat }.\\n' +
+#     '  // DS hóa đơn của 1 bản ghi: findByNNT/{id}/{mst} ở invoice (HĐĐT) và mtt-invoice (máy tính tiền), trả mảng hóa đơn.\\n' +
+#     "  const URL_BHP = (search, state, size) => `${API}/invoice/nbhdbhp/guest?sort=ncnhat:desc&size=${size}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;\\n" +
+#     '  const URL_BHP_INV = (ep, rec) => `${API}/${ep}/hdbhp/guest/findByNNT/${rec.id}/${rec.mst}?byNmua=${rec.loai !== 1}`;\\n' +
+#     "  const BHP_END_POINT = '/nguoi-su-dung-hoa-don-bat-hop-phap';\\n" +
+#     '\\n' +
+#     '  // Cổng tra cứu của nhà cung cấp HĐĐT (theo MSTTCGP – MST tổ chức cung cấp giải pháp) để người dùng TỰ mở và tải\\n' +
+#     '  // PDF gốc khi cần. Extension không gọi các cổng này (đa số có captcha) – chỉ ghi link vào Excel / PDF.\\n' +
+#     '  // Khảo sát 24/10/2026 (docs/FINDINGS.md). Link trong XML (TTKhac, vd PortalLink) được ưu tiên hơn link ở đây.\\n' +
+#     '  const PROVIDERS = {\\n' +
+#     "    '0101243150': { name: 'MISA meInvoice', url: 'https://www.meinvoice.vn/tra-cuu/' },\\n" +
+#     "    '0105987432': { name: 'EasyInvoice', url: 'https://tracuu.easyinvoice.vn/Search/Index' },\\n" +
+#     "    '0101300842': { name: 'Thái Sơn E-invoice', url: 'https://hoadon.thaison.vn/' },\\n" +
+#     "    '0100109106': { name: 'Viettel SInvoice', url: 'https://vinvoice.viettel.vn/utilities/invoice-search' },\\n" +
+#     "    '0100727825': { name: 'FAST e-Invoice', url: 'https://einvoice.fast.com.vn/' },\\n" +
+#     "    '0106713804': { name: 'Hilo', url: 'https://tracuuhddt78.hilo.com.vn/' },\\n" +
+#     "    '0100684378': { name: 'VNPT Invoice' },\\n" +
+#     "    '0101360697': { name: 'BKAV eHoaDon', url: 'https://tchd.ehoadon.vn/TCHD' },\\n" +
+#     "    '0104128565': { name: 'FPT eInvoice', url: 'https://tracuuhoadon.fpt.com.vn/' },\\n" +
+#     '  };\\n' +
+#     '\\n' +
+#     '  // Loại hóa đơn (mua vào / bán ra) × hình thức (tab trên trang tra cứu của cổng).\\n' +
+#     '  const KINDS = {\\n' +
+#     "    purchase: { path: 'purchase', label: 'Mua vào', folder: 'MuaVao', act: 'mua vào' },\\n" +
+#     "    sold: { path: 'sold', label: 'Bán ra', folder: 'BanRa', act: 'bán ra' },\\n" +
+#     '  };\\n' +
+#     '  // query không lọc ttxly = có mã (5) + không mã (6) (kiểm chứng 14/10/2026: 154 = 95 + 59).\\n' +
+#     '  // Máy tính tiền mua vào: cổng luôn gửi ttxly==8; bán ra: mặc định "Tất cả" (không lọc).\\n' +
+#     '  const FORMS = {\\n' +
+#     "    hddt: { ep: 'query', label: 'Hóa đơn điện tử', name: 'hóa đơn điện tử', act: 'hóa đơn', filter: { purchase: '', sold: '' } },\\n" +
+#     '    // sco-query chậm hơn hẳn: 22/10/2026 mỗi lần tra ~46–49 s (kể cả 1 ngày, 0 kết quả), query ~0,3 s.\\n' +
+#     '    // Từ bản cổng 26/10/2026 mỗi lần tra sco-query (cả lật trang) cần 1 captcha mới (ckey + cvalue ở query string và header).\\n' +
+#     '    // V3 cố định đoạn tra cứu MTT tối đa 10 ngày; không phụ thuộc cấu hình cũ trong storage.\\n' +
+#     "    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 90000, retries: 0, captcha: true, days: 30 },\\n" +
+#     '  };\\n' +
+#     '  const action = (verb, row) => `${verb} (${FORMS[row.form].act} ${KINDS[row.kind].act})`;\\n' +
+#     '\\n' +
+#     '  // Nhãn lấy từ JS của cổng\\n' +
+#     "  const TTHAI = { 1: 'Hóa đơn mới', 2: 'Hóa đơn thay thế', 3: 'Hóa đơn điều chỉnh', 4: 'Hóa đơn đã bị thay thế', 5: 'Hóa đơn đã bị điều chỉnh', 6: 'Hóa đơn đã bị hủy' };\\n" +
+#     "  const TTXLY = { 0: 'Cục Thuế đã nhận', 5: 'Đã cấp mã hóa đơn', 6: 'Cục Thuế đã nhận không mã', 8: 'Có mã khởi tạo từ máy tính tiền' };\\n" +
+#     "  const TCHAT = { 1: 'Hàng hóa, dịch vụ', 2: 'Khuyến mại', 3: 'Chiết khấu thương mại', 4: 'Ghi chú, diễn giải' };\\n" +
+#     '\\n' +
+#     '  // Máy chủ chặn khoảng > 1 tháng ("Khoảng thời gian tìm kiếm không được lớn hơn 1 tháng."), cả tra cứu\\n' +
+#     '  // lẫn xuất Excel → tự chia khoảng người dùng chọn thành từng tháng dương lịch.\\n' +
+#     '  const PAGE_SIZE = 50;    // size=100 → HTTP 500 (kiểm chứng 14/10/2026)\\n' +
+#     '  const DELAY = 2000;      // nghỉ giữa 2 request (cả khi thử lại), không gửi song song – 1 s hay bị 429\\n' +
+#     '  const TIMEOUT = 20000;   // mặc định; FORMS[…].timeout ghi đè cho nguồn chậm\\n' +
+#     '  const RETRIES = 3;       // lỗi 500 tạm thời / 429 / mạng / hết giờ\\n' +
+#     '  // Lỗi 500 mang thông báo này là lỗi cố định (vd. hóa đơn không mã không có XML gốc) → không thử lại\\n' +
+#     '  const PERMANENT = /không tồn tại|không có quyền|không tìm thấy|chưa có thông tin/i;\\n' +
+#     '  // Captcha giải sai → lấy captcha mới, tối đa ngần ấy lần cho 1 request. Cổng báo sai captcha thế nào chưa kiểm chứng\\n' +
+#     '  // (26/10/2026): coi là sai captcha khi thông báo nhắc tới captcha / mã xác nhận, hoặc mã 400.\\n' +
+#     '  const CAPTCHA_TRIES = 3;\\n' +
+#     '  const CAPTCHA_ERR = /captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i;\\n' +
+#     '\\n' +
+#     '  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\\n' +
+#     '  // Chờ được ngắt bằng Dừng (kiểm tra mỗi giây); onSec(giây còn lại) để giao diện đếm ngược\\n' +
+#     '  async function pause(ms, shouldStop = () => false, onSec) {\\n' +
+#     '    for (let left = Math.ceil(ms / 1000); left > 0; left--) {\\n' +
+#     '      if (shouldStop()) throw new Error(STOPPED);\\n' +
+#     '      onSec?.(left);\\n' +
+#     '      await sleep(1000);\\n' +
+#     '    }\\n' +
+#     '  }\\n' +
+#     '\\n' +
+#     '  // 429 Too Many Requests: cổng giới hạn tần suất theo phiên (cả /api/captcha). Mọi request đi qua get() cách nhau\\n' +
+#     '  // ≥ gap; mỗi lần 429 thì gap tăng gấp đôi (tối đa MAX_GAP), sau mỗi RECOVER request thành công liền thì giảm một nửa\\n' +
+#     '  // (không dưới DELAY). Chờ Retry-After (không có: RATE_WAITS) rồi thử lại – tối đa RATE_RETRIES lần, kể cả nguồn không\\n' +
+#     '  // thử lại lỗi khác (máy tính tiền). 26/10/2026: lúc tải chi tiết, 429 lác đác (~1/10 request) và gọi lại ngay là được\\n' +
+#     '  // → lần đầu chỉ chờ ngắn; không giữ gap 8 s cho cả job (400 hóa đơn sẽ mất gần 1 giờ).\\n' +
+#     '  const RATE_RETRIES = 3;\\n' +
+#     '  const RATE_WAITS = [5000, 30000, 60000];\\n' +
+#     '  const MAX_GAP = 8000;\\n' +
+#     '  const RECOVER = 20;\\n' +
+#     '  let gap = DELAY, lastAt = 0, okRun = 0;\\n' +
+#     '  const slowDown = () => { gap = Math.min(gap * 2, MAX_GAP); okRun = 0; };\\n' +
+#     '  const recovered = () => { if (++okRun >= RECOVER && gap > DELAY) { gap = Math.max(DELAY, gap / 2); okRun = 0; } };\\n' +
+#     '  const rateWait = (e, n) => Math.min(e.retryAfter ? e.retryAfter * 1000 : RATE_WAITS[Math.min(n, RATE_WAITS.length) - 1], 120000);\\n' +
+#     "  const pad = (n) => String(n).padStart(2, '0');\\n" +
+#     '  const vn = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;\\n' +
+#     '  const ym = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;\\n' +
+#     "  const parseVN = (s) => { const [d, m, y] = s.split('/').map(Number); return new Date(y, m - 1, d); };\\n" +
+#     '\\n' +
+#     '  // Token đăng nhập: cổng tự lưu trong cookie "jwt" và gửi dạng Bearer. Đọc lại mỗi lần gọi, không lưu.\\n' +
+#     '  function token() {\\n' +
+#     '    // Web session lives only in JavaScript memory, never in cookies or localStorage.\\n' +
+#     '    return window.WebTaxState?.token || null;\\n' +
+#     '  }\\n' +
+#     '  function tokenInfo() {\\n' +
+#     '    const t = token();\\n' +
+#     '    if (!t) return null;\\n' +
+#     '    try {\\n' +
+#     "      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));\\n" +
+#     '      return { mst: '... 46386 more characters,
+#   expected: "// AutoTax Web adapter — copied from the extension's invoice engine; only token and fetch transport differ.\\n" +
+#     '// Mọi URL + tham số API của hoadondientu.gdt.gov.vn nằm ở đây.\\n' +
+#     '// Khi Tổng cục Thuế đổi API, chỉ cần sửa file này.\\n' +
+#     '(() => {\\n' +
+#     '  const SCRIPT_BASE = (() => {\\n' +
+#     "    try { return new URL('./', document.currentScript?.src || location.href); }\\n" +
+#     '    catch { return null; }\\n' +
+#     '  })();\\n' +
+#     '  let captchaLoader = null;\\n' +
+#     '  function loadLocalScript(name) {\\n' +
+#     "    if (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) return Promise.resolve();\\n" +
+#     "    if (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve) return Promise.resolve();\\n" +
+#     '    const src = SCRIPT_BASE ? new URL(name, SCRIPT_BASE).href : name;\\n' +
+#     '    const existing = [...document.scripts].find((script) => script.src === src);\\n' +
+#     "    if (existing?.dataset.autotaxLoaded === '1' ||\\n" +
+#     "        (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) ||\\n" +
+#     "        (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve)) return Promise.resolve();\\n" +
+#     '    return new Promise((resolve, reject) => {\\n' +
+#     "      const script = existing || document.createElement('script');\\n" +
+#     "      const done = () => { script.dataset.autotaxLoaded = '1'; resolve(); };\\n" +
+#     "      const fail = () => { script.dataset.autotaxFailed = '1'; reject(new Error('Không tải được bộ giải CAPTCHA cục bộ.')); };\\n" +
+#     "      script.addEventListener('load', done, { once: true });\\n" +
+#     "      script.addEventListener('error', fail, { once: true });\\n" +
+#     '      if (!existing) {\\n' +
+#     '        script.src = src;\\n' +
+#     '        script.async = true;\\n' +
+#     '        document.head.append(script);\\n' +
+#     '      }\\n' +
+#     '    });\\n' +
+#     '  }\\n' +
+#     '  async function ensureCaptchaSolver() {\\n' +
+#     '    if (globalThis.SvgCaptcha?.solve) return globalThis.SvgCaptcha;\\n' +
+#     '    if (!captchaLoader) captchaLoader = (async () => {\\n' +
+#     "      await loadLocalScript('captcha-svg-templates.js?v=123captcha3');\\n" +
+#     "      await loadLocalScript('captcha-svg.js?v=123captcha3');\\n" +
+#     "      if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');\\n" +
+#     '      return globalThis.SvgCaptcha;\\n' +
+#     '    })().catch((error) => { captchaLoader = null; throw error; });\\n' +
+#     '    return captchaLoader;\\n' +
+#     '  }\\n' +
+#     '  // Không thao tác giao diện của cổng: mọi việc đi qua fetch tới API của cổng, kèm đúng các header\\n' +
+#     '  // mà axios của cổng tự gắn (Authorization, request-id, Action, End-Point). Thiếu header → 403\\n' +
+#     '  // "Hệ thống phát hiện hành vi không hợp lệ".\\n' +
+#     "  const API = 'https://hoadondientu.gdt.gov.vn/api';\\n" +
+#     '  const URL_PROFILE = `${API}/security-taxpayer/profile`;\\n' +
+#     '  const URL_CAPTCHA = `${API}/captcha`; // → { key, content: "<svg …>" } (svg-captcha)\\n' +
+#     '  const URL_SEARCH = (ep, path, search, state) =>\\n' +
+#     "    `${API}/${ep}/invoices/${path}?sort=tdlap:desc&size=${PAGE_SIZE}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;\\n" +
+#     '  const invParams = (inv) => new URLSearchParams({ nbmst: inv.nbmst, khhdon: inv.khhdon, shdon: inv.shdon, khmshdon: inv.khmshdon });\\n' +
+#     '  const URL_XML = (ep, inv) => `${API}/${ep}/invoices/export-xml?${invParams(inv)}`;\\n' +
+#     '  const URL_DETAIL = (ep, inv) => `${API}/${ep}/invoices/detail?${invParams(inv)}`;\\n' +
+#     "  const END_POINT = '/tra-cuu/tra-cuu-hoa-don';\\n" +
+#     '  // Danh sách công khai "Người mua / người bán sử dụng hóa đơn không hợp pháp" (trang /nguoi-su-dung-hoa-don-bat-hop-phap\\n' +
+#     '  // của cổng, không cần đăng nhập). Lấy từ JS của cổng 26/10/2026: search kiểu RSQL như tra cứu hóa đơn, mst=in=(a,b,…)\\n' +
+#     '  // tra nhiều MST trong 1 request; bản ghi { id, mst, nbten, loai (1 người bán, 2 người mua), cqt, ldo, nckhai, ncnhat }.\\n' +
+#     '  // DS hóa đơn của 1 bản ghi: findByNNT/{id}/{mst} ở invoice (HĐĐT) và mtt-invoice (máy tính tiền), trả mảng hóa đơn.\\n' +
+#     "  const URL_BHP = (search, state, size) => `${API}/invoice/nbhdbhp/guest?sort=ncnhat:desc&size=${size}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;\\n" +
+#     '  const URL_BHP_INV = (ep, rec) => `${API}/${ep}/hdbhp/guest/findByNNT/${rec.id}/${rec.mst}?byNmua=${rec.loai !== 1}`;\\n' +
+#     "  const BHP_END_POINT = '/nguoi-su-dung-hoa-don-bat-hop-phap';\\n" +
+#     '\\n' +
+#     '  // Cổng tra cứu của nhà cung cấp HĐĐT (theo MSTTCGP – MST tổ chức cung cấp giải pháp) để người dùng TỰ mở và tải\\n' +
+#     '  // PDF gốc khi cần. Extension không gọi các cổng này (đa số có captcha) – chỉ ghi link vào Excel / PDF.\\n' +
+#     '  // Khảo sát 24/10/2026 (docs/FINDINGS.md). Link trong XML (TTKhac, vd PortalLink) được ưu tiên hơn link ở đây.\\n' +
+#     '  const PROVIDERS = {\\n' +
+#     "    '0101243150': { name: 'MISA meInvoice', url: 'https://www.meinvoice.vn/tra-cuu/' },\\n" +
+#     "    '0105987432': { name: 'EasyInvoice', url: 'https://tracuu.easyinvoice.vn/Search/Index' },\\n" +
+#     "    '0101300842': { name: 'Thái Sơn E-invoice', url: 'https://hoadon.thaison.vn/' },\\n" +
+#     "    '0100109106': { name: 'Viettel SInvoice', url: 'https://vinvoice.viettel.vn/utilities/invoice-search' },\\n" +
+#     "    '0100727825': { name: 'FAST e-Invoice', url: 'https://einvoice.fast.com.vn/' },\\n" +
+#     "    '0106713804': { name: 'Hilo', url: 'https://tracuuhddt78.hilo.com.vn/' },\\n" +
+#     "    '0100684378': { name: 'VNPT Invoice' },\\n" +
+#     "    '0101360697': { name: 'BKAV eHoaDon', url: 'https://tchd.ehoadon.vn/TCHD' },\\n" +
+#     "    '0104128565': { name: 'FPT eInvoice', url: 'https://tracuuhoadon.fpt.com.vn/' },\\n" +
+#     '  };\\n' +
+#     '\\n' +
+#     '  // Loại hóa đơn (mua vào / bán ra) × hình thức (tab trên trang tra cứu của cổng).\\n' +
+#     '  const KINDS = {\\n' +
+#     "    purchase: { path: 'purchase', label: 'Mua vào', folder: 'MuaVao', act: 'mua vào' },\\n" +
+#     "    sold: { path: 'sold', label: 'Bán ra', folder: 'BanRa', act: 'bán ra' },\\n" +
+#     '  };\\n' +
+#     '  // query không lọc ttxly = có mã (5) + không mã (6) (kiểm chứng 14/10/2026: 154 = 95 + 59).\\n' +
+#     '  // Máy tính tiền mua vào: cổng luôn gửi ttxly==8; bán ra: mặc định "Tất cả" (không lọc).\\n' +
+#     '  const FORMS = {\\n' +
+#     "    hddt: { ep: 'query', label: 'Hóa đơn điện tử', name: 'hóa đơn điện tử', act: 'hóa đơn', filter: { purchase: '', sold: '' } },\\n" +
+#     '    // sco-query chậm hơn hẳn: 22/10/2026 mỗi lần tra ~46–49 s (kể cả 1 ngày, 0 kết quả), query ~0,3 s.\\n' +
+#     '    // Từ bản cổng 26/10/2026 mỗi lần tra sco-query (cả lật trang) cần 1 captcha mới (ckey + cvalue ở query string và header).\\n' +
+#     '    // V3 cố định đoạn tra cứu MTT tối đa 10 ngày; không phụ thuộc cấu hình cũ trong storage.\\n' +
+#     "    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 90000, retries: 0, captcha: true, days: 30 },\\n" +
+#     '  };\\n' +
+#     '  const action = (verb, row) => `${verb} (${FORMS[row.form].act} ${KINDS[row.kind].act})`;\\n' +
+#     '\\n' +
+#     '  // Nhãn lấy từ JS của cổng\\n' +
+#     "  const TTHAI = { 1: 'Hóa đơn mới', 2: 'Hóa đơn thay thế', 3: 'Hóa đơn điều chỉnh', 4: 'Hóa đơn đã bị thay thế', 5: 'Hóa đơn đã bị điều chỉnh', 6: 'Hóa đơn đã bị hủy' };\\n" +
+#     "  const TTXLY = { 0: 'Cục Thuế đã nhận', 5: 'Đã cấp mã hóa đơn', 6: 'Cục Thuế đã nhận không mã', 8: 'Có mã khởi tạo từ máy tính tiền' };\\n" +
+#     "  const TCHAT = { 1: 'Hàng hóa, dịch vụ', 2: 'Khuyến mại', 3: 'Chiết khấu thương mại', 4: 'Ghi chú, diễn giải' };\\n" +
+#     '\\n' +
+#     '  // Máy chủ chặn khoảng > 1 tháng ("Khoảng thời gian tìm kiếm không được lớn hơn 1 tháng."), cả tra cứu\\n' +
+#     '  // lẫn xuất Excel → tự chia khoảng người dùng chọn thành từng tháng dương lịch.\\n' +
+#     '  const PAGE_SIZE = 50;    // size=100 → HTTP 500 (kiểm chứng 14/10/2026)\\n' +
+#     '  const DELAY = 2000;      // nghỉ giữa 2 request (cả khi thử lại), không gửi song song – 1 s hay bị 429\\n' +
+#     '  const TIMEOUT = 20000;   // mặc định; FORMS[…].timeout ghi đè cho nguồn chậm\\n' +
+#     '  const RETRIES = 3;       // lỗi 500 tạm thời / 429 / mạng / hết giờ\\n' +
+#     '  // Lỗi 500 mang thông báo này là lỗi cố định (vd. hóa đơn không mã không có XML gốc) → không thử lại\\n' +
+#     '  const PERMANENT = /không tồn tại|không có quyền|không tìm thấy|chưa có thông tin/i;\\n' +
+#     '  // Captcha giải sai → lấy captcha mới, tối đa ngần ấy lần cho 1 request. Cổng báo sai captcha thế nào chưa kiểm chứng\\n' +
+#     '  // (26/10/2026): coi là sai captcha khi thông báo nhắc tới captcha / mã xác nhận, hoặc mã 400.\\n' +
+#     '  const CAPTCHA_TRIES = 3;\\n' +
+#     '  const CAPTCHA_ERR = /captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i;\\n' +
+#     '\\n' +
+#     '  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\\n' +
+#     '  // Chờ được ngắt bằng Dừng (kiểm tra mỗi giây); onSec(giây còn lại) để giao diện đếm ngược\\n' +
+#     '  async function pause(ms, shouldStop = () => false, onSec) {\\n' +
+#     '    for (let left = Math.ceil(ms / 1000); left > 0; left--) {\\n' +
+#     '      if (shouldStop()) throw new Error(STOPPED);\\n' +
+#     '      onSec?.(left);\\n' +
+#     '      await sleep(1000);\\n' +
+#     '    }\\n' +
+#     '  }\\n' +
+#     '\\n' +
+#     '  // 429 Too Many Requests: cổng giới hạn tần suất theo phiên (cả /api/captcha). Mọi request đi qua get() cách nhau\\n' +
+#     '  // ≥ gap; mỗi lần 429 thì gap tăng gấp đôi (tối đa MAX_GAP), sau mỗi RECOVER request thành công liền thì giảm một nửa\\n' +
+#     '  // (không dưới DELAY). Chờ Retry-After (không có: RATE_WAITS) rồi thử lại – tối đa RATE_RETRIES lần, kể cả nguồn không\\n' +
+#     '  // thử lại lỗi khác (máy tính tiền). 26/10/2026: lúc tải chi tiết, 429 lác đác (~1/10 request) và gọi lại ngay là được\\n' +
+#     '  // → lần đầu chỉ chờ ngắn; không giữ gap 8 s cho cả job (400 hóa đơn sẽ mất gần 1 giờ).\\n' +
+#     '  const RATE_RETRIES = 3;\\n' +
+#     '  const RATE_WAITS = [5000, 30000, 60000];\\n' +
+#     '  const MAX_GAP = 8000;\\n' +
+#     '  const RECOVER = 20;\\n' +
+#     '  let gap = DELAY, lastAt = 0, okRun = 0;\\n' +
+#     '  const slowDown = () => { gap = Math.min(gap * 2, MAX_GAP); okRun = 0; };\\n' +
+#     '  const recovered = () => { if (++okRun >= RECOVER && gap > DELAY) { gap = Math.max(DELAY, gap / 2); okRun = 0; } };\\n' +
+#     '  const rateWait = (e, n) => Math.min(e.retryAfter ? e.retryAfter * 1000 : RATE_WAITS[Math.min(n, RATE_WAITS.length) - 1], 120000);\\n' +
+#     "  const pad = (n) => String(n).padStart(2, '0');\\n" +
+#     '  const vn = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;\\n' +
+#     '  const ym = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;\\n' +
+#     "  const parseVN = (s) => { const [d, m, y] = s.split('/').map(Number); return new Date(y, m - 1, d); };\\n" +
+#     '\\n' +
+#     '  // Token đăng nhập: cổng tự lưu trong cookie "jwt" và gửi dạng Bearer. Đọc lại mỗi lần gọi, không lưu.\\n' +
+#     '  function token() {\\n' +
+#     '    // Web session lives only in JavaScript memory, never in cookies or localStorage.\\n' +
+#     '    return window.WebTaxState?.token || null;\\n' +
+#     '  }\\n' +
+#     '  function tokenInfo() {\\n' +
+#     '    const t = token();\\n' +
+#     '    if (!t) return null;\\n' +
+#     '    try {\\n' +
+#     "      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));\\n" +
+#     '      return { mst: p.sub,'... 53505 more characters,
+#   operator: 'strictEqual'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/gdt-scan-throughput.test.mjs
+not ok 26 - tests/v32/gdt-scan-throughput.test.mjs
+  ---
+  duration_ms: 66.444112
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/gdt-scan-throughput.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS floating import-invoice detail: drag, resize, minimize, close, nonmodal page
+# Subtest: tests/v32/invoice-detail-float-v12418.test.mjs
+ok 27 - tests/v32/invoice-detail-float-v12418.test.mjs
+  ---
+  duration_ms: 63.479084
+  type: 'test'
+  ...
+# PASS: issuer document ID, signed URL, scoped cache, matched ZIP, and authorized Chrome-tab GET capture.
+# Subtest: tests/v32/issuer-addon-direct.test.mjs
+ok 28 - tests/v32/issuer-addon-direct.test.mjs
+  ---
+  duration_ms: 119.834453
+  type: 'test'
+  ...
+# AutoTax issuer PDF source/ZIP validation PASS
+# Subtest: tests/v32/issuer-pdf-source.test.mjs
+ok 29 - tests/v32/issuer-pdf-source.test.mjs
+  ---
+  duration_ms: 53.934083
+  type: 'test'
+  ...
+# PASS AutoTax V1.1.34: per-provider 5-field quality, no downgrade, user nav, RLS and shared collection
+# Subtest: tests/v32/issuer-provider-best-v134.test.mjs
+ok 30 - tests/v32/issuer-provider-best-v134.test.mjs
+  ---
+  duration_ms: 37.034312
+  type: 'test'
+  ...
+# PASS PDF footer v1.1.32: 3 example providers, exact PDF lookup values, 5 columns, no pending UI, 100-record batches
+# Subtest: tests/v32/issuer-reference-v131.test.mjs
+ok 31 - tests/v32/issuer-reference-v131.test.mjs
+  ---
+  duration_ms: 54.370361
+  type: 'test'
+  ...
+# PASS: current Web/Lite popup, lazy stack, legacy message bridge, original cache scope contract and invoice identity (VM mocks, not installed Chrome).
+# Subtest: tests/v32/issuer-web-bridge-v122.test.mjs
+ok 32 - tests/v32/issuer-web-bridge-v122.test.mjs
+  ---
+  duration_ms: 62.443674
+  type: 'test'
+  ...
+# PASS: shared legacy MST ciphertext cache, TTL, 64-item bound, isolation, invalidation, failure retry, 50x30 stress
+# Subtest: tests/v32/mst-ciphertext-cache-budget.test.mjs
+ok 33 - tests/v32/mst-ciphertext-cache-budget.test.mjs
+  ---
+  duration_ms: 39.461642
+  type: 'test'
+  ...
+# PASS: issuer → rebuilt, no CQT PDF, one PDF per invoice, ordinary and original export.
+# Subtest: tests/v32/native-pdf-source-order.test.mjs
+ok 34 - tests/v32/native-pdf-source-order.test.mjs
+  ---
+  duration_ms: 54.757846
+  type: 'test'
+  ...
+# node:fs:442
+#     return binding.readFileUtf8(path, stringToFlags(options.flag));
+#                    ^
+# Error: ENOENT: no such file or directory, open 'official/mst-search-v120a.js'
+#     at Object.readFileSync (node:fs:442:20)
+#     at read (file:///mnt/data/a5-regression/tests/v32/nov-admin-mst-pdf.test.mjs:4:21)
+#     at file:///mnt/data/a5-regression/tests/v32/nov-admin-mst-pdf.test.mjs:6:14
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   errno: -2,
+#   code: 'ENOENT',
+#   syscall: 'open',
+#   path: 'official/mst-search-v120a.js'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/nov-admin-mst-pdf.test.mjs
+not ok 35 - tests/v32/nov-admin-mst-pdf.test.mjs
+  ---
+  duration_ms: 38.505731
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/nov-admin-mst-pdf.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS: approved legacy/reference columns, one tick, unchanged PDF bytes for verification flags
+# Subtest: tests/v32/pdf-signature-layout.test.mjs
+ok 36 - tests/v32/pdf-signature-layout.test.mjs
+  ---
+  duration_ms: 604.064772
+  type: 'test'
+  ...
+# PASS: actual issuer priority, invalid/missing issuer -> AutoTax renderer; no CQT fallback
+# Subtest: tests/v32/pdf-source-hierarchy-v122.test.mjs
+ok 37 - tests/v32/pdf-source-hierarchy-v122.test.mjs
+  ---
+  duration_ms: 54.586719
+  type: 'test'
+  ...
+# PASS protected portals: no focus reboot, no unchanged quota redraw, safe auth refresh
+# Subtest: tests/v32/portal-stable-refresh-v135.test.mjs
+ok 38 - tests/v32/portal-stable-refresh-v135.test.mjs
+  ---
+  duration_ms: 32.222164
+  type: 'test'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: The input did not match the regular expression /account-settings-v120\\.js\\?v=20261106tabstable137/. Input:
+# '<!doctype html>\\n' +
+#   '<html lang="vi">\\n' +
+#   '<head><script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>\\n' +
+#   '<meta name="application-version" content="1.2.30.4.12">\\n' +
+#   '<script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><meta name="description" content="Đăng nhập và quản lý tài khoản AutoTax, gói sử dụng và phân quyền nhóm.">\\n' +
+#   '<base href="/">\\n' +
+#   '<!-- Supabase Auth verifies the session before displaying account data.\\n' +
+#   '     No synchronous localStorage redirect: tokens may be rotating between tabs. --><noscript><meta http-equiv="refresh" content="0;url=/"></noscript>\\n' +
+#   '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */\\n' +
+#   '@supports (zoom:.8){body{zoom:.8}}\\n' +
+#   '@supports not (zoom:.8){body{transform:scale(.8);transform-origin:top left;width:125%}}\\n' +
+#   'header>a.brand{color:inherit;text-decoration:none;cursor:pointer}\\n' +
+#   'header>a.brand:focus-visible{outline:2px solid \#e11d48;outline-offset:3px;border-radius:6px}\\n' +
+#   '</style>\\n' +
+#   '<link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>\\n' +
+#   '<link rel="icon" type="image/x-icon" href="/favicon.svg?v=12417">\\n' +
+#   '<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=12417">\\n' +
+#   '<link rel="apple-touch-icon" sizes="180x180" href="/favicon.svg?v=12417">\\n' +
+#   '<title>AutoTax - Tra Cứu &amp; Tải HĐĐT</title>\\n' +
+#   '<style>\\n' +
+#   ':root{font-family:Roboto,Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:\#291b1f;background:\#fff8f8;--tendoo:\#e60012;--tendoo-dark:\#ba0010;--tendoo-soft:\#fff1f2;--tendoo-line:\#fecdd3}\\n' +
+#   '*{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:28px 16px}\\n' +
+#   'header,.row,.mst-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}\\n' +
+#   'header{margin-bottom:24px;position:sticky;top:0;z-index:5;background:\#fff;border:1px solid var(--tendoo-line);border-radius:12px;padding:10px 16px;box-shadow:0 2px 12px \#ae000f0d}.brand{font-size:21px;font-weight:850}.brand span{color:var(--tendoo)}\\n' +
+#   'h1{font-size:26px;margin:10px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:16px;margin:10px 0}\\n' +
+#   '.panel,.plan{background:\#fff;border:1px solid \#f1c7cc;border-radius:15px;padding:18px;margin:14px 0;box-shadow:0 6px 20px \#1e293b09}\\n' +
+#   '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}\\n' +
+#   '.grid .plan{margin:0}\\n' +
+#   '.package-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}\\n' +
+#   '.package-grid .plan{padding:14px;display:flex;flex-direction:column;min-width:0}\\n' +
+#   '.package-grid .plan h3{font-size:15px;margin:0 0 8px}\\n' +
+#   '.package-grid .plan p{font-size:12px;line-height:1.5;flex:1}\\n' +
+#   '.package-grid .plan .price{font-size:19px;margin:10px 0}\\n' +
+#   '.package-grid .plan button{width:100%;padding:9px 7px}\\n' +
+#   '@media(max-width:900px){.package-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}\\n' +
+#   '@media(max-width:600px){.package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}\\n' +
+#   '@media(max-width:360px){.package-grid{grid-template-columns:1fr}} .muted,small{color:\#64748b}.price{font-size:21px;display:block;margin:12px 0}\\n' +
+#   'label{font-size:13px;font-weight:650;display:block;margin:12px 0 6px}\\n' +
+#   'input,select{font:inherit;padding:10px 12px;border-radius:9px;border:1px solid \#cbd5e1;max-width:100%;min-width:0}\\n' +
+#   'input{width:100%}button{border:0;padding:11px 15px;border-radius:9px;background:var(--tendoo);color:\#fff;font:inherit;font-weight:700;cursor:pointer}\\n' +
+#   'button.secondary{background:\#fff1f2;color:\#991b1b;border:1px solid \#fecdd3}button:disabled{opacity:.55;cursor:not-allowed}\\n' +
+#   '.actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}\\n' +
+#   '.notice{margin:12px 0;padding:12px;border-radius:9px;background:var(--tendoo-soft);color:\#9f1239;white-space:pre-wrap}\\n' +
+#   '.error{background:\#fef2f2;color:\#991b1b}a{color:var(--tendoo-dark)}\\n' +
+#   '.mst-row{padding:11px 0;border-bottom:1px solid \#e2e8f0}.mst-row small{display:block;margin-top:4px}\\n' +
+#   '.stat strong{display:block;font-size:23px;margin:8px 0}.stat small{display:block}\\n' +
+#   '\#paymentQr{width:min(100%,270px);border:1px solid \#e2e8f0;border-radius:12px}\\n' +
+#   '.activation-grid{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}\\n' +
+#   '.activation-grid>.panel{flex:1 1 360px;min-width:0;margin:14px 0}\\n' +
+#   '\#paymentArea{text-align:center;scroll-margin-block:24px}\\n' +
+#   '\#paymentArea \#paymentQr{display:block;margin:14px auto}\\n' +
+#   '\#paymentArea \#paymentInfo{margin-left:auto;margin-right:auto;max-width:680px;overflow-wrap:anywhere}\\n' +
+#   '\#paymentArea .actions{justify-content:center}\\n' +
+#   '\#paymentArea small{display:block;margin:0 auto;max-width:650px;line-height:1.5}\\n' +
+#   '@media(max-width:700px){.activation-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.activation-grid>.panel{width:100%}}\\n' +
+#   'footer{padding:16px 0 28px;color:\#64748b;font-size:12px}\\n' +
+#   '.payment-success-modal{max-width:min(460px,92vw);padding:26px;border-radius:16px;border:1px solid \#d1fae5;background:\#fff;color:\#172033;box-shadow:0 24px 80px \#0f172a44}\\n' +
+#   '.payment-success-modal::backdrop{background:\#0f172a99}\\n' +
+#   '.payment-success-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}\\n' +
+#   '.payment-success-head span{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border-radius:50%;background:\#dcfce7;color:\#15803d;font-weight:800;font-size:26px}\\n' +
+#   '.payment-success-head h2{margin:0}\\n' +
+#   '[hidden]{display:none!important}\\n' +
+#   '@media(max-width:540px){.wrap{padding:18px 12px}.panel{padding:14px}h1{font-size:22px}}\\n' +
+#   ' \\n' +
+#   '/* Đồng nhất với sidepanel Tendoo đỏ, không thay đổi API/nhật ký thanh toán */\\n' +
+#   'body{background:\#fff8f8}\\n' +
+#   'button:hover:not(:disabled){filter:brightness(.97)}\\n' +
+#   '.panel,.plan{box-shadow:0 3px 15px \#8000120b}\\n' +
+#   '.portal-account-head{padding-bottom:8px;border-bottom:1px solid var(--tendoo-line)}\\n' +
+#   '.portal-account-head strong{color:\#930013;overflow-wrap:anywhere}\\n' +
+#   '.mst-accordion{padding:0 16px}\\n' +
+#   '.mst-accordion h2{font-size:19px;margin:0 0 8px}.mst-row .mst-name{color:\#4b5563;font-size:12px;margin-top:4px;font-weight:600}.mst-row .mst-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mst-accordion summary{cursor:pointer;list-style:none;font-weight:800;color:\#b00014;padding:15px 0;display:flex;gap:10px;align-items:center}\\n' +
+#   '.mst-accordion summary::-webkit-details-marker{display:none}\\n' +
+#   '.mst-accordion summary span{padding:1px 9px;border-radius:15px;background:\#fff1f2}\\n' +
+#   '.mst-accordion summary small{margin-left:auto}\\n' +
+#   '\#webAddMstForm input{width:auto;flex:1 1 200px}\\n' +
+#   '\#webAddMstForm button{white-space:nowrap}\\n' +
+#   'input:focus,select:focus{outline:2px solid \#e6001240;border-color:\#e60012}\\n' +
+#   '.license-token{color:\#b00014}\\n' +
+#   '\\n' +
+#   '\\n' +
+#   '/* Portal shares the compact red account layout from the extension. */\\n' +
+#   '.extension-download-link{display:inline-flex;align-items:center;padding:10px 13px;border-radius:9px;background:var(--tendoo);color:\#fff;text-decoration:none;font-size:13px;font-weight:750}\\n' +
+#   '.extension-download-link:hover{background:var(--tendoo-dark);color:\#fff}\\n' +
+#   '/* Five account actions always stay on one line. Narrow screens scroll this row horizontally. */\\n' +
+#   '.portal-account-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}\\n' +
+#   '.account-quick-actions{display:grid;grid-template-columns:repeat(5,minmax(145px,1fr));gap:7px;width:100%;overflow-x:auto;padding-bottom:4px}\\n' +
+#   '.account-quick-actions .account-link-btn,.account-quick-actions button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:39px;height:auto;min-width:0;margin:0;padding:7px 8px;text-align:center;white-space:nowrap;font-size:12px;line-height:1.15;border-radius:9px;text-decoration:none;font-weight:750}\\n' +
+#   '.account-quick-actions .account-link-btn{border:1px solid var(--tendoo-line);background:\#fff1f2;color:var(--tendoo-dark)}\\n' +
+#   '.account-quick-actions .account-link-btn:hover{background:\#ffe4e6}\\n' +
+#   '.account-quick-actions .extension-download-link{border-color:var(--tendoo);background:var(--tendoo);color:\#fff}\\n' +
+#   '.account-quick-actions .extension-download-link:hover{background:var(--tendoo-dark);color:\#fff}\\n' +
+#   '@media(max-width:600px){.portal-account-head .account-quick-actions{grid-template-columns:repeat(5,minmax(124px,1fr));gap:5px;max-width:100%}}\\n' +
+#   '\\n' +
+#   '.portal-header-actions{gap:8px;margin:0}\\n' +
+#   '.portal-admin-link{display:inline-flex;align-items:center;padding:10px 13px;border:1px solid var(--tendoo-line);border-radius:9px;background:\#fff1f2;color:var(--tendoo-dark);font-size:13px;font-weight:750;text-decoration:none}\\n' +
+#   '.portal-admin-link:hover{background:\#ffe4e6;color:var(--tendoo-dark)}\\n' +
+#   '\#adminLink[hidden],\#adminFooterLink[hidden]{display:none!important}\\n' +
+#   '.web-search-blink{background:\#ffedf2!important;border-color:\#e11d48!important;color:\#9f1239!important;animation:autotaxWebBlink 1.8s ease-in-out infinite;will-change:box-shadow}\\n' +
+#   '@keyframes autotaxWebBlink{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.32);opacity:1}50%{box-shadow:0 0 0 5px rgba(225,29,72,0);opacity:.58}}\\n' +
+#   '@media(prefers-reduced-motion:reduce){.web-search-blink{animation:none;will-change:auto}}\\n' +
+#   '@media(max-width:430px){.portal-header-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.portal-header-actions a{justify-content:center;text-align:center;padding:9px 6px;font-size:12px}}\\n' +
+#   '\\n' +
+#   '.portal-mode-toolbar{margin:12px 0;border-top:1px solid var(--tendoo-line);padding-top:10px}\\n' +
+#   '\#modeSection{display:grid;grid-template-columns:auto minmax(130px,250px);align-items:center;gap:6px 12px}\\n' +
+#   '\#modeSection[hidden]{display:none!important}\\n' +
+#   '\#modeSection label{margin:0;font-weight:750;color:\#9f1239}\\n' +
+#   '\#modeSection p{grid-column:1/-1;font-size:12px;margin:0 0 4px}\\n' +
+#   '.portal-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}\\n' +
+#   '.portal-quick-actions button{min-width:0;white-space:nowrap;padding:9px 5px}\\n' +
+#   '\#passwordPanel{border-color:var(--tendoo-line)}\\n' +
+#   '\#dashboard.autotax-force-password > *{opacity:.32;pointer-events:none}\\n' +
+#   '\#forcedPasswordDialog{width:min(440px,calc(100vw - 22px));max-width:96vw;border-radius:15px;border:1px solid \#fda4af;padding:22px;background:\#fff;color:\#1f2937;box-shadow:0 25px 90px \#17050c55}\\n' +
+#   '\#forcedPassw'... 50436 more characters
+#     at file:///mnt/data/a5-regression/tests/v32/portal-username-fast-login-v136.test.mjs:32:8
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: true,
+#   code: 'ERR_ASSERTION',
+#   actual: '<!doctype html>\\n' +
+#     '<html lang="vi">\\n' +
+#     '<head><script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>\\n' +
+#     '<meta name="application-version" content="1.2.30.4.12">\\n' +
+#     '<script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><meta name="description" content="Đăng nhập và quản lý tài khoản AutoTax, gói sử dụng và phân quyền nhóm.">\\n' +
+#     '<base href="/">\\n' +
+#     '<!-- Supabase Auth verifies the session before displaying account data.\\n' +
+#     '     No synchronous localStorage redirect: tokens may be rotating between tabs. --><noscript><meta http-equiv="refresh" content="0;url=/"></noscript>\\n' +
+#     '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */\\n' +
+#     '@supports (zoom:.8){body{zoom:.8}}\\n' +
+#     '@supports not (zoom:.8){body{transform:scale(.8);transform-origin:top left;width:125%}}\\n' +
+#     'header>a.brand{color:inherit;text-decoration:none;cursor:pointer}\\n' +
+#     'header>a.brand:focus-visible{outline:2px solid \#e11d48;outline-offset:3px;border-radius:6px}\\n' +
+#     '</style>\\n' +
+#     '<link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>\\n' +
+#     '<link rel="icon" type="image/x-icon" href="/favicon.svg?v=12417">\\n' +
+#     '<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=12417">\\n' +
+#     '<link rel="apple-touch-icon" sizes="180x180" href="/favicon.svg?v=12417">\\n' +
+#     '<title>AutoTax - Tra Cứu &amp; Tải HĐĐT</title>\\n' +
+#     '<style>\\n' +
+#     ':root{font-family:Roboto,Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:\#291b1f;background:\#fff8f8;--tendoo:\#e60012;--tendoo-dark:\#ba0010;--tendoo-soft:\#fff1f2;--tendoo-line:\#fecdd3}\\n' +
+#     '*{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:28px 16px}\\n' +
+#     'header,.row,.mst-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}\\n' +
+#     'header{margin-bottom:24px;position:sticky;top:0;z-index:5;background:\#fff;border:1px solid var(--tendoo-line);border-radius:12px;padding:10px 16px;box-shadow:0 2px 12px \#ae000f0d}.brand{font-size:21px;font-weight:850}.brand span{color:var(--tendoo)}\\n' +
+#     'h1{font-size:26px;margin:10px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:16px;margin:10px 0}\\n' +
+#     '.panel,.plan{background:\#fff;border:1px solid \#f1c7cc;border-radius:15px;padding:18px;margin:14px 0;box-shadow:0 6px 20px \#1e293b09}\\n' +
+#     '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}\\n' +
+#     '.grid .plan{margin:0}\\n' +
+#     '.package-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}\\n' +
+#     '.package-grid .plan{padding:14px;display:flex;flex-direction:column;min-width:0}\\n' +
+#     '.package-grid .plan h3{font-size:15px;margin:0 0 8px}\\n' +
+#     '.package-grid .plan p{font-size:12px;line-height:1.5;flex:1}\\n' +
+#     '.package-grid .plan .price{font-size:19px;margin:10px 0}\\n' +
+#     '.package-grid .plan button{width:100%;padding:9px 7px}\\n' +
+#     '@media(max-width:900px){.package-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}\\n' +
+#     '@media(max-width:600px){.package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}\\n' +
+#     '@media(max-width:360px){.package-grid{grid-template-columns:1fr}} .muted,small{color:\#64748b}.price{font-size:21px;display:block;margin:12px 0}\\n' +
+#     'label{font-size:13px;font-weight:650;display:block;margin:12px 0 6px}\\n' +
+#     'input,select{font:inherit;padding:10px 12px;border-radius:9px;border:1px solid \#cbd5e1;max-width:100%;min-width:0}\\n' +
+#     'input{width:100%}button{border:0;padding:11px 15px;border-radius:9px;background:var(--tendoo);color:\#fff;font:inherit;font-weight:700;cursor:pointer}\\n' +
+#     'button.secondary{background:\#fff1f2;color:\#991b1b;border:1px solid \#fecdd3}button:disabled{opacity:.55;cursor:not-allowed}\\n' +
+#     '.actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}\\n' +
+#     '.notice{margin:12px 0;padding:12px;border-radius:9px;background:var(--tendoo-soft);color:\#9f1239;white-space:pre-wrap}\\n' +
+#     '.error{background:\#fef2f2;color:\#991b1b}a{color:var(--tendoo-dark)}\\n' +
+#     '.mst-row{padding:11px 0;border-bottom:1px solid \#e2e8f0}.mst-row small{display:block;margin-top:4px}\\n' +
+#     '.stat strong{display:block;font-size:23px;margin:8px 0}.stat small{display:block}\\n' +
+#     '\#paymentQr{width:min(100%,270px);border:1px solid \#e2e8f0;border-radius:12px}\\n' +
+#     '.activation-grid{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}\\n' +
+#     '.activation-grid>.panel{flex:1 1 360px;min-width:0;margin:14px 0}\\n' +
+#     '\#paymentArea{text-align:center;scroll-margin-block:24px}\\n' +
+#     '\#paymentArea \#paymentQr{display:block;margin:14px auto}\\n' +
+#     '\#paymentArea \#paymentInfo{margin-left:auto;margin-right:auto;max-width:680px;overflow-wrap:anywhere}\\n' +
+#     '\#paymentArea .actions{justify-content:center}\\n' +
+#     '\#paymentArea small{display:block;margin:0 auto;max-width:650px;line-height:1.5}\\n' +
+#     '@media(max-width:700px){.activation-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.activation-grid>.panel{width:100%}}\\n' +
+#     'footer{padding:16px 0 28px;color:\#64748b;font-size:12px}\\n' +
+#     '.payment-success-modal{max-width:min(460px,92vw);padding:26px;border-radius:16px;border:1px solid \#d1fae5;background:\#fff;color:\#172033;box-shadow:0 24px 80px \#0f172a44}\\n' +
+#     '.payment-success-modal::backdrop{background:\#0f172a99}\\n' +
+#     '.payment-success-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}\\n' +
+#     '.payment-success-head span{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border-radius:50%;background:\#dcfce7;color:\#15803d;font-weight:800;font-size:26px}\\n' +
+#     '.payment-success-head h2{margin:0}\\n' +
+#     '[hidden]{display:none!important}\\n' +
+#     '@media(max-width:540px){.wrap{padding:18px 12px}.panel{padding:14px}h1{font-size:22px}}\\n' +
+#     ' \\n' +
+#     '/* Đồng nhất với sidepanel Tendoo đỏ, không thay đổi API/nhật ký thanh toán */\\n' +
+#     'body{background:\#fff8f8}\\n' +
+#     'button:hover:not(:disabled){filter:brightness(.97)}\\n' +
+#     '.panel,.plan{box-shadow:0 3px 15px \#8000120b}\\n' +
+#     '.portal-account-head{padding-bottom:8px;border-bottom:1px solid var(--tendoo-line)}\\n' +
+#     '.portal-account-head strong{color:\#930013;overflow-wrap:anywhere}\\n' +
+#     '.mst-accordion{padding:0 16px}\\n' +
+#     '.mst-accordion h2{font-size:19px;margin:0 0 8px}.mst-row .mst-name{color:\#4b5563;font-size:12px;margin-top:4px;font-weight:600}.mst-row .mst-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mst-accordion summary{cursor:pointer;list-style:none;font-weight:800;color:\#b00014;padding:15px 0;display:flex;gap:10px;align-items:center}\\n' +
+#     '.mst-accordion summary::-webkit-details-marker{display:none}\\n' +
+#     '.mst-accordion summary span{padding:1px 9px;border-radius:15px;background:\#fff1f2}\\n' +
+#     '.mst-accordion summary small{margin-left:auto}\\n' +
+#     '\#webAddMstForm input{width:auto;flex:1 1 200px}\\n' +
+#     '\#webAddMstForm button{white-space:nowrap}\\n' +
+#     'input:focus,select:focus{outline:2px solid \#e6001240;border-color:\#e60012}\\n' +
+#     '.license-token{color:\#b00014}\\n' +
+#     '\\n' +
+#     '\\n' +
+#     '/* Portal shares the compact red account layout from the extension. */\\n' +
+#     '.extension-download-link{display:inline-flex;align-items:center;padding:10px 13px;border-radius:9px;background:var(--tendoo);color:\#fff;text-decoration:none;font-size:13px;font-weight:750}\\n' +
+#     '.extension-download-link:hover{background:var(--tendoo-dark);color:\#fff}\\n' +
+#     '/* Five account actions always stay on one line. Narrow screens scroll this row horizontally. */\\n' +
+#     '.portal-account-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}\\n' +
+#     '.account-quick-actions{display:grid;grid-template-columns:repeat(5,minmax(145px,1fr));gap:7px;width:100%;overflow-x:auto;padding-bottom:4px}\\n' +
+#     '.account-quick-actions .account-link-btn,.account-quick-actions button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:39px;height:auto;min-width:0;margin:0;padding:7px 8px;text-align:center;white-space:nowrap;font-size:12px;line-height:1.15;border-radius:9px;text-decoration:none;font-weight:750}\\n' +
+#     '.account-quick-actions .account-link-btn{border:1px solid var(--tendoo-line);background:\#fff1f2;color:var(--tendoo-dark)}\\n' +
+#     '.account-quick-actions .account-link-btn:hover{background:\#ffe4e6}\\n' +
+#     '.account-quick-actions .extension-download-link{border-color:var(--tendoo);background:var(--tendoo);color:\#fff}\\n' +
+#     '.account-quick-actions .extension-download-link:hover{background:var(--tendoo-dark);color:\#fff}\\n' +
+#     '@media(max-width:600px){.portal-account-head .account-quick-actions{grid-template-columns:repeat(5,minmax(124px,1fr));gap:5px;max-width:100%}}\\n' +
+#     '\\n' +
+#     '.portal-header-actions{gap:8px;margin:0}\\n' +
+#     '.portal-admin-link{display:inline-flex;align-items:center;padding:10px 13px;border:1px solid var(--tendoo-line);border-radius:9px;background:\#fff1f2;color:var(--tendoo-dark);font-size:13px;font-weight:750;text-decoration:none}\\n' +
+#     '.portal-admin-link:hover{background:\#ffe4e6;color:var(--tendoo-dark)}\\n' +
+#     '\#adminLink[hidden],\#adminFooterLink[hidden]{display:none!important}\\n' +
+#     '.web-search-blink{background:\#ffedf2!important;border-color:\#e11d48!important;color:\#9f1239!important;animation:autotaxWebBlink 1.8s ease-in-out infinite;will-change:box-shadow}\\n' +
+#     '@keyframes autotaxWebBlink{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.32);opacity:1}50%{box-shadow:0 0 0 5px rgba(225,29,72,0);opacity:.58}}\\n' +
+#     '@media(prefers-reduced-motion:reduce){.web-search-blink{animation:none;will-change:auto}}\\n' +
+#     '@media(max-width:430px){.portal-header-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.portal-header-actions a{justify-content:center;text-align:center;padding:9px 6px;font-size:12px}}\\n' +
+#     '\\n' +
+#     '.portal-mode-toolbar{margin:12px 0;border-top:1px solid var(--tendoo-line);padding-top:10px}\\n' +
+#     '\#modeSection{display:grid;grid-template-columns:auto minmax(130px,250px);align-items:center;gap:6px 12px}\\n' +
+#     '\#modeSection[hidden]{display:none!important}\\n' +
+#     '\#modeSection label{margin:0;font-weight:750;color:\#9f1239}\\n' +
+#     '\#modeSection p{grid-column:1/-1;font-size:12px;margin:0 0 4px}\\n' +
+#     '.portal-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}\\n' +
+#     '.portal-quick-actions button{min-width:0;white-space:nowrap;padding:9px 5px}\\n' +
+#     '\#passwordPanel{border-color:var(--tendoo-line)}\\n' +
+#     '\#dashboard.autotax-force-password > *{opacity:.32;pointer-events:none}\\n' +
+#     '\#forcedPasswordDialog{width:min(440px,calc(100vw - 22px));max-width:96vw;border-radius:15px;border:1px solid \#fda4af;padding:22px;background:\#fff;color:\#1f2937;box-shadow:0 25px 90px \#17050c55}\\n' +
+#     '\#forcedPassw'... 50436 more characters,
+#   expected: /account-settings-v120\\.js\\?v=20261106tabstable137/,
+#   operator: 'match'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/portal-username-fast-login-v136.test.mjs
+not ok 39 - tests/v32/portal-username-fast-login-v136.test.mjs
+  ---
+  duration_ms: 48.323492
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/portal-username-fast-login-v136.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+#   assert(web.includes('rel="manifest" href="/manifest.webmanifest?v=132-install1"'))
+#     at file:///mnt/data/a5-regression/tests/v32/pwa-install-v132.test.mjs:12:1
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: true,
+#   code: 'ERR_ASSERTION',
+#   actual: false,
+#   expected: true,
+#   operator: '=='
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/pwa-install-v132.test.mjs
+not ok 40 - tests/v32/pwa-install-v132.test.mjs
+  ---
+  duration_ms: 45.075272
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/pwa-install-v132.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const restored=!preferred&&validMst\\(remembered\\)/. Input:
+# '/* Native GDT account session for AutoTax DEMO.\\n' +
+#   ' * Never needs an open hoadondientu tab. Tax JWT stays in JS memory; passwords\\n' +
+#   ' * use encrypted on-device storage scoped by AutoTax user ID and MST.\\n' +
+#   ' */\\n' +
+#   '(()=>{\\n' +
+#   "'use strict';\\n" +
+#   'const $=id=>document.getElementById(id);\\n' +
+#   "const BASE='https://lggtdlxztweyyzdcjkbg.supabase.co';\\n" +
+#   "const PUBLISHABLE='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';\\n" +
+#   "const GATEWAY=BASE+'/functions/v1/autotax-demo-gateway';\\n" +
+#   "const SESSION='autotax_license_session_v1';\\n" +
+#   "const MST=v=>String(v||'').replace(/\\\\D/g,'');\\n" +
+#   "const state={mst:'',token:'',company:'',key:'',captchaValue:'',captchaIssued:0,captchaSession:'',working:false};\\n" +
+#   "// Keep ONLY a valid government token in Chrome's volatile extension-session\\n" +
+#   '// storage, scoped by AutoTax account and MST. Never send it to the host page,\\n' +
+#   '// persistent local storage, the Web, or Supabase.\\n' +
+#   "const TAX_TRANSIT_KEY='autotax_tax_token_transit_r4';\\n" +
+#   'let taxTransitQueue=Promise.resolve();\\n' +
+#   'function taxTransit(write){\\n' +
+#   ' const next=taxTransitQueue.catch(()=>{}).then(write);\\n' +
+#   ' taxTransitQueue=next;return next;\\n' +
+#   '}\\n' +
+#   'function taxTokenExpiry(token){\\n' +
+#   " try{return Number(JSON.parse(atob(String(token).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp||0)*1000}\\n" +
+#   ' catch{return 0}\\n' +
+#   '}\\n' +
+#   'function holdTaxSession(){\\n' +
+#   ' const uid=currentAccountId,mst=state.mst,token=state.token,company=state.company;\\n' +
+#   ' if(!uid||!mst||!token||jwtSub(token)!==mst)return Promise.resolve(false);\\n' +
+#   ' return taxTransit(async()=>{\\n' +
+#   '  const session=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#   '  const expires=taxTokenExpiry(token);\\n' +
+#   '  if(session?.user?.id!==uid||expires<=Date.now()+30000)return false;\\n' +
+#   '  await chrome.storage.session.set({[TAX_TRANSIT_KEY]:{\\n' +
+#   "   uid,mst,token,company:String(company||'').slice(0,160),expires\\n" +
+#   '  }});return true;\\n' +
+#   ' });\\n' +
+#   '}\\n' +
+#   'function releaseTaxSession(uid,mst){\\n' +
+#   ' if(!uid||!mst)return Promise.resolve(false);\\n' +
+#   ' return taxTransit(async()=>{\\n' +
+#   '  const value=(await chrome.storage.session.get(TAX_TRANSIT_KEY))[TAX_TRANSIT_KEY];\\n' +
+#   '  if(value?.uid===uid&&value?.mst===mst)await chrome.storage.session.remove(TAX_TRANSIT_KEY);\\n' +
+#   '  return true;\\n' +
+#   ' });\\n' +
+#   '}\\n' +
+#   'async function restoreTaxSession(uid,mst,seq){\\n' +
+#   ' try{\\n' +
+#   '  await taxTransitQueue.catch(()=>{});\\n' +
+#   '  const [stored,owner]=(await Promise.all([\\n' +
+#   '   chrome.storage.session.get(TAX_TRANSIT_KEY),chrome.storage.local.get(SESSION)\\n' +
+#   '  ]));\\n' +
+#   '  const entry=stored[TAX_TRANSIT_KEY];\\n' +
+#   '  if(owner[SESSION]?.user?.id!==uid||entry?.uid!==uid||entry?.mst!==mst||\\n' +
+#   '     Number(entry.expires)<=Date.now()+30000||jwtSub(entry.token)!==mst||\\n' +
+#   '     currentAccountId!==uid||currentMst!==mst||profileSeq!==seq)return false;\\n' +
+#   "  state.mst=mst;state.token=entry.token;state.company=String(entry.company||'');\\n" +
+#   '  update();sessionChanged();return true;\\n' +
+#   ' }catch{return false}\\n' +
+#   '}\\n' +
+#   'const sessionChanged=()=>{\\n' +
+#   " document.dispatchEvent(new CustomEvent('autotax-demo-gdt-state',{\\n" +
+#   '  detail:{ready:ready(),mst:state.mst,company:state.company}\\n' +
+#   ' }));\\n' +
+#   ' if(ready())void holdTaxSession().catch(()=>{});\\n' +
+#   '};\\n' +
+#   "const profileKey=(user,mst)=>'gdt:'+user+':'+MST(mst);\\n" +
+#   "const pendingKey=user=>'autotax_mst_pwd_pending_v12412:'+user;\\n" +
+#   'async function markPasswordPending(user,mst){\\n' +
+#   ' if(!user||!validMst(mst))return;\\n' +
+#   ' const key=pendingKey(user);\\n' +
+#   ' try{\\n' +
+#   '  const existing=(await chrome.storage.local.get(key))[key];\\n' +
+#   '  const queued=Array.isArray(existing)?existing.filter(validMst):[];\\n' +
+#   '  if(!queued.includes(mst))queued.push(mst);\\n' +
+#   '  await chrome.storage.local.set({[key]:queued.slice(-100)});\\n' +
+#   " }catch(error){console.warn('Không đánh dấu được MST chờ đồng bộ:',error.message)}\\n" +
+#   " document.dispatchEvent(new CustomEvent('autotax-mst-password-pending',{detail:{userId:user,mst}}));\\n" +
+#   '}\\n' +
+#   "let currentAccountId='',currentMst='',captchaUrl='',profileSeq=0,authEpoch=0,captchaRequestSeq=0,captchaRecognitionScore=null;\\n" +
+#   "const emitSelectedMst=(userAction=false)=>document.dispatchEvent(new CustomEvent('autotax-gdt-selected-mst',{\\n" +
+#   " detail:{mst:currentMst||'',userId:currentAccountId,userAction}\\n" +
+#   '}));\\n' +
+#   "const LAST_MST_PREFIX='autotax_gdt_recent_mst_v1:';\\n" +
+#   "const CLEAR_MST_PREFIX='autotax_gdt_manual_clear_v12304:';\\n" +
+#   "const MST_SYNC='autotax_selected_mst_sync_v124g';\\n" +
+#   "const BLOCKED_PREFIX='autotax_gdt_autologin_blocked_v1:';\\n" +
+#   "let recentLoadedFor='',recentMst='',autoLoginBusy=false,lastSharedFingerprint='',manualClearAt=0;\\n" +
+#   'let selectionStorageFlight=Promise.resolve();\\n' +
+#   'function persistSelection(write){\\n' +
+#   ' // Storage writes for clear/change must be ordered, never race after quick typing.\\n' +
+#   ' const task=selectionStorageFlight.catch(()=>{}).then(write);\\n' +
+#   ' selectionStorageFlight=task;return task;\\n' +
+#   '}\\n' +
+#   "let lastProfilesFingerprint='',profilesGeneration=0;\\n" +
+#   'const autoAttempted=new Set();\\n' +
+#   'const lastMstKey=user=>LAST_MST_PREFIX+user;\\n' +
+#   'const clearMstKey=user=>CLEAR_MST_PREFIX+user;\\n' +
+#   "const blockedKey=(user,mst)=>BLOCKED_PREFIX+user+':'+mst;\\n" +
+#   'async function rememberedMstFor(user){\\n' +
+#   " if(!user)return '';\\n" +
+#   ' if(recentLoadedFor!==user){\\n' +
+#   "  recentLoadedFor=user;recentMst='';\\n" +
+#   '  const stored=await chrome.storage.local.get(lastMstKey(user));\\n' +
+#   '  if(recentLoadedFor===user)recentMst=MST(stored[lastMstKey(user)]);\\n' +
+#   ' }\\n' +
+#   ' return recentMst;\\n' +
+#   '}\\n' +
+#   'async function maybeAutoLogin(){\\n' +
+#   " const account=currentAccountId,mst=currentMst,epoch=authEpoch,marker=account+':'+mst;\\n" +
+#   ' if(!account||mst!==recentMst||!validMst(mst)||ready()||state.working||autoLoginBusy||\\n' +
+#   "    $('taxCredentialDialog')?.open||!$('demoGdtPassword').value||\\n" +
+#   "    !['mst','invoice'].includes(window.License?.getState?.()?.mode)||\\n" +
+#   '    // Saved MSTs may be awaiting whitelist consent; the login flow asks separately.\\n' +
+#   '    autoAttempted.has(marker))return;\\n' +
+#   ' autoLoginBusy=true;\\n' +
+#   ' try{\\n' +
+#   '  const blocked=(await chrome.storage.local.get(blockedKey(account,mst)))[blockedKey(account,mst)];\\n' +
+#   '  if(blocked||!sameProfile(account,mst,epoch)||ready())return;\\n' +
+#   '  autoAttempted.add(marker);\\n' +
+#   "  notice('Đang tự đăng nhập MST gần nhất '+mst+'…');\\n" +
+#   '  await login({automatic:true});\\n' +
+#   ' }catch(error){\\n' +
+#   '  if(currentAccountId===account&&currentMst===mst)\\n' +
+#   "   {notice('Chưa tự đăng nhập được MST '+mst+': '+error.message,true);if(!(window.License?.getSharedMsts?.()||[]).includes(mst)){ $('demoGdtMstNew').readOnly=true;openCredentials(); }}\\n" +
+#   ' }finally{autoLoginBusy=false}\\n' +
+#   '}\\n' +
+#   'const sameProfile=(account,mst,epoch)=>currentAccountId===account&&currentMst===mst&&authEpoch===epoch;\\n' +
+#   'function jwtSub(value){\\n' +
+#   ' try{\\n' +
+#   "  const p=JSON.parse(atob(value.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));\\n" +
+#   "  if(!p.sub||p.exp&&p.exp*1000<Date.now())return '';\\n" +
+#   '  return MST(p.sub);\\n' +
+#   " }catch{return ''}\\n" +
+#   '}\\n' +
+#   'function ready(){return !!state.token&&!!state.mst&&jwtSub(state.token)===state.mst}\\n' +
+#   'function notice(text,bad=false){\\n' +
+#   " const e=$('demoGdtStatus');e.textContent=text;e.classList.toggle('demo-error',bad);\\n" +
+#   " e.classList.toggle('demo-ok',!bad&&ready());\\n" +
+#   " const status=$('atAddonMstNotice');if(status){status.textContent=bad?text:'';status.hidden=!bad;}\\n" +
+#   '}\\n' +
+#   "function showCaptchaConfidence(text=''){\\n" +
+#   " const el=$('demoGdtCaptchaConfidence');if(!el)return;\\n" +
+#   ' el.textContent=text;el.hidden=!text;\\n' +
+#   '}\\n' +
+#   'const validMst=m=>/^(?:\\\\d{10}|\\\\d{12}|\\\\d{13})$/.test(MST(m));\\n' +
+#   "const selectedMst=()=>MST($('demoGdtMstNew')?.value||$('demoGdtMst').value);\\n" +
+#   'function update(){\\n' +
+#   ' const ok=ready(),ms=selectedMst();\\n' +
+#   " $('demoGdtLogout').hidden=!ok;\\n" +
+#   " $('demoGdtLogin').disabled=!validMst(ms)||state.working;\\n" +
+#   " $('demoGdtCaptchaReload').disabled=!validMst(ms)||state.working;\\n" +
+#   " $('demoGdtPassword').disabled=!validMst(ms)||state.working;\\n" +
+#   " const tick=$('demoGdtGrantMst'), granted=(window.License?.getAllowedProfiles?.()||[]).map(MST).includes(ms),shared=(window.License?.getSharedMsts?.()||[]).map(MST).includes(ms);\\n" +
+#   ' if(tick.dataset.mst!==ms||tick.dataset.owner!==currentAccountId){tick.dataset.mst=ms;tick.dataset.owner=currentAccountId;tick.checked=granted||shared;}\\n' +
+#   ' if(shared)tick.checked=true;\\n' +
+#   ' tick.disabled=!validMst(ms)||state.working||shared;\\n' +
+#   ' renderMstPicker();\\n' +
+#   '}\\n' +
+#   'function disconnect(){\\n' +
+#   ' const oldUid=currentAccountId,oldMst=state.mst;\\n' +
+#   ' if(oldUid&&oldMst)void releaseTaxSession(oldUid,oldMst).catch(()=>{});\\n' +
+#   ' ++authEpoch;\\n' +
+#   ' ++captchaRequestSeq;\\n' +
+#   " state.token='';state.mst='';state.company='';state.key='';state.captchaValue='';\\n" +
+#   " state.captchaIssued=0;state.captchaSession='';captchaRecognitionScore=null;\\n" +
+#   ' showCaptchaConfidence();\\n' +
+#   " if(captchaUrl){URL.revokeObjectURL(captchaUrl);captchaUrl=''}\\n" +
+#   " $('demoGdtCaptchaBox').hidden=true;\\n" +
+#   ' update();sessionChanged();\\n' +
+#   '}\\n' +
+#   'async function userSession(){\\n' +
+#   ' let stored=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#   ' if(stored?.expires_at&&stored.expires_at*1000<Date.now()+40000){\\n' +
+#   '  await window.License?.check?.();\\n' +
+#   '  stored=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#   ' }\\n' +
+#   " if(!stored?.user?.id||!stored?.access_token)throw Error('Đăng nhập tài khoản AutoTax trước.');\\n" +
+#   ' return stored;\\n' +
+#   '}\\n' +
+#   'async function request(op,params={},signal){\\n' +
+#   ' const s=await userSession();\\n' +
+#   " const r=await fetch(GATEWAY+'?forceFunctionRegion=ap-southeast-1',{\\n" +
+#   "  method:'POST',signal,cache:'no-store',\\n" +
+#   "  headers:{'Content-Type':'application/json',apikey:PUBLISHABLE,Authorization:'Bearer '+s.access_token},\\n" +
+#   '  body:JSON.stringify({op,...params})\\n' +
+#   ' });\\n' +
+#   ' return r;\\n' +
+#   '}\\n' +
+#   'async function messageOf(response){\\n' +
+#   ' const data=await response.json().catch(()=>({}));\\n' +
+#   ' const code=String(data.error||data.message||response.status);\\n' +
+#   ' const errors={\\n' +
+#   "  origin_not_allowed:'ID tiện ích không trùng phiên kết nối máy chủ.',\\n" +
+#   "  invalid_login_details:'Kiểm tra MST, mật khẩu hoặc CAPTCHA và thử lại.',\\n" +
+#   "  gdt_captcha_unavailable:'Máy chủ chưa lấy được CAPTCHA từ cổng Thuế.',\\n" +
+#   "  gdt_captcha_timeout:'Đã hết thời gian nhận CAPTCHA từ cổng Thuế.',\\n" +
+#   "  gdt_timeout:'Cổng Thuế phản hồi quá chậm.',\\n" +
+#   "  gdt_mst_mismatch:'MST cổng Thuế không trùng hồ sơ đã chọn.',\\n" +
+#   "  autotax_session_expired:'Phiên AutoTax hết hạn. Đăng nhập lại tài khoản.',\\n" +
+#   "  mst_profile_not_configured:'MST chưa được cấu hình cho tài khoản AutoTax.',\\n" +
+#   "  mst_package_expired:'Gói MST đã hết hạn.',\\n" +
+#   "  mst_capacity_reduced:'MST vượt quá hồ sơ đang được cấp phép.'\\n" +
+#   ' };\\n' +
+#   ' return errors[code]||code;\\n' +
+#   '}\\n' +
+#   'function captchaSvg(raw){\\n' +
+#   " let svg=String(raw||'').trim();\\n" +
+#   " if(svg.startsWith('data:image/svg+xml;base64,'))svg=atob(svg.split(',').slice(1).join(','));\\n" +
+#   " else if(svg.startsWith('data:image/svg+xml,'))svg=decodeURIComponent"... 34126 more characters
+#     at file:///mnt/data/a5-regression/tests/v32/recent-mst-fastboot-v144.test.mjs:17:8
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: true,
+#   code: 'ERR_ASSERTION',
+#   actual: '/* Native GDT account session for AutoTax DEMO.\\n' +
+#     ' * Never needs an open hoadondientu tab. Tax JWT stays in JS memory; passwords\\n' +
+#     ' * use encrypted on-device storage scoped by AutoTax user ID and MST.\\n' +
+#     ' */\\n' +
+#     '(()=>{\\n' +
+#     "'use strict';\\n" +
+#     'const $=id=>document.getElementById(id);\\n' +
+#     "const BASE='https://lggtdlxztweyyzdcjkbg.supabase.co';\\n" +
+#     "const PUBLISHABLE='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';\\n" +
+#     "const GATEWAY=BASE+'/functions/v1/autotax-demo-gateway';\\n" +
+#     "const SESSION='autotax_license_session_v1';\\n" +
+#     "const MST=v=>String(v||'').replace(/\\\\D/g,'');\\n" +
+#     "const state={mst:'',token:'',company:'',key:'',captchaValue:'',captchaIssued:0,captchaSession:'',working:false};\\n" +
+#     "// Keep ONLY a valid government token in Chrome's volatile extension-session\\n" +
+#     '// storage, scoped by AutoTax account and MST. Never send it to the host page,\\n' +
+#     '// persistent local storage, the Web, or Supabase.\\n' +
+#     "const TAX_TRANSIT_KEY='autotax_tax_token_transit_r4';\\n" +
+#     'let taxTransitQueue=Promise.resolve();\\n' +
+#     'function taxTransit(write){\\n' +
+#     ' const next=taxTransitQueue.catch(()=>{}).then(write);\\n' +
+#     ' taxTransitQueue=next;return next;\\n' +
+#     '}\\n' +
+#     'function taxTokenExpiry(token){\\n' +
+#     " try{return Number(JSON.parse(atob(String(token).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp||0)*1000}\\n" +
+#     ' catch{return 0}\\n' +
+#     '}\\n' +
+#     'function holdTaxSession(){\\n' +
+#     ' const uid=currentAccountId,mst=state.mst,token=state.token,company=state.company;\\n' +
+#     ' if(!uid||!mst||!token||jwtSub(token)!==mst)return Promise.resolve(false);\\n' +
+#     ' return taxTransit(async()=>{\\n' +
+#     '  const session=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#     '  const expires=taxTokenExpiry(token);\\n' +
+#     '  if(session?.user?.id!==uid||expires<=Date.now()+30000)return false;\\n' +
+#     '  await chrome.storage.session.set({[TAX_TRANSIT_KEY]:{\\n' +
+#     "   uid,mst,token,company:String(company||'').slice(0,160),expires\\n" +
+#     '  }});return true;\\n' +
+#     ' });\\n' +
+#     '}\\n' +
+#     'function releaseTaxSession(uid,mst){\\n' +
+#     ' if(!uid||!mst)return Promise.resolve(false);\\n' +
+#     ' return taxTransit(async()=>{\\n' +
+#     '  const value=(await chrome.storage.session.get(TAX_TRANSIT_KEY))[TAX_TRANSIT_KEY];\\n' +
+#     '  if(value?.uid===uid&&value?.mst===mst)await chrome.storage.session.remove(TAX_TRANSIT_KEY);\\n' +
+#     '  return true;\\n' +
+#     ' });\\n' +
+#     '}\\n' +
+#     'async function restoreTaxSession(uid,mst,seq){\\n' +
+#     ' try{\\n' +
+#     '  await taxTransitQueue.catch(()=>{});\\n' +
+#     '  const [stored,owner]=(await Promise.all([\\n' +
+#     '   chrome.storage.session.get(TAX_TRANSIT_KEY),chrome.storage.local.get(SESSION)\\n' +
+#     '  ]));\\n' +
+#     '  const entry=stored[TAX_TRANSIT_KEY];\\n' +
+#     '  if(owner[SESSION]?.user?.id!==uid||entry?.uid!==uid||entry?.mst!==mst||\\n' +
+#     '     Number(entry.expires)<=Date.now()+30000||jwtSub(entry.token)!==mst||\\n' +
+#     '     currentAccountId!==uid||currentMst!==mst||profileSeq!==seq)return false;\\n' +
+#     "  state.mst=mst;state.token=entry.token;state.company=String(entry.company||'');\\n" +
+#     '  update();sessionChanged();return true;\\n' +
+#     ' }catch{return false}\\n' +
+#     '}\\n' +
+#     'const sessionChanged=()=>{\\n' +
+#     " document.dispatchEvent(new CustomEvent('autotax-demo-gdt-state',{\\n" +
+#     '  detail:{ready:ready(),mst:state.mst,company:state.company}\\n' +
+#     ' }));\\n' +
+#     ' if(ready())void holdTaxSession().catch(()=>{});\\n' +
+#     '};\\n' +
+#     "const profileKey=(user,mst)=>'gdt:'+user+':'+MST(mst);\\n" +
+#     "const pendingKey=user=>'autotax_mst_pwd_pending_v12412:'+user;\\n" +
+#     'async function markPasswordPending(user,mst){\\n' +
+#     ' if(!user||!validMst(mst))return;\\n' +
+#     ' const key=pendingKey(user);\\n' +
+#     ' try{\\n' +
+#     '  const existing=(await chrome.storage.local.get(key))[key];\\n' +
+#     '  const queued=Array.isArray(existing)?existing.filter(validMst):[];\\n' +
+#     '  if(!queued.includes(mst))queued.push(mst);\\n' +
+#     '  await chrome.storage.local.set({[key]:queued.slice(-100)});\\n' +
+#     " }catch(error){console.warn('Không đánh dấu được MST chờ đồng bộ:',error.message)}\\n" +
+#     " document.dispatchEvent(new CustomEvent('autotax-mst-password-pending',{detail:{userId:user,mst}}));\\n" +
+#     '}\\n' +
+#     "let currentAccountId='',currentMst='',captchaUrl='',profileSeq=0,authEpoch=0,captchaRequestSeq=0,captchaRecognitionScore=null;\\n" +
+#     "const emitSelectedMst=(userAction=false)=>document.dispatchEvent(new CustomEvent('autotax-gdt-selected-mst',{\\n" +
+#     " detail:{mst:currentMst||'',userId:currentAccountId,userAction}\\n" +
+#     '}));\\n' +
+#     "const LAST_MST_PREFIX='autotax_gdt_recent_mst_v1:';\\n" +
+#     "const CLEAR_MST_PREFIX='autotax_gdt_manual_clear_v12304:';\\n" +
+#     "const MST_SYNC='autotax_selected_mst_sync_v124g';\\n" +
+#     "const BLOCKED_PREFIX='autotax_gdt_autologin_blocked_v1:';\\n" +
+#     "let recentLoadedFor='',recentMst='',autoLoginBusy=false,lastSharedFingerprint='',manualClearAt=0;\\n" +
+#     'let selectionStorageFlight=Promise.resolve();\\n' +
+#     'function persistSelection(write){\\n' +
+#     ' // Storage writes for clear/change must be ordered, never race after quick typing.\\n' +
+#     ' const task=selectionStorageFlight.catch(()=>{}).then(write);\\n' +
+#     ' selectionStorageFlight=task;return task;\\n' +
+#     '}\\n' +
+#     "let lastProfilesFingerprint='',profilesGeneration=0;\\n" +
+#     'const autoAttempted=new Set();\\n' +
+#     'const lastMstKey=user=>LAST_MST_PREFIX+user;\\n' +
+#     'const clearMstKey=user=>CLEAR_MST_PREFIX+user;\\n' +
+#     "const blockedKey=(user,mst)=>BLOCKED_PREFIX+user+':'+mst;\\n" +
+#     'async function rememberedMstFor(user){\\n' +
+#     " if(!user)return '';\\n" +
+#     ' if(recentLoadedFor!==user){\\n' +
+#     "  recentLoadedFor=user;recentMst='';\\n" +
+#     '  const stored=await chrome.storage.local.get(lastMstKey(user));\\n' +
+#     '  if(recentLoadedFor===user)recentMst=MST(stored[lastMstKey(user)]);\\n' +
+#     ' }\\n' +
+#     ' return recentMst;\\n' +
+#     '}\\n' +
+#     'async function maybeAutoLogin(){\\n' +
+#     " const account=currentAccountId,mst=currentMst,epoch=authEpoch,marker=account+':'+mst;\\n" +
+#     ' if(!account||mst!==recentMst||!validMst(mst)||ready()||state.working||autoLoginBusy||\\n' +
+#     "    $('taxCredentialDialog')?.open||!$('demoGdtPassword').value||\\n" +
+#     "    !['mst','invoice'].includes(window.License?.getState?.()?.mode)||\\n" +
+#     '    // Saved MSTs may be awaiting whitelist consent; the login flow asks separately.\\n' +
+#     '    autoAttempted.has(marker))return;\\n' +
+#     ' autoLoginBusy=true;\\n' +
+#     ' try{\\n' +
+#     '  const blocked=(await chrome.storage.local.get(blockedKey(account,mst)))[blockedKey(account,mst)];\\n' +
+#     '  if(blocked||!sameProfile(account,mst,epoch)||ready())return;\\n' +
+#     '  autoAttempted.add(marker);\\n' +
+#     "  notice('Đang tự đăng nhập MST gần nhất '+mst+'…');\\n" +
+#     '  await login({automatic:true});\\n' +
+#     ' }catch(error){\\n' +
+#     '  if(currentAccountId===account&&currentMst===mst)\\n' +
+#     "   {notice('Chưa tự đăng nhập được MST '+mst+': '+error.message,true);if(!(window.License?.getSharedMsts?.()||[]).includes(mst)){ $('demoGdtMstNew').readOnly=true;openCredentials(); }}\\n" +
+#     ' }finally{autoLoginBusy=false}\\n' +
+#     '}\\n' +
+#     'const sameProfile=(account,mst,epoch)=>currentAccountId===account&&currentMst===mst&&authEpoch===epoch;\\n' +
+#     'function jwtSub(value){\\n' +
+#     ' try{\\n' +
+#     "  const p=JSON.parse(atob(value.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));\\n" +
+#     "  if(!p.sub||p.exp&&p.exp*1000<Date.now())return '';\\n" +
+#     '  return MST(p.sub);\\n' +
+#     " }catch{return ''}\\n" +
+#     '}\\n' +
+#     'function ready(){return !!state.token&&!!state.mst&&jwtSub(state.token)===state.mst}\\n' +
+#     'function notice(text,bad=false){\\n' +
+#     " const e=$('demoGdtStatus');e.textContent=text;e.classList.toggle('demo-error',bad);\\n" +
+#     " e.classList.toggle('demo-ok',!bad&&ready());\\n" +
+#     " const status=$('atAddonMstNotice');if(status){status.textContent=bad?text:'';status.hidden=!bad;}\\n" +
+#     '}\\n' +
+#     "function showCaptchaConfidence(text=''){\\n" +
+#     " const el=$('demoGdtCaptchaConfidence');if(!el)return;\\n" +
+#     ' el.textContent=text;el.hidden=!text;\\n' +
+#     '}\\n' +
+#     'const validMst=m=>/^(?:\\\\d{10}|\\\\d{12}|\\\\d{13})$/.test(MST(m));\\n' +
+#     "const selectedMst=()=>MST($('demoGdtMstNew')?.value||$('demoGdtMst').value);\\n" +
+#     'function update(){\\n' +
+#     ' const ok=ready(),ms=selectedMst();\\n' +
+#     " $('demoGdtLogout').hidden=!ok;\\n" +
+#     " $('demoGdtLogin').disabled=!validMst(ms)||state.working;\\n" +
+#     " $('demoGdtCaptchaReload').disabled=!validMst(ms)||state.working;\\n" +
+#     " $('demoGdtPassword').disabled=!validMst(ms)||state.working;\\n" +
+#     " const tick=$('demoGdtGrantMst'), granted=(window.License?.getAllowedProfiles?.()||[]).map(MST).includes(ms),shared=(window.License?.getSharedMsts?.()||[]).map(MST).includes(ms);\\n" +
+#     ' if(tick.dataset.mst!==ms||tick.dataset.owner!==currentAccountId){tick.dataset.mst=ms;tick.dataset.owner=currentAccountId;tick.checked=granted||shared;}\\n' +
+#     ' if(shared)tick.checked=true;\\n' +
+#     ' tick.disabled=!validMst(ms)||state.working||shared;\\n' +
+#     ' renderMstPicker();\\n' +
+#     '}\\n' +
+#     'function disconnect(){\\n' +
+#     ' const oldUid=currentAccountId,oldMst=state.mst;\\n' +
+#     ' if(oldUid&&oldMst)void releaseTaxSession(oldUid,oldMst).catch(()=>{});\\n' +
+#     ' ++authEpoch;\\n' +
+#     ' ++captchaRequestSeq;\\n' +
+#     " state.token='';state.mst='';state.company='';state.key='';state.captchaValue='';\\n" +
+#     " state.captchaIssued=0;state.captchaSession='';captchaRecognitionScore=null;\\n" +
+#     ' showCaptchaConfidence();\\n' +
+#     " if(captchaUrl){URL.revokeObjectURL(captchaUrl);captchaUrl=''}\\n" +
+#     " $('demoGdtCaptchaBox').hidden=true;\\n" +
+#     ' update();sessionChanged();\\n' +
+#     '}\\n' +
+#     'async function userSession(){\\n' +
+#     ' let stored=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#     ' if(stored?.expires_at&&stored.expires_at*1000<Date.now()+40000){\\n' +
+#     '  await window.License?.check?.();\\n' +
+#     '  stored=(await chrome.storage.local.get(SESSION))[SESSION];\\n' +
+#     ' }\\n' +
+#     " if(!stored?.user?.id||!stored?.access_token)throw Error('Đăng nhập tài khoản AutoTax trước.');\\n" +
+#     ' return stored;\\n' +
+#     '}\\n' +
+#     'async function request(op,params={},signal){\\n' +
+#     ' const s=await userSession();\\n' +
+#     " const r=await fetch(GATEWAY+'?forceFunctionRegion=ap-southeast-1',{\\n" +
+#     "  method:'POST',signal,cache:'no-store',\\n" +
+#     "  headers:{'Content-Type':'application/json',apikey:PUBLISHABLE,Authorization:'Bearer '+s.access_token},\\n" +
+#     '  body:JSON.stringify({op,...params})\\n' +
+#     ' });\\n' +
+#     ' return r;\\n' +
+#     '}\\n' +
+#     'async function messageOf(response){\\n' +
+#     ' const data=await response.json().catch(()=>({}));\\n' +
+#     ' const code=String(data.error||data.message||response.status);\\n' +
+#     ' const errors={\\n' +
+#     "  origin_not_allowed:'ID tiện ích không trùng phiên kết nối máy chủ.',\\n" +
+#     "  invalid_login_details:'Kiểm tra MST, mật khẩu hoặc CAPTCHA và thử lại.',\\n" +
+#     "  gdt_captcha_unavailable:'Máy chủ chưa lấy được CAPTCHA từ cổng Thuế.',\\n" +
+#     "  gdt_captcha_timeout:'Đã hết thời gian nhận CAPTCHA từ cổng Thuế.',\\n" +
+#     "  gdt_timeout:'Cổng Thuế phản hồi quá chậm.',\\n" +
+#     "  gdt_mst_mismatch:'MST cổng Thuế không trùng hồ sơ đã chọn.',\\n" +
+#     "  autotax_session_expired:'Phiên AutoTax hết hạn. Đăng nhập lại tài khoản.',\\n" +
+#     "  mst_profile_not_configured:'MST chưa được cấu hình cho tài khoản AutoTax.',\\n" +
+#     "  mst_package_expired:'Gói MST đã hết hạn.',\\n" +
+#     "  mst_capacity_reduced:'MST vượt quá hồ sơ đang được cấp phép.'\\n" +
+#     ' };\\n' +
+#     ' return errors[code]||code;\\n' +
+#     '}\\n' +
+#     'function captchaSvg(raw){\\n' +
+#     " let svg=String(raw||'').trim();\\n" +
+#     " if(svg.startsWith('data:image/svg+xml;base64,'))svg=atob(svg.split(',').slice(1).join(','));\\n" +
+#     " else if(svg.startsWith('data:image/svg+xml,'))svg=decodeURIComponent"... 34126 more characters,
+#   expected: /const restored=!preferred&&validMst\\(remembered\\)/,
+#   operator: 'match'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/recent-mst-fastboot-v144.test.mjs
+not ok 41 - tests/v32/recent-mst-fastboot-v144.test.mjs
+  ---
+  duration_ms: 60.99833
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/recent-mst-fastboot-v144.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS: 9 quota scenarios, username & email validation, 46/62-column Excel and both Add-on invoice forms
+# Subtest: tests/v32/signup-mode-regression.test.mjs
+ok 42 - tests/v32/signup-mode-regression.test.mjs
+  ---
+  duration_ms: 36.813916
+  type: 'test'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: Cache logic must be identical on Web and Add-on
+# + actual - expected
+# + '/* AutoTax V1.2.6 — persistent local invoice clipboard/cache.\\n' +
+# +   ' * Stores account-scoped invoice lists and invoice payloads locally so Web/Lite/PWA\\n' +
+# +   ' * and Extension can restore prior work quickly after reload. Never stores passwords,\\n' +
+# +   ' * GDT/AutoTax tokens, CAPTCHA, or Supabase sessions.\\n' +
+# +   ' * Live entitlement/quota checks remain mandatory before a NEW live search.\\n' +
+# +   ' */\\n' +
+# +   '(()=>{\\n' +
+# +   "'use strict';\\n" +
+# +   "const DB='autotax_invoice_details_v120', DETAIL_STORE='invoices', SEARCH_STORE='searches', VERSION=2;\\n" +
+# +   'const MAX_DETAIL_ITEMS=5000, MEMORY_ITEMS=180, MAX_ITEM_BYTES=5*1024*1024;\\n' +
+# +   'const MAX_SEARCH_ITEMS=500, MAX_SEARCH_ROWS=50000;\\n' +
+# +   'const RETENTION_DAYS=365, TTL_MS=RETENTION_DAYS*24*60*60*1000;\\n' +
+# +   'let opening, writes=0, hits=0, misses=0, searchHits=0, searchMisses=0;\\n' +
+# +   'const memory=new Map();\\n' +
+# +   "const validScope=s=>!!s&&typeof s.userId==='string'&&s.userId.length>0&&\\n" +
+# +   " typeof s.mst==='string'&&/^\\\\d{10,13}$/.test(s.mst);\\n" +
+# - '/* AutoTax XML cache: OPFS originals, small OPFS search snapshots, transient parsed details. */\\n' +
+# -   "(()=>{'use strict';\\n" +
+# -   'const backend=()=>globalThis.AutoTaxLocalXml;\\n' +
+# -   "const TTL=365*86400000,MAX_ROWS=50000,MAX_BYTES=8*1024*1024,MAX_MEMORY=180,ROOT='autotax-search-v1';\\n" +
+# -   'const memory=new Map(),memorySizes=new Map(),memoryGenerations=new Map();let memoryBytes=0,hits=0,misses=0,searchHits=0,searchMisses=0;\\n' +
+# -   'const validScope=s=>!!s&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s.userId)&&/^(?:\\\\d{10}|\\\\d{12}|\\\\d{13})$/.test(s.mst);\\n' +
+#     "const identity=r=>[r?.kind,r?.form,r?.khmshdon,r?.khhdon,r?.shdon,r?.nbmst,r?.nmmst].map(v=>String(v??'')).join('|');\\n" +
+#     "const fingerprint=r=>[r?.tdlap,r?.tthai,r?.ttxly,r?.tgtttbso,r?.tgtthue,r?.id].map(v=>String(v??'')).join('|');\\n" +
+# +   "const detailKey=(scope,row)=>'xmlmeta4|'+scope.userId+'|'+scope.mst+'|'+identity(row)+'|'+fingerprint(row);\\n" +
+# +   "const scopeKey=scope=>scope.userId+'|'+scope.mst;\\n" +
+# +   'const stable=value=>{\\n' +
+# +   ' if(Array.isArray(value))return value.map(stable);\\n' +
+# +   " if(value&&typeof value==='object'){\\n" +
+# +   '  const out={};for(const key of Object.keys(value).sort())out[key]=stable(value[key]);return out;\\n' +
+# +   ' }\\n' +
+# +   ' return value??null;\\n' +
+# +   '};\\n' +
+# +   'const normalizeQuery=q=>({\\n' +
+# +   " from:String(q?.from||''),to:String(q?.to||''),\\n" +
+# +   ' kinds:[...(q?.kinds||[])].map(String).sort(),\\n' +
+# +   ' forms:[...(q?.forms||[])].map(String).sort(),\\n' +
+# +   ' filters:stable(q?.filters||{}),\\n' +
+# +   " mode:String(q?.mode||'')\\n" +
+# +   '});\\n' +
+# +   "const searchKey=(scope,q)=>'search4|'+scope.userId+'|'+scope.mst+'|'+JSON.stringify(normalizeQuery(q));\\n" +
+# +   'function remember(key,record){\\n' +
+# +   ' memory.delete(key);memory.set(key,record);\\n' +
+# +   ' while(memory.size>MEMORY_ITEMS)memory.delete(memory.keys().next().value);\\n' +
+# -   "const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v??null;\\n" +
+# -   "const queryOf=q=>({from:String(q?.from||''),to:String(q?.to||''),kinds:[...(q?.kinds||[])].map(String).sort(),forms:[...(q?.forms||[])].map(String).sort(),filters:stable(q?.filters||{}),mode:String(q?.mode||'')});\\n" +
+# -   "const scopeKey=s=>s.userId.toLowerCase()+'|'+s.mst+'|';\\n" +
+# -   'const detailKey=(s,r)=>scopeKey(s)+JSON.stringify([identity(r),fingerprint(r)]);\\n' +
+# -   '// Only original XML is persisted. Keep supplemental JSON-derived fields\\n' +
+# -   '// in a bounded transient cache, not a copy of the full source archive/PDF.\\n' +
+# -   'function forget(k){memoryBytes-=memorySizes.get(k)||0;memorySizes.delete(k);memoryGenerations.delete(k);memory.delete(k);}\\n' +
+# -   'function remember(k,d,generation=null){\\n' +
+# -   ' const {source,head,lines,fees,rates,xmlFields,diagnostics,xml}=d;\\n' +
+# -   " const lean={source,head,lines,fees,rates,xmlFields,diagnostics,...(xml instanceof Uint8Array?{xml,files:{'invoice.xml':xml}}:{})};\\n" +
+# -   ' let size;try{size=JSON.stringify({head,lines,fees,rates,xmlFields,diagnostics}).length*2+(xml?.byteLength||0);}catch{return;}\\n' +
+# -   ' if(size>8*1024*1024)return;\\n' +
+# -   ' forget(k);memory.set(k,lean);memorySizes.set(k,size);if(generation)memoryGenerations.set(k,generation);memoryBytes+=size;\\n' +
+# -   ' while(memory.size>MAX_MEMORY||memoryBytes>32*1024*1024)forget(memory.keys().next().value);\\n' +
+#     '}\\n' +
+# +   'function open(){\\n' +
+# +   " if(!('indexedDB' in globalThis))return Promise.resolve(null);\\n" +
+# +   ' if(opening)return opening;\\n' +
+# +   ' opening=new Promise(resolve=>{\\n' +
+# +   '  let req;try{req=indexedDB.open(DB,VERSION)}catch{return resolve(null)}\\n' +
+# +   '  req.onupgradeneeded=()=>{\\n' +
+# +   '   const db=req.result;\\n' +
+# +   '   if(!db.objectStoreNames.contains(DETAIL_STORE)){\\n' +
+# +   "    const st=db.createObjectStore(DETAIL_STORE,{keyPath:'key'});st.createIndex('savedAt','savedAt');\\n" +
+# +   '   }\\n' +
+# +   '   if(!db.objectStoreNames.contains(SEARCH_STORE)){\\n' +
+# +   "    const st=db.createObjectStore(SEARCH_STORE,{keyPath:'key'});\\n" +
+# +   "    st.createIndex('savedAt','savedAt');\\n" +
+# +   "    st.createIndex('scopeSaved',['scopeKey','savedAt']);\\n" +
+# +   '   }\\n' +
+# +   '  };\\n' +
+# +   '  req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);req.onblocked=()=>resolve(null);\\n' +
+# +   ' });\\n' +
+# +   ' return opening;\\n' +
+# -   'async function getXml(scope,row){if(!validScope(scope)||!row)return null;try{const b=await backend()?.preferredRead(scope,row);return b?backend().parse(scope,row,b):null;}catch{return null;}}\\n' +
+# -   '// A persistent XML hit can lack item lines or HTML; a richer in-memory\\n' +
+# -   '// response may supplement it, but must never substitute different XML bytes.\\n' +
+# -   'function sufficient(d,row,{metadataOnly=false,requireXml=false,requireHtml=false}={}){\\n' +
+# -   " if(!d||!['xml','detail'].includes(d.source)||!d.head)return false;\\n" +
+# -   ' const noXml=Number(row.ttxly)===6;\\n' +
+# -   ' if(requireXml&&!noXml&&!(d.xml instanceof Uint8Array))return false;\\n' +
+# -   ' if(requireHtml&&!noXml&&!Object.keys(d.files||{}).some(n=>/\\\\.html?$/i.test(n)))return false;\\n' +
+# -   ' if(!metadataOnly&&(!Array.isArray(d.lines)||!d.lines.length))return false;\\n' +
+# -   ' return true;\\n' +
+#     '}\\n' +
+# +   'async function getRecord(store,key){\\n' +
+# +   ' const db=await open();if(!db)return null;\\n' +
+# +   ' return new Promise(resolve=>{\\n' +
+# +   '  try{\\n' +
+# +   "   const req=db.transaction(store,'readonly').objectStore(store).get(key);\\n" +
+# +   '   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null);\\n' +
+# +   '  }catch{resolve(null)}\\n' +
+# +   ' });\\n' +
+# +   '}\\n' +
+# +   'async function removeRecord(store,key){\\n' +
+# +   ' if(store===DETAIL_STORE)memory.delete(key);\\n' +
+# +   ' const db=await open();if(!db)return;\\n' +
+# +   " try{db.transaction(store,'readwrite').objectStore(store).delete(key)}catch{}\\n" +
+# +   '}\\n' +
+# +   'function measure(detail){\\n' +
+# +   ' let size=0;try{\\n' +
+# +   "  for(const data of Object.values(detail?.files||{}))size+=data?.byteLength??(typeof data==='string'?data.length*2:0);\\n" +
+# +   '  size+=detail?.xml?.byteLength||0;\\n' +
+# +   '  size+=JSON.stringify({head:detail?.head,lines:detail?.lines,fees:detail?.fees,json:detail?.json})?.length*2||0;\\n' +
+# +   ' }catch{return Infinity}\\n' +
+# +   ' return size;\\n' +
+# +   '}\\n' +
+# +   'async function trimStore(store,maxItems){\\n' +
+# +   ' const db=await open();if(!db)return;\\n' +
+# +   ' try{\\n' +
+# +   '  await new Promise(resolve=>{\\n' +
+# +   "   const tx=db.transaction(store,'readwrite'),st=tx.objectStore(store),records=[];\\n" +
+# +   '   st.openCursor().onsuccess=e=>{\\n' +
+# +   '    const cur=e.target.result;\\n' +
+# +   '    if(cur){records.push({key:cur.primaryKey,savedAt:Number(cur.value.savedAt)||0,expiresAt:Number(cur.value.expiresAt)||0});cur.continue();return}\\n' +
+# +   '    const now=Date.now(),expired=records.filter(r=>r.expiresAt&&r.expiresAt<=now).map(r=>r.key);\\n' +
+# +   '    const rest=records.filter(r=>!r.expiresAt||r.expiresAt>now).sort((a,b)=>a.savedAt-b.savedAt);\\n' +
+# +   '    const extra=Math.max(0,rest.length-maxItems);\\n' +
+# +   '    for(const id of [...expired,...rest.slice(0,extra).map(r=>r.key)])st.delete(id);\\n' +
+# +   '   };\\n' +
+# +   '   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();\\n' +
+# +   '  });\\n' +
+# +   ' }catch{}\\n' +
+# +   '}\\n' +
+# +   'async function get(scope,row){\\n' +
+# -   'async function get(scope,row,options={}){\\n' +
+#     ' if(!validScope(scope)||!row)return null;\\n' +
+# +   ' const key=detailKey(scope,row),now=Date.now();\\n' +
+# +   ' let record=memory.get(key);if(!record)record=await getRecord(DETAIL_STORE,key);\\n' +
+# +   ' if(record?.expiresAt>now&&record.detail){hits++;remember(key,record);return record.detail}\\n' +
+# +   ' misses++;if(record)void removeRecord(DETAIL_STORE,key);return null;\\n' +
+# +   '}\\n' +
+# +   'async function put(scope,row,detail){\\n' +
+# +   " if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return false;\\n" +
+# +   ' const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return false;\\n' +
+# +   ' const key=detailKey(scope,row),now=Date.now(),record={key,savedAt:now,expiresAt:now+TTL_MS,detail};\\n' +
+# +   ' remember(key,record);\\n' +
+# +   ' const db=await open();if(!db)return true;\\n' +
+# +   ' try{\\n' +
+# +   '  await new Promise(resolve=>{\\n' +
+# +   "   const tx=db.transaction(DETAIL_STORE,'readwrite');tx.objectStore(DETAIL_STORE).put(record);\\n" +
+# +   '   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();\\n' +
+# +   '  });\\n' +
+# +   '  if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);\\n' +
+# +   '  return true;\\n' +
+# +   ' }catch{return false}\\n' +
+# +   '}\\n' +
+# +   'async function putSearch(scope,query,rows,meta={}){\\n' +
+# +   ' if(!validScope(scope)||!Array.isArray(rows))return false;\\n' +
+# +   ' const clean=rows.slice(0,MAX_SEARCH_ROWS).map(row=>({...row}));\\n' +
+# +   ' const now=Date.now(),record={\\n' +
+# +   '  key:searchKey(scope,query),scopeKey:scopeKey(scope),query:normalizeQuery(query),\\n' +
+# +   '  savedAt:now,expiresAt:now+TTL_MS,rows:clean,meta:stable(meta||{})\\n' +
+# +   ' };\\n' +
+# +   ' const db=await open();if(!db)return false;\\n' +
+# +   ' try{\\n' +
+# +   '  await new Promise(resolve=>{\\n' +
+# +   "   const tx=db.transaction(SEARCH_STORE,'readwrite');tx.objectStore(SEARCH_STORE).put(record);\\n" +
+# +   '   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();\\n' +
+# +   '  });\\n' +
+# +   '  if(++writes%16===0)void trimStore(SEARCH_STORE,MAX_SEARCH_ITEMS);\\n' +
+# +   '  return true;\\n' +
+# +   ' }catch{return false}\\n' +
+# +   '}\\n' +
+# +   'async function getSearch(scope,query,{maxAgeMs=Infinity}={}){\\n' +
+# +   ' if(!validScope(scope))return null;\\n' +
+# +   ' const record=await getRecord(SEARCH_STORE,searchKey(scope,query)),now=Date.now();\\n' +
+# +   ' if(record?.expiresAt>now&&Array.isArray(record.rows)&&now-record.savedAt<=maxAgeMs){\\n' +
+# +   '  searchHits++;return record;\\n' +
+# -   ' const xml=await getXml(scope,row),k=detailKey(scope,row);\\n' +
+# -   ' let v=memory.get(k);const generation=memoryGenerations.get(k);\\n' +
+# -   ' if(v&&generation){try{await backend().withGeneration(scope,generation,async()=>{},()=>{});}catch{if(memory.get(k)===v)forget(k);v=null;}}\\n' +
+# -   ' if(sufficient(xml,row,options)){hits++;return xml;}\\n' +
+# -   ' if(sufficient(v,row,options)&&(!xml||!(v.xml instanceof Uint8Array)||\\n' +
+# -   '   (v.xml.length===xml.xml.length&&v.xml.every((b,i)=>b===xml.xml[i])))){\\n' +
+# -   "  hits++;remember(k,v,generation);return xml?{...v,xml:xml.xml,files:{...v.files,'invoice.xml':xml.xml}}:v;\\n" +
+#     ' }\\n' +
+# +   ' searchMisses++;\\n' +
+# +   ' if(record?.expiresAt<=now)void removeRecord(SEARCH_STORE,record.key);\\n' +
+# +   ' return null;\\n' +
+# -   ' misses++;return null;\\n' +
+#     '}\\n' +
+# +   'async function getLatestSearch(scope){\\n' +
+# +   ' if(!validScope(scope))return null;\\n' +
+# +   ' const db=await open();if(!db)return null;\\n' +
+# +   ' return new Promise(resolve=>{\\n' +
+# -   'async function put(scope,row,d,guard=null){\\n' +
+# -   " if(!validScope(scope)||!row||!d||d.error||!['xml','detail'].includes(d.source))return false;\\n" +
+# -   ' // Add-on network callers provide the generation captured before fetching.\\n' +
+# -   ' // Never fall back to unguarded memory after a stale or failed guarded write.\\n' +
+# -   ' if(guard){\\n' +
+# -   '  const {generation,check}=guard,local=backend();\\n' +
+# -   '  if(!generation||!local?.withGeneration)return false;\\n' +
+# -   '  await check();\\n' +
+#     '  try{\\n' +
+# +   "   const tx=db.transaction(SEARCH_STORE,'readonly'),idx=tx.objectStore(SEARCH_STORE).index('scopeSaved');\\n" +
+# +   '   const range=IDBKeyRange.bound([scopeKey(scope),0],[scopeKey(scope),Number.MAX_SAFE_INTEGER]);\\n' +
+# +   "   const req=idx.openCursor(range,'prev');\\n" +
+# +   '   req.onsuccess=()=>{const rec=req.result?.value;resolve(rec?.expiresAt>Date.now()?rec:null)};\\n' +
+# +   '   req.onerror=()=>resolve(null);\\n' +
+# +   '  }catch{resolve(null)}\\n' +
+# +   ' });\\n' +
+# +   '}\\n' +
+# +   "async function clearForAccount(userId,mst=''){\\n" +
+# +   " if(!userId||typeof userId!=='string')return 0;\\n" +
+# +   " const detailPrefix='xmlmeta4|'+userId+'|'+(mst?mst+'|':'');\\n" +
+# +   " const searchPrefix='search4|'+userId+'|'+(mst?mst+'|':'');\\n" +
+# +   ' for(const key of [...memory.keys()])if(key.startsWith(detailPrefix))memory.delete(key);\\n' +
+# +   ' const db=await open();if(!db)return 0;\\n' +
+# +   ' let count=0;\\n' +
+# +   ' for(const [store,prefix] of [[DETAIL_STORE,detailPrefix],[SEARCH_STORE,searchPrefix]]){\\n' +
+# +   '  await new Promise(resolve=>{\\n' +
+# +   '   try{\\n' +
+# +   "    const tx=db.transaction(store,'readwrite'),st=tx.objectStore(store);\\n" +
+# +   '    st.openKeyCursor().onsuccess=e=>{const cur=e.target.result;if(!cur)return;\\n' +
+# +   '     if(String(cur.primaryKey).startsWith(prefix)){st.delete(cur.primaryKey);count++}cur.continue()};\\n' +
+# +   '    tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();\\n' +
+# +   '   }catch{resolve()}\\n' +
+# +   '  });\\n' +
+# -   '   if(d.xml instanceof Uint8Array){\\n' +
+# -   '    if(!local.parse(scope,row,d.xml))return false;\\n' +
+# -   '    const saved=await local.write(scope,row,d.xml,guard);if(!saved?.ok)return false;\\n' +
+# -   '   }else if(!Array.isArray(d.lines)||!d.lines.length)return false;\\n' +
+# -   '   return await local.withGeneration(scope,generation,check,()=>{\\n' +
+# -   "    if(d.source==='detail'||!(d.xml instanceof Uint8Array))remember(detailKey(scope,row),d,generation);\\n" +
+# -   '    return true;\\n' +
+# -   '   });\\n' +
+# -   "  }catch(error){await check();if(error.message==='cloud_local_cleared')throw error;return false;}\\n" +
+#     ' }\\n' +
+# +   ' return count;\\n' +
+# -   ' if(d.xml instanceof Uint8Array){\\n' +
+# -   '  try{if(!backend()?.parse(scope,row,d.xml))return false;\\n' +
+# -   '   const result=await backend().preferredWrite(scope,row,d.xml);\\n' +
+# -   '   if(result?.conflict)return false;\\n' +
+# -   "   if(result?.ok){if(d.source==='detail')remember(detailKey(scope,row),d);return true;}\\n" +
+# -   '  }catch{}\\n' +
+# -   '  // Disk unavailable: keep only a bounded, validated transient copy.\\n' +
+# -   '  if(!backend()?.parse(scope,row,d.xml))return false;\\n' +
+# -   ' }\\n' +
+# -   ' if(Array.isArray(d.lines)&&d.lines.length||d.xml instanceof Uint8Array){remember(detailKey(scope,row),d);return true;}\\n' +
+# -   ' return false;\\n' +
+#     '}\\n' +
+# +   'function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,\\n' +
+# +   " persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}\\n" +
+# +   'window.AutoTaxInvoiceCache=Object.freeze({\\n' +
+# +   ' get,put,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount\\n' +
+# +   '});\\n' +
+# +   '})();'
+# -   "async function searchDir(scope){if(!validScope(scope)||!navigator.storage?.getDirectory)throw Error('search_storage_unavailable');const root=await(await navigator.storage.getDirectory()).getDirectoryHandle(ROOT,{create:true});const user=await root.getDirectoryHandle(scope.userId.toLowerCase(),{create:true});return user.getDirectoryHandle(scope.mst,{create:true});}\\n" +
+# -   "async function nameFor(q){return (await backend().hash(new TextEncoder().encode(JSON.stringify(queryOf(q)))))+'.json';}\\n" +
+# -   'async function readSnapshot(dir,name){try{const f=await(await dir.getFileHandle(name)).getFile();if(f.size>MAX_BYTES)return null;const v=JSON.parse(await f.text());return v?.expiresAt>Date.now()&&Array.isArray(v.rows)?v:null;}catch{return null;}}\\n' +
+# -   "async function putSearch(scope,query,rows,meta={}){if(!validScope(scope)||!Array.isArray(rows)||!navigator.locks)return false;try{return await navigator.locks.request(ROOT+':'+scope.userId.toLowerCase(),async()=>{const dir=await searchDir(scope),name=await nameFor(query),now=Date.now(),rec={scopeKey:scopeKey(scope),query:queryOf(query),savedAt:now,expiresAt:now+TTL,rows:rows.slice(0,MAX_ROWS),meta:stable(meta)};const raw=new TextEncoder().encode(JSON.stringify(rec));if(raw.length>MAX_BYTES)return false;const out=await(await dir.getFileHandle(name,{create:true})).createWritable();try{await out.write(raw);await out.close();}catch(e){try{await out.abort();}catch{}throw e;}return true;});}catch{return false;}}\\n" +
+# -   'async function getSearch(scope,query,{maxAgeMs=Infinity}={}){if(!validScope(scope))return null;try{const rec=await readSnapshot(await searchDir(scope),await nameFor(query));if(rec?.scopeKey===scopeKey(scope)&&Date.now()-rec.savedAt<=maxAgeMs){searchHits++;return rec;}}catch{}searchMisses++;return null;}\\n' +
+# -   "async function getLatestSearch(scope){if(!validScope(scope))return null;try{const dir=await searchDir(scope);let best=null;for await(const [name,handle] of dir.entries()){if(handle.kind!=='file'||!/^\\\\w{64}\\\\.json$/.test(name))continue;const rec=await readSnapshot(dir,name);if(rec?.scopeKey===scopeKey(scope)&&(!best||rec.savedAt>best.savedAt))best=rec;}return best;}catch{return null;}}\\n" +
+# -   "async function clearForAccount(userId,mst=''){if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId)||(mst&&!/^(?:\\\\d{10}|\\\\d{12}|\\\\d{13})$/.test(mst)))throw Error('invalid_clear_scope');userId=userId.toLowerCase();if(!navigator.locks||!backend())throw Error('local_xml_unavailable');await backend().preferredClear(userId,mst);await navigator.locks.request(ROOT+':'+userId,async()=>{const root=await(await navigator.storage.getDirectory()).getDirectoryHandle(ROOT,{create:true});try{if(mst){const user=await root.getDirectoryHandle(userId);await user.removeEntry(mst,{recursive:true});}else await root.removeEntry(userId,{recursive:true});}catch(e){if(e.name!=='NotFoundError')throw e;}});for(const k of [...memory.keys()])if(k.startsWith(userId+'|'+(mst?mst+'|':'')))forget(k);return 1;}\\n" +
+# -   'function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,persistent:!!navigator.storage?.getDirectory,retentionDays:365};}\\n' +
+# -   'globalThis.AutoTaxInvoiceCache=Object.freeze({get,getXml,put,sufficient,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount});\\n' +
+# -   '})();\\n'
+#     at file:///mnt/data/a5-regression/tests/v32/speed-cache-stream-worker.test.mjs:7:8
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: false,
+#   code: 'ERR_ASSERTION',
+#   actual: '/* AutoTax V1.2.6 — persistent local invoice clipboard/cache.\\n' +
+#     ' * Stores account-scoped invoice lists and invoice payloads locally so Web/Lite/PWA\\n' +
+#     ' * and Extension can restore prior work quickly after reload. Never stores passwords,\\n' +
+#     ' * GDT/AutoTax tokens, CAPTCHA, or Supabase sessions.\\n' +
+#     ' * Live entitlement/quota checks remain mandatory before a NEW live search.\\n' +
+#     ' */\\n' +
+#     '(()=>{\\n' +
+#     "'use strict';\\n" +
+#     "const DB='autotax_invoice_details_v120', DETAIL_STORE='invoices', SEARCH_STORE='searches', VERSION=2;\\n" +
+#     'const MAX_DETAIL_ITEMS=5000, MEMORY_ITEMS=180, MAX_ITEM_BYTES=5*1024*1024;\\n' +
+#     'const MAX_SEARCH_ITEMS=500, MAX_SEARCH_ROWS=50000;\\n' +
+#     'const RETENTION_DAYS=365, TTL_MS=RETENTION_DAYS*24*60*60*1000;\\n' +
+#     'let opening, writes=0, hits=0, misses=0, searchHits=0, searchMisses=0;\\n' +
+#     'const memory=new Map();\\n' +
+#     "const validScope=s=>!!s&&typeof s.userId==='string'&&s.userId.length>0&&\\n" +
+#     " typeof s.mst==='string'&&/^\\\\d{10,13}$/.test(s.mst);\\n" +
+#     "const identity=r=>[r?.kind,r?.form,r?.khmshdon,r?.khhdon,r?.shdon,r?.nbmst,r?.nmmst].map(v=>String(v??'')).join('|');\\n" +
+#     "const fingerprint=r=>[r?.tdlap,r?.tthai,r?.ttxly,r?.tgtttbso,r?.tgtthue,r?.id].map(v=>String(v??'')).join('|');\\n" +
+#     "const detailKey=(scope,row)=>'xmlmeta4|'+scope.userId+'|'+scope.mst+'|'+identity(row)+'|'+fingerprint(row);\\n" +
+#     "const scopeKey=scope=>scope.userId+'|'+scope.mst;\\n" +
+#     'const stable=value=>{\\n' +
+#     ' if(Array.isArray(value))return value.map(stable);\\n' +
+#     " if(value&&typeof value==='object'){\\n" +
+#     '  const out={};for(const key of Object.keys(value).sort())out[key]=stable(value[key]);return out;\\n' +
+#     ' }\\n' +
+#     ' return value??null;\\n' +
+#     '};\\n' +
+#     'const normalizeQuery=q=>({\\n' +
+#     " from:String(q?.from||''),to:String(q?.to||''),\\n" +
+#     ' kinds:[...(q?.kinds||[])].map(String).sort(),\\n' +
+#     ' forms:[...(q?.forms||[])].map(String).sort(),\\n' +
+#     ' filters:stable(q?.filters||{}),\\n' +
+#     " mode:String(q?.mode||'')\\n" +
+#     '});\\n' +
+#     "const searchKey=(scope,q)=>'search4|'+scope.userId+'|'+scope.mst+'|'+JSON.stringify(normalizeQuery(q));\\n" +
+#     'function remember(key,record){\\n' +
+#     ' memory.delete(key);memory.set(key,record);\\n' +
+#     ' while(memory.size>MEMORY_ITEMS)memory.delete(memory.keys().next().value);\\n' +
+#     '}\\n' +
+#     'function open(){\\n' +
+#     " if(!('indexedDB' in globalThis))return Promise.resolve(null);\\n" +
+#     ' if(opening)return opening;\\n' +
+#     ' opening=new Promise(resolve=>{\\n' +
+#     '  let req;try{req=indexedDB.open(DB,VERSION)}catch{return resolve(null)}\\n' +
+#     '  req.onupgradeneeded=()=>{\\n' +
+#     '   const db=req.result;\\n' +
+#     '   if(!db.objectStoreNames.contains(DETAIL_STORE)){\\n' +
+#     "    const st=db.createObjectStore(DETAIL_STORE,{keyPath:'key'});st.createIndex('savedAt','savedAt');\\n" +
+#     '   }\\n' +
+#     '   if(!db.objectStoreNames.contains(SEARCH_STORE)){\\n' +
+#     "    const st=db.createObjectStore(SEARCH_STORE,{keyPath:'key'});\\n" +
+#     "    st.createIndex('savedAt','savedAt');\\n" +
+#     "    st.createIndex('scopeSaved',['scopeKey','savedAt']);\\n" +
+#     '   }\\n' +
+#     '  };\\n' +
+#     '  req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);req.onblocked=()=>resolve(null);\\n' +
+#     ' });\\n' +
+#     ' return opening;\\n' +
+#     '}\\n' +
+#     'async function getRecord(store,key){\\n' +
+#     ' const db=await open();if(!db)return null;\\n' +
+#     ' return new Promise(resolve=>{\\n' +
+#     '  try{\\n' +
+#     "   const req=db.transaction(store,'readonly').objectStore(store).get(key);\\n" +
+#     '   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null);\\n' +
+#     '  }catch{resolve(null)}\\n' +
+#     ' });\\n' +
+#     '}\\n' +
+#     'async function removeRecord(store,key){\\n' +
+#     ' if(store===DETAIL_STORE)memory.delete(key);\\n' +
+#     ' const db=await open();if(!db)return;\\n' +
+#     " try{db.transaction(store,'readwrite').objectStore(store).delete(key)}catch{}\\n" +
+#     '}\\n' +
+#     'function measure(detail){\\n' +
+#     ' let size=0;try{\\n' +
+#     "  for(const data of Object.values(detail?.files||{}))size+=data?.byteLength??(typeof data==='string'?data.length*2:0);\\n" +
+#     '  size+=detail?.xml?.byteLength||0;\\n' +
+#     '  size+=JSON.stringify({head:detail?.head,lines:detail?.lines,fees:detail?.fees,json:detail?.json})?.length*2||0;\\n' +
+#     ' }catch{return Infinity}\\n' +
+#     ' return size;\\n' +
+#     '}\\n' +
+#     'async function trimStore(store,maxItems){\\n' +
+#     ' const db=await open();if(!db)return;\\n' +
+#     ' try{\\n' +
+#     '  await new Promise(resolve=>{\\n' +
+#     "   const tx=db.transaction(store,'readwrite'),st=tx.objectStore(store),records=[];\\n" +
+#     '   st.openCursor().onsuccess=e=>{\\n' +
+#     '    const cur=e.target.result;\\n' +
+#     '    if(cur){records.push({key:cur.primaryKey,savedAt:Number(cur.value.savedAt)||0,expiresAt:Number(cur.value.expiresAt)||0});cur.continue();return}\\n' +
+#     '    const now=Date.now(),expired=records.filter(r=>r.expiresAt&&r.expiresAt<=now).map(r=>r.key);\\n' +
+#     '    const rest=records.filter(r=>!r.expiresAt||r.expiresAt>now).sort((a,b)=>a.savedAt-b.savedAt);\\n' +
+#     '    const extra=Math.max(0,rest.length-maxItems);\\n' +
+#     '    for(const id of [...expired,...rest.slice(0,extra).map(r=>r.key)])st.delete(id);\\n' +
+#     '   };\\n' +
+#     '   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();\\n' +
+#     '  });\\n' +
+#     ' }catch{}\\n' +
+#     '}\\n' +
+#     'async function get(scope,row){\\n' +
+#     ' if(!validScope(scope)||!row)return null;\\n' +
+#     ' const key=detailKey(scope,row),now=Date.now();\\n' +
+#     ' let record=memory.get(key);if(!record)record=await getRecord(DETAIL_STORE,key);\\n' +
+#     ' if(record?.expiresAt>now&&record.detail){hits++;remember(key,record);return record.detail}\\n' +
+#     ' misses++;if(record)void removeRecord(DETAIL_STORE,key);return null;\\n' +
+#     '}\\n' +
+#     'async function put(scope,row,detail){\\n' +
+#     " if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return false;\\n" +
+#     ' const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return false;\\n' +
+#     ' const key=detailKey(scope,row),now=Date.now(),record={key,savedAt:now,expiresAt:now+TTL_MS,detail};\\n' +
+#     ' remember(key,record);\\n' +
+#     ' const db=await open();if(!db)return true;\\n' +
+#     ' try{\\n' +
+#     '  await new Promise(resolve=>{\\n' +
+#     "   const tx=db.transaction(DETAIL_STORE,'readwrite');tx.objectStore(DETAIL_STORE).put(record);\\n" +
+#     '   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();\\n' +
+#     '  });\\n' +
+#     '  if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);\\n' +
+#     '  return true;\\n' +
+#     ' }catch{return false}\\n' +
+#     '}\\n' +
+#     'async function putSearch(scope,query,rows,meta={}){\\n' +
+#     ' if(!validScope(scope)||!Array.isArray(rows))return false;\\n' +
+#     ' const clean=rows.slice(0,MAX_SEARCH_ROWS).map(row=>({...row}));\\n' +
+#     ' const now=Date.now(),record={\\n' +
+#     '  key:searchKey(scope,query),scopeKey:scopeKey(scope),query:normalizeQuery(query),\\n' +
+#     '  savedAt:now,expiresAt:now+TTL_MS,rows:clean,meta:stable(meta||{})\\n' +
+#     ' };\\n' +
+#     ' const db=await open();if(!db)return false;\\n' +
+#     ' try{\\n' +
+#     '  await new Promise(resolve=>{\\n' +
+#     "   const tx=db.transaction(SEARCH_STORE,'readwrite');tx.objectStore(SEARCH_STORE).put(record);\\n" +
+#     '   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();\\n' +
+#     '  });\\n' +
+#     '  if(++writes%16===0)void trimStore(SEARCH_STORE,MAX_SEARCH_ITEMS);\\n' +
+#     '  return true;\\n' +
+#     ' }catch{return false}\\n' +
+#     '}\\n' +
+#     'async function getSearch(scope,query,{maxAgeMs=Infinity}={}){\\n' +
+#     ' if(!validScope(scope))return null;\\n' +
+#     ' const record=await getRecord(SEARCH_STORE,searchKey(scope,query)),now=Date.now();\\n' +
+#     ' if(record?.expiresAt>now&&Array.isArray(record.rows)&&now-record.savedAt<=maxAgeMs){\\n' +
+#     '  searchHits++;return record;\\n' +
+#     ' }\\n' +
+#     ' searchMisses++;\\n' +
+#     ' if(record?.expiresAt<=now)void removeRecord(SEARCH_STORE,record.key);\\n' +
+#     ' return null;\\n' +
+#     '}\\n' +
+#     'async function getLatestSearch(scope){\\n' +
+#     ' if(!validScope(scope))return null;\\n' +
+#     ' const db=await open();if(!db)return null;\\n' +
+#     ' return new Promise(resolve=>{\\n' +
+#     '  try{\\n' +
+#     "   const tx=db.transaction(SEARCH_STORE,'readonly'),idx=tx.objectStore(SEARCH_STORE).index('scopeSaved');\\n" +
+#     '   const range=IDBKeyRange.bound([scopeKey(scope),0],[scopeKey(scope),Number.MAX_SAFE_INTEGER]);\\n' +
+#     "   const req=idx.openCursor(range,'prev');\\n" +
+#     '   req.onsuccess=()=>{const rec=req.result?.value;resolve(rec?.expiresAt>Date.now()?rec:null)};\\n' +
+#     '   req.onerror=()=>resolve(null);\\n' +
+#     '  }catch{resolve(null)}\\n' +
+#     ' });\\n' +
+#     '}\\n' +
+#     "async function clearForAccount(userId,mst=''){\\n" +
+#     " if(!userId||typeof userId!=='string')return 0;\\n" +
+#     " const detailPrefix='xmlmeta4|'+userId+'|'+(mst?mst+'|':'');\\n" +
+#     " const searchPrefix='search4|'+userId+'|'+(mst?mst+'|':'');\\n" +
+#     ' for(const key of [...memory.keys()])if(key.startsWith(detailPrefix))memory.delete(key);\\n' +
+#     ' const db=await open();if(!db)return 0;\\n' +
+#     ' let count=0;\\n' +
+#     ' for(const [store,prefix] of [[DETAIL_STORE,detailPrefix],[SEARCH_STORE,searchPrefix]]){\\n' +
+#     '  await new Promise(resolve=>{\\n' +
+#     '   try{\\n' +
+#     "    const tx=db.transaction(store,'readwrite'),st=tx.objectStore(store);\\n" +
+#     '    st.openKeyCursor().onsuccess=e=>{const cur=e.target.result;if(!cur)return;\\n' +
+#     '     if(String(cur.primaryKey).startsWith(prefix)){st.delete(cur.primaryKey);count++}cur.continue()};\\n' +
+#     '    tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();\\n' +
+#     '   }catch{resolve()}\\n' +
+#     '  });\\n' +
+#     ' }\\n' +
+#     ' return count;\\n' +
+#     '}\\n' +
+#     'function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,\\n' +
+#     " persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}\\n" +
+#     'window.AutoTaxInvoiceCache=Object.freeze({\\n' +
+#     ' get,put,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount\\n' +
+#     '});\\n' +
+#     '})();',
+#   expected: '/* AutoTax XML cache: OPFS originals, small OPFS search snapshots, transient parsed details. */\\n' +
+#     "(()=>{'use strict';\\n" +
+#     'const backend=()=>globalThis.AutoTaxLocalXml;\\n' +
+#     "const TTL=365*86400000,MAX_ROWS=50000,MAX_BYTES=8*1024*1024,MAX_MEMORY=180,ROOT='autotax-search-v1';\\n" +
+#     'const memory=new Map(),memorySizes=new Map(),memoryGenerations=new Map();let memoryBytes=0,hits=0,misses=0,searchHits=0,searchMisses=0;\\n' +
+#     'const validScope=s=>!!s&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s.userId)&&/^(?:\\\\d{10}|\\\\d{12}|\\\\d{13})$/.test(s.mst);\\n' +
+#     "const identity=r=>[r?.kind,r?.form,r?.khmshdon,r?.khhdon,r?.shdon,r?.nbmst,r?.nmmst].map(v=>String(v??'')).join('|');\\n" +
+#     "const fingerprint=r=>[r?.tdlap,r?.tthai,r?.ttxly,r?.tgtttbso,r?.tgtthue,r?.id].map(v=>String(v??'')).join('|');\\n" +
+#     "const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v??null;\\n" +
+#     "const queryOf=q=>({from:String(q?.from||''),to:String(q?.to||''),kinds:[...(q?.kinds||[])].map(String).sort(),forms:[...(q?.forms||[])].map(String).sort(),filters:stable(q?.filters||{}),mode:String(q?.mode||'')});\\n" +
+#     "const scopeKey=s=>s.userId.toLowerCase()+'|'+s.mst+'|';\\n" +
+#     'const detailKey=(s,r)=>scopeKey(s)+JSON.stringify([identity(r),fingerprint(r)]);\\n' +
+#     '// Only original XML is persisted. Keep supplemental JSON-derived fields\\n' +
+#     '// in a bounded transient cache, not a copy of the full source archive/PDF.\\n' +
+#     'function forget(k){memoryBytes-=memorySizes.get(k)||0;memorySizes.delete(k);memoryGenerations.delete(k);memory.delete(k);}\\n' +
+#     'function remember(k,d,generation=null){\\n' +
+#     ' const {source,head,lines,fees,rates,xmlFields,diagnostics,xml}=d;\\n' +
+#     " const lean={source,head,lines,fees,rates,xmlFields,diagnostics,...(xml instanceof Uint8Array?{xml,files:{'invoice.xml':xml}}:{})};\\n" +
+#     ' let size;try{size=JSON.stringify({head,lines,fees,rates,xmlFields,diagnostics}).length*2+(xml?.byteLength||0);}catch{return;}\\n' +
+#     ' if(size>8*1024*1024)return;\\n' +
+#     ' forget(k);memory.set(k,lean);memorySizes.set(k,size);if(generation)memoryGenerations.set(k,generation);memoryBytes+=size;\\n' +
+#     ' while(memory.size>MAX_MEMORY||memoryBytes>32*1024*1024)forget(memory.keys().next().value);\\n' +
+#     '}\\n' +
+#     'async function getXml(scope,row){if(!validScope(scope)||!row)return null;try{const b=await backend()?.preferredRead(scope,row);return b?backend().parse(scope,row,b):null;}catch{return null;}}\\n' +
+#     '// A persistent XML hit can lack item lines or HTML; a richer in-memory\\n' +
+#     '// response may supplement it, but must never substitute different XML bytes.\\n' +
+#     'function sufficient(d,row,{metadataOnly=false,requireXml=false,requireHtml=false}={}){\\n' +
+#     " if(!d||!['xml','detail'].includes(d.source)||!d.head)return false;\\n" +
+#     ' const noXml=Number(row.ttxly)===6;\\n' +
+#     ' if(requireXml&&!noXml&&!(d.xml instanceof Uint8Array))return false;\\n' +
+#     ' if(requireHtml&&!noXml&&!Object.keys(d.files||{}).some(n=>/\\\\.html?$/i.test(n)))return false;\\n' +
+#     ' if(!metadataOnly&&(!Array.isArray(d.lines)||!d.lines.length))return false;\\n' +
+#     ' return true;\\n' +
+#     '}\\n' +
+#     'async function get(scope,row,options={}){\\n' +
+#     ' if(!validScope(scope)||!row)return null;\\n' +
+#     ' const xml=await getXml(scope,row),k=detailKey(scope,row);\\n' +
+#     ' let v=memory.get(k);const generation=memoryGenerations.get(k);\\n' +
+#     ' if(v&&generation){try{await backend().withGeneration(scope,generation,async()=>{},()=>{});}catch{if(memory.get(k)===v)forget(k);v=null;}}\\n' +
+#     ' if(sufficient(xml,row,options)){hits++;return xml;}\\n' +
+#     ' if(sufficient(v,row,options)&&(!xml||!(v.xml instanceof Uint8Array)||\\n' +
+#     '   (v.xml.length===xml.xml.length&&v.xml.every((b,i)=>b===xml.xml[i])))){\\n' +
+#     "  hits++;remember(k,v,generation);return xml?{...v,xml:xml.xml,files:{...v.files,'invoice.xml':xml.xml}}:v;\\n" +
+#     ' }\\n' +
+#     ' misses++;return null;\\n' +
+#     '}\\n' +
+#     'async function put(scope,row,d,guard=null){\\n' +
+#     " if(!validScope(scope)||!row||!d||d.error||!['xml','detail'].includes(d.source))return false;\\n" +
+#     ' // Add-on network callers provide the generation captured before fetching.\\n' +
+#     ' // Never fall back to unguarded memory after a stale or failed guarded write.\\n' +
+#     ' if(guard){\\n' +
+#     '  const {generation,check}=guard,local=backend();\\n' +
+#     '  if(!generation||!local?.withGeneration)return false;\\n' +
+#     '  await check();\\n' +
+#     '  try{\\n' +
+#     '   if(d.xml instanceof Uint8Array){\\n' +
+#     '    if(!local.parse(scope,row,d.xml))return false;\\n' +
+#     '    const saved=await local.write(scope,row,d.xml,guard);if(!saved?.ok)return false;\\n' +
+#     '   }else if(!Array.isArray(d.lines)||!d.lines.length)return false;\\n' +
+#     '   return await local.withGeneration(scope,generation,check,()=>{\\n' +
+#     "    if(d.source==='detail'||!(d.xml instanceof Uint8Array))remember(detailKey(scope,row),d,generation);\\n" +
+#     '    return true;\\n' +
+#     '   });\\n' +
+#     "  }catch(error){await check();if(error.message==='cloud_local_cleared')throw error;return false;}\\n" +
+#     ' }\\n' +
+#     ' if(d.xml instanceof Uint8Array){\\n' +
+#     '  try{if(!backend()?.parse(scope,row,d.xml))return false;\\n' +
+#     '   const result=await backend().preferredWrite(scope,row,d.xml);\\n' +
+#     '   if(result?.conflict)return false;\\n' +
+#     "   if(result?.ok){if(d.source==='detail')remember(detailKey(scope,row),d);return true;}\\n" +
+#     '  }catch{}\\n' +
+#     '  // Disk unavailable: keep only a bounded, validated transient copy.\\n' +
+#     '  if(!backend()?.parse(scope,row,d.xml))return false;\\n' +
+#     ' }\\n' +
+#     ' if(Array.isArray(d.lines)&&d.lines.length||d.xml instanceof Uint8Array){remember(detailKey(scope,row),d);return true;}\\n' +
+#     ' return false;\\n' +
+#     '}\\n' +
+#     "async function searchDir(scope){if(!validScope(scope)||!navigator.storage?.getDirectory)throw Error('search_storage_unavailable');const root=await(await navigator.storage.getDirectory()).getDirectoryHandle(ROOT,{create:true});const user=await root.getDirectoryHandle(scope.userId.toLowerCase(),{create:true});return user.getDirectoryHandle(scope.mst,{create:true});}\\n" +
+#     "async function nameFor(q){return (await backend().hash(new TextEncoder().encode(JSON.stringify(queryOf(q)))))+'.json';}\\n" +
+#     'async function readSnapshot(dir,name){try{const f=await(await dir.getFileHandle(name)).getFile();if(f.size>MAX_BYTES)return null;const v=JSON.parse(await f.text());return v?.expiresAt>Date.now()&&Array.isArray(v.rows)?v:null;}catch{return null;}}\\n' +
+#     "async function putSearch(scope,query,rows,meta={}){if(!validScope(scope)||!Array.isArray(rows)||!navigator.locks)return false;try{return await navigator.locks.request(ROOT+':'+scope.userId.toLowerCase(),async()=>{const dir=await searchDir(scope),name=await nameFor(query),now=Date.now(),rec={scopeKey:scopeKey(scope),query:queryOf(query),savedAt:now,expiresAt:now+TTL,rows:rows.slice(0,MAX_ROWS),meta:stable(meta)};const raw=new TextEncoder().encode(JSON.stringify(rec));if(raw.length>MAX_BYTES)return false;const out=await(await dir.getFileHandle(name,{create:true})).createWritable();try{await out.write(raw);await out.close();}catch(e){try{await out.abort();}catch{}throw e;}return true;});}catch{return false;}}\\n" +
+#     'async function getSearch(scope,query,{maxAgeMs=Infinity}={}){if(!validScope(scope))return null;try{const rec=await readSnapshot(await searchDir(scope),await nameFor(query));if(rec?.scopeKey===scopeKey(scope)&&Date.now()-rec.savedAt<=maxAgeMs){searchHits++;return rec;}}catch{}searchMisses++;return null;}\\n' +
+#     "async function getLatestSearch(scope){if(!validScope(scope))return null;try{const dir=await searchDir(scope);let best=null;for await(const [name,handle] of dir.entries()){if(handle.kind!=='file'||!/^\\\\w{64}\\\\.json$/.test(name))continue;const rec=await readSnapshot(dir,name);if(rec?.scopeKey===scopeKey(scope)&&(!best||rec.savedAt>best.savedAt))best=rec;}return best;}catch{return null;}}\\n" +
+#     "async function clearForAccount(userId,mst=''){if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId)||(mst&&!/^(?:\\\\d{10}|\\\\d{12}|\\\\d{13})$/.test(mst)))throw Error('invalid_clear_scope');userId=userId.toLowerCase();if(!navigator.locks||!backend())throw Error('local_xml_unavailable');await backend().preferredClear(userId,mst);await navigator.locks.request(ROOT+':'+userId,async()=>{const root=await(await navigator.storage.getDirectory()).getDirectoryHandle(ROOT,{create:true});try{if(mst){const user=await root.getDirectoryHandle(userId);await user.removeEntry(mst,{recursive:true});}else await root.removeEntry(userId,{recursive:true});}catch(e){if(e.name!=='NotFoundError')throw e;}});for(const k of [...memory.keys()])if(k.startsWith(userId+'|'+(mst?mst+'|':'')))forget(k);return 1;}\\n" +
+#     'function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,persistent:!!navigator.storage?.getDirectory,retentionDays:365};}\\n' +
+#     'globalThis.AutoTaxInvoiceCache=Object.freeze({get,getXml,put,sufficient,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount});\\n' +
+#     '})();\\n',
+#   operator: 'strictEqual'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/speed-cache-stream-worker.test.mjs
+not ok 43 - tests/v32/speed-cache-stream-worker.test.mjs
+  ---
+  duration_ms: 59.902533
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/speed-cache-stream-worker.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS: retired DATA365, zero network, account/platform/MST isolation, safe migration and revision-guarded local SKU append
+# Subtest: tests/v32/stock-catalog-rls-read-budget.test.mjs
+ok 44 - tests/v32/stock-catalog-rls-read-budget.test.mjs
+  ---
+  duration_ms: 77.222317
+  type: 'test'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+# + actual - expected
+# + '1.3.0.28'
+# - '1.2.0'
+#      ^
+#     at file:///mnt/data/a5-regression/tests/v32/surface-parity-v131.test.mjs:12:8
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   generatedMessage: true,
+#   code: 'ERR_ASSERTION',
+#   actual: '1.3.0.28',
+#   expected: '1.2.0',
+#   operator: 'strictEqual'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/surface-parity-v131.test.mjs
+not ok 45 - tests/v32/surface-parity-v131.test.mjs
+  ---
+  duration_ms: 33.523083
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/surface-parity-v131.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:fs:442
+#     return binding.readFileUtf8(path, stringToFlags(options.flag));
+#                    ^
+# Error: ENOENT: no such file or directory, open 'official/team-shared-v119.js'
+#     at Object.readFileSync (node:fs:442:20)
+#     at read (file:///mnt/data/a5-regression/tests/v32/team-mst-password-mode-v122.test.mjs:4:18)
+#     at file:///mnt/data/a5-regression/tests/v32/team-mst-password-mode-v122.test.mjs:8:19
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   errno: -2,
+#   code: 'ENOENT',
+#   syscall: 'open',
+#   path: 'official/team-shared-v119.js'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/team-mst-password-mode-v122.test.mjs
+not ok 46 - tests/v32/team-mst-password-mode-v122.test.mjs
+  ---
+  duration_ms: 30.939287
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/team-mst-password-mode-v122.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Stock import Tendoo/MISA: embedded templates, mapping fallback, document sequence and ZIP PASS
+# Subtest: tests/v32/tendoo-import.test.mjs
+ok 47 - tests/v32/tendoo-import.test.mjs
+  ---
+  duration_ms: 80.545197
+  type: 'test'
+  ...
+# node:fs:442
+#     return binding.readFileUtf8(path, stringToFlags(options.flag));
+#                    ^
+# Error: ENOENT: no such file or directory, open 'official/mst-search-v120a.js'
+#     at Object.readFileSync (node:fs:442:20)
+#     at read (file:///mnt/data/a5-regression/tests/v32/ui-v1120a.test.mjs:4:21)
+#     at file:///mnt/data/a5-regression/tests/v32/ui-v1120a.test.mjs:6:9
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   errno: -2,
+#   code: 'ENOENT',
+#   syscall: 'open',
+#   path: 'official/mst-search-v120a.js'
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/ui-v1120a.test.mjs
+not ok 48 - tests/v32/ui-v1120a.test.mjs
+  ---
+  duration_ms: 32.504032
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/ui-v1120a.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS: active quotas shared between User/Web/Add-on, normal+MTT, SKU, PDF and 48-column details
+# Subtest: tests/v32/ux-active-mode-sku.test.mjs
+ok 49 - tests/v32/ux-active-mode-sku.test.mjs
+  ---
+  duration_ms: 160.582485
+  type: 'test'
+  ...
+# node:internal/modules/run_main:123
+#     triggerUncaughtException(
+#     ^
+# AssertionError [ERR_ASSERTION]: Excel filename
+#     at file:///mnt/data/a5-regression/tests/v32/web-export-layout.test.mjs:34:1 {
+#   generatedMessage: false,
+#   code: 'ERR_ASSERTION',
+#   actual: false,
+#   expected: true,
+#   operator: '=='
+# }
+# Node.js v22.16.0
+# Subtest: tests/v32/web-export-layout.test.mjs
+not ok 50 - tests/v32/web-export-layout.test.mjs
+  ---
+  duration_ms: 34.593725
+  type: 'test'
+  location: '/mnt/data/a5-regression/tests/v32/web-export-layout.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# PASS single-flight / concurrent RPCs / reuse
+# PASS empty authorized snapshot
+# PASS legacy/missing snapshot falls back once
+# PASS failed entitlement falls back once
+# PASS stale epoch discards results
+# PASS Web: four financial cards, grant dialog and account deep link, centered notice, fast tab resume
+# Subtest: tests/v32/web-grant-results-performance-v136.test.mjs
+ok 51 - tests/v32/web-grant-results-performance-v136.test.mjs
+  ---
+  duration_ms: 45.273052
+  type: 'test'
+  ...
+# Subtest: Web/Lite link one versioned loader; heavy modules are not eager
+ok 72 - Web/Lite link one versioned loader; heavy modules are not eager
+  ---
+  duration_ms: 3.736844
+  type: 'test'
+  ...
+# Subtest: no eager load before request
+ok 73 - no eager load before request
+  ---
+  duration_ms: 1.253967
+  type: 'test'
+  ...
+# Subtest: stock requests only XLSX and ZIP
+ok 74 - stock requests only XLSX and ZIP
+  ---
+  duration_ms: 1.030598
+  type: 'test'
+  ...
+# Subtest: Excel loads common modules and no PDF
+ok 75 - Excel loads common modules and no PDF
+  ---
+  duration_ms: 0.762934
+  type: 'test'
+  ...
+# Subtest: pdf: PDF stack precedes PDF module
+ok 76 - pdf: PDF stack precedes PDF module
+  ---
+  duration_ms: 0.963389
+  type: 'test'
+  ...
+# Subtest: pdfTax: PDF stack precedes PDF module
+ok 77 - pdfTax: PDF stack precedes PDF module
+  ---
+  duration_ms: 1.433452
+  type: 'test'
+  ...
+# Subtest: all: PDF stack precedes PDF module
+ok 78 - all: PDF stack precedes PDF module
+  ---
+  duration_ms: 0.601927
+  type: 'test'
+  ...
+# Subtest: parallel Excel requests load each common script once
+ok 79 - parallel Excel requests load each common script once
+  ---
+  duration_ms: 0.600605
+  type: 'test'
+  ...
+1..79
+# tests 79
+# suites 0
+# pass 61
+# fail 18
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6963.321688

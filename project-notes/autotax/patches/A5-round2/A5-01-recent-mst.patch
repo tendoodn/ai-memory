@@ -1,0 +1,38 @@
+From 8ac98d04853d8eef041ac8e7bb1a5c145395fc84 Mon Sep 17 00:00:00 2001
+From: A5 <a5@local.invalid>
+Date: Mon, 30 Nov 2026 01:30:21 +0000
+Subject: [PATCH] A5: remember MST only after completed current scan [skip ci]
+ [CF-Pages-Skip]
+
+---
+ docs/web/web.js | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/docs/web/web.js b/docs/web/web.js
+index 3a5e3a7..d5ebb1d 100644
+--- a/docs/web/web.js
++++ b/docs/web/web.js
+@@ -924,7 +924,6 @@ async function search(e,{forceXml=false}={}){
+   const info=await HDDT.getSessionInfo();
+   if(!info?.ready||String(info.mst||'').replace(/\D/g,'')!==mst)
+     throw Error('Phiên cổng Thuế hết hạn hoặc MST không khớp.');
+-  window.GdtVault?.rememberSearch?.(mst);
+   if(info.company)await assignAutoMstName(mst,info.company,'cổng Thuế đã đăng nhập');
+   // Read the next GDT page while Supabase validates the previous one.
+   // Nothing reaches the result table until server quota returns allowed_items.
+@@ -1017,7 +1016,11 @@ async function search(e,{forceXml=false}={}){
+    restoredFromCache,recordedAt:new Date().toISOString()};
+   progress('Thời gian lên danh sách: '+timingState.list.totalMs+' ms (cổng Thuế: '+
+    timingState.list.portalMs+' ms; '+rows.length+' hóa đơn).');
+-  window.GdtVault?.rememberSearch?.(mst); // Account-scoped, ID only; no passwords or tokens.
++  // Only a complete, still-current scan can replace the account-scoped recent MST.
++  // Keep the result/diagnostic UI independent of this persistence decision.
++  if(activeSearchScope()&&result.listComplete===true&&!result.stopped&&!result.skipped?.length&&
++     !quotaExceededDuringSearch&&(!xmlSummary||!xmlSummary.failed&&!xmlSummary.unsaved))
++   window.GdtVault?.rememberSearch?.(mst); // ID only; no passwords or tokens.
+  }catch(error){
+   const msg=error?.message||'Tra cứu không thành công.';
+   if(isQuotaMessage(msg)&&!quotaExceededDuringSearch)showQuotaWarning(selectedMode);
+-- 
+2.47.3
+

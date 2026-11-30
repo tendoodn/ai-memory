@@ -1,0 +1,151 @@
+From a436245173c76d2ec7b29b5d54c12094347c2a0a Mon Sep 17 00:00:00 2001
+From: A5 <a5@local.invalid>
+Date: Mon, 30 Nov 2026 01:30:22 +0000
+Subject: [PATCH] A5: fence payment polling and owner lifecycle [skip ci]
+ [CF-Pages-Skip]
+
+---
+ docs/customer.js | 33 +++++++++++++++++++++++++--------
+ 1 file changed, 25 insertions(+), 8 deletions(-)
+
+diff --git a/docs/customer.js b/docs/customer.js
+index ed67500..489fb58 100644
+--- a/docs/customer.js
++++ b/docs/customer.js
+@@ -62,7 +62,7 @@ async function refreshAdminVisibility(userId){
+ }
+ let paymentCountdownTimer=null,paymentChannel=null,paymentOrder=null;
+ let paymentCreating=false,paymentRequestEpoch=0;
+-let paymentStatusPromise=null,postExpiryTimer=null;
++let paymentOwnerId="",postExpiryTimer=null;
+ const uniqueSharedMsts=license=>[...new Map((Array.isArray(license?.share_profiles)?license.share_profiles:[]).filter(p=>p.shared_readonly===true&&p.mst).map(p=>[String(p.mst),p])).values()];
+ const displayMstCapacity=license=>{
+  const own=Math.max(0,Number(license?.packages?.mst?.active_quantity)||0),shared=uniqueSharedMsts(license).length;
+@@ -160,6 +160,7 @@ function closePayment(){
+  if(ownerPopup?.dataset.atCheckoutOwner==='tendoo365')
+   ownerPopup.dispatchEvent(new Event('autotax:close-shared-checkout'));
+  ++paymentRequestEpoch;
++ paymentOwnerId="";
+  $("paymentQrLoading").hidden=true;
+  $("paymentCountdown").closest('[role="timer"]').hidden=true;
+  const qr=$("paymentQr");qr.onload=null;qr.onerror=null;qr.hidden=true;hideQrFallback(qr);
+@@ -443,9 +444,11 @@ async function finishPaidOrder(order){
+  try{
+   if(order.cloudMst){
+    const cloud=await rpc('autotax_cloud_paid_snapshot_v1',{p_mst:order.cloudMst});
++   if(paymentOrder!==order)return;
+    const parentApp=window.parent.WebInvoiceApp;
+    if(cloud?.mst===order.cloudMst&&parentApp?.getAccount?.()?.id===order.userId){
+     const refreshed=await parentApp.getClient().auth.refreshSession();
++    if(paymentOrder!==order)return;
+     if(!refreshed.error)await parentApp.refreshAccount();
+    }
+    balancesText=cloud?.mst===order.cloudMst&&Number.isSafeInteger(cloud.expiresAt)?
+@@ -454,7 +457,9 @@ async function finishPaidOrder(order){
+   }else{
+    clearPackageCatalogUiCache();
+    await refresh();
++   if(paymentOrder!==order)return;
+    const licenses=await rpc("autotax_my_entitlements_v118");
++   if(paymentOrder!==order)return;
+    state=licenses;
+    const inv=licenses.packages?.invoice||{},mst=licenses.packages?.mst||{};
+    const remaining=Number(inv.remaining||0),purchased=Number(inv.purchased||0);
+@@ -487,8 +492,8 @@ async function finishPaidOrder(order){
+ async function checkPaymentStatus(manual=false){
+  const order=paymentOrder;
+  if(!order)return;
+- if(paymentStatusPromise)return paymentStatusPromise;
+- paymentStatusPromise=(async()=>{
++ if(order.statusPromise)return order.statusPromise;
++ order.statusPromise=(async()=>{
+   try{
+    const status=await rpc("addon_my_order_status",{p_order_id:order.id});
+    if(paymentOrder!==order||!status)return;
+@@ -503,7 +508,7 @@ async function checkPaymentStatus(manual=false){
+    if(manual&&paymentOrder===order)showPaymentActionStatus("Không kiểm tra được thanh toán: "+prettyError(error));
+   }
+  })();
+- try{return await paymentStatusPromise}finally{paymentStatusPromise=null}
++ try{return await order.statusPromise}finally{order.statusPromise=null}
+ }
+ const cloudCheckoutEnabled=()=>!!document.querySelector('meta[name="autotax-cloud-xml-checkout"]');
+ function activeCloudCheckoutScope(){
+@@ -622,6 +627,11 @@ async function buy(packageCode,button,options={}){
+  $('paymentArea').scrollIntoView({behavior:'instant',block:'nearest'});
+  showMessage('Đang yêu cầu mã QR thanh toán từ máy chủ…');
+  try{
++  const {data:checkoutAuth,error:checkoutAuthError}=await client.auth.getSession();
++  if(requestEpoch!==paymentRequestEpoch)return;
++  if(checkoutAuthError||!checkoutAuth?.session?.user?.id)throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
++  paymentOwnerId=checkoutAuth.session.user.id;
++  if(cloudScope&&cloudScope.userId!==paymentOwnerId)throw Error("Tài khoản đã thay đổi. Hãy chọn lại gói Cloud.");
+   // Only retry an explicit 401 after session refresh: other replies may
+   // already have created an order and must never be duplicated.
+   const checkoutPayload={
+@@ -634,6 +644,8 @@ async function buy(packageCode,button,options={}){
+     auth=await client.auth.refreshSession();
+    if(auth.error||!auth.data?.session?.access_token)
+     throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
++   if(requestEpoch!==paymentRequestEpoch||auth.data.session.user?.id!==paymentOwnerId)
++    throw Error("Tài khoản đã thay đổi. Hãy tạo lại đơn hàng.");
+    const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
+     method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+auth.data.session.access_token,"Content-Type":"application/json"},
+     body:JSON.stringify(checkoutPayload),cache:"no-store"
+@@ -649,6 +661,7 @@ async function buy(packageCode,button,options={}){
+    checkout={response:{ok:true,status:200},result:cloudCheckoutResponse(data,packageCode,cloudMst)};
+   }else{
+    checkout=await requestCheckout();
++   if(requestEpoch!==paymentRequestEpoch)return;
+    if(checkout.response.status===401)checkout=await requestCheckout(true);
+   }
+   const {response,result}=checkout;
+@@ -675,6 +688,7 @@ async function buy(packageCode,button,options={}){
+   if(mstPackageMeta.has(packageCode)&&!result.order?.mst_purchase_mode){
+    const mode=options.purchaseMode||'capacity';
+    await rpc('autotax_set_mst_purchase_mode_v120',{p_order_id:result.order.order_id,p_mode:mode});
++   if(requestEpoch!==paymentRequestEpoch)return;
+   }
+   const expiresAt=Date.parse(result.payment.expires_at||result.order?.qr_expires_at);
+   if(!Number.isFinite(expiresAt))throw Error("Hệ thống chưa trả về hạn QR. Vui lòng tải lại trang và thử lại.");
+@@ -682,7 +696,7 @@ async function buy(packageCode,button,options={}){
+   // a user request; only replace the placeholder with confirmed payment data.
+   const serverTime=Date.parse(result.server_time);
+   const order={
+-   id:result.order.order_id,packageCode,purchaseMode:options.purchaseMode||null,cloudMst,userId:cloudScope?.userId,
++   id:result.order.order_id,packageCode,purchaseMode:options.purchaseMode||null,cloudMst,userId:paymentOwnerId,
+    expiresAt,serverOffset:Number.isFinite(serverTime)?serverTime-Date.now():0,
+    completed:false,expired:false
+   };
+@@ -734,7 +748,7 @@ async function buy(packageCode,button,options={}){
+   paymentChannel=client.channel("autotax-order-"+order.id)
+    .on("postgres_changes",{
+     event:"UPDATE",schema:"public",table:"addon_orders",filter:"id=eq."+order.id
+-   },()=>{void checkPaymentStatus()})
++   },()=>{if(paymentOrder===order&&!order.completed)void checkPaymentStatus()})
+    .subscribe(status=>{
+     if(paymentOrder!==order||order.completed||order.expired)return;
+     if(status==='SUBSCRIBED'){
+@@ -915,14 +929,17 @@ client.auth.onAuthStateChange((event,session)=>{
+   queueMicrotask(async()=>{
+    const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));
+    if(error||data?.session)return;
++   closePayment();closePaymentSuccess();
+    state=null;lastQuotaSnapshot='';
+    $("dashboard").hidden=true;
+    const pending=$("accountSessionPending");
+    pending.textContent='Phiên đăng nhập đã kết thúc. Quay trở lại trang tra cứu để đăng nhập.';
+    pending.hidden=false;
+   });
+- }else if(event==='SIGNED_IN'&&session?.user&&!state&&!checking){
+-  queueMicrotask(()=>{void refresh()});
++ }else if(event==='SIGNED_IN'&&session?.user){
++  // Same-owner token events are harmless; a different owner invalidates the QR.
++  if(paymentOwnerId&&paymentOwnerId!==session.user.id){closePayment();closePaymentSuccess();}
++  if(!state&&!checking)queueMicrotask(()=>{void refresh()});
+  }
+ });
+ refresh();
+-- 
+2.47.3
+

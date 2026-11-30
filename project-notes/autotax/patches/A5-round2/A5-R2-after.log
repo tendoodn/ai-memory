@@ -1,0 +1,36 @@
+PASS MST completed
+PASS MST list error
+PASS MST stop
+PASS MST owner switch
+PASS MST partial list
+PASS MST incomplete list
+PASS MST XML exception
+PASS MST XML failure
+PASS MST late owner after TRACUU
+PASS TRACUU same-owner error
+PASS TRACUU same-owner missing free_only
+PASS TRACUU explicit paid
+PASS TRACUU explicit free
+PASS payment waiting / manual
+PASS payment paid cleans timers/channel
+PASS payment close invalidates late response
+PASS payment replacement polls independently; old response ignored
+PASS payment expired late webhook
+PASS payment disconnect/reconnect polling policy
+PASS payment explicit logout close path
+PASS payment confirmed cross-tab logout cleans resources
+PASS payment same-owner SIGNED_IN preserves QR
+PASS payment owner switch invalidates QR
+PASS payment stale paid balance after closing/replacing
+PASS actual buy owns QR; channel reconnect preserves one poll
+PASS actual buy logout while purchase-mode RPC pending cannot resurrect QR
+PASS actual buy owner change during pending checkout invalidates response
+PASS old Realtime event must not probe replacement order
+PASS zero-cost activation normal, no polling/channel
+PASS zero-cost switch owner during refresh suppresses popup
+PASS zero-cost cross-tab logout during refresh suppresses popup
+PASS zero-cost explicit logout during refresh suppresses popup
+PASS zero-cost same-owner refresh event preserves confirmation
+PASS zero-cost switch owner after popup closes confirmation
+PASS zero-cost explicit logout after popup closes confirmation
+TOTAL 35 PASS / 0 FAIL
