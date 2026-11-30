@@ -1,0 +1,2 @@
+# A7 auxiliary A4 audit — 2026-11-30 — TEST/NO-GO
+Owner assigned read-only audit of A4-R2 artifacts: raw SHA-256, gzip TAP counts and identity sets, six authorized test paths, assertion review. Write only this scope, patches/A7-A4-audit/ and separate handoff. No edits to A4 artifacts, product, tests, decoder, CHECKPOINT or refs outside ai-memory documentation. No full regression rerun, merge, deploy, package, DB or GitHub Actions. A7 decoder remains closed. NO GITHUB ACTIONS / LOCAL BUILD ONLY.
