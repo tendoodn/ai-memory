@@ -1,0 +1,38 @@
+PASS exact blob docs/auth-extension-bridge.js 4c32df22c4f6b1c33540a9c4ff9d123a3bb0de63
+PASS exact blob docs/index.html 1f19fdc9740ccbb9e721221cf81f18cf42fb6dd4
+PASS exact blob docs/lite/index.html d738a18181cad8cbc351b1a20a95e6390234bf22
+PASS exact blob docs/login/index.html c6030d98dbd854e346d1e6bf0f7846b8d322c3c6
+PASS exact blob docs/signin/index.html f0f5e1a6dfd9c9ca712b24defcefca32f584886b
+PASS exact blob docs/web/account-embedded.html df9dc7388278278656a1df4b4b5ed960333650bc
+PASS exact blob docs/sw.js bcca715637c71d35adffe791a72c2899b61ef162
+PASS exact blob docs/lite/sw.js bcddac5ab42f5d92caf06f40f535f8bddefc7686
+PASS baseline echo d=1ms {"writes":1022,"pushes":1022,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1019,"extAt":2022,"steps":3000,"pending":1026}
+PASS new Web + old Add-on model d=1ms {"writes":0,"pushes":0,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1301,"extAt":999}
+PASS old Web + hypothetical W2 d=1ms {"writes":0,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1300,"extAt":999}
+PASS seed / A->B / logout / relogin / F5 d=1ms {"writes":5,"pushes":5,"mstPush":0,"applies":1,"signouts":1,"time":1608,"extAt":1606}
+PASS Web explicit A->B / passive logout / stale explicit login d=1ms {"writes":2,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","ext":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","time":1303,"extAt":1301}
+PASS rejected passive mismatch is bounded d=1ms {"writes":0,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","time":1301,"extAt":999}
+PASS MST stale/equal cross-tab d=1ms {"writes":0,"pushes":0,"mstPush":1,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1302,"extAt":999}
+PASS baseline echo d=3ms {"writes":1022,"pushes":1022,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1057,"extAt":2030,"steps":3000,"pending":1026}
+PASS new Web + old Add-on model d=3ms {"writes":0,"pushes":0,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1303,"extAt":999}
+PASS old Web + hypothetical W2 d=3ms {"writes":0,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1300,"extAt":999}
+PASS seed / A->B / logout / relogin / F5 d=3ms {"writes":5,"pushes":5,"mstPush":0,"applies":1,"signouts":1,"time":1624,"extAt":1618}
+PASS Web explicit A->B / passive logout / stale explicit login d=3ms {"writes":2,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","ext":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","time":1309,"extAt":1301}
+PASS rejected passive mismatch is bounded d=3ms {"writes":0,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","time":1303,"extAt":999}
+PASS MST stale/equal cross-tab d=3ms {"writes":0,"pushes":0,"mstPush":1,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1306,"extAt":999}
+PASS baseline echo d=8ms {"writes":1022,"pushes":1022,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1152,"extAt":2063,"steps":3000,"pending":1026}
+PASS new Web + old Add-on model d=8ms {"writes":0,"pushes":0,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1308,"extAt":999}
+PASS old Web + hypothetical W2 d=8ms {"writes":0,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1300,"extAt":999}
+PASS seed / A->B / logout / relogin / F5 d=8ms {"writes":5,"pushes":5,"mstPush":0,"applies":1,"signouts":1,"time":1664,"extAt":1648}
+PASS Web explicit A->B / passive logout / stale explicit login d=8ms {"writes":2,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","ext":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","time":1324,"extAt":1301}
+PASS rejected passive mismatch is bounded d=8ms {"writes":0,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","time":1308,"extAt":999}
+PASS MST stale/equal cross-tab d=8ms {"writes":0,"pushes":0,"mstPush":1,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1316,"extAt":999}
+PASS baseline echo d=20ms {"writes":1022,"pushes":1022,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1380,"extAt":2179,"steps":3000,"pending":1024}
+PASS new Web + old Add-on model d=20ms {"writes":0,"pushes":0,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1320,"extAt":999}
+PASS old Web + hypothetical W2 d=20ms {"writes":0,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1300,"extAt":999}
+PASS seed / A->B / logout / relogin / F5 d=20ms {"writes":5,"pushes":5,"mstPush":0,"applies":1,"signouts":1,"time":1760,"extAt":1720}
+PASS Web explicit A->B / passive logout / stale explicit login d=20ms {"writes":2,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","ext":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","time":1360,"extAt":1301}
+PASS rejected passive mismatch is bounded d=20ms {"writes":0,"pushes":2,"mstPush":0,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","time":1320,"extAt":999}
+PASS MST stale/equal cross-tab d=20ms {"writes":0,"pushes":0,"mstPush":1,"applies":0,"signouts":0,"local":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","ext":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","time":1340,"extAt":999}
+TOTAL 28 PASS 0 FAIL; synthetic VM, actual W2 not tested
+PATCH APPLIED LOCALLY ONLY. TEST/NO-GO. Actual W2/QA3 and full local tests still required. No commit/push.

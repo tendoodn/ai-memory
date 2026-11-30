@@ -1,0 +1,11 @@
+PASS local blob docs/auth-extension-bridge.js 29cb0a53a72828d17bd883c4a13d435f3ddcb0de 10846
+PASS local blob docs/index.html 47148f6a9fd5010631b021ab2330bf2a7cfdaf8e 87408
+PASS local blob docs/lite/index.html b7dd88595363acd326eb62870bc4e9389fdef0b3 84056
+PASS local blob docs/login/index.html 84156ae58f7ba11571264c793e239c47f84a2728 13533
+PASS local blob docs/signin/index.html 8eac15f7b1b09e0e4fe6229546f3111327fa0a20 246496
+PASS local blob docs/web/account-embedded.html 21fb3e934a94ad4466b43e301aa5c759eda67e12 57894
+PASS local blob docs/sw.js f36bed28c98ebcbe8c2e3835fd387496f4348ae3 4837
+PASS local blob docs/lite/sw.js 0cb2de94aebdcbb95f49f6e8c8bdd240d2f315a1 5320
+PASS verified all 74 Git tree objects, root f0473aaef19787c88b167af04e640dd62af821f8
+PASS HEAD exact bcce8d96230339c79bdb331b2159a11cdb21eea6 ; clean sparse index; base tree f0473aaef19787c88b167af04e640dd62af821f8
+PARTIAL CHECKOUT 8 verified blobs / 562 total; 554 blobs absent

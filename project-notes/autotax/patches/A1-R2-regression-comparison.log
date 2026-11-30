@@ -1,0 +1,49 @@
+Command: cd /tmp/a1-r2-tax; AUTOTAX_WEB_ROOT=<pinned root> node --test <52 sorted .test.mjs/.test.cjs files>
+All three exit 1.
+paired
+# tests 79
+# pass 61
+# fail 18
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10069.951704
+before
+# tests 79
+# pass 61
+# fail 18
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7466.315487
+after
+# tests 79
+# pass 61
+# fail 18
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7456.838385
+All 18 failure IDs identical: true
+New failures paired -> after: 0
+New failures before -> after: 0
+Tax source 145/696 verified against pinned tree; 52 tests + 93 dependency blobs.
+ENOENT paths absent from pinned tree (not failed transfer): official/addon-theme.js, official/mst-search-v120a.js, official/team-shared-v119.js
+Chrome Add-on has independent user-selected theme, not system-driven
+source metadata does not claim published signed APK/CRX or proven PDF.zip
+tests/addon-frontend-css-extraction.test.mjs
+tests/v32/addon-auth-console-mst-v134.test.mjs
+tests/v32/addon-console-signup-mst-v133.test.mjs
+tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+tests/v32/captcha-lazy-v130.test.mjs
+tests/v32/fastboot-coalescing-v145.test.mjs
+tests/v32/gdt-scan-throughput.test.mjs
+tests/v32/nov-admin-mst-pdf.test.mjs
+tests/v32/portal-username-fast-login-v136.test.mjs
+tests/v32/pwa-install-v132.test.mjs
+tests/v32/recent-mst-fastboot-v144.test.mjs
+tests/v32/speed-cache-stream-worker.test.mjs
+tests/v32/surface-parity-v131.test.mjs
+tests/v32/team-mst-password-mode-v122.test.mjs
+tests/v32/ui-v1120a.test.mjs
+tests/v32/web-export-layout.test.mjs

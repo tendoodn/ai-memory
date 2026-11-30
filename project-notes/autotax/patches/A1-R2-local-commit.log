@@ -1,0 +1,26 @@
+Local sparse commit verified
+commit=9f784217cec22e5ddbddce8ad1062c93735aba2b
+parent=bcce8d96230339c79bdb331b2159a11cdb21eea6
+tree=433dfce4686ea4170093d22d2645f9f8fdc4940a
+subject=Port Web auth/MST P0 bridge onto production base [skip ci] [CF-Pages-Skip]
+M	docs/auth-extension-bridge.js
+M	docs/index.html
+M	docs/lite/index.html
+M	docs/lite/sw.js
+M	docs/login/index.html
+M	docs/signin/index.html
+M	docs/sw.js
+M	docs/web/account-embedded.html
+git write-tree --missing-ok
+433dfce4686ea4170093d22d2645f9f8fdc4940a
+Eight output blobs
+4c32df22c4f6b1c33540a9c4ff9d123a3bb0de63 docs/auth-extension-bridge.js
+1f19fdc9740ccbb9e721221cf81f18cf42fb6dd4 docs/index.html
+d738a18181cad8cbc351b1a20a95e6390234bf22 docs/lite/index.html
+bcddac5ab42f5d92caf06f40f535f8bddefc7686 docs/lite/sw.js
+c6030d98dbd854e346d1e6bf0f7846b8d322c3c6 docs/login/index.html
+f0f5e1a6dfd9c9ca712b24defcefca32f584886b docs/signin/index.html
+bcca715637c71d35adffe791a72c2899b61ef162 docs/sw.js
+df9dc7388278278656a1df4b4b5ed960333650bc docs/web/account-embedded.html
+git diff --check parent..HEAD
+exit=0
