@@ -1,0 +1,2 @@
+# A3 round 2 — TEST/NO-GO
+Owner requests harness/ only plus unique A3 round2 receipt/evidence under project-notes/autotax/patches/. Review 44 cases, offline fixture, pinned API input recovery and patch matrix; local tests only. No product edits, no CHECKPOINT, no deployment/package or Actions. Browser policy remains binding. Preserve all concurrent agent changes. Close in SESSION-HANDOFF-20261130-A3-ROUND2.md.
