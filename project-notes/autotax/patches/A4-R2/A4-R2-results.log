@@ -1,0 +1,99 @@
+before # AssertionError [ERR_ASSERTION]: Expected extracted selector missing official/styles/auth-dialog-v1.css
+before #     at file:///tmp/a4-r2/tax/tests/addon-frontend-css-extraction.test.mjs:27:2
+before not ok 1 - tests/addon-frontend-css-extraction.test.mjs
+before not ok 14 - Chrome Add-on has independent user-selected theme, not system-driven
+before not ok 16 - source metadata does not claim published signed APK/CRX or proven PDF.zip
+before # Error: ENOENT: no such file or directory, open 'official/mst-search-v120a.js'
+before #     at file:///tmp/a4-r2/tax/tests/v32/addon-auth-console-mst-v134.test.mjs:6:77
+before not ok 15 - tests/v32/addon-auth-console-mst-v134.test.mjs
+before # AssertionError [ERR_ASSERTION]: Addon header must have exactly four ordered MST, renew, account and logout controls
+before #     at file:///tmp/a4-r2/tax/tests/v32/addon-console-signup-mst-v133.test.mjs:20:1
+before not ok 16 - tests/v32/addon-console-signup-mst-v133.test.mjs
+before # Error: ENOENT: no such file or directory, open 'official/mst-search-v120a.js'
+before #     at file:///tmp/a4-r2/tax/tests/v32/addon-persistent-login-unified-mst-v135.test.mjs:6:52
+before not ok 18 - tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+before # AssertionError [ERR_ASSERTION]: Web and Add-on HDDT API must keep identical CAPTCHA logic
+before #     at file:///tmp/a4-r2/tax/tests/v32/captcha-lazy-v130.test.mjs:17:8
+before not ok 23 - tests/v32/captcha-lazy-v130.test.mjs
+before # AssertionError [ERR_ASSERTION]: The input did not match the regular expression /window\\.License\\?\\.getState\\?\\.\\(\\)\\?\\.mode==='mst'/. Input:
+before #     at file:///tmp/a4-r2/tax/tests/v32/fastboot-coalescing-v145.test.mjs:60:8 {
+before not ok 24 - tests/v32/fastboot-coalescing-v145.test.mjs
+before # AssertionError [ERR_ASSERTION]: Web and Add-on must ship the identical GDT engine
+before #     at file:///tmp/a4-r2/tax/tests/v32/gdt-scan-throughput.test.mjs:8:8
+before not ok 26 - tests/v32/gdt-scan-throughput.test.mjs
+before # Error: ENOENT: no such file or directory, open 'official/mst-search-v120a.js'
+before #     at file:///tmp/a4-r2/tax/tests/v32/nov-admin-mst-pdf.test.mjs:6:14
+before not ok 35 - tests/v32/nov-admin-mst-pdf.test.mjs
+before # AssertionError [ERR_ASSERTION]: The input did not match the regular expression /account-settings-v120\\.js\\?v=20261106tabstable137/. Input:
+before #     at file:///tmp/a4-r2/tax/tests/v32/portal-username-fast-login-v136.test.mjs:32:8
+before not ok 39 - tests/v32/portal-username-fast-login-v136.test.mjs
+before # AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+before #     at file:///tmp/a4-r2/tax/tests/v32/pwa-install-v132.test.mjs:12:1
+before not ok 40 - tests/v32/pwa-install-v132.test.mjs
+before # AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const restored=!preferred&&validMst\\(remembered\\)/. Input:
+before #     at file:///tmp/a4-r2/tax/tests/v32/recent-mst-fastboot-v144.test.mjs:17:8
+before not ok 41 - tests/v32/recent-mst-fastboot-v144.test.mjs
+before # AssertionError [ERR_ASSERTION]: Cache logic must be identical on Web and Add-on
+before #     at file:///tmp/a4-r2/tax/tests/v32/speed-cache-stream-worker.test.mjs:7:8
+before not ok 43 - tests/v32/speed-cache-stream-worker.test.mjs
+before # AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+before #     at file:///tmp/a4-r2/tax/tests/v32/surface-parity-v131.test.mjs:12:8
+before not ok 45 - tests/v32/surface-parity-v131.test.mjs
+before # Error: ENOENT: no such file or directory, open 'official/team-shared-v119.js'
+before #     at file:///tmp/a4-r2/tax/tests/v32/team-mst-password-mode-v122.test.mjs:8:19
+before not ok 46 - tests/v32/team-mst-password-mode-v122.test.mjs
+before # Error: ENOENT: no such file or directory, open 'official/mst-search-v120a.js'
+before #     at file:///tmp/a4-r2/tax/tests/v32/ui-v1120a.test.mjs:6:9
+before not ok 48 - tests/v32/ui-v1120a.test.mjs
+before # AssertionError [ERR_ASSERTION]: Excel filename
+before #     at file:///tmp/a4-r2/tax/tests/v32/web-export-layout.test.mjs:34:1 {
+before not ok 50 - tests/v32/web-export-layout.test.mjs
+before # tests 79
+before # pass 61
+before # fail 18
+before # cancelled 0
+before # skipped 0
+before # todo 0
+before # duration_ms 21933.479328
+after # AssertionError [ERR_ASSERTION]: Expected extracted selector missing official/styles/auth-dialog-v1.css
+after #     at file:///tmp/a4-r2/tax/tests/addon-frontend-css-extraction.test.mjs:27:2
+after not ok 1 - tests/addon-frontend-css-extraction.test.mjs
+after not ok 14 - Chrome Add-on has independent user-selected theme, not system-driven
+after not ok 16 - source metadata does not claim published signed APK/CRX or proven PDF.zip
+after # AssertionError [ERR_ASSERTION]: OWNER DECISION REQUIRED: current workspace vs old 3/5/10 and cross-page bulk grant contract
+after #     at file:///tmp/a4-r2/tax/tests/v32/addon-console-signup-mst-v133.test.mjs:79:8
+after not ok 16 - tests/v32/addon-console-signup-mst-v133.test.mjs
+after # AssertionError [ERR_ASSERTION]: Web and Add-on HDDT API must keep identical CAPTCHA logic
+after #     at file:///tmp/a4-r2/tax/tests/v32/captcha-lazy-v130.test.mjs:17:8
+after not ok 23 - tests/v32/captcha-lazy-v130.test.mjs
+after # AssertionError [ERR_ASSERTION]: Web and Add-on must ship the identical GDT engine
+after #     at file:///tmp/a4-r2/tax/tests/v32/gdt-scan-throughput.test.mjs:8:8
+after not ok 26 - tests/v32/gdt-scan-throughput.test.mjs
+after # AssertionError [ERR_ASSERTION]: The input did not match the regular expression /account-settings-v120\\.js\\?v=20261106tabstable137/. Input:
+after #     at file:///tmp/a4-r2/tax/tests/v32/portal-username-fast-login-v136.test.mjs:32:8
+after not ok 39 - tests/v32/portal-username-fast-login-v136.test.mjs
+after # AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+after #     at file:///tmp/a4-r2/tax/tests/v32/pwa-install-v132.test.mjs:12:1
+after not ok 40 - tests/v32/pwa-install-v132.test.mjs
+after # AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const restored=!preferred&&validMst\\(remembered\\)/. Input:
+after #     at file:///tmp/a4-r2/tax/tests/v32/recent-mst-fastboot-v144.test.mjs:17:8
+after not ok 41 - tests/v32/recent-mst-fastboot-v144.test.mjs
+after # AssertionError [ERR_ASSERTION]: Cache logic must be identical on Web and Add-on
+after #     at file:///tmp/a4-r2/tax/tests/v32/speed-cache-stream-worker.test.mjs:7:8
+after not ok 43 - tests/v32/speed-cache-stream-worker.test.mjs
+after # AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+after #     at file:///tmp/a4-r2/tax/tests/v32/surface-parity-v131.test.mjs:12:8
+after not ok 45 - tests/v32/surface-parity-v131.test.mjs
+after # Error: ENOENT: no such file or directory, open 'official/team-shared-v119.js'
+after #     at file:///tmp/a4-r2/tax/tests/v32/team-mst-password-mode-v122.test.mjs:8:19
+after not ok 46 - tests/v32/team-mst-password-mode-v122.test.mjs
+after # AssertionError [ERR_ASSERTION]: Excel filename
+after #     at file:///tmp/a4-r2/tax/tests/v32/web-export-layout.test.mjs:34:1 {
+after not ok 50 - tests/v32/web-export-layout.test.mjs
+after # tests 79
+after # pass 66
+after # fail 13
+after # cancelled 0
+after # skipped 0
+after # todo 0
+after # duration_ms 21532.498339

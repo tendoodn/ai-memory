@@ -1,0 +1,472 @@
+diff --git a/tests/v32/addon-auth-console-mst-v134.test.mjs b/tests/v32/addon-auth-console-mst-v134.test.mjs
+index 9a02393fa532a918e7ce7e99a5c834183f222f13..a8cfd5dbe3251c150633ede92904cfdfb1f29ed5 100644
+--- a/tests/v32/addon-auth-console-mst-v134.test.mjs
++++ b/tests/v32/addon-auth-console-mst-v134.test.mjs
+@@ -3,23 +3,40 @@ import fs from 'node:fs';
+ import vm from 'node:vm';
+ const read=p=>fs.readFileSync(p,'utf8');
+ const addon=read('official/index.html'),license=read('official/license.js');
+-const panel=read('official/panel.js'),css=read('official/panel.css'),picker=read('official/mst-search-v120a.js');
++const panel=read('official/panel.js'),css=read('official/panel.css'),picker=read('official/native-auth.js');
+ const manifest=JSON.parse(read('official/manifest.json'));
+-assert.equal(manifest.version,'1.2.0');
++assert.equal(manifest.version,'1.3.0.28');
++assert.equal(manifest.version_name,'1.3.0.4.18');
+ assert.match(addon,/id="lic-signup-form"/);
+ assert.match(license,/\$\('lic-signup-form'\)\.addEventListener\('submit'/,
+  'Signup must bind to real form, not non-existent lic-register-form');
+ assert.doesNotMatch(license,/\$\('lic-register-form'\)/);
+-for(const id of ['lic-register-close','lic-register-cancel'])
+- assert.match(addon,new RegExp('id="'+id+'"'));
+-assert.match(license,/\$\('lic-register-cancel'\)\.addEventListener\('click',closeSignup\)/);
+-assert.match(license,/\$\('lic-register-close'\)\.addEventListener\('click',closeSignup\)/);
++assert.match(addon,/id="lic-auth-back"/,'Auth header back control');
++const signupForm=addon.match(/<form\b[^>]*id="lic-signup-form"[\s\S]*?<\/form>/)?.[0];
++assert.ok(signupForm,'Signup form must exist');
++assert.equal((signupForm.match(/<button\b[^>]*data-auth-back\b/g)||[]).length,2,'Both signup return actions must exist');
++const backStart=license.indexOf('const backAuth=');
++const backEnd=license.indexOf('\n',backStart);
++assert.ok(backStart>=0&&backEnd>backStart,'Back handler must exist');
++const backControls=[{},{},{}],backCalls=[];
++for(const control of backControls)control.addEventListener=(type,handler)=>{assert.equal(type,'click');control.click=handler};
++const backEnv={authBusy:()=>false,clearOtp:()=>backCalls.push('clear'),showAuthScreen:screen=>backCalls.push(screen),
++ $:id=>{assert.equal(id,'lic-auth-back');return backControls[0]},
++ document:{querySelectorAll:selector=>{assert.equal(selector,'#lic-auth [data-auth-back]');return backControls.slice(1)}}};
++vm.runInNewContext(license.slice(backStart,backEnd),backEnv);
++for(const control of backControls)control.click();
++assert.deepEqual(backCalls,['clear','login','clear','login','clear','login']);
++backEnv.authBusy=()=>true;backControls[0].click();assert.equal(backCalls.length,6,'Busy auth action is not interrupted');
+ assert.doesNotMatch(license,/window\.addEventListener\('focus',\(\)=>\{if\(session\?\.access_token\)void check\(\)\}/,
+  'Returning to a tab must not reload heavy Add-on account data');
+-assert.match(license,/message\('Đăng nhập thành công\. Đang đồng bộ quyền sử dụng…'\)/);
+-const login=license.slice(license.indexOf('async function auth(kind)'),license.indexOf('async function loadPackages()'));
+-assert.ok(login.indexOf('render();emit();')<login.indexOf('AutoTaxSharedMstVault?.unlock('),
+- 'Login should become visible before vault unlock');
++assert.match(license,/message\('Đăng nhập thành công\. Đang mở kho MST…'\)/);
++const login=license.slice(license.indexOf('async function finishAccountLogin('),license.indexOf('async function auth(kind)'));
++assert.ok(login.includes('Promise.resolve().then(async()=>')&&login.includes('AutoTaxSharedMstVault.unlock('));
++const registerFlight=login.indexOf('unlockFlight={owner:signedInUserId,task}');
++const renderLogin=login.indexOf('render();emit();message(');
++const waitUnlock=login.indexOf('await task;');
++assert.ok(registerFlight>=0&&renderLogin>registerFlight&&waitUnlock>renderLogin,
++ 'Register one unlock flight and render login before awaiting it');
+ assert.doesNotMatch(login,/\$\('lic-password'\)\.value='';await check\(\)/);
+ assert.match(addon,/>AutoTax đang quét<\/strong>/);
+ assert.match(addon,/>Xem tiến trình<\/button>/);
+@@ -30,8 +47,32 @@ assert.match(css,/body\.autotax-scanning>\.autotax-public-footer\{display:none!i
+ assert.match(css,/position:fixed!important;inset:0!important/);
+ assert.match(css,/#autotaxScanScreen \.autotax-scan-progress\{display:none!important\}/);
+ assert.match(panel,/\$\('autotaxScanStop'\)\.hidden=false/);
+-assert.match(picker,/status\.textContent=grant\?'✓':'✕'/);
+-assert.match(picker,/globalThis\.License\?\.getAllowedProfiles/);
++// Execute the current dialog list renderer with a minimal DOM, not the retired picker script.
++const listStart=picker.indexOf('function renderMstList(){');
++const listEnd=picker.indexOf('function openMstList(){',listStart);
++assert.ok(listStart>=0&&listEnd>listStart,'MST list renderer is required');
++function node(){return {children:[],textContent:'',append(...children){this.children.push(...children)},
++ replaceChildren(){this.children.length=0;this.textContent=''},querySelectorAll(){return []},
++ addEventListener(type,callback){this[type]=callback},get childNodes(){return this.children}}}
++const rows=node(),filter={value:''},chosen=[];
++const owned='0101234567',other='0202345678',shared='0303456789';
++const listEnv={mstListSignature:'',state:{working:false},mstUiBusy:false,
++ $:id=>({atAddonMstRows:rows,atAddonMstFilter:filter})[id],document:{createElement:node},
++ window:{License:{getProfiles:()=>[owned,other,shared],getProfileLabels:()=>({[owned]:'Công ty An',[other]:'Công ty Bình',[shared]:'Đơn vị chia sẻ'}),
++ getSharedMsts:()=>[shared],getAllowedProfiles:()=>[owned]}},
++ AutoTaxMstMarquee:{attach(){},detach(){},wake(){}},
++ chooseProfile:async(...args)=>chosen.push(args),notice(message){assert.fail(message)}};
++vm.runInNewContext(picker.slice(listStart,listEnd)+'\nthis.render=renderMstList;',listEnv);
++listEnv.render();
++assert.equal(rows.children.length,3,'Every account profile remains visible');
++assert.deepEqual(rows.children.map(row=>row.children[1].textContent),
++ ['Đã cấp quyền gói MST','Chưa cấp quyền gói MST','MST chia sẻ']);
++assert.equal(rows.children[0].children[2].children.length,2,'Owned profile can be used and edited');
++assert.equal(rows.children[2].children[2].children.length,1,'Shared profile must not expose password edit');
++rows.children[0].children[2].children[0].click();
++rows.children[0].children[2].children[1].click();
++rows.children[2].children[2].children[0].click();
++assert.deepEqual(chosen,[[owned],[owned,true],[shared]]);
+ new vm.Script(license);new vm.Script(picker);
+ new vm.Script(panel.replace(/^import [^;]+;\s*/,''),{filename:'official/panel.js'});
+-console.log('PASS AutoTax 1.2.0 signup close, fast Add-on login, 20-line tall progress and MST checks');
++console.log('PASS AutoTax 1.3.0.4.18 signup close, fast Add-on login, 20-line tall progress and MST checks');
+diff --git a/tests/v32/addon-console-signup-mst-v133.test.mjs b/tests/v32/addon-console-signup-mst-v133.test.mjs
+index 53722dc2773ff98443146cb43dc72bb8f6cc4fc5..c5f216303fee48977b5b087bed8e91026708108e 100644
+--- a/tests/v32/addon-console-signup-mst-v133.test.mjs
++++ b/tests/v32/addon-console-signup-mst-v133.test.mjs
+@@ -1,8 +1,10 @@
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import vm from 'node:vm';
++import path from 'node:path';
+ import {createHash} from 'node:crypto';
+-const read=f=>fs.readFileSync(f,'utf8');
++const read=file=>fs.readFileSync(file.startsWith('docs/')&&process.env.AUTOTAX_WEB_ROOT?
++ path.join(process.env.AUTOTAX_WEB_ROOT,file):file,'utf8');
+ const addon=read('official/index.html'),panel=read('official/panel.js'),
+  license=read('official/license.js'),css=read('official/panel.css');
+ const web=read('docs/index.html'),user=read('docs/user/index.html'),
+@@ -15,16 +17,34 @@ assert.ok(manifest.key,'Manifest must retain its public key');
+ const extensionId=createHash('sha256').update(Buffer.from(manifest.key,'base64')).digest('hex').slice(0,32)
+  .replace(/./g,c=>String.fromCharCode(97+parseInt(c,16)));
+ assert.equal(extensionId,'mkiaplokedmdchiblhfgjgopbfnibhij');
+-const buttons=['lic-hddt-toggle','lic-renew-now','lic-manage-account','lic-logout'];
+-const positions=buttons.map(id=>addon.indexOf('id="'+id+'"'));
+-assert(positions.every(i=>i>=0)&&positions.every((v,i)=>i===0||v>positions[i-1]),
+- 'Addon header must have exactly four ordered MST, renew, account and logout controls');
+-assert(addon.includes('href="https://tracuuhoadon.top/user/#planSection"'));
+-assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))!important'));
+-assert(addon.includes('id="lic-register-close"'),'Signup must have an X close control');
+-assert(addon.includes('id="lic-register-cancel"'),'Signup must have a bottom close button');
+-assert(license.includes("addEventListener('click',closeSignup)"),
+- 'Signup X button must actually close the modal');
++// Current account toolbar has exactly three actions; MST management has its own section.
++const toolbar=addon.match(/<div\b[^>]*id="lic-account-quick-actions"[^>]*>([\s\S]*?)<\/div>/)?.[1];
++assert.ok(toolbar,'Account toolbar must exist');
++assert.deepEqual([...toolbar.matchAll(/<(?:a|button)\b[^>]*id="([^"]+)"/g)].map(m=>m[1]),
++ ['lic-renew-now','lic-manage-account','lic-logout']);
++assert.match(toolbar,/id="lic-renew-now"[^>]*href="https:\/\/tracuuhoadon\.top\/\?panel=plans"/);
++assert.match(toolbar,/id="lic-manage-account"[^>]*href="https:\/\/tracuuhoadon\.top\/\?panel=share"/);
++for(const id of ['atAddonMstSelect','atAddonMstManage','atAddonMstEdit','atAddonMstDelete'])
++ assert.equal((addon.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
++assert.match(css,/#lic-account-quick-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
++const mstCss=read('official/native-auth.css');
++assert.match(mstCss,/\.at-addon-mst-main-actions\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
++assert.match(addon,/id="lic-auth-back"/,'Auth header back control');
++const signupForm=addon.match(/<form\b[^>]*id="lic-signup-form"[\s\S]*?<\/form>/)?.[0];
++assert.ok(signupForm,'Signup form must exist');
++assert.equal((signupForm.match(/<button\b[^>]*data-auth-back\b/g)||[]).length,2,'Both signup return actions must exist');
++const backStart=license.indexOf('const backAuth=');
++const backEnd=license.indexOf('\n',backStart);
++assert.ok(backStart>=0&&backEnd>backStart,'Back handler must exist');
++const backControls=[{},{},{}],backCalls=[];
++for(const control of backControls)control.addEventListener=(type,handler)=>{assert.equal(type,'click');control.click=handler};
++const backEnv={authBusy:()=>false,clearOtp:()=>backCalls.push('clear'),showAuthScreen:screen=>backCalls.push(screen),
++ $:id=>{assert.equal(id,'lic-auth-back');return backControls[0]},
++ document:{querySelectorAll:selector=>{assert.equal(selector,'#lic-auth [data-auth-back]');return backControls.slice(1)}}};
++vm.runInNewContext(license.slice(backStart,backEnd),backEnv);
++for(const control of backControls)control.click();
++assert.deepEqual(backCalls,['clear','login','clear','login','clear','login']);
++backEnv.authBusy=()=>true;backControls[0].click();assert.equal(backCalls.length,6,'Busy auth action is not interrupted');
+ assert(license.includes('AbortSignal.timeout(25000)'),
+  'Signup API must time out rather than hanging indefinitely');
+ assert(license.includes("registerStatus('Đang đăng ký tài khoản trên máy chủ…')"),
+@@ -57,4 +77,4 @@ assert(deepLinks.includes("if(panel==='mst')") && deepLinks.includes('details.op
+  'Deep link should automatically expand MST accordion');
+ new vm.Script(license);
+ new vm.Script(panel.replace(/^import .*?;\n/,''));
+-console.log('PASS: AutoTax 1.3.0.4.18 signup close, four buttons, live Console, MST Web deep-link & paging.');
++console.log('PASS: AutoTax 1.3.0.4.18 signup close, three account actions and separate MST controls, live Console, MST Web deep-link & paging.');
+diff --git a/tests/v32/addon-persistent-login-unified-mst-v135.test.mjs b/tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+index 5d331c567cc9b17803bb05bba8c2cf6edc05c485..24dd740036c5ea6a5ebba5f8c77169f3716d6812 100644
+--- a/tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
++++ b/tests/v32/addon-persistent-login-unified-mst-v135.test.mjs
+@@ -3,11 +3,12 @@ import fs from 'node:fs';
+ import vm from 'node:vm';
+ const read=p=>fs.readFileSync(p,'utf8');
+ const license=read('official/license.js'),index=read('official/index.html'),
+- nativeAuth=read('official/native-auth.js'),picker=read('official/mst-search-v120a.js'),
++ nativeAuth=read('official/native-auth.js'),
+  css=read('official/panel.css'),flow=read('official/account-flow.js'),
+  grant=read('official/mst-grant-dialog.js'),panel=read('official/panel.js');
+ const manifest=JSON.parse(read('official/manifest.json'));
+-assert.equal(manifest.version,'1.2.0');
++assert.equal(manifest.version,'1.3.0.28');
++assert.equal(manifest.version_name,'1.3.0.4.18');
+ assert.match(license,/const save=\(\)=>chrome\.storage\.local\.set\(\{\[STORE\]:session\}\)/);
+ assert.match(license,/session=stored\[STORE\]\|\|null/);
+ const init=license.slice(license.indexOf('async function init(){'),license.indexOf("document.addEventListener('DOMContentLoaded'"));
+@@ -24,15 +25,21 @@ assert.match(license,/autotax-vault-unlocked/);
+ assert.match(nativeAuth,/autotax-vault-unlocked/,'Restore saved GDT password after vault unlock');
+ assert.match(nativeAuth,/if\(!validMst\(mst\)\|\|!currentAccountId\)/,'Never fetch MST secrets for partial search text');
+ assert.match(nativeAuth,/typed\.value=\$\('demoGdtMst'\)\.value/);
+-assert.match(picker,/wrapper\.append\(typed\)/);
+-assert.match(picker,/typed\.addEventListener\('input'/);
+-assert.match(picker,/trigger\.textContent='▾'/);
+-assert.doesNotMatch(picker,/Thêm MST mới/);
+-assert.match(picker,/status\.textContent=grant\?'✓':'✕'/);
+-assert.match(index,/id="lic-forgot-close"/);
+-assert.match(license,/\$\('lic-forgot-close'\)\.addEventListener\('click',closeForgot\)/);
+-assert.match(css,/#lic-forgot-dialog\.autotax-auth-dialog \.license-buttons button:not\(\.primary\)/);
+-assert.match(css,/#demoGdtMstQuickResults:not\(\[hidden\]\)/);
++// The searchable MST dialog and separate manual-credential form replace the retired combo picker.
++for(const id of ['atAddonMstSelect','atAddonMstList','atAddonMstFilter','atAddonMstAdd','demoGdtMstNew','taxCredentialDialog'])
++ assert.match(index,new RegExp('id="'+id+'"'));
++assert.match(nativeAuth,/\$\('atAddonMstFilter'\)\.addEventListener\('input',renderMstList\)/);
++assert.match(nativeAuth,/\$\('demoGdtMstNew'\)\.addEventListener\('input'/);
++assert.match(nativeAuth,/clearMstSelection\(\{keepQuery:true\}\)/,'Incomplete manual MST clears selection rather than reading secrets');
++assert.match(nativeAuth,/\$\('atAddonMstAdd'\)\.addEventListener\('click',[^\n]*clearMstSelection\(\)[^\n]*openCredentials\(\)[^\n]*focus\(\)/);
++assert.match(nativeAuth,/allowed=window\.License\?\.getAllowedProfiles/);
++const forgotForm=index.match(/<form\b[^>]*id="lic-forgot-form"[\s\S]*?<\/form>/)?.[0];
++assert.ok(forgotForm&&/<button\b[^>]*data-auth-back\b/.test(forgotForm),'Forgot-password form must provide return to login');
++assert.match(license,/const backAuth=\(\)=>\{if\(authBusy\(\)\)return;clearOtp\(\);showAuthScreen\('login'\)\}/);
++assert.match(license,/querySelectorAll\('#lic-auth \[data-auth-back\]'\)\.forEach\(b=>b\.addEventListener\('click',backAuth\)\)/);
++const mstCss=read('official/native-auth.css');
++assert.match(mstCss,/#atAddonMstList\[open\]\{[^}]*100dvh/);
++assert.match(mstCss,/#atAddonMstRows\{[^}]*overflow:auto/,'MST results must scroll within dialog');
+ assert.match(flow,/signal:AbortSignal\.timeout\(15000\)/);
+ assert.match(index,/id="autotaxMstPermissionDialog"/);
+ assert.match(index,/id="autotaxMstPermissionLink"/);
+@@ -42,6 +49,6 @@ assert.match(grant,/dialog\.showModal\(\)/);
+ assert.match(panel,/AutoTaxMstGrantDialog\?\.\(portalMst\)/);
+ assert.match(nativeAuth,/AutoTaxMstGrantDialog\?\.\(mst\)/);
+ assert.match(css,/#autotaxMstPermissionDialog/);
+-for(const [name,source] of [['license',license],['native auth',nativeAuth],['picker',picker],['flow',flow],['grant',grant]])
++for(const [name,source] of [['license',license],['native auth',nativeAuth],['flow',flow],['grant',grant]])
+  new vm.Script(source,{filename:name});
+-console.log('PASS 1.2.0: session restore, safe refresh, unified MST, password recovery controls and bounded login');
++console.log('PASS 1.3.0.4.18: session restore, safe refresh, unified MST, password recovery controls and bounded login');
+diff --git a/tests/v32/fastboot-coalescing-v145.test.mjs b/tests/v32/fastboot-coalescing-v145.test.mjs
+index 508c2632203cbcb9b6967586767e72dac823bf15..c957e44148e7a0df2506c8c63c359dd572054772 100644
+--- a/tests/v32/fastboot-coalescing-v145.test.mjs
++++ b/tests/v32/fastboot-coalescing-v145.test.mjs
+@@ -1,7 +1,9 @@
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import vm from 'node:vm';
+-const read=path=>fs.readFileSync(path,'utf8');
++import path from 'node:path';
++const read=file=>fs.readFileSync(file.startsWith('docs/')&&process.env.AUTOTAX_WEB_ROOT?
++ path.join(process.env.AUTOTAX_WEB_ROOT,file):file,'utf8');
+ const addon=read('official/native-auth.js');
+ const web=read('docs/web/web.js');
+ const vault=read('docs/web/vault.js');
+@@ -56,8 +58,32 @@ assert.match(addon,/generation!==profilesGeneration\|\|currentAccountId!==accoun
+  await checkMstCredentialReads(selectSource);
+ assert.match(addon,/const \[infoResult,consentResult\]=await Promise\.allSettled/);
+ assert.match(addon,/update\(\);sessionChanged\(\); \/\/ GDT is connected/);
+-assert.match(addon,/autoAttempted\.add\(currentAccountId\+':'\+currentMst\)/);
+-assert.match(addon,/window\.License\?\.getState\?\.\(\)\?\.mode==='mst'/);
++// Exercise actual auto-login mode and one-attempt guard, not old regex spelling.
++const autoStart=addon.indexOf('async function maybeAutoLogin(){');
++const autoEnd=addon.indexOf('function jwtSub(',autoStart);
++assert.ok(autoStart>=0&&autoEnd>autoStart);
++async function checkAutoLogin(mode,{blocked=false,stale=false,manual=false,dialog=false,expected=0}={}){
++ const account='fixture-account',mst='0101234567',attempts=[];
++ const env={currentAccountId:account,currentMst:mst,recentMst:mst,authEpoch:1,
++  validMst:m=>m===mst,ready:()=>false,state:{working:false},autoLoginBusy:false,
++  $:id=>id==='taxCredentialDialog'?{open:dialog}:{value:manual?'':'fixture-password'},
++  window:{License:{getState:()=>({mode}),getSharedMsts:()=>[]}},autoAttempted:new Set(),
++  blockedKey:(a,m)=>a+':'+m,notice(){},openCredentials(){assert.fail('Unexpected credential dialog')},
++  login:async options=>{assert.equal(options.automatic,true);attempts.push(options)},
++  chrome:{storage:{local:{get:async key=>{assert.equal(key,account+':'+mst);if(stale)env.authEpoch++;return {[key]:blocked}}}}}};
++ vm.runInNewContext(addon.slice(autoStart,autoEnd)+'\nthis.run=maybeAutoLogin;',env);
++ await Promise.all([env.run(),env.run()]);await env.run();
++ assert.equal(attempts.length,expected,mode+': auto-login attempts');
++ assert.equal(env.autoAttempted.has(account+':'+mst),expected===1,'Only an actual attempt marks account/MST');
++ assert.equal(env.autoLoginBusy,false,'Busy guard clears');
++}
++await checkAutoLogin('mst',{expected:1});
++await checkAutoLogin('invoice',{expected:1});
++await checkAutoLogin('TRACUU');
++await checkAutoLogin('mst',{blocked:true});
++await checkAutoLogin('mst',{manual:true});
++await checkAutoLogin('mst',{dialog:true});
++await checkAutoLogin('mst',{stale:true});
+ assert.match(license,/getSharedMsts:\(\)=>\[\.\.\.sharedProfileMsts\]/);
+ // CAPTCHA/input validation must never be treated as proof of wrong password.
+ assert.match(addon,/The gateway's "invalid_login_details" also means missing\/invalid CAPTCHA/);
+diff --git a/tests/v32/nov-admin-mst-pdf.test.mjs b/tests/v32/nov-admin-mst-pdf.test.mjs
+index a8871608cce4e9a877f89e487b18f31d8b843738..6df7a668d78485fe786415290789ae92e9f03f7f 100644
+--- a/tests/v32/nov-admin-mst-pdf.test.mjs
++++ b/tests/v32/nov-admin-mst-pdf.test.mjs
+@@ -1,28 +1,30 @@
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import vm from 'node:vm';
+-const read=path=>fs.readFileSync(path,'utf8');
++import path from 'node:path';
++const read=file=>fs.readFileSync(file.startsWith('docs/')&&process.env.AUTOTAX_WEB_ROOT?
++ path.join(process.env.AUTOTAX_WEB_ROOT,file):file,'utf8');
+ const addon=read('official/index.html'),auth=read('official/native-auth.js');
+-const picker=read('official/mst-search-v120a.js');
+ const admin=read('docs/admin/index.html'),mstAdmin=read('docs/admin-mst.js');
+ const web=read('docs/index.html'),webJs=read('docs/web/web.js');
+ const styles=read('docs/web/web.css'),pdf=read('docs/web/web-pdf.js');
+-assert.equal(JSON.parse(read('official/manifest.json')).version,'1.2.0');
+-assert(addon.includes('id="demoGdtMstSearch"'));
+-assert(addon.includes('mst-search-v120a.js'));
++const manifest=JSON.parse(read('official/manifest.json'));
++assert.equal(manifest.version,'1.3.0.28');
++assert.equal(manifest.version_name,'1.3.0.4.18');
++for(const id of ['atAddonMstSelect','atAddonMstList','atAddonMstFilter','atAddonMstAdd','demoGdtMstNew'])
++ assert(addon.includes('id="'+id+'"'));
++assert(addon.includes('native-auth.js'));
+ assert(auth.includes("const lastMstKey=user=>LAST_MST_PREFIX+user;")&&
+- auth.includes("const preferred=changed?'':selected;")&&
+  auth.includes("if(generation!==profilesGeneration||currentAccountId!==account)return;"),
+  'Remembered MST must be account-scoped and stale account responses ignored');
+-assert(auth.includes('const restored=!preferred&&validMst(remembered)'),
+- 'Last MST may be restored only after a valid account-scoped lookup');
+-assert(picker.includes("trigger.textContent='▾'"),'Picker uses integrated arrow');
+-assert(!picker.includes("Thêm MST mới"),'No separate Add MST row allowed');
+-assert(picker.includes("wrapper.append(typed)"),'Editable input must share picker control');
+-assert(picker.includes("typed.addEventListener('input'"),'MST search is integrated with manual input');
+-assert(picker.includes("typed.focus()"),'Unified MST input takes focus');
+-assert(picker.includes("native.dispatchEvent(new Event('change'"),'Picking MST must retain native auth lifecycle');
+-new vm.Script(picker);
++assert(auth.includes('const restored=!preferred&&available.includes(requested)?requested:')&&
++ auth.includes('validMst(remembered)?remembered:synchronizedMst'),
++ 'Restore only an available profile from the account-scoped remembered selection or fresh sync');
++assert.match(auth,/const preferred=changed\?'':\(available\.includes\(currentMst\)\?currentMst:available\.includes\(selected\)\?selected:/);
++assert.match(auth,/\$\('atAddonMstFilter'\)\.addEventListener\('input',renderMstList\)/);
++assert.match(auth,/\$\('atAddonMstAdd'\)\.addEventListener\('click',[^\n]*clearMstSelection\(\)[^\n]*openCredentials\(\)[^\n]*focus\(\)/);
++assert.match(auth,/await selectMst\(\{userAction:true,skipAutoLogin:true\}\)/);
++new vm.Script(auth);
+ assert(admin.includes('id="adminMstTable"'));
+ assert(admin.includes('class="customer-action-grid"'));
+ assert(admin.includes('grid-column:1/-1'));
+@@ -44,42 +46,61 @@ assert(read('docs/web/web-results.js').includes('RESULT_PAGE_SIZES=new Set([10,2
+  'Current result page-size picker must expose 10, 20 and 30 rows');
+ assert(read('docs/web/web-results.js').includes('filterRows().slice')===false);
+ assert(styles.includes('#invoiceDetailDialog table{table-layout:fixed'));
++// The approved rebuilt signature is presentation, not cryptographic validation.
+ for(const path of ['docs/web/pdf.js','official/web/pdf.js']){
+  const source=read(path);
+- assert(source.includes('signatureVerified')&&source.includes('verified === true'));
+-
++ assert(source.includes('Signature valid')&&source.includes('/ImTick Do Q'));
++ assert(source.includes('không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử'));
++ assert.doesNotMatch(source,/signatureVerified|verified === true/);
+  assert(!source.includes("'Thông tin ký (chưa xác thực)'"));
++ new vm.Script(source,{filename:path});
+ }
+-assert(pdf.includes('const sourcePdf=fromSourceFiles(detail)'));
+-assert(read('official/native-runner.js').includes('PDF_Nguon_Tu_Cong_Thue'));
++const runner=read('official/native-runner.js');
++assert.match(runner,/if\(issuer\.bytes&&sellerMst\)\{[\s\S]*?addOriginal\('PDF',`\$\{pdfStem\}_pdf_goc\.pdf`,issuer\.bytes\)/);
++assert.match(runner,/const rendered=await Pdf\.buildInvoicePdf\(row,inv,\{\.\.\.lookup,referenceLayout:true\}\)/);
++assert.match(runner,/addOriginal\('PDF',`\$\{pdfStem\}_pdf_dung_lai\.pdf`,rendered\)/);
++assert.doesNotMatch(runner,/PDF_Nguon_Tu_Cong_Thue/);
+ new vm.Script(pdf);
+ 
+-// Test the genuine PDF path, without accessing live GDT, Supabase or publisher.
+-const bytes=new TextEncoder().encode('%PDF-1.4\nMock source from CQT\n%%EOF');
++// Execute the real Web source resolver and export path. Only external issuer and
++// existing PDF renderer are stubbed; CQT bytes are deliberately distinct.
++const issuerBytes=new TextEncoder().encode('%PDF-1.4\nIssuer fixture\n%%EOF');
++const taxBytes=new TextEncoder().encode('%PDF-1.4\nCQT fixture\n%%EOF');
++const rebuiltBytes=new TextEncoder().encode('%PDF-1.4\nAutoTax fixture\n%%EOF');
+ const row={kind:'purchase',form:'hddt',nbmst:'0101234567',nmmst:'075092011283',khhdon:'C26T',shdon:'1',tdlap:'2026-11-05'};
+-const saved=[];let rendered=0;
+-let currentDetail={files:{'file-from-GDT.pdf':bytes}};
++const saved=[];let rendered=0,issuerAvailable=true,issuerCalls=0;
++let currentDetail={head:{nbmst:row.nbmst},taxPdf:taxBytes,files:{'file-from-GDT.pdf':taxBytes}};
+ const mockApp={
+- getAccount:()=>({id:'test-user'}),progress:()=>{},
++ getAccount:()=>({id:'test-user'}),getMst:()=>row.nmmst,progress:()=>{},
+  fetchDetail:async()=>currentDetail,
+  saveFile:async(name,data,mime)=>{saved.push({name,data,mime})}
+ };
+ const env={window:{
+  WebInvoiceApp:mockApp,
+- Report:{dateVN:()=> '05/11/2026'},
+- HDDT:{originalLookup:()=>({name:'',link:'',code:''})},
+- Pdf:{buildInvoicePdf:async()=>{rendered++;return bytes}}
++ HDDT:{originalLookup:()=>({name:'MISA',providerId:'misa',link:'',code:'fixture-code'})},
++ AutoTaxIssuerStandalone:{fetchOriginal:async()=>{issuerCalls++;return issuerAvailable?issuerBytes:null}},
++ Pdf:{buildInvoicePdf:async()=>{rendered++;return rebuiltBytes}}
+ },URL,AbortController,Uint8Array,ArrayBuffer,TextEncoder,TextDecoder,console,Date,Map,Set,Promise,setTimeout,clearTimeout};
++// The same global object in a browser is window and globalThis.
++env.window.AutoTaxPdfNames=undefined;
++vm.runInNewContext(read('docs/web/pdf-name-v121.js'),env,{filename:'pdf-name-v121.js'});
++env.window.AutoTaxPdfNames=env.AutoTaxPdfNames;
++vm.runInNewContext(read('docs/web/pdf-source.js'),env,{filename:'pdf-source.js'});
+ vm.runInNewContext(pdf,env,{filename:'web-pdf.js'});
+-const fromArchive=await env.window.WebPdfExport.create([row],'tax');
+-assert.equal(fromArchive.attachments,1,'Use original PDF bytes if CQT archive contains them');
+-assert.equal(fromArchive.rendered,0);
+-assert.equal(rendered,0,'Do not regenerate a PDF that already exists in CQT package');
+-assert(saved[0].name.startsWith('PDF_NGUON_TU_CONG_THUE/'));
+-assert.deepEqual([...saved[0].data],[...bytes]);
+-saved.length=0;currentDetail={files:{}};
+-const fallback=await env.window.WebPdfExport.create([row],'tax');
+-assert.equal(fallback.attachments,0);
+-assert.equal(fallback.rendered,1,'Without source PDF, label as representation');
+-assert(saved[0].name.includes('KHONG_PHAI_GOC'));
+-console.log('PASS: MST picker, admin button grids, complete console, GDT source PDF and honest fallback');
++const exportPdf=env.window.WebPdfExport;
++const pdfFiles=()=>saved.filter(x=>x.mime==='application/pdf');
++const original=await exportPdf.create([row,row],'pdf');
++assert.equal(original.originals,1,'Original must win and repeated invoice must export only one PDF');
++assert.equal(original.count,1);assert.equal(original.attachments,0);assert.equal(original.rendered,0);
++assert.equal(rendered,0,'Do not regenerate a PDF when issuer bytes exist');
++assert.ok(issuerCalls>0);assert.equal(pdfFiles().length,1);
++assert.match(pdfFiles()[0].name,/^PDF\/.*_PDF_Goc\.pdf$/);
++assert.deepEqual([...pdfFiles()[0].data],[...issuerBytes]);
++saved.length=0;issuerAvailable=false;
++const fallback=await exportPdf.create([row],'pdf');
++assert.equal(fallback.attachments,0,'CQT archive PDF must not become an output source');
++assert.equal(fallback.originals,0);assert.equal(fallback.rendered,1);assert.equal(rendered,1);
++assert.equal(pdfFiles().length,1);assert.match(pdfFiles()[0].name,/^PDF\/.*_PDF_Dung_Lai\.pdf$/);
++assert.deepEqual([...pdfFiles()[0].data],[...rebuiltBytes]);
++assert(saved.some(x=>x.mime==='text/plain'&&String(x.data).includes('KHONG PHAI GOC')));
++console.log('PASS: MST picker, admin button grids, complete console, issuer PDF precedence and honest fallback');
+diff --git a/tests/v32/ui-v1120a.test.mjs b/tests/v32/ui-v1120a.test.mjs
+index d982c4adf79d919aba9d1cac7b3d7686d6eaad0b..3f9f32374af56e065efa63d06096332d371b1771 100644
+--- a/tests/v32/ui-v1120a.test.mjs
++++ b/tests/v32/ui-v1120a.test.mjs
+@@ -1,21 +1,50 @@
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import vm from 'node:vm';
+-const read=file=>fs.readFileSync(file,'utf8');
++import path from 'node:path';
++const read=file=>fs.readFileSync(file.startsWith('docs/')&&process.env.AUTOTAX_WEB_ROOT?
++ path.join(process.env.AUTOTAX_WEB_ROOT,file):file,'utf8');
+ const html=read('official/index.html'),css=read('official/panel.css'),
+- search=read('official/mst-search-v120a.js');
++ picker=read('official/native-auth.js');
+ const web=read('docs/index.html'),webCss=read('docs/web/web.css'),
+  results=read('docs/web/web-results.js'),pdf=read('docs/web/pdf-preview-v120a.js');
+-assert.equal(JSON.parse(read('official/manifest.json')).version,'1.2.0');
+-assert(html.includes('id="demoGdtMstSearch"'));
++const manifest=JSON.parse(read('official/manifest.json'));
++assert.equal(manifest.version,'1.3.0.28');
++assert.equal(manifest.version_name,'1.3.0.4.18');
++assert(html.includes('id="atAddonMstFilter"')&&html.includes('id="atAddonMstList"'));
+ assert(html.includes('id="tendooSyncCheck"')&&html.includes('id="tendooQuickSetup"'));
+ assert(html.includes('Cập nhật file mẫu'),'Tendoo/MISA setup shortcut missing');
+ assert(!html.includes('Ánh xạ SKU / Nhập kho (MISA'));
+-assert(html.includes('mst-search-v120a.js'));
+-assert(css.includes('#lic-account-quick-actions #lic-hddt-toggle'));
++assert(html.includes('native-auth.js'));
++assert.match(read('official/native-auth.css'),/\.at-addon-mst-picker\{[^}]*grid-column:1\/-1[^}]*width:100%/);
+ assert(css.includes('prefers-reduced-motion:reduce'));
+-assert(search.includes("option.value+' '+option.textContent"));
+-new vm.Script(search);
++// Execute the current dialog list renderer with a minimal DOM, not the retired picker script.
++const listStart=picker.indexOf('function renderMstList(){');
++const listEnd=picker.indexOf('function openMstList(){',listStart);
++assert.ok(listStart>=0&&listEnd>listStart,'MST list renderer is required');
++function node(){return {children:[],textContent:'',append(...children){this.children.push(...children)},
++ replaceChildren(){this.children.length=0;this.textContent=''},querySelectorAll(){return []},
++ addEventListener(type,callback){this[type]=callback},get childNodes(){return this.children}}}
++const rows=node(),filter={value:''},chosen=[];
++const owned='0101234567',other='0202345678',shared='0303456789';
++const listEnv={mstListSignature:'',state:{working:false},mstUiBusy:false,
++ $:id=>({atAddonMstRows:rows,atAddonMstFilter:filter})[id],document:{createElement:node},
++ window:{License:{getProfiles:()=>[owned,other,shared],getProfileLabels:()=>({[owned]:'Công ty An',[other]:'Công ty Bình',[shared]:'Đơn vị chia sẻ'}),
++ getSharedMsts:()=>[shared],getAllowedProfiles:()=>[owned]}},
++ AutoTaxMstMarquee:{attach(){},detach(){},wake(){}},
++ chooseProfile:async(...args)=>chosen.push(args),notice(message){assert.fail(message)}};
++vm.runInNewContext(picker.slice(listStart,listEnd)+'\nthis.render=renderMstList;',listEnv);
++listEnv.render();
++assert.equal(rows.children.length,3,'Every account profile remains visible');
++filter.value='CÔNG TY BÌNH';listEnv.render();
++assert.equal(rows.children.length,1,'Filter by case-insensitive profile name');
++assert.match(rows.children[0].children[0].children[0].textContent,new RegExp(other));
++filter.value=owned;listEnv.render();
++assert.equal(rows.children.length,1,'Filter by MST digits');
++assert.match(rows.children[0].children[0].children[0].textContent,new RegExp(owned));
++filter.value='no such fixture';listEnv.render();
++assert.equal(rows.children.length,0);assert.equal(rows.textContent,'Không có hồ sơ MST.');
++new vm.Script(picker);
+ assert(webCss.includes('.hero .sync{display:none!important}'));
+ assert(results.includes("preview.textContent='Xem PDF'"));
+ assert(results.includes("audit.textContent='Tính hợp lệ'"));
+@@ -32,4 +61,4 @@ assert(web.includes('pdf-preview-v120a.js?v=20261106pdfjs65'));
+ assert(!pdf.includes('IssuerPdf?.open')&&pdf.includes('Không phải PDF gốc'));
+ new vm.Script(pdf);
+ new vm.Script(results);
+-console.log('PASS: 1.2.0 addon MST search, toolbar label, Web 4 actions and mobile PDF viewer');
++console.log('PASS: 1.3.0.4.18 addon MST search, toolbar label, Web 4 actions and mobile PDF viewer');
