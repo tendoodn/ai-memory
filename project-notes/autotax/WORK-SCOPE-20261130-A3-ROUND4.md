@@ -1,0 +1,2 @@
+# A3 R4 — TEST/NO-GO
+Scope harness/round4 and A3 R4 receipt/log only. Read-only source retrieval in isolated sandbox, verify exact tree, actual A1-R3 incremental + latest actual A2 candidate only after wire handoff. Keep 171 browser cases NOT_RUN if managed policy unchanged. No product writes, CHECKPOINT, merge, deploy, package, GitHub Actions. A2 owns writer; A8 coordinates. No repeated old regression.
