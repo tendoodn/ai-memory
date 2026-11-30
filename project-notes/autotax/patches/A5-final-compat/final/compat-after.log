@@ -1,0 +1,6 @@
+OBS {"ack":true,"workerState":"signed_out","workerEpoch":"0448cd6c-4008-4db1-8477-5602af32a77e","sameEpoch":false,"localSignedIn":false,"statuses":["applied","applied","conflict","applied"]}
+PASS new Web explicit logout and concurrent MST CAS must complete same-epoch logout {}
+OBS legacy-login {"state":"signed_in","owner":"22222222-2222-4222-8222-222222222222","frames":[{"state":"signed_in","at":1800000000001},{"state":"signed_in","at":1800000000002},{"state":"signed_out","explicitLogout":true,"at":1800000000300},{"state":"signed_in","explicitLogin":true,"at":1800000000303}]}
+PASS old bundled Web explicit login before canonical activation after legitimate logout {}
+PASS new Web + worker refuses stale legacy login after canonical activation and restart {}
+COMPAT 3 PASS 0 FAIL

@@ -1,0 +1,4 @@
+PASS Add-on logout -> Web logout
+DIAGNOSTIC worker exception signed_in explicitLogin=false ReferenceError WEB_MST_SYNC is not defined
+PASS stale browser token cannot revive Add-on
+DIAGNOSTIC worker exception signed_in explicitLogin=true ReferenceError WEB_MST_SYNC is not defined

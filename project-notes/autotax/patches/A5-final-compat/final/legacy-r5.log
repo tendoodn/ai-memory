@@ -1,0 +1,16 @@
+PASS Add-on logout -> Web logout
+PASS stale browser token cannot revive Add-on
+AssertionError [ERR_ASSERTION]: explicit Web login -> Add-on login Add-on
++ actual - expected
+
++ null
+- 'fixture-token-B'
+
+    at expectBoth (/mnt/data/a5-compat/tax/tests/auth/session-logout-fence.test.cjs:92:9)
+    at run (/mnt/data/a5-compat/tax/tests/auth/session-logout-fence.test.cjs:113:2) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: 'fixture-token-B',
+  operator: 'strictEqual'
+}

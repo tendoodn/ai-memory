@@ -1,0 +1,22 @@
+PASS matching canonical state does not echo or write auth
+PASS explicit selection sends canonical CAS, passive selection does not
+PASS dropped ACK resends byte-identical action once, then stops
+PASS conflict ACK never restamps, canonical MST wins even lower transport time
+PASS applied ACK then same MST user action gets fresh ID and latest base
+PASS unknown ACK cannot modify mirror or settle active action
+PASS malformed ACK cannot settle, later valid ACK cancels retry
+PASS stale and conflicting equal revisions cannot replace MST or spin pulls
+PASS owner-mismatched frame cannot replace authority or session
+PASS new epoch with globally newer revision may switch owner; prior epoch rejected
+PASS local logout uses canonical ACK; old login cannot revive fence, newer explicit epoch can
+PASS refresh is actual token rotation, passive SIGNED_IN cannot create action
+PASS queued old token callback cannot restamp after explicit re-login
+PASS mirror on reload rejects old legacy frames; no mutation before matching handshake
+PASS canonical MST waits for vault owner and profile readiness
+PASS late old pending MST discarded on owner change
+PASS explicit account change invalidates pending selection retry
+PASS legacy frame after capability stops retries and never downgrades mutation
+PASS unknown canonical bootstrap is legacy safe seed, bounded and no authoritative action
+PASS passive canonical signed_out without explicit logout never signs Web out
+PASS late canonical setSession completion cannot clear newly established logout fence
+TOTAL 21 PASS 0 FAIL — actual Web bridge, confirmed-contract simulated frames, not real Chrome

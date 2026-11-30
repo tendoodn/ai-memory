@@ -1,0 +1,8 @@
+PASS Add-on logout -> Web logout
+PASS stale browser token cannot revive Add-on
+PASS explicit Web login -> Add-on login
+PASS Web logout -> Add-on logout
+PASS explicit Add-on login -> Web login
+PASS Web existing login seeds new Add-on
+PASS Add-on saved login seeds fresh Web tab
+PASS 7/7 Web↔Add-on auth regression scenarios

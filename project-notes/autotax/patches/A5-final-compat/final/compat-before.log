@@ -1,0 +1,12 @@
+OBS {"ack":false,"workerState":"signed_in","workerEpoch":"e9126110-0e0b-4f91-b177-4000fd013ae7","sameEpoch":true,"localSignedIn":true,"statuses":["applied","applied","conflict"]}
+FAIL new Web explicit logout and concurrent MST CAS must complete same-epoch logout AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+false !== true
+
+    at file:///mnt/data/a5-compat/art/compat-boundary.mjs:72:411
+    at async test (file:///mnt/data/a5-compat/art/compat-boundary.mjs:65:58)
+    at async file:///mnt/data/a5-compat/art/compat-boundary.mjs:71:1
+OBS legacy-login {"state":"signed_in","owner":"22222222-2222-4222-8222-222222222222","frames":[{"state":"signed_in","at":1800000000001},{"state":"signed_in","at":1800000000002},{"state":"signed_out","explicitLogout":true,"at":1800000000300},{"state":"signed_in","explicitLogin":true,"at":1800000000303}]}
+PASS old bundled Web explicit login before canonical activation after legitimate logout {}
+PASS new Web + worker refuses stale legacy login after canonical activation and restart {}
+COMPAT 2 PASS 1 FAIL

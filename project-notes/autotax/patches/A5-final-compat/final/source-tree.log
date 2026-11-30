@@ -1,0 +1,16 @@
+base commit bcce8d96230339c79bdb331b2159a11cdb21eea6
+verified tree objects 74 blob metadata 562 local verified blobs 12
+base full logical tree f0473aaef19787c88b167af04e640dd62af821f8
+candidate full logical tree 46dcd54472ebbd183133b85471cdd21d4a058b3b
+CHANGE 6573c4118ac04c23bd1e062f10402a7c2aa59d2d docs/auth-extension-bridge.js
+CHANGE 103223a11a44ef7275fe2b856e032838cf62cbdb docs/customer.js
+CHANGE 1f19fdc9740ccbb9e721221cf81f18cf42fb6dd4 docs/index.html
+CHANGE d738a18181cad8cbc351b1a20a95e6390234bf22 docs/lite/index.html
+CHANGE bcddac5ab42f5d92caf06f40f535f8bddefc7686 docs/lite/sw.js
+CHANGE c6030d98dbd854e346d1e6bf0f7846b8d322c3c6 docs/login/index.html
+CHANGE f0f5e1a6dfd9c9ca712b24defcefca32f584886b docs/signin/index.html
+CHANGE bcca715637c71d35adffe791a72c2899b61ef162 docs/sw.js
+CHANGE df9dc7388278278656a1df4b4b5ed960333650bc docs/web/account-embedded.html
+CHANGE 4fddb20fb5802bbc8b8b00728fbe67d0494bbe9b docs/web/vault.js
+CHANGE 69011a953cda8172861477337bf3a4ac9e079cef docs/web/web.js
+sparse workspace: missing source blobs not materialized, NOT full checkout or build

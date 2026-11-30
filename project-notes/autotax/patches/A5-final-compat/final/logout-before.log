@@ -1,0 +1,44 @@
+FAIL same owner epoch conflict reconciles once preserving explicit logout intent AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(n)
+
+    at file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:34:272
+    at async test (file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:31:48)
+    at async file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:34:1
+PASS different epoch same owner conflict never reissues logout
+PASS different owner conflict never reissues logout
+FAIL second conflict fails without third logical action AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(n)
+
+    at file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:37:238
+    at async test (file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:31:48)
+    at async file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:37:1
+PASS missing ACK replays exact original action only
+FAIL missing ACK on reconciled action replays that action only AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+1 !== 3
+
+    at file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:39:250
+    at async test (file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:31:48)
+    at async file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:39:1
+FAIL session owner changes while conflict read pending, no retry TypeError: release is not a function
+    at file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:40:345
+    at async test (file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:31:48)
+    at async file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:40:1
+FAIL fresh same-owner explicit login during conflict read invalidates pending logout TypeError: release is not a function
+    at file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:41:424
+    at async test (file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:31:48)
+    at async file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:41:1
+FAIL conflict read timeout cannot later issue logout TypeError: release is not a function
+    at file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:42:328
+    at async test (file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:31:48)
+    at async file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:42:1
+FAIL duplicate ACK with newer signed-in epoch not reported as logout success AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+true !== false
+
+    at file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:43:247
+    at async test (file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:31:48)
+    at async file:///mnt/data/a5-compat/art/logout-conflict-fixture.mjs:43:1
+LOGOUT 3 PASS 7 FAIL

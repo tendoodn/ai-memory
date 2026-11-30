@@ -1,0 +1,66 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index 7cf8dbf..6573c41 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -392,14 +392,14 @@ function settleP0(item,ok){
+  if(p0Pending.get(item.actionId)!==item)return;
+  p0Pending.delete(item.actionId);clearTimeout(item.timer);item.done?.(ok);
+ }
+-function sendP0(type,payload,base,done){
++function sendP0(type,payload,base,done,logoutReconciled=false){
+  const current=currentP0();
+  if(p0Blocked||!p0Peer||!sameP0(current,base)||p0Pending.size>=16){pullP0('action-not-ready');done?.(false);return;}
+  p0PullKeys.clear();
+  const actionId=crypto.randomUUID();
+  if(!/^[A-Za-z0-9_-]{16,96}$/.test(actionId)||p0Pending.has(actionId)){done?.(false);return;}
+  const item={actionId,type,payload:{...payload,p0:{version:1,epoch:base.epoch,baseRevision:base.revision,actionId}},
+-  generation:accountGeneration,login:explicitLoginAt(),done,sends:1,timer:null};
++  generation:accountGeneration,login:explicitLoginAt(),done,sends:1,timer:null,logoutReconciled};
+  const stillCurrent=()=>item.generation===accountGeneration&&item.login===explicitLoginAt();
+  p0Pending.set(actionId,item);
+  const timeout=()=>{
+@@ -410,6 +410,31 @@ function sendP0(type,payload,base,done){
+  };
+  item.timer=setTimeout(timeout,400);post(type,item.payload);
+ }
++// Only a rejected explicit logout may reconcile once, in the very same
++// authenticated epoch. A missing ACK always replays the original envelope.
++function reconcileP0Logout(item,a){
++ const {payload}=item;
++ if(item.type!=='push'||payload.explicitLogout!==true||item.logoutReconciled||
++    !a?.active||a.state!=='signed_in'||a.ownerId!==payload.userId||
++    a.epoch!==payload.p0.epoch||a.revision<=payload.p0.baseRevision)return false;
++ if(item.reconciling)return true;
++ item.reconciling=true;clearTimeout(item.timer);
++ const reject=()=>{if(p0Pending.get(item.actionId)!==item)return;settleP0(item,false);pullP0('logout-conflict');};
++ item.timer=setTimeout(reject,1400);
++ void (async()=>{
++  const {data,error}=await client.auth.getSession();
++  if(p0Pending.get(item.actionId)!==item)return;
++  if(error||!validSession(data?.session)||data.session.user.id!==payload.userId||
++     activeOwner!==payload.userId||item.generation!==accountGeneration||item.login!==explicitLoginAt()||
++     !logoutFenced()||p0Blocked||!p0Peer||!sameP0(currentP0(),a)){reject();return;}
++  // A conflict is a confirmed rejection, not a lost ACK. Preserve the
++  // explicit intent and transport timestamp, allocate one new CAS action.
++  p0Pending.delete(item.actionId);clearTimeout(item.timer);
++  const {p0,...original}=payload;
++  sendP0(item.type,original,a,item.done,true);
++ })().catch(reject);
++ return true;
++}
+ function receiveP0Ack(msg){
+  const item=p0Pending.get(msg.actionId);
+  if(!item||item.generation!==accountGeneration||item.login!==explicitLoginAt())return;
+@@ -418,7 +443,11 @@ function receiveP0Ack(msg){
+  if(!successes.includes(msg.status)&&!failures.includes(msg.status))return;
+  if(successes.includes(msg.status)&&!parseP0(msg.authority))return;
+  if(msg.status==='invalid_authority'||msg.authority?.invalid===true){blockP0();return;}
+- const a=acceptP0(msg.authority),ok=!!a&&successes.includes(msg.status);
++ const a=acceptP0(msg.authority);
++ if(msg.status==='conflict'&&reconcileP0Logout(item,a))return;
++ const logout=item.type==='push'&&item.payload.explicitLogout===true;
++ const ok=!!a&&successes.includes(msg.status)&&(!logout||
++  (a.active&&a.state==='signed_out'&&a.epoch!==item.payload.p0.epoch&&a.revision>item.payload.p0.baseRevision));
+  settleP0(item,ok);
+  // Successful MST ACK is enough to reconcile metadata without republishing auth.
+  if(ok&&item.type==='mst-push'&&a.active){void receiveCanonicalMst(a).catch(()=>{});return;}
