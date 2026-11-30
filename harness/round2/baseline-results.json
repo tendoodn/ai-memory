@@ -1,0 +1,354 @@
+[
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "mst-1",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "mst-3",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "mst-8",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "mst-20",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "stable",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "web-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "addon-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "web-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "addon-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "late-install",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "main",
+    "case": "stale-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "mst-1",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "mst-3",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "mst-8",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "mst-20",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "stable",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "web-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "addon-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "web-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "addon-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "late-install",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "main",
+    "addon": "unified",
+    "case": "stale-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "mst-1",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "mst-3",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "mst-8",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "mst-20",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "stable",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "web-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "addon-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "web-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "addon-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "late-install",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "main",
+    "case": "stale-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "mst-1",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "mst-3",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "mst-8",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "mst-20",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "stable",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "web-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "addon-A-B",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "web-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "addon-logout-relogin",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "late-install",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  },
+  {
+    "web": "p0",
+    "addon": "unified",
+    "case": "stale-owner",
+    "group": "baseline",
+    "status": "NOT_RUN",
+    "reason": "ExtensionInstallBlocklist [*]"
+  }
+]

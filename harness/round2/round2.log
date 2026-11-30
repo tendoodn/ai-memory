@@ -1,0 +1,22 @@
+A3 ROUND2 — STATIC / PRE-FLIGHT ONLY
+v22.16.0
+git version 2.47.3
+Python 3.13.5
+py_compile=0
+STATIC PASS: 44 unique baseline, 55 additional patch, 27 diagnostics; no browser assertions executed
+STATIC PASS: fake session IDs, fixture JavaScript syntax, Git blob parity and negative hash/path tests
+audit=0
+NOT_RUN planned: 44
+plan-baseline=0
+NOT_RUN planned: 126
+plan-patch=0
+NOT_RUN: ExtensionInstallBlocklist [*] in /etc/chromium/policies/managed/000_policy_merge.json
+preflight=2
+NOT_RUN: ExtensionInstallBlocklist [*] in /etc/chromium/policies/managed/000_policy_merge.json
+browser=2 (preflight stop, flags tested with NO launch)
+fatal: unable to access 'https://github.com/tendoodn/tax.git/': Could not resolve host: github.com
+ls-remote=128
+876dc527ef26717c9fe840a3853d3e5c70c15eff
+2287 recovery-sample/tax-unified/official/autotax-contract.js
+sample syntax=0
+Node 52 NOT_RUN: local full checkout unavailable; only one raw source blob recovered locally. No application test or browser assertion executed.

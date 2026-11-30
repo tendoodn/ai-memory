@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><input id="mst"><script>
+const K='a3-fake-session', listeners=[], tokens=__TOKENS__;
+const read=()=>JSON.parse(localStorage.getItem(K)||'null');
+const emit=(e,s)=>{for(const f of listeners) f(e,s)};
+function save(s){localStorage.setItem(K,JSON.stringify(s));emit(s?'SIGNED_IN':'SIGNED_OUT',s)}
+window.AutoTaxSharedClient={auth:{getSession:async()=>({data:{session:read()}}),onAuthStateChange:f=>{listeners.push(f);f('INITIAL_SESSION',read());return {data:{subscription:{unsubscribe(){}}}}},setSession:async t=>{let s=tokens.find(s=>s.access_token===t.access_token&&s.refresh_token===t.refresh_token);if(!s)return {error:new Error('Not fake')};save(s);return {data:{session:s}}},signOut:async()=>{save(null);return {error:null}}}};
+window.GdtVault={getOwner:()=>read()?.user?.id,exportCredential:async m=>{
+ const a=JSON.parse(localStorage.getItem('a3-exports')||'[]');
+ a.push({mst:m,owner:read()?.user?.id||null,t:Date.now()});localStorage.setItem('a3-exports',JSON.stringify(a));
+ return localStorage.getItem('a3-fail-export')==='1'?'':read()&&/^000000000[123]$/.test(m)?'A3-FAKE-PASSWORD':'';
+}};
+window.addEventListener('storage',e=>{if(e.key===K){document.querySelector('#mst').value='';emit(read()?'SIGNED_IN':'SIGNED_OUT',read())}});
+const post=(type,data)=>window.postMessage({source:'autotax-web-auth-v1',type,...data},location.origin);
+window.a3={read,wasSeeded:localStorage.getItem('a3-preinstall')==='yes'&&!!read(),seed:i=>save(tokens[i]),login:i=>{save(tokens[i]);window.AutoTaxAuthBridgeExplicitLogin(tokens[i])},logout:async()=>{let ok=await window.AutoTaxAuthBridgeExplicitLogout();save(null);return ok},pick:m=>{document.querySelector('#mst').value=m;let t=Date.now();document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{detail:{userId:read()?.user?.id,mst:m}}));return t},post,token:i=>tokens[i],exports:()=>JSON.parse(localStorage.getItem('a3-exports')||'[]')};
+document.addEventListener('autotax-sync-selected-mst',e=>{if(e.detail.userId===read()?.user?.id)document.querySelector('#mst').value=e.detail.mst});
+if(localStorage.getItem(K)===null)localStorage.setItem(K,JSON.stringify(tokens[0]));
+</script><script src="/a3-contract.js"></script><script src="/a3-bridge.js"></script>
