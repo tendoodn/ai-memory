@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: actual logout conflicts with same-epoch Web MST, safely reconciles early
+ok 1 - actual logout conflicts with same-epoch Web MST, safely reconciles early
+  ---
+  duration_ms: 22.847222
+  type: 'test'
+  ...
+# Subtest: actual logout conflicts with same-epoch Web MST, safely reconciles late
+ok 2 - actual logout conflicts with same-epoch Web MST, safely reconciles late
+  ---
+  duration_ms: 9.970709
+  type: 'test'
+  ...
+# Subtest: actual logout cannot rebase onto same-owner new epoch
+ok 3 - actual logout cannot rebase onto same-owner new epoch
+  ---
+  duration_ms: 14.004808
+  type: 'test'
+  ...
+# Subtest: actual logout cannot rebase onto different owner
+ok 4 - actual logout cannot rebase onto different owner
+  ---
+  duration_ms: 10.662488
+  type: 'test'
+  ...
+# Subtest: double lost ACK after durable logout reconciles signed-out without fresh action
+ok 5 - double lost ACK after durable logout reconciles signed-out without fresh action
+  ---
+  duration_ms: 4.39995
+  type: 'test'
+  ...
+# Subtest: double transport failure retains retry and never restores same-epoch session
+ok 6 - double transport failure retains retry and never restores same-epoch session
+  ---
+  duration_ms: 4.93892
+  type: 'test'
+  ...
+# Subtest: two consecutive conflicts leave visible failure, explicit retry completes same epoch
+ok 7 - two consecutive conflicts leave visible failure, explicit retry completes same epoch
+  ---
+  duration_ms: 5.458499
+  type: 'test'
+  ...
+# Subtest: legacy explicit login after activation fails closed without bypass
+ok 8 - legacy explicit login after activation fails closed without bypass
+  ---
+  duration_ms: 3.230223
+  type: 'test'
+  ...
+# Subtest: same-epoch competing native token refresh does not defeat logout
+ok 9 - same-epoch competing native token refresh does not defeat logout
+  ---
+  duration_ms: 9.618239
+  type: 'test'
+  ...
+# Subtest: failed initial authority read retains visible retry; real retry click completes
+ok 10 - failed initial authority read retains visible retry; real retry click completes
+  ---
+  duration_ms: 4.429975
+  type: 'test'
+  ...
+# Subtest: superseded logout never clears remembered credentials after new owner login
+ok 11 - superseded logout never clears remembered credentials after new owner login
+  ---
+  duration_ms: 8.329442
+  type: 'test'
+  ...
+# Subtest: actual bundled legacy Web producer: preactivation relogin works; activated explicit login cannot downgrade
+ok 12 - actual bundled legacy Web producer: preactivation relogin works; activated explicit login cannot downgrade
+  ---
+  duration_ms: 16.432165
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 188.866986

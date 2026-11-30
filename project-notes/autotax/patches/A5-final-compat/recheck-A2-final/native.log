@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: old refresh after logout/relogin same owner + restart, storage delayed
+ok 1 - old refresh after logout/relogin same owner + restart, storage delayed
+  ---
+  duration_ms: 25.193156
+  type: 'test'
+  ...
+# Subtest: logout during refresh, early events
+ok 2 - logout during refresh, early events
+  ---
+  duration_ms: 4.811418
+  type: 'test'
+  ...
+# Subtest: A to B to A, held HTTP, delayed events, restart
+ok 3 - A to B to A, held HTTP, delayed events, restart
+  ---
+  duration_ms: 11.945295
+  type: 'test'
+  ...
+# Subtest: two native panels share lock, second adopts canonical rotated token
+ok 4 - two native panels share lock, second adopts canonical rotated token
+  ---
+  duration_ms: 9.072339
+  type: 'test'
+  ...
+# Subtest: CAS conflict after Web MST action, no restamp
+ok 5 - CAS conflict after Web MST action, no restamp
+  ---
+  duration_ms: 4.135483
+  type: 'test'
+  ...
+# Subtest: old ACK arrives after newer same-owner login
+ok 6 - old ACK arrives after newer same-owner login
+  ---
+  duration_ms: 7.880228
+  type: 'test'
+  ...
+# Subtest: old network failure cannot adopt new login as successful refresh
+ok 7 - old network failure cannot adopt new login as successful refresh
+  ---
+  duration_ms: 5.028164
+  type: 'test'
+  ...
+# Subtest: replay actual native refresh after new login and restart
+ok 8 - replay actual native refresh after new login and restart
+  ---
+  duration_ms: 4.224276
+  type: 'test'
+  ...
+# Subtest: held status entitlement after same-owner relogin cannot grant old result
+ok 9 - held status entitlement after same-owner relogin cannot grant old result
+  ---
+  duration_ms: 6.007745
+  type: 'test'
+  ...
+# Subtest: forced reset stale completion cannot logout new same-owner login
+ok 10 - forced reset stale completion cannot logout new same-owner login
+  ---
+  duration_ms: 5.346031
+  type: 'test'
+  ...
+# Subtest: early migration epoch change cancels pending native result before send
+ok 11 - early migration epoch change cancels pending native result before send
+  ---
+  duration_ms: 6.944022
+  type: 'test'
+  ...
+# Subtest: native refresh on migration, canonical ACK and no extra passive writes
+ok 12 - native refresh on migration, canonical ACK and no extra passive writes
+  ---
+  duration_ms: 11.530152
+  type: 'test'
+  ...
+# Subtest: legacy stale token rejected; native authority read restricted
+ok 13 - legacy stale token rejected; native authority read restricted
+  ---
+  duration_ms: 10.147954
+  type: 'test'
+  ...
+# Subtest: network failure retains stored session
+ok 14 - network failure retains stored session
+  ---
+  duration_ms: 2.607247
+  type: 'test'
+  ...
+# Subtest: commit before publish, storage early ACK
+ok 15 - commit before publish, storage early ACK
+  ---
+  duration_ms: 4.099279
+  type: 'test'
+  ...
+# Subtest: commit before publish, storage late ACK
+ok 16 - commit before publish, storage late ACK
+  ---
+  duration_ms: 5.222867
+  type: 'test'
+  ...
+# Subtest: lost ACK resends exact action, one write
+ok 17 - lost ACK resends exact action, one write
+  ---
+  duration_ms: 4.445148
+  type: 'test'
+  ...
+# Subtest: native explicit login/logout
+ok 18 - native explicit login/logout
+  ---
+  duration_ms: 6.98272
+  type: 'test'
+  ...
+# Subtest: status/check gets entitlement and identity without passive write
+ok 19 - status/check gets entitlement and identity without passive write
+  ---
+  duration_ms: 3.574169
+  type: 'test'
+  ...
+# Subtest: ordinary password change commits verified token before PUT
+ok 20 - ordinary password change commits verified token before PUT
+  ---
+  duration_ms: 4.310796
+  type: 'test'
+  ...
+# Subtest: forced password reset canonically logs out
+ok 21 - forced password reset canonically logs out
+  ---
+  duration_ms: 5.103597
+  type: 'test'
+  ...
+# Subtest: OTP actual event path commit before publish
+ok 22 - OTP actual event path commit before publish
+  ---
+  duration_ms: 5.902517
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 158.020747

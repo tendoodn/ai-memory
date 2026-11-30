@@ -1,0 +1,23 @@
+PASS MST completed
+PASS MST empty successful lookup
+PASS MST list error
+PASS MST stop
+PASS MST owner switch
+PASS MST partial list
+PASS MST incomplete list
+PASS MST result marked stopped
+PASS MST cache without completion proof
+PASS MST quota reached
+PASS MST XML exception
+PASS MST XML failure
+PASS MST XML unsaved
+PASS MST late owner after TRACUU
+PASS MST completed free
+PASS MST actual Free quota full
+PASS MST actual Free quota denies rows
+PASS MST actual Free quota reason denies batch
+PASS MST actual paid MST quota full
+PASS MST actual paid MST quota denies rows
+PASS MST actual Free quota accepts subset
+PASS MST actual paid MST accepts subset
+TOTAL 22 PASS / 0 FAIL

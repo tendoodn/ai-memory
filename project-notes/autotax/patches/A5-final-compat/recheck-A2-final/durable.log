@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: bootstrap snapshot read only; no secrets in authority
+ok 1 - bootstrap snapshot read only; no secrets in authority
+  ---
+  duration_ms: 2.418272
+  type: 'test'
+  ...
+# Subtest: auth restart: accepted rotation, identical passive no write, stale CAS and replay rejected
+ok 2 - auth restart: accepted rotation, identical passive no write, stale CAS and replay rejected
+  ---
+  duration_ms: 3.890114
+  type: 'test'
+  ...
+# Subtest: MST restart: same-MST action persists metadata only, old revision cannot overwrite
+ok 3 - MST restart: same-MST action persists metadata only, old revision cannot overwrite
+  ---
+  duration_ms: 2.661869
+  type: 'test'
+  ...
+# Subtest: two-tab CAS: one winner, conflict returns canonical value; no restamp
+ok 4 - two-tab CAS: one winner, conflict returns canonical value; no restamp
+  ---
+  duration_ms: 0.961925
+  type: 'test'
+  ...
+# Subtest: actionId reuse with different payload is conflict, duplicate never writes
+ok 5 - actionId reuse with different payload is conflict, duplicate never writes
+  ---
+  duration_ms: 1.687405
+  type: 'test'
+  ...
+# Subtest: epoch rotates on explicit same-owner login, logout, account switch and ABA
+ok 6 - epoch rotates on explicit same-owner login, logout, account switch and ABA
+  ---
+  duration_ms: 2.134948
+  type: 'test'
+  ...
+# Subtest: invalid owner, stale logout, invalid origin, forged sender, echo action rejected
+ok 7 - invalid owner, stale logout, invalid origin, forged sender, echo action rejected
+  ---
+  duration_ms: 1.03136
+  type: 'test'
+  ...
+# Subtest: passive echo and legacy mutating Web cannot downgrade after canonical activation
+ok 8 - passive echo and legacy mutating Web cannot downgrade after canonical activation
+  ---
+  duration_ms: 0.953111
+  type: 'test'
+  ...
+# Subtest: bounded durable replay ledger, no token/password duplication
+ok 9 - bounded durable replay ledger, no token/password duplication
+  ---
+  duration_ms: 11.287577
+  type: 'test'
+  ...
+# Subtest: torn canonical metadata fails closed; no legacy reinitialization
+ok 10 - torn canonical metadata fails closed; no legacy reinitialization
+  ---
+  duration_ms: 1.888607
+  type: 'test'
+  ...
+# Subtest: credential request epoch + revision guard; coalescing, failure retry, success suppression
+ok 11 - credential request epoch + revision guard; coalescing, failure retry, success suppression
+  ---
+  duration_ms: 13.027821
+  type: 'test'
+  ...
+# Subtest: credential request from old epoch rejected after logout and same-account relogin + restart
+ok 12 - credential request from old epoch rejected after logout and same-account relogin + restart
+  ---
+  duration_ms: 1.792583
+  type: 'test'
+  ...
+# Subtest: credential dispatch replay after restart rejected; a new explicit action can retry
+ok 13 - credential dispatch replay after restart rejected; a new explicit action can retry
+  ---
+  duration_ms: 2.01003
+  type: 'test'
+  ...
+# Subtest: actual content relay forwards envelope and sends ACK; metadata-only update does not republish auth
+ok 14 - actual content relay forwards envelope and sends ACK; metadata-only update does not republish auth
+  ---
+  duration_ms: 4.764296
+  type: 'test'
+  ...
+# Subtest: native legacy still works for current explicit logout; durable epoch invalidates old versioned action
+ok 15 - native legacy still works for current explicit logout; durable epoch invalidates old versioned action
+  ---
+  duration_ms: 1.621937
+  type: 'test'
+  ...
+# Subtest: GATE native unversioned stale same-owner refresh must not overwrite relogin after restart
+ok 16 - GATE native unversioned stale same-owner refresh must not overwrite relogin after restart
+  ---
+  duration_ms: 1.607394
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105.900198

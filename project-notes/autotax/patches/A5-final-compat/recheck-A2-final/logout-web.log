@@ -1,0 +1,11 @@
+PASS same owner epoch conflict reconciles once preserving explicit logout intent
+PASS different epoch same owner conflict never reissues logout
+PASS different owner conflict never reissues logout
+PASS second conflict fails without third logical action
+PASS missing ACK replays exact original action only
+PASS missing ACK on reconciled action replays that action only
+PASS session owner changes while conflict read pending, no retry
+PASS fresh same-owner explicit login during conflict read invalidates pending logout
+PASS conflict read timeout cannot later issue logout
+PASS duplicate ACK with newer signed-in epoch not reported as logout success
+LOGOUT 10 PASS 0 FAIL

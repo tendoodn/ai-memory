@@ -1,0 +1,22 @@
+Node v22.16.0
+base tax 81e775b03172e8a09bf5ca0b85ab60339a2a728d
+base web bcce8d96230339c79bdb331b2159a11cdb21eea6
+A2 source 341849d215ebec6200b4cc7e7e74d61557a25714
+A5 source bc4ff8d535e75d7fa025dc728f8e6eed6beeb707
+Both cumulative patches applied once to independent pristine sparse source; apply --check PASS
+A5 previous manifest verified all 31 payloads
+A2 SHA256 39fe07b4db1335a2e54c015af6650192a2607e5ea4905ec14b41996d2561c54f
+A5 SHA256 2ead92386ad0fe7a5fc0984aaa556b8d4e999e09b40ed0b5e19c56d0e4a1abae
+tax/official/background.js 20c22888fee0e6be1c63d6e4a9ccf870d6541428
+tax/official/license.js 1ad6c164397b15ace91b82e5d8c7b26539084cc9
+tax/official/web-auth-sync.js 21c83f262ab16f70ad871bd460f70ef9294ad954
+tax/tests/p0/logout-corrective.test.mjs 606f8dfeeebdce0396f7d886ffc6a29e509ab631
+web/docs/auth-extension-bridge.js 6573c4118ac04c23bd1e062f10402a7c2aa59d2d
+web/docs/web/vault.js 4fddb20fb5802bbc8b8b00728fbe67d0494bbe9b
+web/docs/web/query-controls-v1.js 16b91b541f4544a94bdf5b4d751dd50ee096f975
+web/docs/web/web.js 69011a953cda8172861477337bf3a4ac9e079cef
+web/docs/customer.js 103223a11a44ef7275fe2b856e032838cf62cbdb
+Syntax PASS
+No product edits; no full checkout/build, no Chrome or 52-file regression.
+First native test command had wrong cwd (ENOENT); original failed command logs retained. Re-run from tax root, no assertion changes.
+Joint fixture label R4 historical; actual input final A2.
