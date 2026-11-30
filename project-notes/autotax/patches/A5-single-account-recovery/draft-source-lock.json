@@ -1,0 +1,25 @@
+{
+  "status": "DRAFT_NOT_TESTED",
+  "base": "bcce8d96230339c79bdb331b2159a11cdb21eea6",
+  "paths": [
+    "docs/auth-extension-bridge.js",
+    "docs/signin/signin-auth-v1.js",
+    "docs/signin/r28/signin-auth-v1.js",
+    "docs/web/vault.js",
+    "docs/web/web.js"
+  ],
+  "artifacts": [
+    {
+      "path": "project-notes/autotax/patches/A5-single-account-recovery/A5-recovery-DRAFT-incremental.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d07b9798e3ff7aded3413509d37aaf0f965158f5"
+    },
+    {
+      "path": "project-notes/autotax/patches/A5-single-account-recovery/A5-recovery-DRAFT-cumulative.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9c8ae1e749d3b5321a4a7d9c3b0102f30717e73"
+    }
+  ]
+}
