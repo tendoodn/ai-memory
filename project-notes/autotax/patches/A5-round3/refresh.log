@@ -1,0 +1,226 @@
+TAP version 13
+# Subtest: authoritative share array reused, no duplicate RPC
+ok 1 - authoritative share array reused, no duplicate RPC
+  ---
+  duration_ms: 7.490945
+  type: 'test'
+  ...
+# Subtest: legacy share response uses fallback once and renders current account
+ok 2 - legacy share response uses fallback once and renders current account
+  ---
+  duration_ms: 1.835283
+  type: 'test'
+  ...
+# Subtest: profile RLS fallback success, current owner
+ok 3 - profile RLS fallback success, current owner
+  ---
+  duration_ms: 2.024812
+  type: 'test'
+  ...
+# Subtest: entitlement failure shows current-owner preview only
+ok 4 - entitlement failure shows current-owner preview only
+  ---
+  duration_ms: 1.969229
+  type: 'test'
+  ...
+# Subtest: same-owner concurrent ordinary refresh coalesces
+ok 5 - same-owner concurrent ordinary refresh coalesces
+  ---
+  duration_ms: 1.111048
+  type: 'test'
+  ...
+# Subtest: late getSession after B completes cannot change owner
+ok 6 - late getSession after B completes cannot change owner
+  ---
+  duration_ms: 1.339128
+  type: 'test'
+  ...
+# Subtest: late parallel ent after B completes
+ok 7 - late parallel ent after B completes
+  ---
+  duration_ms: 1.129191
+  type: 'test'
+  ...
+# Subtest: late parallel profiles after B completes
+ok 8 - late parallel profiles after B completes
+  ---
+  duration_ms: 0.855916
+  type: 'test'
+  ...
+# Subtest: late parallel tier after B completes
+ok 9 - late parallel tier after B completes
+  ---
+  duration_ms: 1.318779
+  type: 'test'
+  ...
+# Subtest: late parallel reset after B completes
+ok 10 - late parallel reset after B completes
+  ---
+  duration_ms: 3.038756
+  type: 'test'
+  ...
+# Subtest: late shared fallback success after B completes
+ok 11 - late shared fallback success after B completes
+  ---
+  duration_ms: 2.363583
+  type: 'test'
+  ...
+# Subtest: late shared fallback rejection after logout
+ok 12 - late shared fallback rejection after logout
+  ---
+  duration_ms: 1.044671
+  type: 'test'
+  ...
+# Subtest: late shared fallback after logout then same-A login
+ok 13 - late shared fallback after logout then same-A login
+  ---
+  duration_ms: 2.047626
+  type: 'test'
+  ...
+# Subtest: late RLS fallback successful entitlement after B completes
+ok 14 - late RLS fallback successful entitlement after B completes
+  ---
+  duration_ms: 1.807259
+  type: 'test'
+  ...
+# Subtest: late RLS fallback failed payload must not overwrite B notice
+not ok 15 - late RLS fallback failed payload must not overwrite B notice
+  ---
+  duration_ms: 2.729206
+  type: 'test'
+  location: '/mnt/data/a5-r3/refresh-account-fixture.mjs:60:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    late effects: [["notice","Đang đồng bộ lại hồ sơ MST."]]
+    + actual - expected
+    
+    + '{"owner":"B","tier":"B","tierData":{"free_only":false,"free_active":false,"marker":"B"},"profiles":["2222222222","5555555555"],"allowed":["2222222222","5555555555"],"shared":["5555555555"],"names":[["2222222222","B personal"],["5555555555","B shared"]],"picker":{"owner":"B","rows":["2222222222","5555555555"]},"notice":"Đang đồng bộ lại hồ sơ MST.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account","B"],["notice",""],["tier","B"],["header"],["mode","mst"],["picker","B",["2222222222","5555555555"],"mst"],["reminder",["2222222222"]],["ready","B"],["restore","B"],["warm","B"],["plan","Gói MST: 2 MST (1 cá nhân + 1 chia sẻ). Đã cấp quyền 2 MST."],["notice","Đang đồng bộ lại hồ sơ MST."]]}'
+    - '{"owner":"B","tier":"B","tierData":{"free_only":false,"free_active":false,"marker":"B"},"profiles":["2222222222","5555555555"],"allowed":["2222222222","5555555555"],"shared":["5555555555"],"names":[["2222222222","B personal"],["5555555555","B shared"]],"picker":{"owner":"B","rows":["2222222222","5555555555"]},"notice":"","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account","B"],["notice",""],["tier","B"],["header"],["mode","mst"],["picker","B",["2222222222","5555555555"],"mst"],["reminder",["2222222222"]],["ready","B"],["restore","B"],["warm","B"],["plan","Gói MST: 2 MST (1 cá nhân + 1 chia sẻ). Đã cấp quyền 2 MST."]]}'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '{"owner":"B","tier":"B","tierData":{"free_only":false,"free_active":false,"marker":"B"},"profiles":["2222222222","5555555555"],"allowed":["2222222222","5555555555"],"shared":["5555555555"],"names":[["2222222222","B personal"],["5555555555","B shared"]],"picker":{"owner":"B","rows":["2222222222","5555555555"]},"notice":"","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account","B"],["notice",""],["tier","B"],["header"],["mode","mst"],["picker","B",["2222222222","5555555555"],"mst"],["reminder",["2222222222"]],["ready","B"],["restore","B"],["warm","B"],["plan","Gói MST: 2 MST (1 cá nhân + 1 chia sẻ). Đã cấp quyền 2 MST."]]}'
+  actual: '{"owner":"B","tier":"B","tierData":{"free_only":false,"free_active":false,"marker":"B"},"profiles":["2222222222","5555555555"],"allowed":["2222222222","5555555555"],"shared":["5555555555"],"names":[["2222222222","B personal"],["5555555555","B shared"]],"picker":{"owner":"B","rows":["2222222222","5555555555"]},"notice":"Đang đồng bộ lại hồ sơ MST.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account","B"],["notice",""],["tier","B"],["header"],["mode","mst"],["picker","B",["2222222222","5555555555"],"mst"],["reminder",["2222222222"]],["ready","B"],["restore","B"],["warm","B"],["plan","Gói MST: 2 MST (1 cá nhân + 1 chia sẻ). Đã cấp quyền 2 MST."],["notice","Đang đồng bộ lại hồ sơ MST."]]}'
+  operator: 'strictEqual'
+  stack: |-
+    race (file:///mnt/data/a5-r3/refresh-account-fixture.mjs:46:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: late RLS fallback with failed entitlement must not bind A rows to B picker
+not ok 16 - late RLS fallback with failed entitlement must not bind A rows to B picker
+  ---
+  duration_ms: 2.010696
+  type: 'test'
+  location: '/mnt/data/a5-r3/refresh-account-fixture.mjs:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    late effects: [["picker","B",["1111111111","4444444444"],"mst"]]
+    + actual - expected
+    
+    + '{"owner":"B","tier":"B","tierData":{"free_only":false,"free_active":false,"marker":"B"},"profiles":["2222222222","5555555555"],"allowed":["2222222222","5555555555"],"shared":["5555555555"],"names":[["2222222222","B personal"],["5555555555","B shared"]],"picker":{"owner":"B","rows":["1111111111","4444444444"]},"notice":"","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account","B"],["notice",""],["tier","B"],["header"],["mode","mst"],["picker","B",["2222222222","5555555555"],"mst"],["reminder",["2222222222"]],["ready","B"],["restore","B"],["warm","B"],["plan","Gói MST: 2 MST (1 cá nhân + 1 chia sẻ). Đã cấp quyền 2 MST."],["picker","B",["1111111111","4444444444"],"mst"]]}'
+    - '{"owner":"B","tier":"B","tierData":{"free_only":false,"free_active":false,"marker":"B"},"profiles":["2222222222","5555555555"],"allowed":["2222222222","5555555555"],"shared":["5555555555"],"names":[["2222222222","B personal"],["5555555555","B shared"]],"picker":{"owner":"B","rows":["2222222222","5555555555"]},"notice":"","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account","B"],["notice",""],["tier","B"],["header"],["mode","mst"],["picker","B",["2222222222","5555555555"],"mst"],["reminder",["2222222222"]],["ready","B"],["restore","B"],["warm","B"],["plan","Gói MST: 2 MST (1 cá nhân + 1 chia sẻ). Đã cấp quyền 2 MST."]]}'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '{"owner":"B","tier":"B","tierData":{"free_only":false,"free_active":false,"marker":"B"},"profiles":["2222222222","5555555555"],"allowed":["2222222222","5555555555"],"shared":["5555555555"],"names":[["2222222222","B personal"],["5555555555","B shared"]],"picker":{"owner":"B","rows":["2222222222","5555555555"]},"notice":"","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account","B"],["notice",""],["tier","B"],["header"],["mode","mst"],["picker","B",["2222222222","5555555555"],"mst"],["reminder",["2222222222"]],["ready","B"],["restore","B"],["warm","B"],["plan","Gói MST: 2 MST (1 cá nhân + 1 chia sẻ). Đã cấp quyền 2 MST."]]}'
+  actual: '{"owner":"B","tier":"B","tierData":{"free_only":false,"free_active":false,"marker":"B"},"profiles":["2222222222","5555555555"],"allowed":["2222222222","5555555555"],"shared":["5555555555"],"names":[["2222222222","B personal"],["5555555555","B shared"]],"picker":{"owner":"B","rows":["1111111111","4444444444"]},"notice":"","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account","B"],["notice",""],["tier","B"],["header"],["mode","mst"],["picker","B",["2222222222","5555555555"],"mst"],["reminder",["2222222222"]],["ready","B"],["restore","B"],["warm","B"],["plan","Gói MST: 2 MST (1 cá nhân + 1 chia sẻ). Đã cấp quyền 2 MST."],["picker","B",["1111111111","4444444444"],"mst"]]}'
+  operator: 'strictEqual'
+  stack: |-
+    race (file:///mnt/data/a5-r3/refresh-account-fixture.mjs:46:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: late RLS fallback with failed entitlement must not revive picker after logout
+ok 17 - late RLS fallback with failed entitlement must not revive picker after logout
+  ---
+  duration_ms: 2.553848
+  type: 'test'
+  ...
+# Subtest: late RLS fallback failed payload must not overwrite logout notice
+not ok 18 - late RLS fallback failed payload must not overwrite logout notice
+  ---
+  duration_ms: 2.340337
+  type: 'test'
+  location: '/mnt/data/a5-r3/refresh-account-fixture.mjs:63:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    late effects: [["notice","Đang đồng bộ lại hồ sơ MST."]]
+    + actual - expected
+    
+    + '{"owner":null,"tier":"","tierData":{"free_only":false,"free_active":false},"profiles":[],"allowed":[],"shared":[],"names":[],"picker":{"owner":"","rows":[]},"notice":"Đang đồng bộ lại hồ sơ MST.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account",null],["mode","mst"],["tier","reset"],["picker",null,[],null],["ready",null],["notice","Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax."],["notice","Đang đồng bộ lại hồ sơ MST."]]}'
+    - '{"owner":null,"tier":"","tierData":{"free_only":false,"free_active":false},"profiles":[],"allowed":[],"shared":[],"names":[],"picker":{"owner":"","rows":[]},"notice":"Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account",null],["mode","mst"],["tier","reset"],["picker",null,[],null],["ready",null],["notice","Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax."]]}'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '{"owner":null,"tier":"","tierData":{"free_only":false,"free_active":false},"profiles":[],"allowed":[],"shared":[],"names":[],"picker":{"owner":"","rows":[]},"notice":"Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account",null],["mode","mst"],["tier","reset"],["picker",null,[],null],["ready",null],["notice","Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax."]]}'
+  actual: '{"owner":null,"tier":"","tierData":{"free_only":false,"free_active":false},"profiles":[],"allowed":[],"shared":[],"names":[],"picker":{"owner":"","rows":[]},"notice":"Đang đồng bộ lại hồ sơ MST.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account",null],["mode","mst"],["tier","reset"],["picker",null,[],null],["ready",null],["notice","Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax."],["notice","Đang đồng bộ lại hồ sơ MST."]]}'
+  operator: 'strictEqual'
+  stack: |-
+    race (file:///mnt/data/a5-r3/refresh-account-fixture.mjs:46:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: late RLS fallback after logout/relogin A must not render stale preview
+not ok 19 - late RLS fallback after logout/relogin A must not render stale preview
+  ---
+  duration_ms: 3.00092
+  type: 'test'
+  location: '/mnt/data/a5-r3/refresh-account-fixture.mjs:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    late effects: [["picker","A",["1111111111","4444444444"],"mst"]]
+    + actual - expected
+    
+    + '{"owner":"A","tier":"A","tierData":{"free_only":false,"free_active":false,"marker":"A"},"profiles":[],"allowed":[],"shared":[],"names":[],"picker":{"owner":"A","rows":["1111111111","4444444444"]},"notice":"Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account",null],["mode","mst"],["tier","reset"],["picker",null,[],null],["ready",null],["notice","Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax."],["tier","reset"],["account","A"],["notice",""],["tier","A"],["header"],["picker","A",["1111111111","4444444444"],"mst"],["ready","A"],["notice","Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại."],["picker","A",["1111111111","4444444444"],"mst"]]}'
+    - '{"owner":"A","tier":"A","tierData":{"free_only":false,"free_active":false,"marker":"A"},"profiles":[],"allowed":[],"shared":[],"names":[],"picker":{"owner":"A","rows":["1111111111","4444444444"]},"notice":"Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account",null],["mode","mst"],["tier","reset"],["picker",null,[],null],["ready",null],["notice","Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax."],["tier","reset"],["account","A"],["notice",""],["tier","A"],["header"],["picker","A",["1111111111","4444444444"],"mst"],["ready","A"],["notice","Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại."]]}'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '{"owner":"A","tier":"A","tierData":{"free_only":false,"free_active":false,"marker":"A"},"profiles":[],"allowed":[],"shared":[],"names":[],"picker":{"owner":"A","rows":["1111111111","4444444444"]},"notice":"Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account",null],["mode","mst"],["tier","reset"],["picker",null,[],null],["ready",null],["notice","Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax."],["tier","reset"],["account","A"],["notice",""],["tier","A"],["header"],["picker","A",["1111111111","4444444444"],"mst"],["ready","A"],["notice","Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại."]]}'
+  actual: '{"owner":"A","tier":"A","tierData":{"free_only":false,"free_active":false,"marker":"A"},"profiles":[],"allowed":[],"shared":[],"names":[],"picker":{"owner":"A","rows":["1111111111","4444444444"]},"notice":"Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại.","trace":[["notice",""],["tier","A"],["header"],["tier","reset"],["account",null],["mode","mst"],["tier","reset"],["picker",null,[],null],["ready",null],["notice","Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax."],["tier","reset"],["account","A"],["notice",""],["tier","A"],["header"],["picker","A",["1111111111","4444444444"],"mst"],["ready","A"],["notice","Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại."],["picker","A",["1111111111","4444444444"],"mst"]]}'
+  operator: 'strictEqual'
+  stack: |-
+    race (file:///mnt/data/a5-r3/refresh-account-fixture.mjs:46:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: late RLS fallback rejection after B completes
+ok 20 - late RLS fallback rejection after B completes
+  ---
+  duration_ms: 1.965329
+  type: 'test'
+  ...
+# Subtest: late successful picker await after B completes: no final stale event/plan
+ok 21 - late successful picker await after B completes: no final stale event/plan
+  ---
+  duration_ms: 2.412766
+  type: 'test'
+  ...
+# Subtest: late preview picker await after B completes: no final stale event/notice
+ok 22 - late preview picker await after B completes: no final stale event/notice
+  ---
+  duration_ms: 1.976851
+  type: 'test'
+  ...
+# Subtest: late picker await after logout/relogin A: no final stale event/plan
+ok 23 - late picker await after logout/relogin A: no final stale event/plan
+  ---
+  duration_ms: 2.103813
+  type: 'test'
+  ...
+# Subtest: same-owner forced refresh invalidates old share await
+ok 24 - same-owner forced refresh invalidates old share await
+  ---
+  duration_ms: 3.003027
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 20
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.270985

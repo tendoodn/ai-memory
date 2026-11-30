@@ -1,0 +1,38 @@
+PASS MST completed
+PASS MST empty successful lookup
+PASS MST list error
+PASS MST stop
+PASS MST owner switch
+PASS MST partial list
+PASS MST incomplete list
+PASS MST result marked stopped
+PASS MST cache without completion proof
+PASS MST quota reached
+PASS MST XML exception
+PASS MST XML failure
+PASS MST XML unsaved
+PASS MST late owner after TRACUU
+PASS MST completed free
+PASS MST actual Free quota full
+FAIL MST actual Free quota denies rows Expected values to be strictly equal:
+
+1 !== 0
+
+FAIL MST actual Free quota reason denies batch Expected values to be strictly equal:
+
+1 !== 0
+
+PASS MST actual paid MST quota full
+FAIL MST actual paid MST quota denies rows Expected values to be strictly equal:
+
+1 !== 0
+
+FAIL MST actual Free quota accepts subset Expected values to be strictly equal:
+
+1 !== 0
+
+FAIL MST actual paid MST accepts subset Expected values to be strictly equal:
+
+1 !== 0
+
+TOTAL 17 PASS / 5 FAIL

@@ -1,0 +1,33 @@
+A5 R3 exact recovery / immutable R2 candidate
+v22.16.0
+git version 2.47.3
+A5-01-recent-mst.patch: OK
+A5-02-tracuu.patch: OK
+A5-03-payment.patch: OK
+A5-R1-after.log: OK
+A5-R1-before.log: OK
+A5-R1-fixture.mjs: OK
+A5-R1-regression-after.log: OK
+A5-R1-regression-before.log: OK
+A5-R2-04-zero-activation.patch: OK
+A5-R2-after.log: OK
+A5-R2-before.log: OK
+A5-R2-fixture.mjs: OK
+A5-R2-pristine.log: OK
+A5-R2-regression-base.failures: OK
+A5-R2-regression-base.log: OK
+A5-R2-regression-work.failures: OK
+A5-R2-regression-work.log: OK
+A5-R2-verify.log: OK
+8e5a553233a9c774ba344046901352a0f457153e
+103223a11a44ef7275fe2b856e032838cf62cbdb
+b732651241e4caf6d0d189262556ef26bf597c16
+Expected blob identities 8e5a553233a9c774ba344046901352a0f457153e 103223a11a44ef7275fe2b856e032838cf62cbdb b732651241e4caf6d0d189262556ef26bf597c16
+syntax PASS work/docs/web/web.js
+syntax PASS work/docs/customer.js
+syntax PASS work/docs/web/vault.js
+syntax PASS refresh-account-fixture.mjs
+syntax PASS recent-mst-fixture.mjs
+diff exact red names baseline / R2:
+identical 4 red names
+52-file regression NOT_RUN in R3 by owner instruction; no product edits
