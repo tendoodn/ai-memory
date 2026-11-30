@@ -1,0 +1,25 @@
+A1 — transcript condensed from the actual Code Mode V8 execution, not Node stdout.
+Execution: new Function(... mock arguments, exact fetched source); no network calls inside fixture.
+Web: exact production bcce8d96 bridge 29cb0a53a72828d17bd883c4a13d435f3ddcb0de; candidate W1 patch 4c32df22c4f6b1c33540a9c4ff9d123a3bb0de63.
+Add-on main 517bb0df5ccbec333bdb17c1c892dc2c6da50b4d: content blob 575ffa51824c9349d75a4e1f2606e8f5f4342b5e; background 0d95cadad26c31d42f19f845eecaedaad8a563a0; exact auth/background listener excerpt 2661 characters.
+Add-on unified 81e775b03172e8a09bf5ca0b85ab60339a2a728d: content blob b4700657bc01d32f9421fe690dc99f196f470c4c; background ecb5e82c65dde7ce32ac712a4f269c4949d139c1; exact auth + MST background listener excerpt 4130 characters.
+Mock Chrome Storage/events/runtime sender, Supabase session events, localStorage and deterministic timers; two tabs. Actual full web-auth-sync.js executed for each ref, exact contiguous background excerpt, not full background service worker. No real Chrome, network, credentials, vault RPC or extension package.
+Both refs produced identical metrics for the following cases (each row executed independently at each ref):
+case | delay-ms | status | authWrites | pushes | mstWrites | mstPush | applies | signouts | credentialRequests | steps | pending
+old bridge echo | 1 | PASS reproduction | 520 | 980 | 0 | 0 | 0 | 0 | 0 | 3000 | 1046
+old bridge echo | 3 | PASS reproduction | 520 | 980 | 0 | 0 | 0 | 0 | 0 | 3000 | 1046
+old bridge echo | 8 | PASS reproduction | 520 | 980 | 0 | 0 | 0 | 0 | 0 | 3000 | 1046
+old bridge echo | 20 | PASS reproduction | 520 | 979 | 0 | 0 | 0 | 0 | 0 | 3000 | 1044
+A1 stable+20 refresh | 1 | PASS | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 0
+A1 stable+20 refresh | 3 | PASS | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 0
+A1 stable+20 refresh | 8 | PASS | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 0
+A1 stable+20 refresh | 20 | PASS | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 0
+seed/explicit switch/logout/relogin/stale+passive logout/ACK | 1 | PASS | 7 | 5 | 0 | 0 | 1 | 1 | 0 | not emitted | not emitted
+seed/explicit switch/logout/relogin/stale+passive logout/ACK | 3 | PASS | 7 | 5 | 0 | 0 | 1 | 1 | 0 | not emitted | not emitted
+seed/explicit switch/logout/relogin/stale+passive logout/ACK | 8 | PASS | 8 | 6 | 0 | 0 | 1 | 1 | 0 | not emitted | not emitted
+seed/explicit switch/logout/relogin/stale+passive logout/ACK | 20 | PASS | 8 | 6 | 0 | 0 | 1 | 1 | 0 | not emitted | not emitted
+MST owner/stale/equal/two tabs | 1 | PASS | 0 | 0 | 1 | 1 | 0 | 0 | 1 | not emitted | not emitted
+MST owner/stale/equal/two tabs | 3 | PASS | 0 | 0 | 1 | 1 | 0 | 0 | 1 | not emitted | not emitted
+MST owner/stale/equal/two tabs | 8 | PASS | 0 | 0 | 1 | 1 | 0 | 0 | 1 | not emitted | not emitted
+MST owner/stale/equal/two tabs | 20 | PASS | 0 | 0 | 1 | 1 | 0 | 0 | 1 | not emitted | not emitted
+main: 16 PASS, 0 FAIL; unified: 16 PASS, 0 FAIL. Aggregate 32/32 = 8 baseline reproduction + 24 candidate cases. Warnings 0 in all emitted results. Explicit transitions are not zero-write; 7–8 storage.set calls per fixture.
