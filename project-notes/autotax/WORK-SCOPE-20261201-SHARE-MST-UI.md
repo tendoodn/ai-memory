@@ -1,0 +1,3 @@
+# Share MST visual redesign — 2026-12-01
+Owner requests a compact professional redesign. TEST/NO-GO, no GitHub Actions.
+Base hddv main 78269681aa5e55910c3fdaf0862dc0263a98f336. Write scope: docs/web/account-embedded.html (Share section and asset versions only), docs/web/mst-share-v1.css, docs/mst-share-v1.js (presentation only); build.test.mjs release CSS version assertion only if required, separate visual regression test. No changes to RPC contracts, write behavior, quota, MST selection/save, auth/vault, database, unrelated pages or A4 pagination/concurrent-grant API. Preserve Free gating, read-only shared MST and one gear per row. Test locally, save handoff, no production release until authorized.
