@@ -1,0 +1,2 @@
+# A2 final logout persistence — approved scope registration
+Owner scope WORK-SCOPE-20261130-P0-LOGOUT-BOUNDARY-APPROVED.md. Pin A3 verified A2 corrective cumulative 39fe07b4... on tax 81e775b0. Exclusive official/license.js native logout lifecycle, official/background.js trusted native persistence in auth queue; focused new tests/p0. No other product changes, no API/CAPTCHA, no Web edits, no CI, no merge/deploy/package/CHECKPOINT. Evidence in patches/A2-final-logout-persistence; handoff A3/A8. A5 independent Web caller scope.
