@@ -1,0 +1,84 @@
+Node
+v24.22.3
+Unauthenticated recursive API returned HTTP403; pinned complete Git tree hash verification via exact codeload bytes
+tax 696 f1d7b71c0237604af6e6171ba8702ba45a2abf0b
+web 562 f0473aaef19787c88b167af04e640dd62af821f8
+paired 567 628469ae7986a85d0ab13a13247ad29029fafb92
+inputs/a2.patch: OK
+inputs/phase3/A2-recovery-phase3.patch: OK
+inputs/a5.patch: OK
+ba1e79ec6a8430e7400f464ae62915dced11f95c9149e76e5131a4d884519500  inputs/A2-recovery-cumulative.patch.gz
+1cb9ace2b8f2fd753af8c9427c4176a7545a30cf634c3a3f9c9e49886c41157f  inputs/phase3-evidence.tar.gz
+a0289ed80ffce0e9deda2b66b7ff7d3d04fc4bfa978ae1c668ae0b6946ba5c47  inputs/phase2-evidence.tar.gz
+60e9515ecd8a150567a659b1c3b5da1a3c8e6f648980a4c7e9e0e47f5ba897ee  inputs/credential-evidence.tar.gz
+336b1d54170f91dc93ad8224b2fa0ede0a105ceb
+c06acf0bdef851a7610fc8792acbdd0bb59f5a65
+68b880ce96596e5ea15b60e7a51ea6409dd3dc76
+A2-recovery-phase3.patch: OK
+phase3-before.log: OK
+phase3-after.log: OK
+phase3-existing.log: OK
+joint-a5-draft2.log: OK
+single-account-joint.test.mjs: OK
+credential-pair-boundary.test.mjs: OK
+native-peer-notice.test.mjs: OK
+A2-recovery-phase2-incremental.patch: OK
+durable-before.log: OK
+durable-after.log: OK
+phase2-existing.log: OK
+durable-single-account-recovery.test.mjs: OK
+credential-before.log: OK
+credential-after.log: OK
+credential-epoch-recovery.test.mjs: OK
+phase1-existing.log: OK
+error: official/background.js: does not match index
+error: official/license.js: does not match index
+error: official/native-auth.js: does not match index
+error: official/web-auth-sync.js: does not match index
+PRE-PHASE3 b8c301152704a726a830df3dacd4693cadbed652
+tax-final 711 5a9b9305dcb3f5817b2f2c9a2871c197103dcff9
+M	official/background.js
+M	official/license.js
+M	official/native-auth.js
+M	official/web-auth-sync.js
+A	tests/p0/auth-idempotence.test.mjs
+A	tests/p0/auth-revision-contract.test.mjs
+A	tests/p0/credential-epoch-recovery.test.mjs
+A	tests/p0/credential-pair-boundary.test.mjs
+A	tests/p0/durable-revision.test.mjs
+A	tests/p0/durable-single-account-recovery.test.mjs
+A	tests/p0/independent-native-mst.test.mjs
+A	tests/p0/logout-corrective.test.mjs
+A	tests/p0/logout-persistence.test.mjs
+A	tests/p0/native-harness.mjs
+A	tests/p0/native-peer-notice.test.mjs
+A	tests/p0/single-account-native-baseline.test.mjs
+A	tests/p0/single-account-safety.test.mjs
+A	tests/p0/verify-aba-integration.mjs
+A	tests/p0/verify-fix.mjs
+web-final 562 e321ca35378550a0cab27b96f6f7a2d3560ce47f
+M	docs/auth-extension-bridge.js
+M	docs/customer.js
+M	docs/index.html
+M	docs/lite/index.html
+M	docs/lite/sw.js
+M	docs/login/index.html
+M	docs/signin/index.html
+M	docs/signin/r28/signin-auth-v1.js
+M	docs/signin/signin-auth-v1.js
+M	docs/sw.js
+M	docs/web/account-embedded.html
+M	docs/web/vault.js
+M	docs/web/web.js
+29b05e1803f552566aff63f0bdd0a5c3177a5a4e tax-final/official/background.js
+92bf268ea1da1d76eb8e1ab7910fed7c4527cff0 tax-final/official/license.js
+201a9ad9fc16d1c5280bb2522a8e40027ccae98a tax-final/official/native-auth.js
+9a745ad5bbd0f391bdc55b617ede459cea3dc62b tax-final/official/web-auth-sync.js
+5f2f6866a31716ee7545f3cba8be806716267170 web-final/docs/auth-extension-bridge.js
+387ca308d8116bbf81aad40dd0b4e9408f1204f3 web-final/docs/customer.js
+3b9569eee42938347b8f35ef91a3ffe550ff9766 web-final/docs/web/vault.js
+76bf3db97abfb07368355f919166d204c7723596 web-final/docs/web/web.js
+c4ff4c7a4974214976aaf5116a95d5ef34996a1e web-final/docs/signin/signin-auth-v1.js
+2d9e437b1f0af3e8a68634f758466e19f1390c65 web-final/docs/signin/r28/signin-auth-v1.js
+b44a3d136875875c7256d6eff4cadab34234a1d6a9b25f5e6541166d90aca982  evidence/tests52.txt
+PASS
