@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: bootstrap snapshot read only; no secrets in authority
+ok 1 - bootstrap snapshot read only; no secrets in authority
+  ---
+  duration_ms: 2.4831
+  type: 'test'
+  ...
+# Subtest: auth restart: accepted rotation, identical passive no write, stale CAS and replay rejected
+ok 2 - auth restart: accepted rotation, identical passive no write, stale CAS and replay rejected
+  ---
+  duration_ms: 3.992171
+  type: 'test'
+  ...
+# Subtest: MST restart: same-MST action persists metadata only, old revision cannot overwrite
+ok 3 - MST restart: same-MST action persists metadata only, old revision cannot overwrite
+  ---
+  duration_ms: 2.618571
+  type: 'test'
+  ...
+# Subtest: two-tab CAS: one winner, conflict returns canonical value; no restamp
+ok 4 - two-tab CAS: one winner, conflict returns canonical value; no restamp
+  ---
+  duration_ms: 1.022832
+  type: 'test'
+  ...
+# Subtest: actionId reuse with different payload is conflict, duplicate never writes
+ok 5 - actionId reuse with different payload is conflict, duplicate never writes
+  ---
+  duration_ms: 1.494349
+  type: 'test'
+  ...
+# Subtest: epoch rotates on explicit same-owner login, logout, account switch and ABA
+ok 6 - epoch rotates on explicit same-owner login, logout, account switch and ABA
+  ---
+  duration_ms: 2.269765
+  type: 'test'
+  ...
+# Subtest: invalid owner, stale logout, invalid origin, forged sender, echo action rejected
+ok 7 - invalid owner, stale logout, invalid origin, forged sender, echo action rejected
+  ---
+  duration_ms: 0.964636
+  type: 'test'
+  ...
+# Subtest: passive echo and legacy mutating Web cannot downgrade after canonical activation
+ok 8 - passive echo and legacy mutating Web cannot downgrade after canonical activation
+  ---
+  duration_ms: 0.983735
+  type: 'test'
+  ...
+# Subtest: bounded durable replay ledger, no token/password duplication
+ok 9 - bounded durable replay ledger, no token/password duplication
+  ---
+  duration_ms: 15.568033
+  type: 'test'
+  ...
+# Subtest: torn canonical metadata fails closed; no legacy reinitialization
+ok 10 - torn canonical metadata fails closed; no legacy reinitialization
+  ---
+  duration_ms: 1.819519
+  type: 'test'
+  ...
+# Subtest: credential request epoch + revision guard; coalescing, failure retry, success suppression
+ok 11 - credential request epoch + revision guard; coalescing, failure retry, success suppression
+  ---
+  duration_ms: 8.608286
+  type: 'test'
+  ...
+# Subtest: credential request from old epoch rejected after logout and same-account relogin + restart
+ok 12 - credential request from old epoch rejected after logout and same-account relogin + restart
+  ---
+  duration_ms: 1.886319
+  type: 'test'
+  ...
+# Subtest: credential dispatch replay after restart rejected; a new explicit action can retry
+ok 13 - credential dispatch replay after restart rejected; a new explicit action can retry
+  ---
+  duration_ms: 2.023952
+  type: 'test'
+  ...
+# Subtest: actual content relay forwards envelope and sends ACK; metadata-only update does not republish auth
+ok 14 - actual content relay forwards envelope and sends ACK; metadata-only update does not republish auth
+  ---
+  duration_ms: 4.348699
+  type: 'test'
+  ...
+# Subtest: native legacy still works for current explicit logout; durable epoch invalidates old versioned action
+ok 15 - native legacy still works for current explicit logout; durable epoch invalidates old versioned action
+  ---
+  duration_ms: 1.63733
+  type: 'test'
+  ...
+# Subtest: GATE native unversioned stale same-owner refresh must not overwrite relogin after restart
+not ok 16 - GATE native unversioned stale same-owner refresh must not overwrite relogin after restart
+  ---
+  duration_ms: 2.396613
+  type: 'test'
+  location: '/mnt/data/a5-p0/tax/tests/p0/durable-revision.test.mjs:156:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'old-native-refresh'
+    - 'new-login'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'new-login'
+  actual: 'old-native-refresh'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a5-p0/tax/tests/p0/durable-revision.test.mjs:163:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 15
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 65.053095

@@ -1,0 +1,272 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index 94ebc0e..7cf8dbf 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -18,7 +18,7 @@ if(!client)return;
+ let applying=false,resolved=false,lastSent='',lastObservedToken='',lastRepair=null,stateQueue=Promise.resolve();
+ let activeOwner,accountGeneration=0,pendingMst=null,lastMstConflict='';
+ const P0_MIRROR='autotax_p0_web_authority_v1',P0_FENCE='autotax_p0_web_logout_authority_v1';
+-let p0Peer=false,p0Authority=null;
++let p0Peer=false,p0Authority=null,p0Blocked=false;
+ const p0PullKeys=new Set();
+ const p0Pending=new Map();
+ function clearRepair(){if(lastRepair?.timer)clearTimeout(lastRepair.timer);lastRepair=null;}
+@@ -62,11 +62,13 @@ window.AutoTaxAuthBridgeExplicitLogin=session=>{
+ };
+ const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
+ window.AutoTaxAuthBridgeExplicitLogout=()=>{
+- const at=Math.max(Date.now(),webAt()+1),base=currentP0();
++ const at=Math.max(Date.now(),webAt()+1),base=currentP0(),userId=activeOwner;
+  setLogoutFence(true,at);
+- if(base)rememberP0Fence(base);setWebAt(at);lastObservedToken='';invalidateAccountWork();
++ if(base?.active)rememberP0Fence(base);setWebAt(at);lastObservedToken='';invalidateAccountWork();
++ if(p0Blocked){pullP0('invalid-authority');return Promise.resolve(false);}
+  if(base){
+-  return new Promise(resolve=>sendP0('push',{state:'signed_out',session:null,syncedAt:at,explicitLogout:true},base,resolve));
++  if(!userId||base.ownerId!==userId||base.state!=='signed_in'){pullP0('logout-owner');return Promise.resolve(false);}
++  return new Promise(resolve=>sendP0('push',{state:'signed_out',session:null,userId,syncedAt:at,explicitLogout:true},base,resolve));
+  }
+  const requestId=crypto.randomUUID();
+  return new Promise(resolve=>{
+@@ -93,13 +95,14 @@ function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explici
+  const fp=JSON.stringify([payload.state,payload.session?.access_token||'',payload.session?.refresh_token||'',at,explicitLogin,explicitLogout]);
+  if(fp===lastSent)return;
+  const base=currentP0();
+- if(base&&!bootstrap){
+-  if(!explicitLogin&&!explicitLogout&&!refresh)return;
++ if(p0Blocked){pullP0('invalid-authority');return;}
++ if(base&&!bootstrap&&(explicitLogin||explicitLogout||refresh)){
+   lastSent=fp;setWebAt(at);if(explicitLogin)rememberExplicitLogin(at);
+   sendP0('push',{...payload,...(refresh?{intent:'refresh'}:{})},actionBase===undefined?base:actionBase);
+   return;
+  }
+- if(base&&bootstrap&&(!p0Peer||base.state!=='unknown'))return;
++ if(base?.active)return;
++ if(base&&bootstrap&&!p0Peer)return;
+  lastSent=fp;setWebAt(at);if(explicitLogin)rememberExplicitLogin(at);post('push',payload);
+  return payload;
+ }
+@@ -109,7 +112,7 @@ function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explici
+ const SEED_RETRY_MS=400,SEED_MAX_SENDS=2;
+ function repairExtension(current,msg,extAt){
+  const base=currentP0();
+- if(base&&(!p0Peer||base.state!=='unknown'||msg.authority?.epoch!==base.epoch))return;
++ if(p0Blocked||base?.active||base&&!p0Peer)return;
+  if(!validSession(current)||logoutFenced()||sameSession(current,msg.session))return;
+  const seed=!validSession(msg.session)&&(msg.state==='unknown'||
+   (msg.state==='signed_out'&&!['extension','web'].includes(msg.authSource))||msg.initialInstall===true);
+@@ -132,11 +135,11 @@ function repairExtension(current,msg,extAt){
+  },SEED_RETRY_MS);
+ }
+ async function applyExtensionState(msg){
+- if(currentP0()){pullP0('legacy-after-authority');finish();return;}
++ if(p0Blocked||currentP0()?.active){pullP0('legacy-after-authority');finish();return;}
+  const extAt=Number(msg.syncedAt)||0;
+  const generation=accountGeneration,epoch=explicitLoginAt();
+  const {data:{session:current}}=await client.auth.getSession();
+- if(generation!==accountGeneration||epoch!==explicitLoginAt()||currentP0()){finish();return;}
++ if(generation!==accountGeneration||epoch!==explicitLoginAt()||p0Blocked||currentP0()?.active){finish();return;}
+  // Explicit user login takes precedence over an extension state arriving
+  // during the password verification request.
+  if(window.__autotaxLoginBusy){finish();return}
+@@ -258,6 +261,7 @@ function sendWebMst(user,mst,intent){
+  const at=Math.max(Date.now(),mstAt(user)+1);
+  if(!Number.isSafeInteger(at))return;
+  const base=currentP0();
++ if(p0Blocked)return;
+  if(base){
+   if(intent==='selection'&&base.state==='signed_in'&&base.ownerId===user)
+    sendP0('mst-push',{userId:user,mst,syncedAt:at,intent},base);
+@@ -279,7 +283,7 @@ function applyPendingMst(userId){
+  if(item.authority){
+   if(!p0Peer||!sameP0(currentP0(),item.authority)){pendingMst=null;return;}
+  }else{
+-  if(currentP0()){pendingMst=null;return;}
++  if(p0Blocked||currentP0()?.active){pendingMst=null;return;}
+   const localAt=mstAt(userId),record=mstRecord(userId);
+   if(item.syncedAt<localAt){pendingMst=null;return;}
+   if(record?.syncedAt===item.syncedAt&&record.mst!==item.mst){pendingMst=null;reconcileMst(userId,item.syncedAt);return;}
+@@ -305,19 +309,20 @@ document.addEventListener('autotax-web-mst-selected',event=>{
+  sendWebMst(userId,mst,intent);
+ });
+ document.addEventListener('autotax-web-mst-credential-updated',event=>{
+- const {userId,mst}=event.detail||{};
++ const {userId,mst,p0Epoch}=event.detail||{};
+  const base=currentP0();
+- if(base&&(!p0Peer||base.state!=='signed_in'||base.ownerId!==userId))return;
++ if(p0Blocked||base&&(!p0Peer||base.state!=='signed_in'||base.ownerId!==userId||
++     base.active&&p0Epoch!==base.epoch))return;
+  if(currentMstOwner(userId)&&validMst(mst)&&window.GdtVault?.getOwner?.()===userId)
+-  post('mst-password-updated',{userId,mst});
++  post('mst-password-updated',{userId,mst,...(p0Epoch?{p0Epoch}:{})});
+ });
+ async function receiveMstState(msg){
+- if(currentP0())return;
++ if(p0Blocked||currentP0()?.active)return;
+  const mst=normalizeMst(msg.mst),userId=String(msg.userId||''),syncedAt=Number(msg.syncedAt);
+  if(!validMst(mst)||!validMstOwner(userId)||!Number.isSafeInteger(syncedAt)||syncedAt<=0||syncedAt>Date.now()+300000||logoutFenced())return;
+  const generation=accountGeneration,epoch=explicitLoginAt();
+  const {data:{session}}=await client.auth.getSession();
+- if(generation!==accountGeneration||epoch!==explicitLoginAt()||session?.user?.id!==userId||logoutFenced()||currentP0())return;
++ if(generation!==accountGeneration||epoch!==explicitLoginAt()||session?.user?.id!==userId||logoutFenced()||p0Blocked||currentP0()?.active)return;
+  if(activeOwner===undefined)observeAccount(session);
+  if(!currentMstOwner(userId)||syncedAt<mstAt(userId))return;
+  const record=mstRecord(userId);
+@@ -333,15 +338,17 @@ async function receiveMstState(msg){
+ // The Web mirror only rejects known stale frames; it cannot authorize actions
+ // until this page receives a matching live capability snapshot.
+ function parseP0(value){
+- if(!value||value.version!==1||typeof value.epoch!=='string'||!value.epoch||value.epoch.length>128||
+-    !Number.isSafeInteger(value.revision)||value.revision<0||!['unknown','signed_in','signed_out'].includes(value.state))return null;
++ if(!value||value.version!==1||value.invalid===true||typeof value.active!=='boolean'||
++    typeof value.epoch!=='string'||!value.epoch||value.epoch.length>160||
++    !Number.isSafeInteger(value.revision)||(value.active?value.revision<=0:value.revision!==0)||
++    !['unknown','signed_in','signed_out'].includes(value.state))return null;
+  const ownerId=value.ownerId==null?'':value.ownerId,mst=value.mst==null?'':value.mst;
+  if(typeof ownerId!=='string'||typeof mst!=='string'||(mst&&!validMst(mst)))return null;
+  if(value.state==='signed_in'?!validMstOwner(ownerId):!!ownerId||!!mst)return null;
+- return {version:1,epoch:value.epoch,revision:value.revision,ownerId,state:value.state,mst};
++ return {version:1,epoch:value.epoch,revision:value.revision,ownerId,state:value.state,mst,active:value.active};
+ }
+-function sameP0(a,b){return !!a&&!!b&&a.epoch===b.epoch&&a.revision===b.revision&&a.ownerId===b.ownerId&&a.state===b.state&&a.mst===b.mst;}
+-function readP0Mirror(){try{return parseP0(JSON.parse(localStorage.getItem(P0_MIRROR)||'null'))}catch{return null}}
++function sameP0(a,b){return !!a&&!!b&&a.epoch===b.epoch&&a.revision===b.revision&&a.active===b.active&&a.ownerId===b.ownerId&&a.state===b.state&&a.mst===b.mst;}
++function readP0Mirror(){try{const a=parseP0(JSON.parse(localStorage.getItem(P0_MIRROR)||'null'));return a?.active?a:null}catch{return null}}
+ function currentP0(){
+  const saved=readP0Mirror();
+  if(saved&&(!p0Authority||saved.revision>p0Authority.revision)){
+@@ -356,16 +363,24 @@ function pullP0(reason){
+  if(p0PullKeys.has(key))return;
+  p0PullKeys.add(key);post('pull');
+ }
++function blockP0(){p0Blocked=true;p0Peer=false;pendingMst=null;for(const item of p0Pending.values())settleP0(item,false);pullP0('invalid-authority');}
+ function acceptP0(raw){
++ if(raw?.invalid===true&&raw.active===true){blockP0();return null;}
+  const a=parseP0(raw),old=currentP0(),saved=readP0Mirror();
+  if(!a||saved&&saved.revision===a.revision&&!sameP0(saved,a))return null;
+- if(old&&(a.revision<old.revision||(a.revision===old.revision&&!sameP0(a,old))))return null;
++ // Revision zero is read-only migration; legacy seed may change its epoch.
++ // Only active durable revisions form a monotonic persisted mirror.
++ if(old?.active&&(!a.active||a.revision<old.revision||(a.revision===old.revision&&!sameP0(a,old))))return null;
++ if(p0Blocked&&!a.active)return null;
+  if(!sameP0(a,old)){
+   pendingMst=null;p0Authority=a;p0PullKeys.clear();
+-  try{const mirror=readP0Mirror();if(!mirror||mirror.revision<a.revision)localStorage.setItem(P0_MIRROR,JSON.stringify(a))}catch{}
++  try{const mirror=readP0Mirror();if(a.active&&(!mirror||mirror.revision<a.revision))localStorage.setItem(P0_MIRROR,JSON.stringify(a))}catch{}
+  }
+- p0Peer=true;return a;
++ p0Blocked=false;p0Peer=true;return a;
+ }
++window.AutoTaxAuthBridgeCredentialEpoch=userId=>{
++ const a=currentP0();return !p0Blocked&&p0Peer&&a?.state==='signed_in'&&a.ownerId===userId?a.epoch:'';
++};
+ function rememberP0Fence(a){try{localStorage.setItem(P0_FENCE,JSON.stringify({epoch:a.epoch,revision:a.revision}))}catch{}}
+ function newerP0Login(a,msg){
+  if(msg.explicitLogin!==true)return false;
+@@ -379,10 +394,10 @@ function settleP0(item,ok){
+ }
+ function sendP0(type,payload,base,done){
+  const current=currentP0();
+- if(!p0Peer||!sameP0(current,base)||p0Pending.size>=16){pullP0('action-not-ready');done?.(false);return;}
++ if(p0Blocked||!p0Peer||!sameP0(current,base)||p0Pending.size>=16){pullP0('action-not-ready');done?.(false);return;}
+  p0PullKeys.clear();
+  const actionId=crypto.randomUUID();
+- if(p0Pending.has(actionId)){done?.(false);return;}
++ if(!/^[A-Za-z0-9_-]{16,96}$/.test(actionId)||p0Pending.has(actionId)){done?.(false);return;}
+  const item={actionId,type,payload:{...payload,p0:{version:1,epoch:base.epoch,baseRevision:base.revision,actionId}},
+   generation:accountGeneration,login:explicitLoginAt(),done,sends:1,timer:null};
+  const stillCurrent=()=>item.generation===accountGeneration&&item.login===explicitLoginAt();
+@@ -398,24 +413,30 @@ function sendP0(type,payload,base,done){
+ function receiveP0Ack(msg){
+  const item=p0Pending.get(msg.actionId);
+  if(!item||item.generation!==accountGeneration||item.login!==explicitLoginAt())return;
+- if(!['applied','duplicate','stale','conflict','rejected'].includes(msg.status)||!parseP0(msg.authority))return;
+- const a=acceptP0(msg.authority),ok=!!a&&['applied','duplicate'].includes(msg.status);
++ const successes=['applied','duplicate','unchanged'];
++ const failures=['conflict','invalid_action','invalid_authority','rejected_owner','upgrade_required','rejected'];
++ if(!successes.includes(msg.status)&&!failures.includes(msg.status))return;
++ if(successes.includes(msg.status)&&!parseP0(msg.authority))return;
++ if(msg.status==='invalid_authority'||msg.authority?.invalid===true){blockP0();return;}
++ const a=acceptP0(msg.authority),ok=!!a&&successes.includes(msg.status);
+  settleP0(item,ok);
+- // ACK contains ordering metadata, not a session. Pull the actual canonical
+- // state; conflicts never manufacture another action or a new base revision.
++ // Successful MST ACK is enough to reconcile metadata without republishing auth.
++ if(ok&&item.type==='mst-push'&&a.active){void receiveCanonicalMst(a).catch(()=>{});return;}
++ // Auth ACK has no session. Conflicts pull; never manufacture a new action/base.
+  pullP0(ok?'ack':'ack-conflict');
+ }
+ function canonicalFrame(msg){
++ if(msg.authority?.invalid===true&&msg.authority.active===true){blockP0();return null;}
+  const a=parseP0(msg.authority);if(!a)return null;
+  if(msg.type==='mst-state'){
+   if(a.state!=='signed_in'||a.ownerId!==msg.userId||!a.mst||a.mst!==msg.mst)return null;
+  }else if(msg.type==='state'){
+   if(msg.state!==a.state||(a.state==='signed_in'?(!validSession(msg.session)||msg.session.user.id!==a.ownerId):!!msg.session))return null;
+- }else return null;
++ }else if(msg.type!=='p0-authority')return null;
+  return acceptP0(a);
+ }
+ async function receiveCanonicalMst(a){
+- if(a.state!=='signed_in'||!a.mst||logoutFenced())return;
++ if(!a.active||a.state!=='signed_in'||!a.mst||logoutFenced())return;
+  const generation=accountGeneration,epoch=explicitLoginAt();
+  const {data:{session}}=await client.auth.getSession();
+  if(generation!==accountGeneration||epoch!==explicitLoginAt()||session?.user?.id!==a.ownerId||
+@@ -462,13 +483,23 @@ window.addEventListener('message',event=>{
+  const msg=event.data;
+  if(!msg||msg.source!==EXT_SOURCE)return;
+  if(msg.type==='p0-ack'){receiveP0Ack(msg);return;}
+- if(msg.type==='state'||msg.type==='mst-state'){
++ if(['state','mst-state','p0-authority'].includes(msg.type)){
+   if(msg.authority!==undefined){
+    const a=canonicalFrame(msg);if(!a){pullP0('invalid-authority');return;}
+-   if(msg.type==='mst-state'){void receiveCanonicalMst(a).catch(()=>{});return;}
+-   stateQueue=stateQueue.then(()=>applyCanonicalState(msg,a)).catch(()=>finish());return;
++   if(a.active){
++    if(msg.type==='p0-authority'||msg.type==='mst-state'){
++     if(a.state==='signed_in'&&a.ownerId===activeOwner)void receiveCanonicalMst(a).catch(()=>{});
++     else if(msg.type==='p0-authority')pullP0('metadata-auth');
++     return;
++    }
++    stateQueue=stateQueue.then(()=>applyCanonicalState(msg,a)).catch(()=>finish());return;
++   }
++   // Migration capability is not yet authoritative; use legacy read/seed guards.
++   if(msg.type==='p0-authority')return;
++  }else{
++   if(p0Blocked||currentP0()?.active){p0Peer=false;pullP0('legacy-after-authority');return;}
++   if(currentP0()&&!currentP0().active){p0Peer=false;p0Authority=null;}
+   }
+-  if(currentP0()){p0Peer=false;pullP0('legacy-after-authority');return;}
+  }
+  if(msg.type==='mst-state'){void receiveMstState(msg).catch(()=>{});return}
+  if(msg.type!=='state')return;
+@@ -497,6 +528,7 @@ client.auth.onAuthStateChange((event,session)=>{
+    if(!key||lastObservedToken===key)return;
+    const rotated=event==='TOKEN_REFRESHED'&&!!lastObservedToken;
+    lastObservedToken=key;clearRepair();
++   if(p0Blocked)return;
+    if(currentP0()){
+     if(rotated&&observedAuthority?.ownerId===session.user.id&&observedAuthority.state==='signed_in')
+      pushState('signed_in',session,Date.now(),false,false,observedAuthority,true);
+diff --git a/docs/web/vault.js b/docs/web/vault.js
+index 6b8760b..4fddb20 100644
+--- a/docs/web/vault.js
++++ b/docs/web/vault.js
+@@ -289,6 +289,7 @@ async function saveAfterLogin(mst,password){
+  if(!owner||
+     !/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!password||password.length>MAX_PASS)return {stored:false};
+  const credentialOwner=owner,credentialEpoch=keyEpoch;
++ const credentialP0Epoch=window.AutoTaxAuthBridgeCredentialEpoch?.(credentialOwner)||'';
+  try{
+   let previous=null;
+   try{
+@@ -300,7 +301,7 @@ async function saveAfterLogin(mst,password){
+   // from the authenticated Web page and encrypts it in its own IndexedDB.
+   if(owner===credentialOwner&&keyEpoch===credentialEpoch)
+    document.dispatchEvent(new CustomEvent('autotax-web-mst-credential-updated',{
+-    detail:{userId:credentialOwner,mst}
++    detail:{userId:credentialOwner,mst,...(credentialP0Epoch?{p0Epoch:credentialP0Epoch}:{})}
+    }));
+   try{const {error}=await window.AutoTaxSharedClient.rpc('autotax_share_owner_password_sync_v1',{p_mst:mst,p_password:password});if(error)throw error;}
+   catch(e){console.warn('Chưa đồng bộ mật khẩu cho nhóm:',e.message)}

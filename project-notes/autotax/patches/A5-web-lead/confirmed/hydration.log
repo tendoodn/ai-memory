@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: authoritative share array reused, no duplicate RPC
+ok 1 - authoritative share array reused, no duplicate RPC
+  ---
+  duration_ms: 4.314798
+  type: 'test'
+  ...
+# Subtest: legacy share response uses fallback once and renders current account
+ok 2 - legacy share response uses fallback once and renders current account
+  ---
+  duration_ms: 0.90018
+  type: 'test'
+  ...
+# Subtest: profile RLS fallback success, current owner
+ok 3 - profile RLS fallback success, current owner
+  ---
+  duration_ms: 0.885028
+  type: 'test'
+  ...
+# Subtest: entitlement failure shows current-owner preview only
+ok 4 - entitlement failure shows current-owner preview only
+  ---
+  duration_ms: 1.648227
+  type: 'test'
+  ...
+# Subtest: same-owner concurrent ordinary refresh coalesces
+ok 5 - same-owner concurrent ordinary refresh coalesces
+  ---
+  duration_ms: 1.490793
+  type: 'test'
+  ...
+# Subtest: late getSession after B completes cannot change owner
+ok 6 - late getSession after B completes cannot change owner
+  ---
+  duration_ms: 1.373901
+  type: 'test'
+  ...
+# Subtest: late parallel ent after B completes
+ok 7 - late parallel ent after B completes
+  ---
+  duration_ms: 1.391497
+  type: 'test'
+  ...
+# Subtest: late parallel profiles after B completes
+ok 8 - late parallel profiles after B completes
+  ---
+  duration_ms: 1.165473
+  type: 'test'
+  ...
+# Subtest: late parallel tier after B completes
+ok 9 - late parallel tier after B completes
+  ---
+  duration_ms: 1.739512
+  type: 'test'
+  ...
+# Subtest: late parallel reset after B completes
+ok 10 - late parallel reset after B completes
+  ---
+  duration_ms: 2.197178
+  type: 'test'
+  ...
+# Subtest: late shared fallback success after B completes
+ok 11 - late shared fallback success after B completes
+  ---
+  duration_ms: 2.880338
+  type: 'test'
+  ...
+# Subtest: late shared fallback rejection after logout
+ok 12 - late shared fallback rejection after logout
+  ---
+  duration_ms: 1.199463
+  type: 'test'
+  ...
+# Subtest: late shared fallback after logout then same-A login
+ok 13 - late shared fallback after logout then same-A login
+  ---
+  duration_ms: 1.550602
+  type: 'test'
+  ...
+# Subtest: late RLS fallback successful entitlement after B completes
+ok 14 - late RLS fallback successful entitlement after B completes
+  ---
+  duration_ms: 1.394331
+  type: 'test'
+  ...
+# Subtest: late RLS fallback failed payload must not overwrite B notice
+ok 15 - late RLS fallback failed payload must not overwrite B notice
+  ---
+  duration_ms: 1.280693
+  type: 'test'
+  ...
+# Subtest: late RLS fallback with failed entitlement must not bind A rows to B picker
+ok 16 - late RLS fallback with failed entitlement must not bind A rows to B picker
+  ---
+  duration_ms: 1.884886
+  type: 'test'
+  ...
+# Subtest: late RLS fallback with failed entitlement must not revive picker after logout
+ok 17 - late RLS fallback with failed entitlement must not revive picker after logout
+  ---
+  duration_ms: 1.892958
+  type: 'test'
+  ...
+# Subtest: late RLS fallback failed payload must not overwrite logout notice
+ok 18 - late RLS fallback failed payload must not overwrite logout notice
+  ---
+  duration_ms: 4.103326
+  type: 'test'
+  ...
+# Subtest: late RLS fallback after logout/relogin A must not render stale preview
+ok 19 - late RLS fallback after logout/relogin A must not render stale preview
+  ---
+  duration_ms: 1.809545
+  type: 'test'
+  ...
+# Subtest: late RLS fallback rejection after B completes
+ok 20 - late RLS fallback rejection after B completes
+  ---
+  duration_ms: 2.745208
+  type: 'test'
+  ...
+# Subtest: late successful picker await after B completes: no final stale event/plan
+ok 21 - late successful picker await after B completes: no final stale event/plan
+  ---
+  duration_ms: 2.074847
+  type: 'test'
+  ...
+# Subtest: late preview picker await after B completes: no final stale event/notice
+ok 22 - late preview picker await after B completes: no final stale event/notice
+  ---
+  duration_ms: 1.59631
+  type: 'test'
+  ...
+# Subtest: late picker await after logout/relogin A: no final stale event/plan
+ok 23 - late picker await after logout/relogin A: no final stale event/plan
+  ---
+  duration_ms: 1.645332
+  type: 'test'
+  ...
+# Subtest: same-owner forced refresh invalidates old share await
+ok 24 - same-owner forced refresh invalidates old share await
+  ---
+  duration_ms: 2.704167
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67.874035
