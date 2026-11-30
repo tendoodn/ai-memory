@@ -1,0 +1,59 @@
+TAP version 13
+# PASS pre-POST none {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED"} expectedPosts=1
+# PASS pre-POST owner {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+# PASS pre-POST aba {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+# PASS pre-POST tendoo {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+# PASS pre-POST after-lock {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null} expectedPosts=0
+# PASS pre-POST job-replaced {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+# PASS pre-POST store-replaced {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+# PASS pre-POST manual-incomplete {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":true,"attempt":"CONFIRMED","finalState":"DRAFT_SAVED"} expectedPosts=1
+# PASS pre-POST auto-incomplete {"posts":0,"state":"LINKING_REQUIRED","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+# PASS pre-POST permission-revoked {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+# PASS pre-POST skip {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+# PASS pre-POST lost-response {"posts":1,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"UNCONFIRMED","finalState":null} expectedPosts=1
+# PASS pre-POST sidepanel {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED"} expectedPosts=1
+# TOTAL 13 PASS 0 FAIL (exact aiCreateNH excerpt, mocked dependencies)
+# Subtest: work/tests/tendoo-ticket-fence/prepost.test.mjs
+ok 1 - work/tests/tendoo-ticket-fence/prepost.test.mjs
+  ---
+  duration_ms: 43.941993
+  type: 'test'
+  ...
+# PASS delayed ticket 101 -> 202: no old create, new ticket checked
+# PASS visible route ABA rejects old response, fresh visit eligible
+# PASS same-ticket visibility retains in-flight automatic transaction once
+# PASS accepted old transaction completes journal, never navigates ticket 202
+# PASS manual missing SKU remains one request and draft intent is manual
+# PASS native unmanaged ticket remains native after verification
+# PASS unknown ticket cannot dispatch native create while verification pending
+# PASS logout while check pending rejects stale reply
+# PASS same-owner explicit re-login invalidates pending visit
+# PASS different account while check pending rejects stale reply
+# PASS same owner refresh does not invalidate valid check
+# PASS worker restart drops creation grant, fresh manual click needed
+# PASS manual journal-follow can recover read-only after worker restart
+# PASS skip prevents new command, journal untouched
+# PASS open-completed false suppresses automatic navigation
+# PASS open-completed false suppresses manual completed navigation
+# PASS worker rejects stale sender.url misrouting on current ticket 202
+# PASS grant cannot create from another document
+# PASS job replacement/MST after inspection blocks creation
+# PASS stale linkage stage cannot update new job
+# PASS old delayed journal reply never navigates new route
+# PASS grant cannot be used by another tab
+# TOTAL 22 PASS 0 FAIL — actual selected source excerpts, mocked browser/RPC/journal, NOT end-to-end
+# Subtest: work/tests/tendoo-ticket-fence/ticket-fence.test.mjs
+ok 2 - work/tests/tendoo-ticket-fence/ticket-fence.test.mjs
+  ---
+  duration_ms: 99.035759
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.660375

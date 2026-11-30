@@ -1,0 +1,14 @@
+PASS pre-POST none {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED"} expectedPosts=1
+PASS pre-POST owner {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+PASS pre-POST aba {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+PASS pre-POST tendoo {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+PASS pre-POST after-lock {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null} expectedPosts=0
+PASS pre-POST job-replaced {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+PASS pre-POST store-replaced {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+PASS pre-POST manual-incomplete {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":true,"attempt":"CONFIRMED","finalState":"DRAFT_SAVED"} expectedPosts=1
+PASS pre-POST auto-incomplete {"posts":0,"state":"LINKING_REQUIRED","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+PASS pre-POST permission-revoked {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+PASS pre-POST skip {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null} expectedPosts=0
+PASS pre-POST lost-response {"posts":1,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"UNCONFIRMED","finalState":null} expectedPosts=1
+PASS pre-POST sidepanel {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED"} expectedPosts=1
+TOTAL 13 PASS 0 FAIL (exact aiCreateNH excerpt, mocked dependencies)

@@ -1,0 +1,5 @@
+PASS QR hidden 15s / visible 5s cadence (after initial poll)
+PASS QR slow RPC busy guard and paid confirmation
+PASS QR expiry without false paid confirmation
+PASS QR stale payment epoch ignored
+TOTAL 4 PASS — unchanged QR poll excerpt with mocked RPC, not real payment
