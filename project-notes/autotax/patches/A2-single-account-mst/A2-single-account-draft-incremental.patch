@@ -1,0 +1,628 @@
+diff --git a/official/background.js b/official/background.js
+index 645bb9b..1c33c63 100644
+--- a/official/background.js
++++ b/official/background.js
+@@ -129,7 +129,7 @@ async function syncOpenAutoTaxWebTabs(){
+ async function readLastWebMstCredential(userId,requestedMst=''){
+  const uid=String(userId||''),requested=String(requestedMst||'').replace(/\D/g,'');
+  const valid=m=>/^(?:\d{10}|\d{12}|\d{13})$/.test(m);
+- if(!/^[0-9a-f-]{36}$/i.test(uid)||requested&&!valid(requested))return {ok:false};
++ if(!/^[0-9a-f-]{36}$/i.test(uid)||!valid(requested))return {ok:false};
+  if(await currentAutoTaxAccountId()!==uid)return {ok:false};
+  const tabs=await chrome.tabs.query({url:['https://tracuuhoadon.top/*']});
+  let recent=null;
+@@ -151,9 +151,7 @@ async function readLastWebMstCredential(userId,requestedMst=''){
+      }catch{}
+      if(webUser!==uid)return {mst:'',password:''};
+      const req=clean(requestedMst);
+-     const last=clean(localStorage.getItem('autotax_last_searched_mst_'+uid)||
+-      localStorage.getItem('autotax_last_mst_'+uid)||'');
+-     const mst=valid(req)?req:valid(last)?last:'';
++     const mst=valid(req)?req:'';
+      if(!mst)return {mst:'',password:''};
+      let password='';
+      try{password=String(await window.GdtVault?.exportCredential?.(mst)||'')}catch{}
+@@ -301,9 +299,12 @@ async function commitCanonicalAuth(data,msg,source){
+   return p0Ack(current,'invalid_action',id);
+  const ownerId=logout?String(msg.userId||''):String(next.user.id);
+  const gate=p0Gate(data,msg,kind,ownerId);
++ if(login&&current.state==='signed_in'&&current.ownerId!==ownerId&&
++    (!gate.reply||gate.reply.status==='conflict'))
++  return p0Ack(current,'account_conflict',id);
+  if(gate.reply)return gate.reply;
+- // Logout must target the captured current owner; login may replace it
+- // only through a fresh explicit action. A refresh can never cross owner/fence.
++ // Explicit login cannot replace a different active owner. A confirmed
++ // shared logout must rotate the epoch first; refresh never crosses owner.
+  if(logout&&(!ownerId||current.state!=='signed_in'||ownerId!==current.ownerId))
+   return p0Ack(current,'rejected_owner',id);
+  if(refresh&&(fence?.at||current.state!=='signed_in'||current.ownerId!==ownerId))
+@@ -383,7 +384,7 @@ async function cacheOwnedMstCredential(msg,sender){
+  if(!/^[0-9a-f-]{36}$/i.test(uid)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return {ok:false};
+  // Legacy callers remain refresh-capable; an explicit password-updated
+  // message must never be suppressed by a previous selection success.
+- if(msg.reason!==undefined&&msg.reason!=='selection'&&msg.reason!=='credential-updated')return {ok:false};
++ if(msg.reason!==undefined&&msg.reason!=='credential-updated')return {ok:false};
+  const selection=msg.reason==='selection',epoch=mstCredentialEpoch;
+  const authority=p0Snapshot(await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]));
+  const p0Epoch=typeof msg.p0Epoch==='string'?msg.p0Epoch:'';
+@@ -458,8 +459,13 @@ function commitAuthState(msg,source){
+  const task=async()=>{
+   const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]);
+   if(msg.p0!==undefined)return commitCanonicalAuth(data,msg,source);
+-  const legacyRefresh=msg.state==='signed_in'&&!msg.explicitLogin&&!msg.explicitLogout;
+-  if(data[P0_AUTHORITY]&&(source==='web'||legacyRefresh)){
++  const legacyAuthority=p0Snapshot(data);
++  if(!legacyAuthority.invalid&&msg.state==='signed_in'&&msg.explicitLogin===true&&
++     legacyAuthority.state==='signed_in'&&msg.session?.user?.id&&msg.session.user.id!==legacyAuthority.ownerId)
++   return p0Ack(legacyAuthority,'account_conflict','');
++  // Once canonical authority is active, an unversioned native explicit
++  // login/logout is also a downgrade; no timestamp-only owner transition.
++  if(data[P0_AUTHORITY]){
+    const current=p0Snapshot(data);
+    if(current.invalid)return p0Ack(current,'invalid_authority','');
+    if(!msg.explicitLogin&&!msg.explicitLogout&&msg.state==='signed_in'&&
+@@ -540,36 +546,10 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+ 
+ function commitWebMst(msg){
+  const task=async()=>{
+-  const userId=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,''),at=Number(msg.syncedAt);
+-  if(!/^[0-9a-f-]{36}$/i.test(userId)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||(msg.p0===undefined&&(!Number.isSafeInteger(at)||at<=0||at>Date.now()+300000)))return {ok:false};
+   const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]);
+-  if(msg.p0!==undefined)return commitCanonicalMst(data,msg,userId,mst);
+-  if(data[AUTH_LOGOUT]?.at||data[SESSION_STORE]?.user?.id!==userId)return {ok:false};
+-  if(data[P0_AUTHORITY]){
+-   const current=p0Snapshot(data);
+-   return p0Ack(current,msg.intent==='echo'||(!msg.intent&&current.mst===mst)?'unchanged':'upgrade_required','');
+-  }
+-  const old=data[WEB_MST_SYNC];
+-  // Proposed Web contract: selection is a new explicit user action; echo
+-  // is only a snapshot. Legacy messages cannot authorize same-MST retry.
+-  if(msg.intent!==undefined&&msg.intent!=='selection'&&msg.intent!=='echo')return {ok:false};
+-  if(msg.intent==='echo')return {ok:true,applied:false};
+-  if(old?.userId===userId){
+-   const durableAt=Number(old.syncedAt)||0;
+-   const observedAt=mstObserved?.userId===userId&&mstObserved.mst===old.mst&&
+-    mstObserved.durableAt===durableAt?mstObserved.at:durableAt;
+-   if(at<=observedAt)return {ok:true,applied:false};
+-   if(old.mst===mst){
+-    mstObserved={userId,mst,durableAt,at};
+-    return {ok:true,applied:false,...(msg.intent==='selection'&&needsMstCredential(userId,mst)?{retryCredential:true}:{})};
+-   }
+-  }
+-  await chrome.storage.local.set({[WEB_MST_SYNC]:{userId,mst,syncedAt:at,source:'web'}});
+-  mstObserved=null;
+-  return {ok:true,applied:true,...(needsMstCredential(userId,mst)?{}:{credentialNeeded:false})};
++  const current=p0Snapshot(data);
++  return p0Ack(current,current.invalid?'invalid_authority':'upgrade_required',typeof msg.p0?.actionId==='string'?msg.p0.actionId:'');
+  };
+- // Share the existing auth write queue so account/logout commits and Web MST
+- // commits cannot race each other across different content-script tabs.
+  const result=authWriteQueue.then(task,task);authWriteQueue=result.catch(()=>{});return result;
+ }
+ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+diff --git a/official/license.js b/official/license.js
+index 4105b37..4b21015 100644
+--- a/official/license.js
++++ b/official/license.js
+@@ -169,6 +169,7 @@
+      profileMsts=[];profileAllowedMsts=[];profileNames={};sharedProfileMsts=[];lastAccountCatalogueAt=0;
+     }
+     session=logout?null:(unchanged?snapshot:current.session);
++    if(logout)void chrome.runtime.sendMessage({type:'autotax-sync-web-auth-tabs'}).catch(()=>{});
+     return true;
+    }finally{
+     if(nativePendingCommit===pending)nativePendingCommit=null;
+@@ -437,8 +438,18 @@
+  }
+  async function finishAccountLogin(email,password,startedAt,authenticated,capture){
+   const signedInUserId=authenticated?.user?.id||'',epoch=capture?.localEpoch;
+-  const committed=await save({clearManualSignout:true,snapshotOverride:authenticated,capture});
+-  if(!committed||epoch!==authActionEpoch||session?.user?.id!==signedInUserId)return;
++  if(capture?.authority.state==='signed_in'&&capture.ownerId!==signedInUserId){
++   message('AutoTax đang hoạt động với tài khoản khác. Hãy đăng xuất cả Web và Add-on trước khi đổi tài khoản.',true);return;
++  }
++  let reply=null;
++  const committed=await save({clearManualSignout:true,snapshotOverride:authenticated,capture,onReply:r=>{reply=r}});
++  if(!committed||epoch!==authActionEpoch||session?.user?.id!==signedInUserId){
++   if(epoch===authActionEpoch)message(reply?.status==='account_conflict'?
++    'AutoTax đang hoạt động với tài khoản khác. Hãy đăng xuất cả Web và Add-on trước khi đổi tài khoản.':
++    'Chưa xác nhận được đăng nhập chung. Hãy kiểm tra kết nối và thử lại.',true);
++   return;
++  }
++  void chrome.runtime.sendMessage({type:'autotax-sync-web-auth-tabs'}).catch(()=>{});
+   localLogoutAt=0;vaultUnlockedUser='';
+   license={allowed:false,reason:'Đang đồng bộ quyền sử dụng…'};
+   $('lic-password').value='';
+@@ -1165,22 +1176,19 @@
+  async function importWebMstCredential(){
+   const owner=session?.user?.id,epoch=++webCredentialImportEpoch;
+   if(!owner||!window.DemoNativeAuth?.importWebCredential)return;
+-  // The origin-local Web vault may load after the shared session is imported.
+-  // Keep the existing logged-in Add-on session; do not ask for a second login.
++  // Fetch credentials ONLY for this Add-on's already authorized selection.
++  // The peer's recent or selected MST is never used as a fallback.
+   for(const delay of [0,900,2300]){
+    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+    if(epoch!==webCredentialImportEpoch||session?.user?.id!==owner)return;
++   const wanted=window.DemoNativeAuth.selectedMst?.();
++   if(!wanted||!window.DemoNativeAuth.isAuthorizedSelection?.(wanted))return;
+    try{
+-    const selected=(await chrome.storage.local.get('autotax_selected_mst_sync_v124g'))['autotax_selected_mst_sync_v124g'];
+-    const wanted=selected?.userId===owner?String(selected.mst||'').replace(/\D/g,''):'';
+-    const response=await chrome.runtime.sendMessage({type:'autotax-import-last-web-mst',userId:owner,mst:wanted});
+-    if(epoch!==webCredentialImportEpoch||session?.user?.id!==owner)return;
+-    if(!response?.ok||!response.mst)continue;
+-    const current=window.DemoNativeAuth.selectedMst?.();
+-    if(current&&current!==response.mst&&delay>0)return;
+-    if(!response.password&&delay<2300)continue;
+-    await window.DemoNativeAuth.importWebCredential(response.mst,response.password||'');
+-    if(response.password)return;
++    const response=await chrome.runtime.sendMessage({type:'autotax-import-web-mst-password',userId:owner,mst:wanted});
++    if(epoch!==webCredentialImportEpoch||session?.user?.id!==owner||window.DemoNativeAuth.selectedMst?.()!==wanted||
++       !window.DemoNativeAuth.isAuthorizedSelection?.(wanted))return;
++    if(!response?.ok||response.mst!==wanted||!response.password)continue;
++    await window.DemoNativeAuth.importWebCredential(wanted,response.password);return;
+    }catch(error){console.warn('Web MST đang khởi tạo:',error?.message||error)}
+   }
+  }
+@@ -1407,5 +1415,5 @@
+  void buy(order.code,$('lic-coupon-apply'),false,{coupon,replaceId:order.orderId,
+    purchaseMode:order.purchaseMode});
+ });$('lic-close-qr').addEventListener('click',()=>closePayment(false));init().catch(e=>message(e.message,true))});
+- globalThis.License={getAccountId:()=>session?.user?.id||'',rpcForOwner:async(owner,name,params={})=>{if(session?.user?.id!==owner)throw Error('Tài khoản đã thay đổi.');if(session.expires_at*1000<Date.now()+30000)await refreshToken();if(session?.user?.id!==owner)throw Error('Tài khoản đã thay đổi.');const token=session.access_token;return request('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(params)},token)},ensureMstVault,refreshProfiles:loadMyMst,xmlRpc:(name,params)=>rpc(name,params||{}),status,check,autoNameFromGdt,mstConsentStatus,mstConsentDecide,rememberSignedInMst,requireMstAllowed,markTaxPasswordUpdated,purchaseData365:()=>Promise.reject(Error('DATA365 đã ngừng cung cấp')),closeInlinePayment:()=>closePayment(true),hasData365:()=>false,canUse:()=>!!license?.allowed,refreshQuota,getState:()=>license,getProfiles:()=>[...profileMsts],getAllowedProfiles:()=>[...profileAllowedMsts],getProfileLabels:()=>({...profileNames}),getSharedMsts:()=>[...sharedProfileMsts]};
++ globalThis.License={getAccountId:()=>session?.user?.id||'',getSessionContext:()=>({ownerId:session?.user?.id||'',epoch:nativeViewAuthority?.epoch||'',generation:authActionEpoch}),rpcForOwner:async(owner,name,params={})=>{if(session?.user?.id!==owner)throw Error('Tài khoản đã thay đổi.');if(session.expires_at*1000<Date.now()+30000)await refreshToken();if(session?.user?.id!==owner)throw Error('Tài khoản đã thay đổi.');const token=session.access_token;return request('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(params)},token)},ensureMstVault,refreshProfiles:loadMyMst,xmlRpc:(name,params)=>rpc(name,params||{}),status,check,autoNameFromGdt,mstConsentStatus,mstConsentDecide,rememberSignedInMst,requireMstAllowed,markTaxPasswordUpdated,purchaseData365:()=>Promise.reject(Error('DATA365 đã ngừng cung cấp')),closeInlinePayment:()=>closePayment(true),hasData365:()=>false,canUse:()=>!!license?.allowed,refreshQuota,getState:()=>license,getProfiles:()=>[...profileMsts],getAllowedProfiles:()=>[...profileAllowedMsts],getProfileLabels:()=>({...profileNames}),getSharedMsts:()=>[...sharedProfileMsts]};
+ })();
+\ No newline at end of file
+diff --git a/official/native-auth.js b/official/native-auth.js
+index 8559e81..aafcc4e 100644
+--- a/official/native-auth.js
++++ b/official/native-auth.js
+@@ -25,14 +25,14 @@ function taxTokenExpiry(token){
+  catch{return 0}
+ }
+ function holdTaxSession(){
+- const uid=currentAccountId,mst=state.mst,token=state.token,company=state.company;
++ const uid=currentAccountId,mst=state.mst,token=state.token,company=state.company,context=liveContext();
+  if(!uid||!mst||!token||jwtSub(token)!==mst)return Promise.resolve(false);
+  return taxTransit(async()=>{
+   const session=(await chrome.storage.local.get(SESSION))[SESSION];
+   const expires=taxTokenExpiry(token);
+-  if(session?.user?.id!==uid||expires<=Date.now()+30000)return false;
++  if(session?.user?.id!==uid||expires<=Date.now()+30000||contextKey(liveContext())!==contextKey(context)||context.ownerId!==uid)return false;
+   await chrome.storage.session.set({[TAX_TRANSIT_KEY]:{
+-   uid,mst,token,company:String(company||'').slice(0,160),expires
++   uid,mst,token,company:String(company||'').slice(0,160),expires,epoch:context.epoch
+   }});return true;
+  });
+ }
+@@ -51,7 +51,8 @@ async function restoreTaxSession(uid,mst,seq){
+    chrome.storage.session.get(TAX_TRANSIT_KEY),chrome.storage.local.get(SESSION)
+   ]));
+   const entry=stored[TAX_TRANSIT_KEY];
+-  if(owner[SESSION]?.user?.id!==uid||entry?.uid!==uid||entry?.mst!==mst||
++  const context=liveContext();
++  if(owner[SESSION]?.user?.id!==uid||context.ownerId!==uid||contextKey(context)!==accountContext||!context.epoch||entry?.epoch!==context.epoch||entry?.uid!==uid||entry?.mst!==mst||
+      Number(entry.expires)<=Date.now()+30000||jwtSub(entry.token)!==mst||
+      currentAccountId!==uid||currentMst!==mst||profileSeq!==seq)return false;
+   state.mst=mst;state.token=entry.token;state.company=String(entry.company||'');
+@@ -83,9 +84,9 @@ const emitSelectedMst=(userAction=false)=>document.dispatchEvent(new CustomEvent
+ }));
+ const LAST_MST_PREFIX='autotax_gdt_recent_mst_v1:';
+ const CLEAR_MST_PREFIX='autotax_gdt_manual_clear_v12304:';
+-const MST_SYNC='autotax_selected_mst_sync_v124g';
++// Web selection is never a native preference or fallback.
+ const BLOCKED_PREFIX='autotax_gdt_autologin_blocked_v1:';
+-let recentLoadedFor='',recentMst='',autoLoginBusy=false,lastSharedFingerprint='',manualClearAt=0;
++let recentLoadedFor='',recentMst='',autoLoginBusy=false,lastSharedFingerprint='',manualClearAt=0,accountContext='';
+ let selectionStorageFlight=Promise.resolve();
+ function persistSelection(write){
+  // Storage writes for clear/change must be ordered, never race after quick typing.
+@@ -97,6 +98,28 @@ const autoAttempted=new Set();
+ const lastMstKey=user=>LAST_MST_PREFIX+user;
+ const clearMstKey=user=>CLEAR_MST_PREFIX+user;
+ const blockedKey=(user,mst)=>BLOCKED_PREFIX+user+':'+mst;
++const liveContext=()=>window.License?.getSessionContext?.()||{ownerId:'',epoch:'',generation:-1};
++const contextKey=c=>JSON.stringify([c.ownerId,c.epoch,c.generation]);
++const authorizedSelection=(mst,owner=currentAccountId)=>{
++ const l=window.License,c=liveContext(),rights=l?.getState?.();
++ if(!owner||c.ownerId!==owner||contextKey(c)!==accountContext||!validMst(mst)||
++    !rights?.allowed||!(l.getProfiles?.()||[]).map(MST).includes(mst))return false;
++ if(rights.mode==='invoice')return Number(rights.packages?.invoice?.remaining||0)>0||!!rights.can_reread_charged_invoices;
++ return (l.getAllowedProfiles?.()||[]).map(MST).includes(mst)||(l.getSharedMsts?.()||[]).map(MST).includes(mst);
++};
++async function rememberAuthorizedSelection(owner,mst){
++ const stamp=accountContext,epoch=authEpoch;
++ return persistSelection(async()=>{
++  const valid=()=>stamp===accountContext&&epoch===authEpoch&&currentAccountId===owner&&
++    currentMst===mst&&authorizedSelection(mst,owner);
++  if(!valid())return false;
++  // One storage write: selection and explicit clear marker stay consistent.
++  await chrome.storage.local.set({[lastMstKey(owner)]:mst,[clearMstKey(owner)]:0});
++  if(!valid())return false;
++  manualClearAt=0;recentLoadedFor=owner;recentMst=mst;
++  return true;
++ });
++}
+ async function rememberedMstFor(user){
+  if(!user)return '';
+  if(recentLoadedFor!==user){
+@@ -108,7 +131,7 @@ async function rememberedMstFor(user){
+ }
+ async function maybeAutoLogin(){
+  const account=currentAccountId,mst=currentMst,epoch=authEpoch,marker=account+':'+mst;
+- if(!account||mst!==recentMst||!validMst(mst)||ready()||state.working||autoLoginBusy||
++ if(!account||mst!==recentMst||!authorizedSelection(mst,account)||ready()||state.working||autoLoginBusy||
+     $('taxCredentialDialog')?.open||!$('demoGdtPassword').value||
+     !['mst','invoice'].includes(window.License?.getState?.()?.mode)||
+     // Saved MSTs may be awaiting whitelist consent; the login flow asks separately.
+@@ -125,7 +148,7 @@ async function maybeAutoLogin(){
+    {notice('Chưa tự đăng nhập được MST '+mst+': '+error.message,true);if(!(window.License?.getSharedMsts?.()||[]).includes(mst)){ $('demoGdtMstNew').readOnly=true;openCredentials(); }}
+  }finally{autoLoginBusy=false}
+ }
+-const sameProfile=(account,mst,epoch)=>currentAccountId===account&&currentMst===mst&&authEpoch===epoch;
++const sameProfile=(account,mst,epoch)=>currentAccountId===account&&currentMst===mst&&authEpoch===epoch&&contextKey(liveContext())===accountContext;
+ function jwtSub(value){
+  try{
+   const p=JSON.parse(atob(value.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+@@ -175,7 +198,7 @@ async function userSession(){
+   await window.License?.check?.();
+   stored=(await chrome.storage.local.get(SESSION))[SESSION];
+  }
+- if(!stored?.user?.id||!stored?.access_token)throw Error('Đăng nhập tài khoản AutoTax trước.');
++ if(!stored?.user?.id||!stored?.access_token||stored.user.id!==liveContext().ownerId||contextKey(liveContext())!==accountContext)throw Error('Đăng nhập tài khoản AutoTax trước.');
+  return stored;
+ }
+ async function request(op,params={},signal){
+@@ -241,24 +264,17 @@ async function captcha(options={}){
+  box.hidden=false;notice('AutoTax đã thử tự nhận dạng nhưng chưa thành công. Nhập mã trên ảnh rồi bấm Đăng nhập.');
+ }
+ 
+-async function selectMst({userAction=false,skipAutoLogin=false}={}){
+- if(userAction&&validMst(selectedMst())&&currentAccountId){
+-  manualClearAt=0;
+-  const owner=currentAccountId,choice=selectedMst();
+-  // Save only the Add-on's own MST immediately, even before GDT login;
+-  // do not publish the choice to the Web's current-MST sync key.
+-  recentLoadedFor=owner;recentMst=choice;
+-  void persistSelection(async()=>{
+-   await chrome.storage.local.remove(clearMstKey(owner));
+-   await chrome.storage.local.set({[lastMstKey(owner)]:choice});
+-  }).catch(error=>console.warn('Không cập nhật được lựa chọn MST:',error.message));
+- }
++async function selectMst({userAction=false,skipAutoLogin=false,rememberChoice=false}={}){
++ // A dropdown highlight or typed MST is not a successful accepted choice.
+  const seq=++profileSeq,mst=selectedMst(),accountAtStart=currentAccountId;
+  if(currentMst!==mst){disconnect();currentMst=mst;}
+  else currentMst=mst;
+  emitSelectedMst(userAction);
+  $('demoGdtPassword').value='';
+  if(!validMst(mst)||!currentAccountId){update();return}
++ if(rememberChoice&&authorizedSelection(mst,accountAtStart)){
++  if(!await rememberAuthorizedSelection(accountAtStart,mst)||seq!==profileSeq||currentAccountId!==accountAtStart)return;
++ }
+  // Restore a still-valid session after a floating/pin document transition.
+  // Login remains mandatory, and a different account/MST can never inherit it.
+  if(await restoreTaxSession(accountAtStart,mst,seq))return;
+@@ -315,38 +331,16 @@ async function selectMst({userAction=false,skipAutoLogin=false}={}){
+  update();if(!skipAutoLogin)void maybeAutoLogin();
+ }
+ async function importWebCredential(mst,password){
+- const m=MST(mst),account=currentAccountId||String((await chrome.storage.local.get(SESSION))[SESSION]?.user?.id||'');
+- if(!account||!validMst(m))return {imported:false};
+- // The bridge's timestamped selection wins over a stale Web last-used key.
+- // Reuse a Web credential for its own MST without replacing a newer choice.
+- await selectionStorageFlight.catch(()=>{});
+- const values=await chrome.storage.local.get([MST_SYNC,clearMstKey(account)]);
+- const sync=values[MST_SYNC],clearedAt=Number(values[clearMstKey(account)]||0);
+- const freshSync=sync?.userId===account&&validMst(sync.mst)&&
+-  Number(sync.syncedAt||0)>clearedAt;
+- const own=(await chrome.storage.local.get(lastMstKey(account)))[lastMstKey(account)];
+- // Never switch away from an Add-on MST that is already selected / connected.
+- // Web's active MST is just a first-use suggestion, not a remote control.
+- const target=clearedAt?'':(
+-  validMst(currentAccountId===account?currentMst:'')?currentMst:
+-  validMst(own)?MST(own):freshSync?MST(sync.mst):m);
+- if(target){
+-  await chrome.storage.local.set({[lastMstKey(account)]:target});
+-  recentLoadedFor=account;recentMst=target;autoAttempted.delete(account+':'+target);
+- }
+- if(password){
+-  await globalThis.DemoSecureStorage?.setItem(profileKey(account,m),String(password).slice(0,256));
+-  await markPasswordPending(account,m);
+- }
+- if(!target)return {imported:!!password,mst:'',password:false,manualSelectionCleared:true};
+- lastProfilesFingerprint='';
+- await profiles();
+- if(currentAccountId===account&&target!==currentMst)
+-  await selectSyncedMst(target,account);
+- else if(currentAccountId===account&&target===currentMst&&!ready()&&
+-         !$('demoGdtPassword').value)
+-  await selectMst();
+- return {imported:true,mst:target,password:!!password&&target===m};
++ const m=MST(mst),account=currentAccountId,stamp=accountContext,epoch=authEpoch;
++ if(!password||m!==currentMst||!authorizedSelection(m,account))return {imported:false};
++ const valid=()=>stamp===accountContext&&sameProfile(account,m,epoch)&&authorizedSelection(m,account);
++ if(!valid())return {imported:false};
++ await globalThis.DemoSecureStorage?.setItem(profileKey(account,m),String(password).slice(0,256));
++ if(!valid())return {imported:false};
++ await markPasswordPending(account,m);
++ if(!valid())return {imported:false};
++ if(!ready()&&!$('demoGdtPassword').value)await selectMst();
++ return {imported:true,mst:m,password:true};
+ }
+ async function clearMstSelection({keepQuery=false}={}){
+  const account=currentAccountId;
+@@ -366,36 +360,22 @@ async function clearMstSelection({keepQuery=false}={}){
+  const at=Math.max(Date.now(),manualClearAt+1);
+  manualClearAt=at;
+  update();emitSelectedMst(true);
+- await persistSelection(()=>chrome.storage.local.set({[lastMstKey(account)]:'',[clearMstKey(account)]:at}));
+-}
+-async function selectSyncedMst(value,userId=''){
+- const mst=MST(value);
+- if(!validMst(mst)||!currentAccountId||currentAccountId!==userId)return false;
+- if(currentMst===mst)return true;
+- manualClearAt=0;
+- await persistSelection(()=>chrome.storage.local.remove(clearMstKey(userId)));
+- const choice=$('demoGdtMst'),typed=$('demoGdtMstNew');
+- typed.value=mst;typed.hidden=false;
+- choice.value=[...choice.options].some(option=>option.value===mst)?mst:'';
+- await chrome.storage.local.set({[lastMstKey(currentAccountId)]:mst});
+- recentLoadedFor=currentAccountId;recentMst=mst;
+- // Restore a previously authorized credential and try GDT login once.
+- // maybeAutoLogin still guards missing passwords, quotas, and manual disconnects.
+- await selectMst();
+- return true;
++ if(!keepQuery)await persistSelection(()=>chrome.storage.local.set({[lastMstKey(account)]:'',[clearMstKey(account)]:at}));
+ }
++// Retain API shape for old callers; peer selection has no authority.
++async function selectSyncedMst(){return false;}
+ function syncNewMstOptionText(){
+  const first=$('demoGdtMst')?.options?.[0];
+  if(first)first.textContent='Nhập MST hoặc tìm theo tên hồ sơ';
+ }
+ async function profiles(){
+- const session=(await chrome.storage.local.get(SESSION))[SESSION];
+- const account=session?.user?.id||'';
+- const mode=window.License?.getState?.()?.mode||'mst',changed=account!==currentAccountId;
++ const context=liveContext(),stamp=contextKey(context),account=context.ownerId;
++ const rights=window.License?.getState?.()||{};
++ const mode=rights.mode||'mst',changed=account!==currentAccountId||stamp!==accountContext;
+  const items=window.License?.getProfiles?.()||[];
+  const sharedFingerprint=(window.License?.getSharedMsts?.()||[]).slice().sort().join('|');
+  const labels=window.License?.getProfileLabels?.()||{};
+- const fingerprint=JSON.stringify([account,mode,items,sharedFingerprint,labels]);
++ const fingerprint=JSON.stringify([stamp,mode,items,sharedFingerprint,labels,rights.allowed,rights.packages?.invoice?.remaining,rights.can_reread_charged_invoices,window.License?.getAllowedProfiles?.()||[]]);
+  // Quota polling and token refresh emit license-change without changing MSTs.
+  // Keep the current picker, typed input and pending credential read untouched.
+  if(fingerprint===lastProfilesFingerprint)return;
+@@ -411,7 +391,7 @@ async function profiles(){
+   typed.placeholder='Nhập MST hoặc tìm theo tên hồ sơ';
+  }
+  if(changed){
+-  disconnect();currentAccountId=account;currentMst='';autoAttempted.clear();
++  disconnect();currentAccountId=account;accountContext=stamp;currentMst='';recentLoadedFor='';recentMst='';autoAttempted.clear();
+   // Reset display on AutoTax account changes; fresh Side Panel openings expose login below.
+   closeCredentials();if($('atAddonMstList').open)$('atAddonMstList').close();
+   if(typed)typed.value='';
+@@ -427,22 +407,15 @@ async function profiles(){
+  select.disabled=!account;
+  const remembered=await rememberedMstFor(account);
+  await selectionStorageFlight.catch(()=>{});
+- const storedSync=await chrome.storage.local.get([MST_SYNC,clearMstKey(account)]);
+- const sync=storedSync[MST_SYNC];
+- const clearedAt=Number(storedSync[clearMstKey(account)]||0);
++ const storedClear=await chrome.storage.local.get(clearMstKey(account));
++ if(generation!==profilesGeneration||currentAccountId!==account||contextKey(liveContext())!==stamp)return;
++ const clearedAt=Number(storedClear[clearMstKey(account)]||0);
+  manualClearAt=clearedAt;
+- // Explicitly clearing the editable field wins over older cached Web selections.
+- const synchronizedMst=sync?.userId===account&&validMst(sync.mst)&&
+-  Number(sync.syncedAt||0)>clearedAt?MST(sync.mst):'';
+- if(generation!==profilesGeneration||currentAccountId!==account)return;
+  const available=items.map(MST);
+- // User-selected Add-on MST always wins; Web sync only suggests a first MST
+- // when this account has never selected its own MST in the Add-on.
+- const preferred=changed?'':(available.includes(currentMst)?currentMst:available.includes(selected)?selected:'');
+- const requested=clearedAt?'':(validMst(remembered)?remembered:synchronizedMst);
+- // Restore the last MST even when not yet present in the paid whitelist;
+- // a separate explicit consent gate still controls quota consumption.
+- const restored=!preferred&&available.includes(requested)?requested:'';
++ const preferred=changed?'':(available.includes(currentMst)&&authorizedSelection(currentMst,account)?currentMst:'');
++ const requested=clearedAt?'':remembered;
++ const restored=!preferred&&available.includes(requested)&&authorizedSelection(requested,account)?requested:'';
++ if(!preferred&&!restored&&currentMst&&!state.working&&!$('taxCredentialDialog').open){disconnect();currentMst='';}
+  select.value=available.includes(preferred)?preferred:available.includes(restored)?restored:'';
+  if(typed){
+   typed.hidden=false;
+@@ -524,12 +497,8 @@ async function login({automatic=false}={}){
+   showCaptchaConfidence(usingAutomatic&&captchaRecognitionScore!==null?
+    'CAPTCHA đã được cổng Thuế chấp nhận · độ tin cậy nhận dạng '+captchaRecognitionScore+'% (ước tính).':
+    'CAPTCHA nhập thủ công đã được cổng Thuế chấp nhận.');
+-  recentLoadedFor=account;recentMst=mst;
+   update();sessionChanged(); // GDT is connected; don't wait for device writes.
+-  void Promise.allSettled([
+-   chrome.storage.local.set({[lastMstKey(account)]:mst}),
+-   chrome.storage.local.remove(blockedKey(account,mst))
+-  ]);
++  void chrome.storage.local.remove(blockedKey(account,mst)).catch(()=>{});
+   // Company lookup and consent status are independent network requests.
+   const [infoResult,consentResult]=await Promise.allSettled([
+    window.HDDT.getSessionInfo(),
+@@ -588,6 +557,8 @@ async function login({automatic=false}={}){
+   }else notice('Đã đăng nhập MST chia sẻ. Mật khẩu không được lưu vào kho cá nhân.');
+   if(state.company)void window.License?.autoNameFromGdt?.({mst,company:state.company});
+   if(!sameProfile(account,mst,epoch))return;
++  if(!permissionError&&!needsGrant&&authorizedSelection(mst,account))await rememberAuthorizedSelection(account,mst);
++  if(!sameProfile(account,mst,epoch))return;
+   $('demoGdtPassword').value='';$('demoGdtCaptchaBox').hidden=true;
+   if(permissionError&&explicitChoice){
+    notice('Đã xác thực Thuế nhưng chưa lưu được quyền MST: '+permissionError,true);
+@@ -636,11 +607,11 @@ async function chooseProfile(mst,edit=false){
+   $('demoGdtMstNew').value=mst;$('demoGdtMst').value=mst;
+   if(edit||mst!==currentMst||!ready()){
+    autoAttempted.delete(owner+':'+mst);
+-   await selectMst({userAction:true,skipAutoLogin:true});
++   await selectMst({userAction:true,skipAutoLogin:true,rememberChoice:!edit});
+    if(currentAccountId!==owner||currentMst!==mst)return;
+    if(edit||(!ready()&&!$('demoGdtPassword').value)){ if((window.License?.getSharedMsts?.()||[]).includes(mst)){notice('MST chia sẻ chưa kết nối được. Vui lòng liên hệ người chia sẻ.',true);return;} $('demoGdtMstNew').readOnly=edit;openCredentials();}
+    else if(!ready())await maybeAutoLogin();
+-  }
++  }else if(!edit&&authorizedSelection(mst,owner))await rememberAuthorizedSelection(owner,mst);
+  }finally{mstUiBusy=false;update();}
+ }
+ let mstListSignature="";
+@@ -680,7 +651,7 @@ function init(){
+   typed.value=$('demoGdtMst').value;
+   typed.hidden=false;
+   syncNewMstOptionText();
+-  void selectMst({userAction:true}).catch(e=>notice(e.message,true));
++  void selectMst().catch(e=>notice(e.message,true));
+  });
+  $('demoGdtMstNew').addEventListener('input',()=>{
+   const typed=$('demoGdtMstNew');
+@@ -688,7 +659,7 @@ function init(){
+   $('demoGdtMst').value=candidate&&Array.from($('demoGdtMst').options)
+    .some(option=>option.value===candidate)?candidate:'';
+   if(validMst(candidate)){
+-   if(candidate!==currentMst)void selectMst({userAction:true}).catch(e=>notice(e.message,true));
++   if(candidate!==currentMst)void selectMst().catch(e=>notice(e.message,true));
+    else update();
+   }else{
+    // This is an editable search query, not an instruction to revert to the
+@@ -738,16 +709,6 @@ function init(){
+      !$('demoGdtPassword').value&&!ready())
+    void selectMst().catch(e=>notice(e.message,true));
+  });
+- chrome.storage.onChanged.addListener((changes,area)=>{
+-  if(area!=='local'||!changes[MST_SYNC])return;
+-  const item=changes[MST_SYNC].newValue;
+-  if(item?.userId!==currentAccountId||!validMst(item?.mst))return;
+-  // Web is allowed to refresh credentials for this SAME selected MST, never
+-  // switch our active GDT token, input field, or pending AutoTax import.
+-  if(item.mst===currentMst&&!$('demoGdtPassword').value&&!ready())
+-   void selectMst({skipAutoLogin:true}).catch(error=>
+-    console.warn('AutoTax: không nạp được mật khẩu MST đang chọn:',error.message));
+- });
+  refreshProfiles();
+  // After reopening the Add-on, License and the encrypted MST vault can
+  // hydrate in different ticks. Retry profile/password restore *only* while
+@@ -778,7 +739,7 @@ window.DemoNativeAuth=Object.freeze({importWebCredential,
+   if(!ready())return {ready:false,busy:false};
+   return {ready:true,mst:state.mst,company:state.company,busy:false}
+  },
+- stop:disconnect,ready,touchSession:holdTaxSession,refreshProfiles:profiles,selectedMst:()=>currentMst||recentMst||'',selectSyncedMst
++ stop:disconnect,ready,touchSession:holdTaxSession,refreshProfiles:profiles,selectedMst:()=>currentMst||'',isAuthorizedSelection:mst=>authorizedSelection(MST(mst)),selectSyncedMst
+ });
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+ else init();
+diff --git a/official/web-auth-sync.js b/official/web-auth-sync.js
+index 21c83f2..5d2efa2 100644
+--- a/official/web-auth-sync.js
++++ b/official/web-auth-sync.js
+@@ -1,6 +1,6 @@
+ (()=>{
+ 'use strict';
+-if(window.__AutoTaxWebAuthSync)return;
++if(window.__AutoTaxWebAuthSync){void window.__AutoTaxWebAuthSyncRepublish?.();return;}
+ window.__AutoTaxWebAuthSync=true;
+ const CONTRACT=globalThis.AutoTaxContract;
+ const STORE=CONTRACT?.auth?.sessionKey||'autotax_license_session_v1';
+@@ -112,19 +112,7 @@ async function publish(){
+ }
+ const validMst=mst=>/^(?:\d{10}|\d{12}|\d{13})$/.test(mst);
+ const normalizeMst=value=>String(value||'').replace(/\D/g,'');
+-async function publishMst(){
+- if(!contextAlive())return;
+- try{
+-  const data=await chrome.storage.local.get([STORE,SYNC,MANUAL_SIGNOUT,MST_SYNC,P0_AUTHORITY]);
+-  const selected=data[MST_SYNC],userId=data[STORE]?.user?.id;
+-  if(data[MANUAL_SIGNOUT]?.at||!selected||selected.userId!==userId||!validMst(selected.mst))return;
+-  window.postMessage({source:EXT_SOURCE,type:'mst-state',
+-   userId,mst:selected.mst,syncedAt:selected.syncedAt,authority:p0Snapshot(data)},origin);
+- }catch(error){
+-  if(!contextAlive()||/Extension context invalidated/i.test(String(error)))return;
+-  console.warn('AutoTax MST sync read unavailable:',String(error?.message||error).slice(0,140));
+- }
+-}
++
+ window.addEventListener('message',event=>{
+  if(!contextAlive()||event.source!==window||event.origin!==origin)return;
+  const msg=event.data;
+@@ -237,18 +225,14 @@ window.addEventListener('message',event=>{
+   })().catch(error=>console.warn('AutoTax: Web MST password sync retry:',error.message));
+   return;
+  }
+- if(msg.type==='pull'){void publish();void publishMst();return}
++ if(msg.type==='pull'){void publish();return}
+  if(msg.type==='mst-push'){
+-  void (async()=>{
+-   const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
+-   if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+-   const result=await chrome.runtime.sendMessage({type:'autotax-web-mst-select-v1',userId,mst,syncedAt:msg.syncedAt,intent:msg.intent,p0:msg.p0});
+-   if(msg.p0)p0SendAck(result,msg);
+-   if(!result?.ok||result.credentialNeeded===false||(!result.applied&&!result.retryCredential))return;
+-   // A winning selection or a fresh explicit reselect may use the existing
+-   // owner-checked credential path. Passive echoes never request a retry.
+-   void chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst,reason:'selection',p0Epoch:result?.authority?.epoch,p0Revision:result?.authority?.revision,p0ActionId:result?.actionId}).catch(()=>{});
+-  })().catch(error=>console.warn('AutoTax MST web sync:',error.message));
++  // Old page can receive a terminal upgrade response, never a selection
++  // commit or credential transfer. No active/recent MST crosses surfaces.
++  if(msg.p0)void (async()=>{
++   const state=await readState();
++   p0SendAck({status:'upgrade_required',authority:state.authority},msg);
++  })().catch(()=>{});
+   return;
+  }
+  if(msg.type!=='push')return;
+@@ -269,19 +253,13 @@ window.addEventListener('message',event=>{
+ });
+ chrome.storage.onChanged.addListener((changes,area)=>{
+  if(area!=='local')return;
+- if(changes[STORE]||changes[SYNC]){void publish();void publishMst()}
+- else if(changes[MST_SYNC]){
+-  void publishMst();
+-  if(changes[P0_AUTHORITY]&&!changes[MST_SYNC].newValue)void publishAuthority();
+- }else if(changes[P0_AUTHORITY])void publishAuthority();
+-});
+-// Two-way refresh after switching back to Web or restoring a background tab.
+-window.addEventListener('pageshow',()=>{
+- void publish();void publishMst();
+-});
+-document.addEventListener('visibilitychange',()=>{
+- if(!document.hidden){void publish();void publishMst();}
++ if(changes[STORE]||changes[SYNC]||changes[MANUAL_SIGNOUT])void publish();
++ else if(changes[P0_AUTHORITY])void publishAuthority();
+ });
++// Re-injection from the native explicit action re-announces the *current*
++// durable state. It cannot replay the captured candidate of an old action.
++window.__AutoTaxWebAuthSyncRepublish=publish;
++window.addEventListener('pageshow',()=>void publish());
++document.addEventListener('visibilitychange',()=>{if(!document.hidden)void publish();});
+ void publish();
+-void publishMst();
+ })();
+\ No newline at end of file
+diff --git a/tests/p0/single-account-native-baseline.test.mjs b/tests/p0/single-account-native-baseline.test.mjs
+new file mode 100644
+index 0000000..fbce36c
+--- /dev/null
++++ b/tests/p0/single-account-native-baseline.test.mjs
+@@ -0,0 +1,16 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {setup,sess,uid,other,S,settle} from './native-harness.mjs';
++test('owner contract: actual native B login while common A active must not replace A',async()=>{
++ const x=setup({events:'late'}),p=x.panel('A');await p.login(sess(uid,'active-A'));await x.flush();
++ const q=x.authority(),n=x.writes.length;
++ const b=x.panel('B');await b.login(sess(other,'candidate-B'));await x.flush();
++ console.log('OBS native conflicting login',JSON.stringify({before:q.ownerId,after:x.authority().ownerId,local:b.api.session()?.user?.id,revisionBefore:q.revision,revisionAfter:x.authority().revision,writes:x.writes.length-n}));
++ assert.equal(x.data[S].user.id,uid,'native B must not replace canonical A');
++ assert.equal(x.authority().revision,q.revision);assert.equal(x.writes.length,n);
++});
++test('owner contract: actual native logout then explicit B login is permitted',async()=>{
++ const x=setup({events:'late'}),p=x.panel('A');await p.login(sess(uid,'active-A'));await x.flush();const q=x.authority();
++ await p.api.performLogout();await x.flush();assert.equal(x.authority().state,'signed_out');assert.notEqual(x.authority().epoch,q.epoch);
++ const b=x.panel('B');await b.login(sess(other,'after-logout-B'));await x.flush();assert.equal(x.data[S].user.id,other);
++});

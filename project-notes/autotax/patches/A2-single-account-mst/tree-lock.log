@@ -1,0 +1,16 @@
+base=f1d7b71c0237604af6e6171ba8702ba45a2abf0b
+logical_candidate_tree=f97fba56d8b6ef49109a7e77982f7660a9019557
+logical_files=705
+100644 1c33c63cd9660b689b2dbbdf8a82e5979131dd7b	official/background.js
+100644 4b210158ff16a00db7c3677e95392f8a87d6d1c1	official/license.js
+100644 aafcc4ec0c982860c83eb401985b9d3f7f08090d	official/native-auth.js
+100644 5d2efa2652bee3a3871a60ead6c36f435bfe3442	official/web-auth-sync.js
+100644 97ca03ecb6a185c9a757b6ba2d297f4dc90d646b	tests/p0/auth-idempotence.test.mjs
+100644 e0d79d8f2a7d3619b08add88446b2e3a36357fba	tests/p0/auth-revision-contract.test.mjs
+100644 39dbbb83e3e64e4a1608b4c82ad14641a02337d9	tests/p0/durable-revision.test.mjs
+100644 606f8dfeeebdce0396f7d886ffc6a29e509ab631	tests/p0/logout-corrective.test.mjs
+100644 6add43bf71e1c206f5c061a4498502abe6511cd1	tests/p0/logout-persistence.test.mjs
+100644 697000b8497c78aa82d1095914ce4bba3706b2e0	tests/p0/native-harness.mjs
+100644 fbce36cd681bfa257f782215f15e271fea0735b9	tests/p0/single-account-native-baseline.test.mjs
+100644 5ca46a55dbe7953c611e70f18708610ae2a81319	tests/p0/verify-aba-integration.mjs
+100644 18484e6ed5d72a1bd5e23caf2d58d137ccb3a56f	tests/p0/verify-fix.mjs
