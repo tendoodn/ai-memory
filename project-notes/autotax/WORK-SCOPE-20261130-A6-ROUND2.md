@@ -1,0 +1,2 @@
+# A6 round 2 — TEST/NO-GO
+Read-only product verification of detached candidate ffb100e6edf9528706f4595375900e0be519d5b0 and baseline 81e775b03172e8a09bf5ca0b85ab60339a2a728d. Authorized writes only unique A6-round2 evidence under project-notes/autotax/patches/ and own handoff. No product code/ref, cache, CHECKPOINT, deployment, database, package, CI or owner/P0 gate changes. NO GITHUB ACTIONS / LOCAL BUILD ONLY.
