@@ -1,0 +1,206 @@
+// AutoTax Web proxy for the fixed, official GDT host.
+// Requires a logged-in AutoTax user; never stores GDT passwords, JWTs, CAPTCHA sessions, or invoice files.
+const ALLOWED_ORIGINS = new Set(['chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij','chrome-extension://ghcdlcpicifnmhlheopchbnjmkmlhhmg']);
+const GDT_BASE = 'https://hoadondientu.gdt.gov.vn';
+const MAX_BODY = 14000;
+const JSON_HEADERS = {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'};
+const BROWSER_UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36';
+const headersFor = (origin) => ({
+  ...JSON_HEADERS,'Access-Control-Allow-Origin':ALLOWED_ORIGINS.has(origin)?origin:'null',
+  'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info',
+  'Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin',
+  'X-Content-Type-Options':'nosniff',
+});
+const response = (data, status, origin) => new Response(JSON.stringify(data), {status,headers:headersFor(origin)});
+const cleanMst = (text) => String(text||'').replace(/[^0-9]/g,'');
+const bearer = (v) => /^Bearer ([^\s]+)$/i.exec(v||'')?.[1]||'';
+const parseJwtSub = (jwt) => {
+  try {
+    const segment=jwt.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const payload=JSON.parse(atob(segment));
+    if(payload.exp && payload.exp*1000 < Date.now()) return '';
+    return cleanMst(payload.sub);
+  }catch{return '';}
+};
+// Temporary scoped chain repair: GDT omits the GlobalSign R46 OV 2025 intermediate.
+ // Retrieved over verified HTTPS from GlobalSign and checked against the standard root store.
+ // SHA256 D160E2DE4E56CB10B66C1CB0ADCB79CF93C78DCD9DB30C2018220262C04063F9.
+const GDT_INTERMEDIATE_CA="-----BEGIN CERTIFICATE-----\nMIIFfDCCA2SgAwIBAgIRAIRDWJCDb2c5QYLLnJpdyZ8wDQYJKoZIhvcNAQELBQAw\nRjELMAkGA1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExHDAaBgNV\nBAMTE0dsb2JhbFNpZ24gUm9vdCBSNDYwHhcNMjUwOTE3MDI1NTU2WhcNMjkwNjIz\nMDAwMDAwWjBUMQswCQYDVQQGEwJCRTEZMBcGA1UEChMQR2xvYmFsU2lnbiBudi1z\nYTEqMCgGA1UEAxMhR2xvYmFsU2lnbiBHQ0MgUjQ2IE9WIFRMUyBDQSAyMDI1MIIB\nIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1JyrGiv+210Lw4LTp9qxx9WC\no6w8HnxcTKr5XwR6WwtKidGXriLqGXtBINGTi4HUZ1Vl3FUIvscLwNcq2DRLwjWs\ncYFNClVnuSw4CtwAcfa7Iltz+0FmFeh/KOWv5BfgCxAo9FaeXRG725b2eedo/7fb\n0zBc6M/XcfQREVteZ6GovnLE96+T8RzRImvX38Y8vZoulp/XWv3p09C1pgp/53+1\nitDl7xbrM4sglGNkeJ5LBN2dOR1sqWCMZ/V4a4cPQwopBtZis1vVh7/k4S6Ysgk0\nCTi5vei0RSEIhxoFk48BHSXzTA4FJxqjfauYCZ4M5tmZ/R5VgXOZ4Ck/PifnXQID\nAQABo4IBVTCCAVEwDgYDVR0PAQH/BAQDAgGGMBMGA1UdJQQMMAoGCCsGAQUFBwMB\nMBIGA1UdEwEB/wQIMAYBAf8CAQAwHQYDVR0OBBYEFGl0Pq/DWwGVSe4UQVqT+rEw\nmNqiMB8GA1UdIwQYMBaAFANcq3OBh6jMsKbVlOI2lkn/BZksMHsGCCsGAQUFBwEB\nBG8wbTAuBggrBgEFBQcwAYYiaHR0cDovL29jc3AuZ2xvYmFsc2lnbi5jb20vcm9v\ndHI0NjA7BggrBgEFBQcwAoYvaHR0cDovL3NlY3VyZS5nbG9iYWxzaWduLmNvbS9j\nYWNlcnQvcm9vdHI0Ni5jcnQwNgYDVR0fBC8wLTAroCmgJ4YlaHR0cDovL2NybC5n\nbG9iYWxzaWduLmNvbS9yb290cjQ2LmNybDAhBgNVHSAEGjAYMAgGBmeBDAECAjAM\nBgorBgEEAaAyCgECMA0GCSqGSIb3DQEBCwUAA4ICAQBEUTiKxe5jEintARUvLBm9\nqWZtGiOSV9E+3bntbFFBDBAroqwB6Cj53Zp/W08HwgxaPXdkVaRNYHB/eAatEtSm\n1ldtoorfPc+mVlzbwCwfbpIs2uqW5rF78ne37qy2o+iVnJptq9AzPnlC03+zhhB9\nJwmjUXVtPuqQZ96tFl0fAT77xGSLzCO8yfEDrxCqdWz2wneShSbCCsC15JB07OgO\nStE+MsVBkwe5+PNzAlAr8NZ6f8mzeY/FzaBzlhYw5+c1yyzXJqp+gjRXWrLpD3Ho\nhGOvIXIvCBnyVrYI/HPe6DR5w7oteui9Rt0xfUUudaTkt0iz7fc23eGboZ+bpvgT\ngbd/kYK6JOrxawMyfBYxrR5zDHIJX0Mws99DNgACKBUfFadKAfwFw0+0airY5WAI\nXs8yhCb5XGwyzVpcB30BrQbWtqdI0PoE9usNvNbH3YFGfuS8oRmAJEgUUQnwOoGK\njMWtHacw0n8QESdRM274LJvLd9nwawYU4svJpf06FtKPqGH3nXefL741NO9KzDAG\nPM11YScyJVfYdBDXFM86HU1fBGTKlkLcG/qMJxOqppY4wydRI3koSH6A78nO2QaJ\nyqjTOQyCNHaSlmGjdiOvhJ8y1PiazHnuvWBx6z+7JJF2ukqqfjlSARwyfkfnRUIY\nla7ZYEqcc56eoPAiElhvrg==\n-----END CERTIFICATE-----\n";
+let gdtHttpClient;
+async function upstream(url, init, timeout=25000) {
+  // No redirect following; use this client only for the exact official origin.
+  const target=String(url);
+  const isGdt=target.startsWith(GDT_BASE+'/');
+  const tls=isGdt?{client:(gdtHttpClient??=Deno.createHttpClient({caCerts:[GDT_INTERMEDIATE_CA]}))}:{};
+  return await fetch(url,{...init,...tls,redirect:'manual',signal:AbortSignal.timeout(timeout)});
+}
+const baseBrowserHeaders=(endpoint='/tra-cuu/tra-cuu-hoa-don')=>({
+  'User-Agent':BROWSER_UA,
+  'Accept':'application/json, text/plain, */*',
+  'Accept-Language':'vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7',
+  'Cache-Control':'no-cache',
+  'Pragma':'no-cache',
+  'Referer':GDT_BASE+endpoint,
+  'Origin':GDT_BASE,
+  'Sec-Fetch-Dest':'empty',
+  'Sec-Fetch-Mode':'cors',
+  'Sec-Fetch-Site':'same-origin',
+  'request-id':crypto.randomUUID(),
+  'Action':'',
+  'End-Point':endpoint,
+});
+function cookiePairs(headers){
+  const values=[];
+  try{
+    const list=headers.getSetCookie?.();
+    if(Array.isArray(list)) values.push(...list);
+  }catch{}
+  if(!values.length){
+    const raw=headers.get('set-cookie');
+    if(raw) values.push(raw);
+  }
+  const out=[];
+  for(const line of values){
+    for(const part of String(line).split(/,(?=[^;,]+=)/)){
+      const first=part.split(';')[0].trim();
+      if(/^[!#$%&'*+.^_\x60|~0-9A-Za-z-]+=[^;\r\n]{0,1000}$/.test(first)) out.push(first);
+    }
+  }
+  return [...new Set(out)].slice(0,12);
+}
+function mergeCookieStrings(...parts){
+  const map=new Map();
+  for(const part of parts){
+    for(const pair of String(part||'').split(/;\s*/)){
+      const i=pair.indexOf('=');
+      if(i>0) map.set(pair.slice(0,i),pair.slice(i+1));
+    }
+  }
+  return [...map].map(([k,v])=>k+'='+v).join('; ').slice(0,3500);
+}
+function validSessionCookie(value){
+  const s=String(value||'');
+  return s.length<=3500 && /^[\x20-\x7E]*$/.test(s) && !/[\r\n]/.test(s) ? s : '';
+}
+async function primeGdt(){
+  for(const path of ['/dang-nhap','/']){
+    try{
+      const r=await upstream(GDT_BASE+path,{headers:{
+        'User-Agent':BROWSER_UA,'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language':'vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7','Cache-Control':'no-cache','Pragma':'no-cache'
+      }},10000);
+      const cookies=cookiePairs(r.headers).join('; ');
+      try{await r.body?.cancel()}catch{}
+      if(cookies) return cookies;
+      if(r.ok || (r.status>=300&&r.status<400)) return '';
+    }catch{}
+  }
+  return '';
+}
+async function getCaptchaFromGdt(seedCookie=''){
+  const cookie=mergeCookieStrings(seedCookie,await primeGdt());
+  let lastStatus=502,lastType='',lastText='';
+  for(let attempt=0;attempt<2;attempt++){
+    const headers=baseBrowserHeaders('/tra-cuu/tra-cuu-hoa-don');
+    if(cookie) headers['Cookie']=cookie;
+    headers['request-id']=crypto.randomUUID();
+    const r=await upstream(GDT_BASE+'/api/captcha',{headers},20000);
+    lastStatus=r.status;lastType=r.headers.get('content-type')||'';
+    const text=await r.text();
+    lastText=text;
+    const nextCookie=mergeCookieStrings(cookie,cookiePairs(r.headers).join('; '));
+    let data=null;
+    try{data=JSON.parse(text)}catch{}
+    if(r.ok && data?.key && data?.content){
+      return {data:{...data,session:nextCookie||undefined},status:200};
+    }
+    // One fresh warm-up is useful for a blocked/stale anti-bot session; do not spin.
+    if(attempt===0 && [401,403,429,502,503].includes(r.status)) continue;
+    break;
+  }
+  return {data:{error:lastStatus===429?'gdt_rate_limited':'gdt_captcha_unavailable',
+    upstreamStatus:lastStatus,upstreamType:lastType.slice(0,120)},status:lastStatus===429?429:502};
+}
+Deno.serve(async(req) => {
+  const origin=req.headers.get('origin')||'';
+  if(req.method==='OPTIONS') return new Response(null,{status:204,headers:headersFor(origin)});
+  if(req.method!=='POST') return response({error:'method_not_allowed'},405,origin);
+  if(!ALLOWED_ORIGINS.has(origin)) return response({error:'origin_not_allowed'},403,origin);
+  const autoToken=bearer(req.headers.get('authorization'));
+  if(!autoToken) return response({error:'autotax_sign_in_required'},401,origin);
+  const supaUrl=Deno.env.get('SUPABASE_URL')||'';
+  const supaKey=Deno.env.get('SUPABASE_ANON_KEY')||'';
+  if(supaUrl!=='https://lggtdlxztweyyzdcjkbg.supabase.co'||!supaKey) return response({error:'new_project_gateway_not_configured'},503,origin);
+  let stage='verify_autotax';
+  try {
+    const userRes=await upstream(supaUrl+'/auth/v1/user',{headers:{apikey:supaKey,Authorization:'Bearer '+autoToken}},7000);
+    if(!userRes.ok) return response({error:'autotax_session_expired'},401,origin);
+    if(Number(req.headers.get('content-length')||0)>MAX_BODY) return response({error:'payload_too_large'},413,origin);
+    const text=await req.text();
+    if(text.length>MAX_BODY) return response({error:'payload_too_large'},413,origin);
+    const input=JSON.parse(text);
+    const op=input.op;
+    if(op==='captcha'){
+      stage='gdt_captcha';
+      const result=await getCaptchaFromGdt(validSessionCookie(input.session));
+      return response(result.data,result.status,origin);
+    }
+    if(op==='authenticate'){
+      const username=String(input.username||'').trim();
+      const password=String(input.password||'');
+      const ckey=String(input.ckey||'');
+      const cvalue=String(input.cvalue||'').trim();
+      const session=validSessionCookie(input.session);
+      if(!/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13}|[0-9]{10}-[0-9]{3})(?:-U[0-9]{3})?$/.test(username)||
+          password.length<1||password.length>256||ckey.length>150||!cvalue||cvalue.length>20)
+        return response({error:'invalid_login_details'},400,origin);
+      stage='gdt_authenticate';
+      const headers={...baseBrowserHeaders('/dang-nhap'),'Content-Type':'application/json',
+        'Action':encodeURIComponent('Đăng nhập'),'End-Point':'/dang-nhap'};
+      if(session) headers['Cookie']=session;
+      const r=await upstream(GDT_BASE+'/api/security-taxpayer/authenticate',{
+        method:'POST',headers,body:JSON.stringify({username,password,ckey,cvalue})},30000);
+      const payload=await r.text();
+      return new Response(payload,{status:r.status,headers:headersFor(origin)});
+    }
+    if(op!=='get') return response({error:'unsupported_operation'},400,origin);
+    const url=new URL(String(input.url||''));
+    if(url.origin!==GDT_BASE||!url.pathname.startsWith('/api/')) return response({error:'invalid_upstream_host'},400,origin);
+    const allowed=[
+      /^\/api\/security-taxpayer\/profile$/,
+      /^\/api\/(?:query|sco-query)\/invoices\/(?:purchase|sold)$/,
+      /^\/api\/(?:query|sco-query)\/invoices\/(?:detail|export-xml)$/,
+      /^\/api\/invoice\/nbhdbhp\/guest$/,
+      /^\/api\/(?:invoice|mtt-invoice)\/hdbhp\/guest\/findByNNT\/\d+\/\d{10,13}$/,
+    ];
+    if(!allowed.some(re=>re.test(url.pathname))) return response({error:'upstream_path_not_allowed'},403,origin);
+    const govtToken=String(input.gdtToken||'');
+    if(!govtToken||govtToken.length>5000) return response({error:'gdt_sign_in_required'},401,origin);
+    const govtMst=parseJwtSub(govtToken);
+    const requestedMst=cleanMst(input.mst);
+    if(!govtMst||!requestedMst||govtMst!==requestedMst) return response({error:'gdt_mst_mismatch'},403,origin);
+    stage='verify_entitlement';
+    const entitlement=await upstream(supaUrl+'/rest/v1/rpc/addon_verify_session_mst_v33',{
+      method:'POST',headers:{apikey:supaKey,Authorization:'Bearer '+autoToken,'Content-Type':'application/json'},
+      body:JSON.stringify({p_mst:requestedMst})},9000);
+    if(!entitlement.ok) return response({error:'autotax_entitlement_unavailable'},403,origin);
+    const permission=await entitlement.json();
+    if(!permission?.allowed) return response({error:permission?.reason||'mst_not_authorized'},403,origin);
+    const extra=input.headers&&typeof input.headers==='object'?input.headers:{};
+    const h={...baseBrowserHeaders('/tra-cuu/tra-cuu-hoa-don'),'Authorization':'Bearer '+govtToken,
+      'Action':String(extra.Action||'').slice(0,220),
+      'End-Point':url.pathname.includes('/guest')?'/nguoi-su-dung-hoa-don-bat-hop-phap':'/tra-cuu/tra-cuu-hoa-don'};
+    for(const k of ['ckey','cvalue']) if(extra[k]) h[k]=String(extra[k]).slice(0,150);
+    stage='gdt_invoice_api';
+    const r=await upstream(url.toString(),{headers:h},90000);
+    const ct=r.headers.get('content-type')||'application/octet-stream';
+    return new Response(r.body,{status:r.status,headers:{...headersFor(origin),'Content-Type':ct,'Cache-Control':'no-store'}});
+  }catch(e){
+    const status=e?.name==='TimeoutError'?504:502;
+    console.warn('[autotax-demo-gateway]',stage,status);
+    if(stage==='gdt_captcha') return response({error:status===504?'gdt_captcha_timeout':'gdt_captcha_unavailable'},status,origin);
+    if(stage==='verify_autotax') return response({error:'autotax_auth_unavailable'},status,origin);
+    if(stage==='verify_entitlement') return response({error:'autotax_entitlement_unavailable'},status,origin);
+    return response({error:status===504?'gdt_timeout':'gdt_connection_unavailable'},status,origin);
+  }
+});
