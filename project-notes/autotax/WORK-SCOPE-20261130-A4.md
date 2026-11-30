@@ -1,0 +1,2 @@
+# A4 — TEST/NO-GO
+Only six tests/v32/{addon-auth-console-mst-v134,addon-persistent-login-unified-mst-v135,nov-admin-mst-pdf,ui-v1120a,addon-console-signup-mst-v133,fastboot-coalescing-v145}.test.mjs on unified 81e775b03172e8a09bf5ca0b85ab60339a2a728d. R6 closed. Local patch only, owner/P0 gate. Web 346de5e3 read-only. No product writes, deploy, package, CHECKPOINT or CI. R4 draft unavailable. NO GITHUB ACTIONS / LOCAL BUILD ONLY.
