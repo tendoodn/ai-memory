@@ -1,0 +1,21 @@
+PASS stable actual A1+A2, two tabs, 100 refreshes {"authWrites":0,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":3,"credentialReads":0,"credentialWrites":0,"ready":0}
+PASS dropped seed, retries SAME logical revision, actual A2 dedup {"authWrites":1,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":2,"webWrites":4,"credentialReads":0,"credentialWrites":0,"ready":0,"pushes":4,"revisions":[1800000000001,1800000000002,1800000000001,1800000000002]}
+PASS actual visible picker selection and same-MST retry after failed cache {"authWrites":0,"mstWrites":1,"credentialCalls":2,"acks":0,"dropped":0,"webWrites":10,"credentialReads":2,"credentialWrites":0,"ready":0,"revisions":[1800000000300,1800000000303]}
+PASS untrusted synthetic change / wrong button / remote apply do not manufacture intent {"authWrites":0,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":10,"credentialReads":0,"credentialWrites":0,"ready":0}
+PASS actual saveAfterLogin emits independent credential route only {"authWrites":0,"mstWrites":0,"credentialCalls":1,"acks":0,"dropped":0,"webWrites":3,"credentialReads":1,"credentialWrites":0,"ready":0}
+PASS same revision conflict rejected; equal same-value converges without echo {"authWrites":0,"mstWrites":1,"credentialCalls":1,"acks":0,"dropped":0,"webWrites":9,"credentialReads":1,"credentialWrites":0,"ready":0}
+PASS early ready / missing profile / later vault readiness applies pending {"authWrites":0,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":8,"credentialReads":0,"credentialWrites":0,"ready":0}
+PASS pending discarded on account switch, stale ready does not cross owner {"authWrites":1,"mstWrites":0,"credentialCalls":0,"acks":0,"dropped":0,"webWrites":4,"credentialReads":0,"credentialWrites":0,"ready":0}
+PASS pending discarded after explicit logout and same-account relogin {"authWrites":2,"mstWrites":0,"credentialCalls":0,"acks":1,"dropped":0,"webWrites":11,"credentialReads":0,"credentialWrites":0,"ready":0}
+CORE 9 PASS 0 FAIL; actual scoped source in VM, mock DOM/Chrome/credential/DB; no real browser or durable A2 R3
+PASS A2 gate: same-MST selection after successful retrieval must not refetch {"authWrites":0,"mstWrites":1,"credentialCalls":1,"acks":0,"dropped":0,"webWrites":10,"credentialReads":1,"credentialWrites":1,"ready":1}
+PASS A2 gate: same owner/MST in-flight attempts across tabs must coalesce {"authWrites":0,"mstWrites":1,"credentialCalls":1,"acks":0,"dropped":0,"webWrites":10,"credentialReads":1,"credentialWrites":0,"ready":0}
+A2 CREDENTIAL REQUEST GATES 2 PASS 0 FAIL; actual cache handler executed, mock vault/RPC
+PASS actual handler coalesces concurrent requests across two tabs {"authWrites":0,"mstWrites":1,"credentialCalls":3,"acks":0,"dropped":0,"webWrites":7,"credentialReads":1,"credentialWrites":1,"ready":1}
+PASS actual handler successful retrieval suppresses direct selection duplicate {"authWrites":0,"mstWrites":1,"credentialCalls":2,"acks":0,"dropped":0,"webWrites":7,"credentialReads":1,"credentialWrites":1,"ready":1}
+PASS password-updated remains independent after successful selection {"authWrites":0,"mstWrites":1,"credentialCalls":2,"acks":0,"dropped":0,"webWrites":7,"credentialReads":2,"credentialWrites":2,"ready":2}
+PASS password-updated during held selection discards old result and reads latest {"authWrites":0,"mstWrites":1,"credentialCalls":2,"acks":0,"dropped":0,"webWrites":7,"credentialReads":2,"credentialWrites":1,"ready":1}
+PASS logout while credential request pending prevents late cache write or ready {"authWrites":1,"mstWrites":1,"credentialCalls":1,"acks":1,"dropped":0,"webWrites":13,"credentialReads":1,"credentialWrites":0,"ready":0}
+PASS A -> B -> A while credential pending rejects old session result {"authWrites":2,"mstWrites":1,"credentialCalls":1,"acks":0,"dropped":0,"webWrites":11,"credentialReads":1,"credentialWrites":0,"ready":0}
+PASS invalid owner and stale selection do not read a credential {"authWrites":0,"mstWrites":0,"credentialCalls":2,"acks":0,"dropped":0,"webWrites":3,"credentialReads":0,"credentialWrites":0,"ready":0}
+A2 ACTUAL HANDLER GATES 7 PASS 0 FAIL; actual source, mocked Chrome/vault/RPC

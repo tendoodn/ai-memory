@@ -1,0 +1,12 @@
+ official/background.js             | 183 +++++++++++++++++++++++++++++++++++--
+ official/web-auth-sync.js          |  69 +++++++++++---
+ tests/p0/durable-revision.test.mjs | 164 +++++++++++++++++++++++++++++++++
+ 3 files changed, 392 insertions(+), 24 deletions(-)
+PASS incremental reapplication matches candidate
+ official/background.js                   | 321 ++++++++++++++++++++++++++++---
+ official/web-auth-sync.js                |  75 ++++++--
+ tests/p0/auth-idempotence.test.mjs       |  50 +++++
+ tests/p0/auth-revision-contract.test.mjs |  52 +++++
+ tests/p0/durable-revision.test.mjs       | 164 ++++++++++++++++
+ 5 files changed, 619 insertions(+), 43 deletions(-)
+PASS combined reapplication matches candidate

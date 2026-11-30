@@ -1,0 +1,45 @@
+✔ bootstrap snapshot read only; no secrets in authority (4.316437ms)
+✔ auth restart: accepted rotation, identical passive no write, stale CAS and replay rejected (4.311731ms)
+✔ MST restart: same-MST action persists metadata only, old revision cannot overwrite (3.661023ms)
+✔ two-tab CAS: one winner, conflict returns canonical value; no restamp (2.083812ms)
+✔ actionId reuse with different payload is conflict, duplicate never writes (1.821078ms)
+✔ epoch rotates on explicit same-owner login, logout, account switch and ABA (3.428114ms)
+✔ invalid owner, stale logout, invalid origin, forged sender, echo action rejected (1.932824ms)
+✔ passive echo and legacy mutating Web cannot downgrade after canonical activation (2.265402ms)
+✔ bounded durable replay ledger, no token/password duplication (15.417403ms)
+✔ torn canonical metadata fails closed; no legacy reinitialization (2.893668ms)
+✔ credential request epoch + revision guard; coalescing, failure retry, success suppression (15.93788ms)
+✔ credential request from old epoch rejected after logout and same-account relogin + restart (2.953187ms)
+✔ credential dispatch replay after restart rejected; a new explicit action can retry (4.381422ms)
+✔ actual content relay forwards envelope and sends ACK; metadata-only update does not republish auth (4.62083ms)
+✔ native legacy still works for current explicit logout; durable epoch invalidates old versioned action (2.594079ms)
+✖ GATE native unversioned stale same-owner refresh must not overwrite relogin after restart (3.299145ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 146.967204
+
+✖ failing tests:
+
+test at tests/p0/durable-revision.test.mjs:156:1
+✖ GATE native unversioned stale same-owner refresh must not overwrite relogin after restart (3.299145ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'old-native-refresh'
+  - 'new-login'
+  
+      at TestContext.<anonymous> (file:///tmp/a2p0/candidate/tests/p0/durable-revision.test.mjs:163:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'old-native-refresh',
+    expected: 'new-login',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
