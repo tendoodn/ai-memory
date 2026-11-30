@@ -1,0 +1,12 @@
+git apply --check + apply, cmp candidate directories, node --check 4 files (background excerpt only), git diff --cached --check: exit 0
+ official/background.js                   |   46 ++++++++++++++++++++++++---
+ official/web-auth-sync.js                |   10 +++---
+ tests/p0/auth-idempotence.test.mjs       |   50 +++++++++++++++++++++++++++++
+ tests/p0/auth-revision-contract.test.mjs |   52 ++++++++++++++++++++++++++++++
+ 4 files changed, 150 insertions(+), 8 deletions(-)
+
+Original/candidate full content script and scoped background Git hashes:
+b4700657bc01d32f9421fe690dc99f196f470c4c
+de711ceaf59d3bcb9698fc2e780432f25790afd5
+base auth/MST excerpt: ad94296e9c5b004c21a9c5af69f99c0f3e1da5a8
+candidate auth/MST excerpt: cb8870cade4719a11a2cd3c7ffbeb84cd1d339ff

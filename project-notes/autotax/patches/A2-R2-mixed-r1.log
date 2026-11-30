@@ -1,0 +1,26 @@
+PASS main baseline reproduction {"authWrites":632,"mstWrites":4,"authPush":962,"mstPush":4,"publish":1474,"mstPublish":850,"credentialCalls":4,"acks":0,"signouts":0,"setSessions":0,"steps":3000,"pending":1568}
+PASS main W2 stable / 100 callbacks / bounded {"authWrites":0,"mstWrites":0,"authPush":204,"mstPush":4,"publish":4,"mstPublish":4,"credentialCalls":0,"acks":0,"signouts":0,"setSessions":0,"steps":400,"pending":0}
+PASS main new installation seeds signed-in Web {"authWrites":1,"mstWrites":0,"authPush":7,"mstPush":0,"publish":7,"mstPublish":0,"credentialCalls":0,"acks":0,"signouts":0,"setSessions":0,"steps":22,"pending":0}
+PASS main explicit switch and logout fence {"authWrites":2,"mstWrites":0,"authPush":8,"mstPush":4,"publish":10,"mstPublish":4,"credentialCalls":0,"acks":1,"signouts":1,"setSessions":0,"steps":11,"pending":0}
+FAIL main changed MST calls credential; reselect retries after simulated credential failure credential calls first=1, after reselect=1, writes=1
+PASS main separate credential updated message remains functional {"authWrites":0,"mstWrites":0,"authPush":4,"mstPush":4,"publish":4,"mstPublish":4,"credentialCalls":1,"acks":0,"signouts":0,"setSessions":0}
+PASS paired baseline reproduction {"authWrites":637,"mstWrites":0,"authPush":968,"mstPush":0,"publish":1486,"mstPublish":849,"credentialCalls":0,"acks":0,"signouts":0,"setSessions":0,"steps":3000,"pending":1583}
+PASS paired W2 stable / 100 callbacks / bounded {"authWrites":0,"mstWrites":0,"authPush":204,"mstPush":0,"publish":4,"mstPublish":4,"credentialCalls":0,"acks":0,"signouts":0,"setSessions":0,"steps":400,"pending":0}
+PASS paired new installation seeds signed-in Web {"authWrites":1,"mstWrites":0,"authPush":7,"mstPush":0,"publish":7,"mstPublish":0,"credentialCalls":0,"acks":0,"signouts":0,"setSessions":0,"steps":22,"pending":0}
+PASS paired explicit switch and logout fence {"authWrites":2,"mstWrites":0,"authPush":8,"mstPush":0,"publish":10,"mstPublish":4,"credentialCalls":0,"acks":1,"signouts":1,"setSessions":0,"steps":11,"pending":0}
+FAIL paired changed MST calls credential; reselect retries after simulated credential failure credential calls first=1, after reselect=1, writes=1
+PASS paired separate credential updated message remains functional {"authWrites":0,"mstWrites":0,"authPush":4,"mstPush":0,"publish":4,"mstPublish":4,"credentialCalls":1,"acks":0,"signouts":0,"setSessions":0}
+FAIL delayed different auth revision after observed identical newer revision accepted delayed-token at 1799999999950; no-op did not advance durable revision
++ actual - expected
+
++ 'delayed-token'
+- 'fake-access'
+
+FAIL delayed different MST revision after observed same newer revision accepted 1234567891 at 1799999999950
++ actual - expected
+
++ '1234567891'
+- '1234567890'
+            ^
+
+TOTAL 10 PASS 4 FAIL

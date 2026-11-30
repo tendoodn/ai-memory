@@ -1,0 +1,113 @@
+TAP version 13
+# Subtest: same MST explicit selection permits one retry, duplicate is silent
+ok 1 - same MST explicit selection permits one retry, duplicate is silent
+  ---
+  duration_ms: 3.588992
+  type: 'test'
+  ...
+# Subtest: explicit new selection may retry again, legacy and declared echo never retry
+ok 2 - explicit new selection may retry again, legacy and declared echo never retry
+  ---
+  duration_ms: 1.578489
+  type: 'test'
+  ...
+# Subtest: declared passive echo neither changes MST nor fences a genuine selection
+ok 3 - declared passive echo neither changes MST nor fences a genuine selection
+  ---
+  duration_ms: 1.603385
+  type: 'test'
+  ...
+# Subtest: unknown intent, invalid sender, owner mismatch and logout reject retry
+ok 4 - unknown intent, invalid sender, owner mismatch and logout reject retry
+  ---
+  duration_ms: 2.53965
+  type: 'test'
+  ...
+# Subtest: late auth observation rejects distinct revision without publish
+ok 5 - late auth observation rejects distinct revision without publish
+  ---
+  duration_ms: 5.956649
+  type: 'test'
+  ...
+# Subtest: late same-source auth revision does not prevent next fresh token
+ok 6 - late same-source auth revision does not prevent next fresh token
+  ---
+  duration_ms: 1.702851
+  type: 'test'
+  ...
+# Subtest: passive no-op cannot veto explicit login or logout
+ok 7 - passive no-op cannot veto explicit login or logout
+  ---
+  duration_ms: 1.27291
+  type: 'test'
+  ...
+# Subtest: same MST late revision rejected and next newer choice accepted
+ok 8 - same MST late revision rejected and next newer choice accepted
+  ---
+  duration_ms: 1.833183
+  type: 'test'
+  ...
+# Subtest: stale observation cannot cross account switch
+ok 9 - stale observation cannot cross account switch
+  ---
+  duration_ms: 1.585559
+  type: 'test'
+  ...
+# Subtest: GATE: auth observed ordering survives worker restart
+not ok 10 - GATE: auth observed ordering survives worker restart
+  ---
+  duration_ms: 3.475805
+  type: 'test'
+  location: '/mnt/data/a2-r2/candidate/tests/p0/auth-revision-contract.test.mjs:51:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'late'
+    - 'fake-access'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'fake-access'
+  actual: 'late'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a2-r2/candidate/tests/p0/auth-revision-contract.test.mjs:51:238)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: GATE: MST observed ordering survives worker restart
+not ok 11 - GATE: MST observed ordering survives worker restart
+  ---
+  duration_ms: 1.908964
+  type: 'test'
+  location: '/mnt/data/a2-r2/candidate/tests/p0/auth-revision-contract.test.mjs:52:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '1234567891'
+    - '1234567890'
+                ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '1234567890'
+  actual: '1234567891'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a2-r2/candidate/tests/p0/auth-revision-contract.test.mjs:52:195)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 9
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81.480106

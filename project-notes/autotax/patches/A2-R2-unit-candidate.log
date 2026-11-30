@@ -1,0 +1,101 @@
+TAP version 13
+# Subtest: first Web seed writes once from unknown
+ok 1 - first Web seed writes once from unknown
+  ---
+  duration_ms: 7.264269
+  type: 'test'
+  ...
+# Subtest: 100 identical auth pushes with advancing timestamps cause zero writes and direct publishes
+ok 2 - 100 identical auth pushes with advancing timestamps cause zero writes and direct publishes
+  ---
+  duration_ms: 11.900216
+  type: 'test'
+  ...
+# {"reads":100,"writes":0,"events":0,"publishes":0,"acks":0}
+# Subtest: identical stale push is silent
+ok 3 - identical stale push is silent
+  ---
+  duration_ms: 1.546491
+  type: 'test'
+  ...
+# Subtest: same token echo from extension retains persisted source
+ok 4 - same token echo from extension retains persisted source
+  ---
+  duration_ms: 1.055279
+  type: 'test'
+  ...
+# Subtest: changed refresh token writes, preserving extension-refresh source
+ok 5 - changed refresh token writes, preserving extension-refresh source
+  ---
+  duration_ms: 1.181485
+  type: 'test'
+  ...
+# Subtest: changed access token writes
+ok 6 - changed access token writes
+  ---
+  duration_ms: 1.908373
+  type: 'test'
+  ...
+# Subtest: explicit login flag change writes, identical subsequent flag is silent
+ok 7 - explicit login flag change writes, identical subsequent flag is silent
+  ---
+  duration_ms: 1.349772
+  type: 'test'
+  ...
+# Subtest: inconsistent persisted copies are repaired, not deduplicated
+ok 8 - inconsistent persisted copies are repaired, not deduplicated
+  ---
+  duration_ms: 1.678024
+  type: 'test'
+  ...
+# Subtest: implicit account switch remains blocked; explicit switch allowed
+ok 9 - implicit account switch remains blocked; explicit switch allowed
+  ---
+  duration_ms: 1.520984
+  type: 'test'
+  ...
+# Subtest: logout commits once, duplicate logout only acknowledges
+ok 10 - logout commits once, duplicate logout only acknowledges
+  ---
+  duration_ms: 2.232719
+  type: 'test'
+  ...
+# Subtest: logout fence blocks implicit or stale explicit login and allows new explicit login
+ok 11 - logout fence blocks implicit or stale explicit login and allows new explicit login
+  ---
+  duration_ms: 1.22531
+  type: 'test'
+  ...
+# Subtest: old distinct revision remains rejected
+ok 12 - old distinct revision remains rejected
+  ---
+  duration_ms: 0.851911
+  type: 'test'
+  ...
+# Subtest: queue serializes concurrent auth and MST commits
+ok 13 - queue serializes concurrent auth and MST commits
+  ---
+  duration_ms: 1.274352
+  type: 'test'
+  ...
+# Subtest: identical MST with later timestamp is a no-op; changed MST writes
+ok 14 - identical MST with later timestamp is a no-op; changed MST writes
+  ---
+  duration_ms: 1.098073
+  type: 'test'
+  ...
+# Subtest: wrong MST account and invalid origin remain rejected
+ok 15 - wrong MST account and invalid origin remain rejected
+  ---
+  duration_ms: 0.861395
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.854555

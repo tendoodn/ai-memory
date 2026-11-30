@@ -1,0 +1,10 @@
+v22.16.0
+git version 2.47.3
+fatal: unable to access 'https://github.com/tendoodn/tax.git/': Could not resolve host: github.com
+ad94296e9c5b004c21a9c5af69f99c0f3e1da5a8
+b4700657bc01d32f9421fe690dc99f196f470c4c
+29cb0a53a72828d17bd883c4a13d435f3ddcb0de
+0c82c1a42df7f609e9b1c9fcb8a1e58d3bd9951d
+dcf735479f45c79136da44aa2f04ecd3e72898d04b94e57bc9937755f9e7f447  W2-auth-idempotence.patch
+b15bc5da179908b034d7a81069b1957340eba8350dfad140ea328a55d5ef2569  auth-idempotence.test.mjs
+a5407a4414284ace4e615b72fae201e11e10edc10f0c3e3b4f88735ebd36ad68  mixed-vm.mjs
