@@ -1,0 +1,14 @@
+✔ real worker and relay: Web local commit waits for correlated login ACK (36.52208ms)
+✔ real native logout propagates to Web and same owner Web relogin reaches worker (71.185108ms)
+✔ different Web owner rejected before worker and local writes (33.016455ms)
+✔ real native login of B cannot replace Web A (41.124447ms)
+✔ known disconnected peer fails closed; unobserved standalone stays usable (1003.807584ms)
+✔ Web logout ACK from real worker preserves confirmation (43.182552ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1574.590883
