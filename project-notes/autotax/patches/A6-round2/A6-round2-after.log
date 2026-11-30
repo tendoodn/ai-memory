@@ -1,0 +1,4 @@
+Node v22.16.0 | fixture: 20 observer deliveries/s, 50 simulated frames/s, no timer throttling; auth/check stubbed; init excluded from counters
+{"name":"tendoo","phases":[{"phase":"visible-burst","ms":60000,"observerDelivery":1200,"timer_250":239,"track":239,"timer_1300":46},{"phase":"hidden-burst","ms":60000},{"phase":"visible-idle","ms":120000,"track":93,"timer_1300":92}]}
+{"name":"mini","phases":[{"phase":"visible-burst","ms":60000,"raf":1201,"captcha":1201,"ensure":1201,"observerDelivery":1200,"timer_10000":6,"auth":6,"buttons":6},{"phase":"hidden-burst","ms":60000,"observerDelivery":1200,"timer_10000":6},{"phase":"visible-idle","ms":120000,"auth":13,"raf":13,"captcha":13,"ensure":13,"timer_10000":12,"buttons":12}]}
+{"name":"license","phases":[{"phase":"visible-burst","ms":60000},{"phase":"hidden-burst","ms":60000,"timer_120000":1},{"phase":"visible-idle","ms":120000,"check":2,"timer_120000":1}]}

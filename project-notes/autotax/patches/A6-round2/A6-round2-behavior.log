@@ -1,0 +1,15 @@
+PASS Tendoo initial scan, one observer and one periodic timer
+PASS Tendoo own subtree / inserted or removed notice filtered
+PASS Tendoo mixed external mutation burst coalesces; SPA route remount observed
+PASS Tendoo pending passive work cancelled when hidden, unrelated manual timer survives
+PASS Tendoo resume exactly once and interval restored; duplicate visibility event safe
+PASS Mini hidden injection, mutation, focus and 10s timer do not start passive auth/rAF
+PASS Mini forced storage auth while hidden; immediately clears entitlement/epoch
+PASS Mini profile switch invalidates stale grant and rejects active request
+PASS Mini visible rAF coalesces mutation burst; CAPTCHA/ensure invoked and original observer options retained
+PASS Mini pending visible rAF no UI work if hidden before frame
+PASS Mini forced auth not suppressed by hidden gate
+PASS OTP no timer in login, signup, forgot
+PASS OTP enter, one interval, accurate countdown and hidden stop
+PASS OTP session active or leaving screen stops timer; recovery controls still guarded
+TOTAL 14 PASS — isolated scheduler/VM mocks, NOT full browser regression

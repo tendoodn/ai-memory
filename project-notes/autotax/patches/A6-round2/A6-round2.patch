@@ -1,0 +1,88 @@
+diff --git a/official/tendoo-ai-agent.js b/official/tendoo-ai-agent.js
+index ef527d410d59..fd9da283534c 100644
+--- a/official/tendoo-ai-agent.js
++++ b/official/tendoo-ai-agent.js
+@@ -1033,2 +1033,46 @@
+-track();new MutationObserver(track).observe(document.documentElement,{childList:true,subtree:true});
+-setInterval(track,1300);
++const TRACK_DELAY_MS=250;
++let trackTimer=null,trackInterval=null,lastTrackAt=-Infinity;
++const trackOwnedSelector='#autotax-ai-price-warning,#autotax-ai-nh-notice';
++const trackOwnedNode=node=>{
++ const el=node?.nodeType===1?node:node?.parentElement;
++ return !!el?.closest?.(trackOwnedSelector);
++};
++function trackOwnedMutation(record){
++ if(trackOwnedNode(record.target))return true;
++ const nodes=[...record.addedNodes,...record.removedNodes];
++ return nodes.length>0&&nodes.every(trackOwnedNode);
++}
++// Throttle passive scans, not native click handlers or in-flight transactions.
++function runTrack(){
++ if(document.hidden)return;
++ lastTrackAt=Date.now();
++ track();
++}
++function queueTrack(){
++ if(document.hidden||trackTimer!==null)return;
++ trackTimer=setTimeout(()=>{
++  trackTimer=null;
++  runTrack();
++ },TRACK_DELAY_MS);
++}
++const trackObserver=new MutationObserver(records=>{
++ if(records.length&&records.every(trackOwnedMutation))return;
++ queueTrack();
++});
++function syncTrackVisibility(){
++ if(document.hidden){
++  trackObserver.disconnect();
++  if(trackTimer!==null)clearTimeout(trackTimer);
++  if(trackInterval!==null)clearInterval(trackInterval);
++  trackTimer=trackInterval=null;
++  return;
++ }
++ if(trackInterval!==null)return;
++ trackObserver.observe(document.documentElement,{childList:true,subtree:true});
++ trackInterval=setInterval(()=>{
++  if(trackTimer===null&&Date.now()-lastTrackAt>=TRACK_DELAY_MS)runTrack();
++ },1300);
++ runTrack();
++}
++document.addEventListener('visibilitychange',syncTrackVisibility);
++syncTrackVisibility();
+diff --git a/official/hddt-mini-content.js b/official/hddt-mini-content.js
+index c8abb6abfffa..8dbedee5bb61 100644
+--- a/official/hddt-mini-content.js
++++ b/official/hddt-mini-content.js
+@@ -111,1 +111,1 @@
+-let scheduled=false;function refresh(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;captcha();ensure()})}new MutationObserver(refresh).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','class','disabled','aria-disabled','aria-selected','style']});document.addEventListener('visibilitychange',()=>{auth().then(refresh)});document.addEventListener('focusin',refresh);window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin||e.data?.type!=='AT_MINI_PROFILE')return;const n=String(e.data.mst||'');const next=/^(?:\d{10}|\d{12}|\d{13})$/.test(n)?n:'';if(next!==portalMst){portalMst=next;portalStopped=false;authEpoch++;entitled=false;authAt=0;marked.clear();if(active)active.reject(Error('Phiên Cổng Thuế đã thay đổi.'));refresh();Promise.resolve(checking).then(()=>auth(true)).then(refresh);}else if(next&&e.data.verified===true&&portalStopped&&!busy){portalStopped=false;authAt=0;auth(true).then(refresh);}});window.postMessage({type:'AT_MINI_PROFILE_REQUEST'},location.origin);chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.autotax_license_session_v1){authEpoch++;entitled=false;authAt=0;refresh();Promise.resolve(checking).then(()=>auth(true)).then(refresh);}});matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);auth().then(refresh);if(!standalone)setInterval(()=>{if(!document.hidden)auth().then(()=>{if(entitled&&status?.textContent==='Đăng nhập AutoTax và kiểm tra gói sử dụng.')setStatus('');buttons();refresh()})},10000);
++let scheduled=false;function refresh(){if(document.hidden||scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(document.hidden)return;captcha();ensure()})}new MutationObserver(refresh).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','class','disabled','aria-disabled','aria-selected','style']});document.addEventListener('visibilitychange',()=>{if(!document.hidden)auth().then(refresh)});document.addEventListener('focusin',refresh);window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin||e.data?.type!=='AT_MINI_PROFILE')return;const n=String(e.data.mst||'');const next=/^(?:\d{10}|\d{12}|\d{13})$/.test(n)?n:'';if(next!==portalMst){portalMst=next;portalStopped=false;authEpoch++;entitled=false;authAt=0;marked.clear();if(active)active.reject(Error('Phiên Cổng Thuế đã thay đổi.'));refresh();Promise.resolve(checking).then(()=>auth(true)).then(refresh);}else if(next&&e.data.verified===true&&portalStopped&&!busy){portalStopped=false;authAt=0;auth(true).then(refresh);}});window.postMessage({type:'AT_MINI_PROFILE_REQUEST'},location.origin);chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.autotax_license_session_v1){authEpoch++;entitled=false;authAt=0;refresh();Promise.resolve(checking).then(()=>auth(true)).then(refresh);}});matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);if(!document.hidden)auth().then(refresh);if(!standalone)setInterval(()=>{if(!document.hidden)auth().then(()=>{if(entitled&&status?.textContent==='Đăng nhập AutoTax và kiểm tra gói sử dụng.')setStatus('');buttons();refresh()})},10000);
+diff --git a/official/license.js b/official/license.js
+index 135733e3682f..8583d45dc255 100644
+--- a/official/license.js
++++ b/official/license.js
+@@ -167,1 +167,2 @@
+-  $('lic-auth').hidden=active;$('lic-account').hidden=!active;
++  $('lic-auth').hidden=active;$('lic-account').hidden=!active;
++  syncOtpUiTimer();
+@@ -298,1 +299,11 @@
+- let authScreen='login',otpEmail='',otpType='',otpSentAt=0,otpBusy=false,recoverySession=null,pendingSignupPassword='';
++ let authScreen='login',otpEmail='',otpType='',otpSentAt=0,otpBusy=false,recoverySession=null,pendingSignupPassword='';
++ let otpUiTimer=null;
++ function syncOtpUiTimer(){
++  if(authScreen!=='otp'||document.hidden||session?.access_token){
++   if(otpUiTimer!==null){clearInterval(otpUiTimer);otpUiTimer=null}
++   return;
++  }
++  // Recompute from otpSentAt, including after a hidden tab becomes visible.
++  updateOtpButtons();
++  if(otpUiTimer===null)otpUiTimer=setInterval(syncOtpUiTimer,1000);
++ }
+@@ -306,1 +317,2 @@
+-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)root.querySelector('[data-screen="'+screen+'"]').animate([{opacity:.3,transform:'translateY(20px)'},{opacity:1,transform:'translateY(0)'}],{duration:320,easing:'ease-out'});
++  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)root.querySelector('[data-screen="'+screen+'"]').animate([{opacity:.3,transform:'translateY(20px)'},{opacity:1,transform:'translateY(0)'}],{duration:320,easing:'ease-out'});
++  syncOtpUiTimer();
+@@ -1118,1 +1130,1 @@
+- setInterval(()=>{if(authScreen==='otp')updateOtpButtons()},1000);
++ document.addEventListener('visibilitychange',syncOtpUiTimer);

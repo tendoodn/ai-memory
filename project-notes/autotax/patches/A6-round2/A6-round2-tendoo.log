@@ -1,0 +1,6 @@
+PASS automatic create initiated visible completes hidden without duplicate
+PASS manual create with missing SKU continues hidden; journal follow survives
+PASS new eligible ticket arriving while hidden is checked on resume
+PASS new ticket requiring manual action does not auto-create on resume
+PASS resume during pending same-ticket check does not start duplicate check
+TOTAL 5 PASS — exact business excerpts + mocked DOM/RPC/clock; no real Tendoo transaction
