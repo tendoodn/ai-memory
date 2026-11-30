@@ -1,0 +1,27 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index 48739e6ca7027ccdc4f97139e7e109acc9621035..61346e40898256a8330c2bda6a1a491a0d3e4f7a 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -16,13 +16,13 @@ const WEB_EXPLICIT_LOGIN_AT='autotax_web_explicit_login_at_w1';
+ const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
+ if(!client)return;
+ let applying=false,resolved=false,lastSent='',lastObservedToken='',lastRepair=null,stateQueue=Promise.resolve();
+-let activeOwner,accountGeneration=0,pendingMst=null,lastMstConflict='';
++let activeOwner,accountGeneration=0;
+ const P0_MIRROR='autotax_p0_web_authority_v1',P0_FENCE='autotax_p0_web_logout_authority_v1';
+ let p0Peer=false,p0Authority=null,p0Blocked=false;
+ const p0PullKeys=new Set();
+ const p0Pending=new Map();
+ function clearRepair(){if(lastRepair?.timer)clearTimeout(lastRepair.timer);lastRepair=null;}
+-function invalidateAccountWork(){accountGeneration++;pendingMst=null;lastMstConflict='';clearRepair();
++function invalidateAccountWork(){accountGeneration++;clearRepair();
+  for(const item of p0Pending.values())settleP0(item,false);
+ }
+ function observeAccount(session){
+@@ -228,86 +228,10 @@ async function applyExtensionState(msg){
+  }
+  finish();
+ }
+-const MST_AT_PREFIX='autotax_mst_web_sync_at_v124g:';
+-// This is a Web mirror, not an Add-on authoritative revision allocator.
+-// Keep the legacy numeric key for ¶»§q«^

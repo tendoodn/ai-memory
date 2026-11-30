@@ -1,0 +1,15 @@
+PARTIAL only; three restored Web paths, not full checkout
+v22.23.5
+Input bytes
+16179e1255694c4a002fe5221dd0872ddb572109bcdca2295d4790816df318e7  web.patch
+0e928b529d016328052872bf33f0d543dbbc2726a9eb4c0c18a013a59fdc116f  addon.patch
+a35449fc7f668654e255c26b9dd0326523950611
+c4f29796d98f4d6221a6960e9f94e728f6913069
+Actual changed file blobs
+61346e40898256a8330c2bda6a1a491a0d3e4f7a
+411c2e543fd3549da73c779a456dce3a483f0609
+76bf3db97abfb07368355f919166d204c7723596
+Cumulative: 11 sections; 8 byte-identical to prior input
+Sparse cumulative and incremental git apply --check/apply/Python byte equality PASS (cmp absent)
+Three JS syntax and diff --check PASS
+Before 2 PASS 7 FAIL; after 9 PASS 0 FAIL; actual source in VM mocks; no real Chrome or A2 final pair

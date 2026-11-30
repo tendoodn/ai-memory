@@ -1,0 +1,24 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index 29cb0a53a72828d17bd883c4a13d435f3ddcb0de..61346e40898256a8330c2bda6a1a491a0d3e4f7a 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -12,39 +12,64 @@ const EXT_SOURCE=CONTRACT?.auth.addonSource||'autotax-extension-auth-v1';
+ const WEB_AT=CONTRACT?.auth.webAtKey||'autotax_auth_web_sync_at_v1';
+ const EXT_LOGOUT_SEEN=CONTRACT?.auth.logoutSeenKey||'autotax_ext_logout_seen_v12415';
+ const WEB_LOGOUT_FENCE=CONTRACT?.auth.webLogoutFenceKey||'autotax_web_logout_fence_v12415';
++const WEB_EXPLICIT_LOGIN_AT='autotax_web_explicit_login_at_w1';
+ const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
+ if(!client)return;
+-let applying=false,resolved=false,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
++let applying=false,resolved=false,lastSent='',lastObservedToken='',lastRepair=null,stateQueue=Promise.resolve();
++let activeOwner,accountGeneration=0;
++const P0_MIRROR='autotax_p0_web_authority_v1',P0_FENCE='autotax_p0_web_logout_authority_v1';
++let p0Peer=false,p0Authority=null,p0Blocked=false;
++const p0PullKeys=new Set();
++const p0Pending=new Map();
++function clearRepair(){if(lastRepair?.timer)clearTimeout(lastRepair.timer);lastRepair=null;}
++function invalidateAccountWork(){accountGeneration++;clearRepair();
++ for(const item of p0Pending.values())settleP0(item,false);
++}
++function observeAccount(session){
++¶»§q«^

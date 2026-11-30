@@ -1,0 +1,42 @@
+TAP version 13
+# Subtest: trusted DÃ¹ng MST nÃ y stores immediately, before credential completion or query
+not ok 1 - trusted DÃ¹ng MST nÃ y stores immediately, before credential completion or query
+  ---
+  duration_ms: 12.114072
+  type: 'test'
+  location: '/tmp/a5/evidence/independent-web-mst.test.mjs:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - '2222222222'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2222222222'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/a5/evidence/independent-web-mst.test.mjs:35:72)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: passive hydration, direct select and native selector change do not remember
+ok 2 - passive hydration, direct select and native selector change do not remember
+  ---
+  duration_ms: 1.432444
+  type: 'test'
+  ...
+# Subtest: unauthorized picker and pending rights do not write
+ok 3 - unauthorized picker and pending rights do not write
+  ---
+  duration_ms: 2.540194
+  type: 'test'
+  ...
+# Subtest: reopen restores own explicit preference, not old mirrored or successful-search record
+not ok 4 - reopen restores own explicit preference, not old mirrored or successful-search record
+  ---
+  duration_ms: 1.235822
+  type: 'test'
+  location: '/tmp/a5/evidence/independent-web-mst.test.m¶»§q«^

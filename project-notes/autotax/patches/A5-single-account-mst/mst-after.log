@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: trusted DÃ¹ng MST nÃ y stores immediately, before credential completion or query
+ok 1 - trusted DÃ¹ng MST nÃ y stores immediately, before credential completion or query
+  ---
+  duration_ms: 21.603618
+  type: 'test'
+  ...
+# Subtest: passive hydration, direct select and native selector change do not remember
+ok 2 - passive hydration, direct select and native selector change do not remember
+  ---
+  duration_ms: 2.003254
+  type: 'test'
+  ...
+# Subtest: unauthorized picker and pending rights do not write
+ok 3 - unauthorized picker and pending rights do not write
+  ---
+  duration_ms: 2.48121
+  type: 'test'
+  ...
+# Subtest: reopen restores own explicit preference, not old mirrored or successful-search record
+ok 4 - reopen restores own explicit preference, not old mirrored or successful-search record
+  ---
+  duration_ms: 1.161577
+  type: 'test'
+  ...
+# Subtest: revoked saved choice not restored, same-account relogin keeps authorized choice
+ok 5 - revoked saved choice not restored, same-account relogin keeps authorized choice
+  ---
+  duration_ms: 1.281326
+  type: 'test'
+  ...
+# Subtest: switch owner clears old selector even with overlapping catalog
+ok 6 - switch owner clears old selector even with overlapping catalog
+  ---
+  duration_ms: 1.150713
+  type: 'test'
+  ...
+# Subtest: peer selection event ignored; same-origin local preference accepted only with rights
+ok 7 - peer selection event ignored; same-origin local preference accepted only with rights
+  ---
+ ¶»§q«^
