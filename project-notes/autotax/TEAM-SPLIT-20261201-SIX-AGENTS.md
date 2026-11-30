@@ -1,0 +1,43 @@
+# AutoTax — phân quyền 6 agent + A7 dự phòng — 2026-12-01
+Owner's latest requested team: A2/A3/A4/A5/A6/A8; A7 optional reserve. This record supersedes prior team allocation only (TEAM-SPLIT-20261130-CONSOLIDATED and TEAMWORK5); it does not waive safety gates or expand previously approved product write scopes. A1 remains retired into A5. No actual GitHub ACL changes, agent process start/stop, product commits, deploy, DB change, package or Actions in this allocation.
+TEST/NO-GO. NO GITHUB ACTIONS / LOCAL BUILD ONLY, permanently. Recheck all HEADs and active WORK-SCOPE receipts before editing; preserve parallel work.
+
+## Anchors observed before allocation
+- hddv main 707267b0ce9c6df086f632e8c9022d52453299e0 tree 3a28e197bd835833fa8dbe46a275518d01d09cfb. PACKAGE-UI-20261201-LIVE records production deployment 32357406-7c89-4e71-8fb8-d8887e07f9f5 at this SHA (historical receipt, not new live check).
+- tax main 517bb0df5ccbec333bdb17c1c892dc2c6da50b4d tree 2d66f1d865ada83313aa24d5890cd58ddcce2136; does not include proven final P0 integrated main.
+- ai-memory main 67ce9c9f2c61fd64413e6c4de9f72bfeaa5c908e tree 4f975ace79ba75d86895227bdfde2ff1b5dc3e4c.
+- Account cleanup candidate fix/account-cleanup-20261201 512c2709c8fbacce54aab7c8652c45db664f498c. Read WORK-SCOPE-20261201-ACCOUNT-CLEANUP and ACCOUNT-CLEANUP-20261201-RESULT. Report 96/96 selected, browser NOT_RUN launch failed; no authenticated acceptance; no new prod approval.
+- Frozen P0 tax713 tree 7cb0551f76938be463107808f8344591cd0c870f and Web562 tree e321ca35378550a0cab27b96f6f7a2d3560ce47f. Read TEAMWORK5-HANDOFF-RELEASE-20261130, A8-FULL-RECOVERY-DIAGNOSTIC-DELIVERY-20261130, A8-OWNER-ACCEPTED-P0-CLOUD-DELIVERY-20261130. Original52 raw 57/79 (22 FAIL), adapted core52/52 and joint9/9; staged callback1/1 later recorded. Owner waived only Web -> Add-on auto-relogin for prior delivery, not isolation/permissions/logout. Signed Cloud ZIP/CRX delivered with unchanged manifest 1.3.0.28/name1.3.0.4.18, NOT proof main integration or matched browser acceptance. Keep policy one unified official/ add-on; historical official-no-cloud/ reference, not a new release target.
+
+## Active agents and 18 proposed work packages (planning breakdown, not audited count of unique defects)
+A2 (Add-on lead; 4 packages)
+1. Recover locked cumulative auth patches once; reconcile on newest approved candidate. Preserve single account conflict, bidirectional logout, independent active/recent MST per surface, epoch/revision/ACK and restart; deferred relogin separately scoped, never silent account switch.
+2. Verify native refresh, legacy migration and durable logout/idempotency; keep raw evidence separate from adjusted fixtures.
+3. Strict local XML decoder custody from A7 (46/46 scoped candidate); C01-C30 behavior matrix not run; read A7-CACHE-PARITY; preserve local -> entitled Cloud -> Tax fallback, no unapproved storage migration.
+4. Reconcile unified official source with released R85 and final P0, no manifest bump/package/release. Own official/web-auth-sync.js, official/license.js and ONLY auth/MST handlers in official/background.js under registered scope; XML decoder files require exact scope registration. A2 is sole shared background.js integrator while P0 active.
+A3 (independent QA; 3 packages)
+5. Independently verify A2/A5 exact bytes/trees and actual-producer P0 safety, real matched Chrome subset where authorized; no production code edits.
+6. Original52 regression raw 57/79 comparator, identify fixture-policy versus real defects without erasing raw results. No redundant run on unchanged trees; test modifications separate, independently reviewed.
+7. Account cleanup browser fixture, PC/mobile, dark/light and signed-in checkout/rights acceptance; real Tendoo/Cloud/PDF.zip acceptance and Excel parity checks as separate gates. No live mutation without permission. Preserve NOT_RUN where environment unavailable.
+A4 (MST entitlement lead; 3 packages)
+8. Restore A4-R4-BULK-MST-DESIGN and existing tests, 10 MST/page, selection across pages keyed by account+MST, one save.
+9. Concurrency/revision delta design, quota/shared/Free/paid checks, importQuick and cross-tab stale snapshot; no whole-list overwrite or loss of rights. Test two-tab conflict/owner switches/revocation.
+10. UI/API implementation proposal with exact files and migration/RLS/rollback plan; no new SQL/RPC/DB production write until separate approval. A4 owns scoped query-controls/MST permission UI only after A5 confirms non-overlap; shared HTML/SW/customer.js via A5, not direct edit. No new grant behavior before approved implementation scope.
+A5 (Web lead; 3 packages)
+11. Custody A1/A5 final Web bridge cumulative, reconcile locked P0 against live main; no old checkout rollback; verify actual signin producers, logout/hydration, same owner, no silent cross-account switch.
+12. Account settings cleanup candidate 512c270, preserve unified package grid, sharing and inbox; coordinate A3 Chromium retry and authentic account UX; avoid deleting compatibility until evidence. Own customer.js, account-embedded.html and account CSS once prior cleanup writer hands over; preserve package checkout logic.
+13. Web/Lite performance, cache/SW and common entrypoint compatibility; sole integrator docs/index.html, docs/lite/index.html, docs/sw.js, docs/lite/sw.js and shared cache version refs after A8 authorization. Preserve A4 scoped MST UI, no broad rewrite or deploy.
+A6 (Tendoo lead; 3 packages)
+14. Recover A6 R4 corrective chain, not standalone R4. Read SESSION-HANDOFF-20261130-A6-R4-CORRECTIVE: final tree a1b4bce38695cfb48b5253a668c327fc222f327e; 16/16 and 22/22 scoped, 61/79 raw separate, real Chrome/Tendoo not run.
+15. Skip while import action available, hide Skip synchronously during import, real canceled order state/Đơn đã hủy, resume explicitly. No invented cancellation state, no VAT gate, preserve totals/draft/identity/journal/one POST/readback.
+16. Late skip/revocation and stale ticket/account/store fences; isolate view state from accepted transaction. Own official/tendoo-ai-agent.js, conditional tendoo-direct-api.js, tests/tendoo-ticket-fence only under registered scope. While A2 owns background.js, A6 writes no competing copy; hand off exact Tendoo handler patch to A2/A8 for serial integration, or wait for exclusive file lock release. No live Tendoo writes without permission.
+A8 (coordinator; 2 packages)
+17. Scope/ownership registry, CHECKPOINT, independent evidence classification, integration order, review deferred Tax API/CAPTCHA resilience read-only. No bypass of rate limits or CAPTCHA; new provider/worker/DB change requires separate approval. A7 standby for authorized fallback diagnosis only.
+18. Final integration/release coordination, local build and exact artifact inventory, SHA256/readback, Chrome ID unchanged mkiaplokedmdchiblhfgjgopbfnibhij, secure signing outside repo, rollback, verify canonical Cloudflare deployment, Drive upload only when approved. No production merge/deploy/ZIP/CRX/cache bump until current scope-specific approval and gates; previous waiver not blanket release.
+
+## Shared-file / stage rules
+- A2+A5 P0 recovery/read-only reconciliation and A3 independent QA planning may start in parallel. Existing scope authorizations only; new scope requires A8 registration and owner approval as applicable. A4/A6 first recover prior evidence, design/test in disjoint scopes. No stale snapshot or overlapping writes. Existing active agent must stop/handoff before successor takes files.
+- A2 integrates shared background.js, A5 integrates shared Web HTML/customer.js/SW/cache references; A4/A6 supply narrow patch + base SHA + tests, never whole-file overwrite. A8 arbitrates overlap. A3 owns QA disposition, no self-approval by implementer. All separate branches and isolated local/sandbox builds.
+- Preserve PDF issuer bytes replacing rebuilt PDF within same PDF.zip; no CQT fallback, no unapproved renderer changes, direct row PDF popup; actual user PDF.zip acceptance. Keep Web/Lite/Cloud/Tendoo/Excel and /tp separation. Never expose secrets, credentials or signing keys.
+- Read AGENTS.md/.cursorrules/CHECKPOINT and relevant latest receipts. Register exact files before writing; report source SHA/tree, patch SHA256, changed files, commands/runtime, raw PASS/FAIL/NOT_RUN, known issues, rollback and next prompt. Read back exact stored evidence. Only A8 updates CHECKPOINT. Use [skip ci] [CF-Pages-Skip] where applicable; never GitHub Actions.
+- A7 reserve, no new writes or automatic activation. A1 retired, preserve artifacts. No GitHub collaborators/rulesets/settings changed by this work allocation.
