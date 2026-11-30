@@ -1,0 +1,2 @@
+# A5 vòng 2 — TEST / NO-GO
+Owner correction: A1–A7 execute, A8 coordinates; retired allocation is not a blocker. Only docs/web/web.js and docs/customer.js local drafts; verify R1 bytes, fresh before/after tests, zero-cost activation and owner/order races, TRACUU, MST. Evidence in ai-memory patches/ and A5-R2 handoff only. No integration, product refs, cache/HTML/SW, CHECKPOINT, server/DB, deploy/package/CI. Owner and real P0 gate. NO GITHUB ACTIONS / LOCAL BUILD ONLY. Paired Web 346de5e3, main bcce8d96, tax unified 81e775b0.
