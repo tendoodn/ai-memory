@@ -1,0 +1,8 @@
+v22.16.0
+git version 2.47.3
+fatal: unable to access 'https://github.com/tendoodn/ai-memory.git/': Could not resolve host: github.com
+DNS_EXIT=128
+BLOCKED: ExtensionInstallBlocklist [*] in /etc/chromium/policies/managed/000_policy_merge.json
+PREFLIGHT_EXIT=2
+BLOCKED: ExtensionInstallBlocklist [*] in /etc/chromium/policies/managed/000_policy_merge.json
+BASELINE_EXIT=2

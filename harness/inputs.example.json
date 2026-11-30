@@ -1,0 +1,4 @@
+{
+  "web": {"main":"sources/web-main/docs/auth-extension-bridge.js","p0":"sources/web-p0/docs/auth-extension-bridge.js"},
+  "addon": {"main":"sources/tax-main/official","unified":"sources/tax-unified/official"}
+}
