@@ -1,0 +1,30 @@
+✔ old refresh after logout/relogin same owner + restart, storage delayed (37.563704ms)
+✔ logout during refresh, early events (10.029818ms)
+✔ A to B to A, held HTTP, delayed events, restart (14.847669ms)
+✔ two native panels share lock, second adopts canonical rotated token (8.886422ms)
+✔ CAS conflict after Web MST action, no restamp (5.41045ms)
+✔ old ACK arrives after newer same-owner login (11.297549ms)
+✔ old network failure cannot adopt new login as successful refresh (12.916442ms)
+✔ replay actual native refresh after new login and restart (7.86066ms)
+✔ held status entitlement after same-owner relogin cannot grant old result (8.172633ms)
+✔ forced reset stale completion cannot logout new same-owner login (7.449722ms)
+✔ early migration epoch change cancels pending native result before send (7.092711ms)
+✔ native refresh on migration, canonical ACK and no extra passive writes (11.924338ms)
+✔ legacy stale token rejected; native authority read restricted (15.079315ms)
+✔ network failure retains stored session (2.669497ms)
+✔ commit before publish, storage early ACK (7.729137ms)
+✔ commit before publish, storage late ACK (3.965475ms)
+✔ lost ACK resends exact action, one write (3.336314ms)
+✔ native explicit login/logout (7.911147ms)
+✔ status/check gets entitlement and identity without passive write (3.312169ms)
+✔ ordinary password change commits verified token before PUT (3.589524ms)
+✔ forced password reset canonically logs out (3.064694ms)
+✔ OTP actual event path commit before publish (9.106977ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 341.917111

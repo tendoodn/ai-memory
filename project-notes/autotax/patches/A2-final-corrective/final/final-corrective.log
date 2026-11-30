@@ -1,0 +1,20 @@
+✔ actual logout conflicts with same-epoch Web MST, safely reconciles early (38.675445ms)
+✔ actual logout conflicts with same-epoch Web MST, safely reconciles late (13.661284ms)
+✔ actual logout cannot rebase onto same-owner new epoch (12.882294ms)
+✔ actual logout cannot rebase onto different owner (11.193453ms)
+✔ double lost ACK after durable logout reconciles signed-out without fresh action (7.117966ms)
+✔ double transport failure retains retry and never restores same-epoch session (14.483384ms)
+✔ two consecutive conflicts leave visible failure, explicit retry completes same epoch (12.367804ms)
+✔ legacy explicit login after activation fails closed without bypass (7.040551ms)
+✔ same-epoch competing native token refresh does not defeat logout (22.254329ms)
+✔ failed initial authority read retains visible retry; real retry click completes (7.176189ms)
+✔ superseded logout never clears remembered credentials after new owner login (10.175149ms)
+✔ actual bundled legacy Web producer: preactivation relogin works; activated explicit login cannot downgrade (20.125234ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 292.279118

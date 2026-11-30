@@ -1,0 +1,24 @@
+✔ first Web seed writes once from unknown (12.392459ms)
+✔ 100 identical auth pushes with advancing timestamps cause zero writes and direct publishes (12.759121ms)
+ℹ {"reads":100,"writes":0,"events":0,"publishes":0,"acks":0}
+✔ identical stale push is silent (2.666929ms)
+✔ same token echo from extension retains persisted source (2.120153ms)
+✔ changed refresh token writes, preserving extension-refresh source (1.549775ms)
+✔ changed access token writes (3.94749ms)
+✔ explicit login flag change writes, identical subsequent flag is silent (1.800482ms)
+✔ inconsistent persisted copies are repaired, not deduplicated (2.176573ms)
+✔ implicit account switch remains blocked; explicit switch allowed (1.825279ms)
+✔ logout commits once, duplicate logout only acknowledges (2.64499ms)
+✔ logout fence blocks implicit or stale explicit login and allows new explicit login (2.262471ms)
+✔ old distinct revision remains rejected (1.148703ms)
+✔ queue serializes concurrent auth and MST commits (1.569725ms)
+✔ identical MST with later timestamp is a no-op; changed MST writes (1.66047ms)
+✔ wrong MST account and invalid origin remain rejected (1.251698ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 116.355235
