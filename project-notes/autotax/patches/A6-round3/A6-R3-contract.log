@@ -1,0 +1,16 @@
+PASS existing opener: current=101, updates=1, expected=1
+FAIL existing opener: current=202, updates=1, expected=0
+EXISTING 1 PASS 1 FAIL
+SPEC PASS reject stale ticket
+SPEC PASS reject stale route ABA
+SPEC PASS reject stale account switch
+SPEC PASS reject stale logout
+SPEC PASS reject stale same-user re-login
+SPEC PASS reject stale MST switch
+SPEC PASS reject stale store switch
+SPEC PASS reject stale remount
+SPEC PASS reject stale job replacement
+SPEC PASS visibility alone keeps context valid
+SPEC PASS fresh ticket can start after stale completion
+SPEC PASS accepted operation completes journal without navigating new route
+SPEC 12 PASS; contract model only, NOT product fix or Chrome acceptance
