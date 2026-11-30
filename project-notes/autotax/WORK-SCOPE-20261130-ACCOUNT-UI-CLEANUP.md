@@ -1,0 +1,3 @@
+# Account UI cleanup — Owner request 2026-11-30
+TEST/NO-GO; NO GITHUB ACTIONS / LOCAL BUILD ONLY.
+Base hddv test/account-ui-perf-20261130 b7e25437872420550960da55501e2653ada89543. Production main 7e4b4893d9e55abf8a5da96dc4c853b21624b458. Scope: docs/web/account-embedded.html, docs/web/account-theme-v11.css and docs/web/mst-share-v1.css only if proven safe; new focused tests under cloudflare/pages. Remove retired selectors only after checking HTML and JS; preserve live DOM, cascade, accessibility, business logic, payments and account identity. No root/lite shared shell or SW cache edits, no schema, no deployment. Keep A4 pagination/API scope separate. Evidence and commit follow.
