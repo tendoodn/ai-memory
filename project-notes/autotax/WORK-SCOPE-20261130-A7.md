@@ -1,2 +1,5 @@
 # A7 — exclusive strict XML cache decoder — 30/11/2026
 Owner explicitly confirmed exclusive scope in chat. TEST/NO-GO; only official/web/local-xml-v1.js and new tests/xml-cache/ on unified 81e775b03172e8a09bf5ca0b85ab60339a2a728d. Rebuild 19 baseline cases before edit; preserve strict guards, original bytes, locator and Cloud contract. Local proposal/detached candidate only, no product ref movement or integration before owner + real P0. No CHECKPOINT, deploy, package, DB, Web, shared parser, Cloud protocol or entitlement changes. NO GITHUB ACTIONS / LOCAL BUILD ONLY. Close with A7 follow-up handoff.
+
+## Closure confirmed by A8 — 30/11/2026
+STATUS: CLOSED / SCOPED PASS / WAITING INTEGRATION. [A7 R2](SESSION-HANDOFF-20261130-A7-R2.md), [A8 verification](SESSION-HANDOFF-20261130-A8-A7-ACCEPTANCE.md). Candidate 0c8500141067893b23918135e9c47d35778310e8; nine checksums verified; 46/46 scoped XML and no new FAIL in 52-file regression. No additional decoder work absent new defect. Owner + actual P0 gate remains; this closure does not authorize merge or production.
