@@ -216,3 +216,6 @@ See A8-SINGLE-ACCOUNT-QA-LOCK-20261130.md. A8 verified both cumulative SHA, A2 P
 
 ## GDT-RESILIENCE R1 — roadmap
 Owner yêu cầu lưu incidents/20261130-gdt-gateway/GDT-RESILIENCE-R1-ROADMAP.md: bảo toàn TLS hotfix, ba tầng kết nối, Admin monitor/cảnh báo 30 ngày, nhập CAPTCHA thủ công và kiểm thử failover, owner duyệt riêng trước phát hành. PLANNED / WAIT_P0 / TEST-NO-GO; A8 điều phối, chưa giao sửa code, không kích hoạt lịch tự động, không ảnh hưởng A3. Ưu tiên hạ tầng hiện có.
+
+## A8 — final single-account QA disposition
+See A8-SINGLE-ACCOUNT-QA-DISPOSITION-20261130.md. Four new original-suite red identities accepted as one superseded MST assertion and three fixture-context diagnostics only; raw57/79 remains. Legacy same-owner unversioned stale token after restart remains unresolved; no blanket waiver. A3 READY narrow safety-equivalence follow-up, A2/A5 HOLD. No repeat full52, no product changes. Diagnostic ZIP only with explicit owner approval, normal TEST/production NO-GO.
