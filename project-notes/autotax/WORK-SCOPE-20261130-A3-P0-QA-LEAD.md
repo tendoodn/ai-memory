@@ -1,0 +1,2 @@
+# A3 QA lead — streamlined P0
+Owner assigns independent QA under consolidated four-agent team. Scope harness/p0-final/ and A3 QA lead handoff only; preserve original 171 IDs and all safety assertions. A2 and A5 own source. Await exact compatible final A2/A5 patches, trees and receipts; do not rerun old candidate. One final unchanged original 52-file regression plus all affected safety tests, authorized Chrome essential matrix. No product edits, CHECKPOINT, merge/deploy/package, DB, cache bump or GitHub Actions. TEST/NO-GO. NO GITHUB ACTIONS / LOCAL BUILD ONLY.
