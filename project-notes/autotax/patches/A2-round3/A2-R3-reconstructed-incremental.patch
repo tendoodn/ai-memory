@@ -1,0 +1,306 @@
+diff --git a/official/background.js b/official/background.js
+index e77d362..d4dcc4f 100644
+--- a/official/background.js
++++ b/official/background.js
+@@ -183,83 +183,164 @@
+ // restart: durable ordering of no-op events requires a separate contract.
+ const authObserved=new Map();
+ let mstObserved=null;
+-const sameAuthTokens=(a,b)=>!!(a?.user?.id&&a.user.id===b?.user?.id&&
+- a.access_token===b.access_token&&a.refresh_token===b.refresh_token);
+-function commitAuthState(msg,source){
+- const task=async()=>{
+-  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT]);
+-  const old=data[AUTH_SYNC]||{},fence=data[AUTH_LOGOUT],stored=data[SESSION_STORE];
+-  const at=Number(msg.syncedAt)||0,now=Date.now();
+-  if(!at||at>now+300000)return {ok:false,error:'invalid_auth_time'};
+-  if(msg.state==='signed_out'){
+-   if(!msg.explicitLogout)return {ok:true,applied:false};
+-   if(fence?.at&&!stored&&old.state==='signed_out')return {ok:true,applied:false,unchanged:true};
+-   if(source==='web'&&!fence?.at&&at<Number(old.syncedAt||0))return {ok:true,applied:false};
+-   const logoutAt=Math.max(at,Number(old.syncedAt)||0,Number(fence?.at)||0,now);
+-   await chrome.storage.local.set({[SESSION_STORE]:null,[AUTH_SYNC]:{state:'signed_out',session:null,syncedAt:logoutAt,source:fence?.source||source,explicitLogout:true},[AUTH_LOGOUT]:{at:logoutAt,userId:stored?.user?.id||fence?.userId||'',source:fence?.source||source}});
+-   authObserved.clear();mstObserved=null;
+-   return {ok:true,applied:true};
+-  }
+-  const next=msg.session;
+-  if(msg.state!=='signed_in'||!next?.access_token||!next?.refresh_token||!next?.user?.id)return {ok:false,error:'invalid_session'};
+-  if(fence?.at&&(!msg.explicitLogin||at<=Number(fence.at)))return {ok:true,applied:false};
+-  if(!msg.explicitLogin&&stored?.user?.id&&stored.user.id!==next.user.id)return {ok:true,applied:false};
+-  if(source==='extension'&&!msg.explicitLogin&&!stored?.user?.id)return {ok:true,applied:false};
+-  // Readback inside the queue: both persisted copies must agree. A newer
+-  // transport timestamp alone is not a new login, nor a reason to republish.
+-  const durableAt=Number(old.syncedAt)||0;
+-  const consistent=!fence?.at&&old.state==='signed_in'&&durableAt>0&&sameAuthTokens(stored,old.session);
+-  // Same sender class and explicit intent only. A passive Web echo cannot
+-  // raise the floor for an explicit login or for the other sender class.
+-  const observationKey=(source==='extension'?'extension':'web')+':'+!!msg.explicitLogin;
+-  const seen=authObserved.get(observationKey);
+-  const observedAt=consistent&&seen?.durableAt===durableAt&&
+-   seen.explicitLogin===!!old.explicitLogin&&sameAuthTokens(seen.session,old.session)?seen.at:durableAt;
+-  if(consistent&&!!old.explicitLogin===!!msg.explicitLogin&&sameAuthTokens(stored,next)){
+-   if(at>observedAt)authObserved.set(observationKey,{durableAt,session:old.session,explicitLogin:!!old.explicitLogin,at});
+-   return {ok:true,applied:false,unchanged:true};
+-  }
+-  if(at<durableAt)return {ok:true,applied:false};
+-  if(observedAt>durableAt&&at<=observedAt)return {ok:true,applied:false,staleObservation:true};
+-  await chrome.storage.local.set({[SESSION_STORE]:next,[AUTH_SYNC]:{state:'signed_in',session:next,syncedAt:at,source:source==='extension'&&!msg.explicitLogin?'extension-refresh':source,explicitLogin:!!msg.explicitLogin},[AUTH_LOGOUT]:null});
+-  authObserved.clear();
+-  if(fence?.at||stored?.user?.id!==next.user.id)mstObserved=null;
+-  return {ok:true,applied:true};
+- };
+- const result=authWriteQueue.then(task,task);authWriteQueue=result.catch(()=>{});return result;
+-}
+-chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+- if(msg?.type!=='autotax-auth-commit-v12')return;
+- let source='';try{const u=new URL(sender?.url||'');if(u.origin==='https://tracuuhoadon.top')source='web';else if(sender.id===chrome.runtime.id&&u.href.startsWith(chrome.runtime.getURL('index.html')))source='extension';}catch{}
+- if(!source){reply({ok:false,error:'invalid_source'});return false;}
+- commitAuthState(msg,source).then(reply,()=>reply({ok:false,error:'auth_storage_failed'}));return true;
+-});
+-
+-const WEB_MST_SYNC='autotax_selected_mst_sync_v124g';
+-function commitWebMst(msg){
+- const task=async()=>{
+-  const userId=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,''),at=Number(msg.syncedAt);
+-  if(!/^[0-9a-f-]{36}$/i.test(userId)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!Number.isSafeInteger(at)||at<=0||at>Date.now()+300000)return {ok:false};
+-  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_LOGOUT,WEB_MST_SYNC]);
+-  if(data[AUTH_LOGOUT]?.at||data[SESSION_STORE]?.user?.id!==userId)return {ok:false};
+-  const old=data[WEB_MST_SYNC];
+-  // Proposed Web contract: selection is a new explicit user action; echo
+-  // is only a snapshot. Legacy messages cannot authorize same-MST retry.
+-  if(msg.intent!==undefined&&msg.intent!=='selection'&&msg.intent!=='echo')return {ok:false};
+-  if(msg.intent==='echo')return {ok:true,applied:false};
+-  if(old?.userId===userId){
+-   const durableAt=Number(old.syncedAt)||0;
+-   const observedAt=mstObserved?.userId===userId&&mstObserved.mst===old.mst&&
+-    mstObserved.durableAt===durableAt?mstObserved.at:durableAt;
+-   if(at<=observedAt)return {ok:true,applied:false};
+-   if(old.mst===mst){
+-    mstObserved={userId,mst,durableAt,at};
+-    return {ok:true,applied:false,...(msg.intent==='selection'?{retryCredential:true}:{})};
+-   }
+-  }
+-  await chrome.storage.local.set({[WEB_MST_SYNC]:{userId,mst,syncedAt:at,source:'web'}});
+-  mstObserved=null;
+-  return {ok:true,applied:true};
++// A2 retry lifecycle. RAM only: no credential or outcome persisted in
++// auth/MST metadata. Entries are bounded and invalidated by login/logout.
++let mstCredentialEpoch=0;
++const mstCredentialJobs=new Map();
++const MST_CREDENTIAL_JOB_LIMIT=32;
++function resetMstCredentialJobs(){
++ mstCredentialEpoch++;
++ mstCredentialJobs.clear();
++}
++const mstCredentialJobKey=(uid,mst)=>uid+':'+mst;
++function needsMstCredential(uid,mst){
++ const job=mstCredentialJobs.get(mstCredentialJobKey(uid,mst));
++ return !job||(!job.inflight&&!job.success);
++}
++async function validMstCredentialJob(job,checkSelection){
++ const data=await chrome.storage.local.get([SESSION_STORE,AUTH_LOGOUT,WEB_MST_SYNC]);
++ return job.epoch===mstCredentialEpoch&&!data[AUTH_LOGOUT]?.at&&
++  data[SESSION_STORE]?.user?.id===job.uid&&(!checkSelection||
++   (data[WEB_MST_SYNC]?.userId===job.uid&&data[WEB_MST_SYNC]?.mst===job.mst));
++}
++async function cacheOwnedMstCredential(msg,sender){
++ if(!String(sender?.url||'').startsWith('https://tracuuhoadon.top/'))return {ok:false};
++ const uid=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,'');
++ if(!/^[0-9a-f-]{36}$/i.test(uid)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return {ok:false};
++ // Legacy callers remain refresh-capable; an explicit password-updated
++ // message must never be suppressed by a previous selection success.
++ if(msg.reason!==undefined&&msg.reason!=='selection'&&msg.reason!=='credential-updated')return {ok:false};
++ const selection=msg.reason==='selection',epoch=mstCredentialEpoch;
++ if(!await validMstCredentialJob({uid,mst,epoch},selection))return {ok:false};
++ const key=mstCredentialJobKey(uid,mst);
++ let job=mstCredentialJobs.get(key);
++ if(!job){
++  // Never evict an in-flight job to allow duplicate reads for the same key.
++  if(mstCredentialJobs.size>=MST_CREDENTIAL_JOB_LIMIT){
++   const victim=[...mstCredentialJobs].find(([,v])=>!v.inflight);
++   if(!victim)return {ok:false,error:'credential_busy'};
++   mstCredentialJobs.delete(victim[0]);
++  }
++  job={uid,mst,epoch,success:false,inflight:null,version:0,selectionOnly:selection};
++  mstCredentialJobs.set(key,job);
++ }
++ if(selection&&job.success&&!job.inflight)return {ok:true,mst,unchanged:true};
++ if(!selection){
++  job.version++;job.success=false;job.selectionOnly=false;
++ }
++ if(job.inflight)return job.inflight;
++ job.selectionOnly=selection;
++ // The promise is registered before the first async read. Both tabs share
++ // one worker job. An update during a read invalidates its result and
++ // requests a trailing read of the newly committed Web credential.
++ const run=async()=>{
++  for(;;){
++   const version=job.version,checkSelection=job.selectionOnly;
++   if(!await validMstCredentialJob(job,checkSelection))return {ok:false};
++   const result=await readLastWebMstCredential(uid,mst);
++   if(job.epoch!==mstCredentialEpoch)return {ok:false};
++   if(version!==job.version)continue;
++   if(!result?.ok||result.mst!==mst||!result.password)return {ok:false};
++   // Revalidate under the same serialized auth/MST writer before committing
++   // the encrypted cache. The slow Web read itself never holds this queue.
++   const commit=async()=>{
++    if(version!==job.version||!await validMstCredentialJob(job,checkSelection)||version!==job.version)return false;
++    if(typeof globalThis.DemoSecureStorage?.setItem!=='function')return false;
++    await globalThis.DemoSecureStorage.setItem('gdt:'+uid+':'+mst,result.password);
++    if(version!==job.version||!await validMstCredentialJob(job,checkSelection)||version!==job.version)return false;
++    void chrome.runtime.sendMessage({type:'autotax-owned-mst-password-ready',userId:uid,mst}).catch(()=>{});
++    job.success=true;
++    return true;
++   };
++   const committed=authWriteQueue.then(commit,commit);
++   authWriteQueue=committed.catch(()=>{});
++   const ok=await committed;
++   if(job.epoch!==mstCredentialEpoch)return {ok:false};
++   if(version!==job.version)continue;
++   return ok?{ok:true,mst}:{ok:false};
++  }
++ };
++ job.inflight=Promise.resolve().then(run).catch(()=>({ok:false})).finally(()=>{job.inflight=null});
++ return job.inflight;
++}
++const sameAuthTokens=(a,b)=>!!(a?.user?.id&&a.user.id===b?.user?.id&&
++ a.access_token===b.access_token&&a.refresh_token===b.refresh_token);
++function commitAuthState(msg,source){
++ const task=async()=>{
++  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT]);
++  const old=data[AUTH_SYNC]||{},fence=data[AUTH_LOGOUT],stored=data[SESSION_STORE];
++  const at=Number(msg.syncedAt)||0,now=Date.now();
++  if(!at||at>now+300000)return {ok:false,error:'invalid_auth_time'};
++  if(msg.state==='signed_out'){
++   if(!msg.explicitLogout)return {ok:true,applied:false};
++   if(fence?.at&&!stored&&old.state==='signed_out')return {ok:true,applied:false,unchanged:true};
++   if(source==='web'&&!fence?.at&&at<Number(old.syncedAt||0))return {ok:true,applied:false};
++   const logoutAt=Math.max(at,Number(old.syncedAt)||0,Number(fence?.at)||0,now);
++   await chrome.storage.local.set({[SESSION_STORE]:null,[AUTH_SYNC]:{state:'signed_out',session:null,syncedAt:logoutAt,source:fence?.source||source,explicitLogout:true},[AUTH_LOGOUT]:{at:logoutAt,userId:stored?.user?.id||fence?.userId||'',source:fence?.source||source}});
++   authObserved.clear();mstObserved=null;resetMstCredentialJobs();
++   return {ok:true,applied:true};
++  }
++  const next=msg.session;
++  if(msg.state!=='signed_in'||!next?.access_token||!next?.refresh_token||!next?.user?.id)return {ok:false,error:'invalid_session'};
++  if(fence?.at&&(!msg.explicitLogin||at<=Number(fence.at)))return {ok:true,applied:false};
++  if(!msg.explicitLogin&&stored?.user?.id&&stored.user.id!==next.user.id)return {ok:true,applied:false};
++  if(source==='extension'&&!msg.explicitLogin&&!stored?.user?.id)return {ok:true,applied:false};
++  // Readback inside the queue: both persisted copies must agree. A newer
++  // transport timestamp alone is not a new login, nor a reason to republish.
++  const durableAt=Number(old.syncedAt)||0;
++  const consistent=!fence?.at&&old.state==='signed_in'&&durableAt>0&&sameAuthTokens(stored,old.session);
++  // Same sender class and explicit intent only. A passive Web echo cannot
++  // raise the floor for an explicit login or for the other sender class.
++  const observationKey=(source==='extension'?'extension':'web')+':'+!!msg.explicitLogin;
++  const seen=authObserved.get(observationKey);
++  const observedAt=consistent&&seen?.durableAt===durableAt&&
++   seen.explicitLogin===!!old.explicitLogin&&sameAuthTokens(seen.session,old.session)?seen.at:durableAt;
++  if(consistent&&!!old.explicitLogin===!!msg.explicitLogin&&sameAuthTokens(stored,next)){
++   if(at>observedAt)authObserved.set(observationKey,{durableAt,session:old.session,explicitLogin:!!old.explicitLogin,at});
++   return {ok:true,applied:false,unchanged:true};
++  }
++  if(at<durableAt)return {ok:true,applied:false};
++  if(observedAt>durableAt&&at<=observedAt)return {ok:true,applied:false,staleObservation:true};
++  await chrome.storage.local.set({[SESSION_STORE]:next,[AUTH_SYNC]:{state:'signed_in',session:next,syncedAt:at,source:source==='extension'&&!msg.explicitLogin?'extension-refresh':source,explicitLogin:!!msg.explicitLogin},[AUTH_LOGOUT]:null});
++  authObserved.clear();
++  if(fence?.at||stored?.user?.id!==next.user.id)mstObserved=null;
++  if(fence?.at||stored?.user?.id!==next.user.id||msg.explicitLogin)resetMstCredentialJobs();
++  return {ok:true,applied:true};
++ };
++ const result=authWriteQueue.then(task,task);authWriteQueue=result.catch(()=>{});return result;
++}
++chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
++ if(msg?.type!=='autotax-auth-commit-v12')return;
++ let source='';try{const u=new URL(sender?.url||'');if(u.origin==='https://tracuuhoadon.top')source='web';else if(sender.id===chrome.runtime.id&&u.href.startsWith(chrome.runtime.getURL('index.html')))source='extension';}catch{}
++ if(!source){reply({ok:false,error:'invalid_source'});return false;}
++ commitAuthState(msg,source).then(reply,()=>reply({ok:false,error:'auth_storage_failed'}));return true;
++});
++
++const WEB_MST_SYNC='autotax_selected_mst_sync_v124g';
++function commitWebMst(msg){
++ const task=async()=>{
++  const userId=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,''),at=Number(msg.syncedAt);
++  if(!/^[0-9a-f-]{36}$/i.test(userId)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!Number.isSafeInteger(at)||at<=0||at>Date.now()+300000)return {ok:false};
++  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_LOGOUT,WEB_MST_SYNC]);
++  if(data[AUTH_LOGOUT]?.at||data[SESSION_STORE]?.user?.id!==userId)return {ok:false};
++  const old=data[WEB_MST_SYNC];
++  // Proposed Web contract: selection is a new explicit user action; echo
++  // is only a snapshot. Legacy messages cannot authorize same-MST retry.
++  if(msg.intent!==undefined&&msg.intent!=='selection'&&msg.intent!=='echo')return {ok:false};
++  if(msg.intent==='echo')return {ok:true,applied:false};
++  if(old?.userId===userId){
++   const durableAt=Number(old.syncedAt)||0;
++   const observedAt=mstObserved?.userId===userId&&mstObserved.mst===old.mst&&
++    mstObserved.durableAt===durableAt?mstObserved.at:durableAt;
++   if(at<=observedAt)return {ok:true,applied:false};
++   if(old.mst===mst){
++    mstObserved={userId,mst,durableAt,at};
++    return {ok:true,applied:false,...(msg.intent==='selection'&&needsMstCredential(userId,mst)?{retryCredential:true}:{})};
++   }
++  }
++  await chrome.storage.local.set({[WEB_MST_SYNC]:{userId,mst,syncedAt:at,source:'web'}});
++  mstObserved=null;
++  return {ok:true,applied:true,...(needsMstCredential(userId,mst)?{}:{credentialNeeded:false})};
+  };
+  // Share the existing auth write queue so account/logout commits and Web MST
+  // commits cannot race each other across different content-script tabs.
+@@ -1640,19 +1721,4 @@
+   if(msg?.type==='autotax-web-cache-owned-mst-password'){
+-    (async()=>{
+-      if(!String(sender?.url||'').startsWith('https://tracuuhoadon.top/'))return {ok:false};
+-      const uid=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,'');
+-      if(!/^[0-9a-f-]{36}$/i.test(uid)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
+-        return {ok:false};
+-      if(await currentAutoTaxAccountId()!==uid)return {ok:false};
+-      const result=await readLastWebMstCredential(uid,mst);
+-      if(!result?.ok||result.mst!==mst||!result.password)return {ok:false};
+-      if(await currentAutoTaxAccountId()!==uid)return {ok:false};
+-      // Store only as AES-GCM encrypted extension credential. Notify a running
+-      // Side Panel AFTER IndexedDB has committed so it can refill the same MST.
+-      await globalThis.DemoSecureStorage?.setItem('gdt:'+uid+':'+mst,result.password);
+-      void chrome.runtime.sendMessage({type:'autotax-owned-mst-password-ready',
+-       userId:uid,mst}).catch(()=>{});
+-      return {ok:true,mst};
+-    })().then(reply,()=>reply({ok:false}));
++    cacheOwnedMstCredential(msg,sender).then(reply,()=>reply({ok:false}));
+     return true;
+   }
+diff --git a/official/web-auth-sync.js b/official/web-auth-sync.js
+index de711ce..246cbee 100644
+--- a/official/web-auth-sync.js
++++ b/official/web-auth-sync.js
+@@ -197,20 +197,20 @@
+    if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+    const state=await readState();
+    if(state.state!=='signed_in'||state.session?.user?.id!==userId)return;
+-   await chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst});
+-  })().catch(error=>console.warn('AutoTax: Web MST password sync retry:',error.message));
+-  return;
+- }
+- if(msg.type==='pull'){void publish();void publishMst();return}
+- if(msg.type==='mst-push'){
+-  void (async()=>{
+-   const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
+-   if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+-   const result=await chrome.runtime.sendMessage({type:'autotax-web-mst-select-v1',userId,mst,syncedAt:msg.syncedAt,intent:msg.intent});
+-   if(!result?.ok||(!result.applied&&!result.retryCredential))return;
+-   // A winning selection or a fresh explicit reselect may use the existing
+-   // owner-checked credential path. Passive echoes never request a retry.
+-   void chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst}).catch(()=>{});
++   await chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst,reason:'credential-updated'});
++  })().catch(error=>console.warn('AutoTax: Web MST password sync retry:',error.message));
++  return;
++ }
++ if(msg.type==='pull'){void publish();void publishMst();return}
++ if(msg.type==='mst-push'){
++  void (async()=>{
++   const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
++   if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
++   const result=await chrome.runtime.sendMessage({type:'autotax-web-mst-select-v1',userId,mst,syncedAt:msg.syncedAt,intent:msg.intent});
++   if(!result?.ok||result.credentialNeeded===false||(!result.applied&&!result.retryCredential))return;
++   // A winning selection or a fresh explicit reselect may use the existing
++   // owner-checked credential path. Passive echoes never request a retry.
++   void chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst,reason:'selection'}).catch(()=>{});
+   })().catch(error=>console.warn('AutoTax MST web sync:',error.message));
+   return;
+  }
