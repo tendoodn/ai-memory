@@ -1,0 +1,92 @@
+TAP version 13
+# Subtest: retire dedicated offline receipt and template exports
+ok 1 - retire dedicated offline receipt and template exports
+  ---
+  duration_ms: 1.112686
+  type: 'test'
+  ...
+# Subtest: retain catalog/matching seam until coordinated caller removal
+ok 2 - retain catalog/matching seam until coordinated caller removal
+  ---
+  duration_ms: 1.249298
+  type: 'test'
+  ...
+# Subtest: keep product creation workbook pending direct dependency review
+ok 3 - keep product creation workbook pending direct dependency review
+  ---
+  duration_ms: 4.685261
+  type: 'test'
+  ...
+# Subtest: ordinary invoice reports and 46/62 projection work without retired export API
+ok 4 - ordinary invoice reports and 46/62 projection work without retired export API
+  ---
+  duration_ms: 24.296841
+  type: 'test'
+  ...
+# Subtest: opening stock K and imported-invoice markers remain independent
+ok 5 - opening stock K and imported-invoice markers remain independent
+  ---
+  duration_ms: 4.490436
+  type: 'test'
+  ...
+# Subtest: HOLD: shared Web/Lite wiring must remove retired receipt callers before application
+not ok 6 - HOLD: shared Web/Lite wiring must remove retired receipt callers before application
+  ---
+  duration_ms: 0.974373
+  type: 'test'
+  location: '/mnt/data/a7-r5/candidate/tests/sku-excel-retirement/offline-inbound.test.mjs:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Retired caller still active in web-results.js
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a7-r5/candidate/tests/sku-excel-retirement/offline-inbound.test.mjs:63:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: HOLD: full retirement needs A5 root/Lite UI and module detachment
+not ok 7 - HOLD: full retirement needs A5 root/Lite UI and module detachment
+  ---
+  duration_ms: 0.670616
+  type: 'test'
+  location: '/mnt/data/a7-r5/candidate/tests/sku-excel-retirement/offline-inbound.test.mjs:65:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Retired UI/module still active: docs/index.html
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a7-r5/candidate/tests/sku-excel-retirement/offline-inbound.test.mjs:66:67)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 5
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106.971243

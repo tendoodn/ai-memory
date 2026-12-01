@@ -1,0 +1,7 @@
+Base remote main: a6b59aaf78a90e65589357d3c272513d4ef200c4
+API metadata: 568 blobs; exact recomputed base tree: ac01338d42f0de3729b3c2874fa7ab336e3731cb
+Metadata-only reconstruction; 20 physical source blobs individually checked; not a full checkout.
+Changed path docs/web/tendoo-import.js: ('100644', '81b2acc07926f814f86bd4f624022692c303f55e') -> 304d759062adbbc88213c5e98081f486f46c5cd7; SHA256 4636ad3b25fa37c9aec234f41b936b5789ab694038276ec1251e05c4beba0602
+Changed path tests/sku-excel-retirement/offline-inbound.test.mjs: None -> f54446f7a4a2634396c64fcc0a1799876ae9252c; SHA256 fcde07b79ea48f4ca4400833d07b88e2f46a4bf7ca83f7b05e049402445aa5c4
+CONDITIONAL candidate expected Git tree: 3e8ecd7fce194c0eac708d92cad39337aac81923, 569 blobs; NOT physically verified complete tree; no remote commit/ref.
+HOLD: existing shared WebResults and root/Lite callers still active. Do not use/deploy candidate alone.
