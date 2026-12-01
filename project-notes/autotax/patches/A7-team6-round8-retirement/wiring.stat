@@ -1,0 +1,14 @@
+ cloudflare/pages/build.mjs        |   7 +-
+ docs/autotax-ui-v1249.css         |  28 +--
+ docs/index.html                   |  64 +------
+ docs/lite/index.html              |  66 +------
+ docs/lite/sw.js                   |  10 +-
+ docs/sw.js                        |   4 +-
+ docs/web/interactive-hover-v1.css |   8 +-
+ docs/web/lazy-modules-v130.js     |   5 -
+ docs/web/premium-shell-v2.js      |   1 -
+ docs/web/ux-fixes-v132.css        |  77 --------
+ docs/web/web-results.js           | 362 +-------------------------------------
+ docs/web/web.css                  | 167 +-----------------
+ docs/web/web.js                   |   2 +-
+ 13 files changed, 38 insertions(+), 763 deletions(-)

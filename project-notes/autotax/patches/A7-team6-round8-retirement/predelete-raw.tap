@@ -1,0 +1,39 @@
+TAP version 13
+# Subtest: physical custody: complete locked tree and every physical blob
+ok 1 - physical custody: complete locked tree and every physical blob
+  ---
+  duration_ms: 79.655518
+  type: 'test'
+  ...
+# Subtest: detachment: mandatory shared callers contain no retired symbols
+ok 2 - detachment: mandatory shared callers contain no retired symbols
+  ---
+  duration_ms: 6.267179
+  type: 'test'
+  ...
+# Subtest: detachment: full tracked runtime/build/script graph, no missing inputs
+not ok 3 - detachment: full tracked runtime/build/script graph, no missing inputs
+  ---
+  duration_ms: 150.523798
+  type: 'test'
+  location: '/tmp/a7r8/evidence/round7-gates.test.mjs:49:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    missing runtime 0/269; literal references 1
+    docs/web/pdf.js:532: const compact=['receipt','ticketsale','ticketvat'].includes(kind)?kind:false,stock=kind==='stock'||kind==='agent',vat=kind==='vat'||kind==='vatm',sale=kind==='sale'||kind==='salem'
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/a7r8/evidence/round7-gates.test.mjs:50:182)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Tes¶»§q«^
