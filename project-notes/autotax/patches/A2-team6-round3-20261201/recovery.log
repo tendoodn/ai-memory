@@ -1,0 +1,17 @@
+A2 Round3 recovery-only evidence; full source incomplete, no product changes
+v24.22.3
+git version 2.53.0
+Python 3.14.4
+fa14691b115cc48267446f8dbdc2d1fcccfd5264975112e5aefa764b133fcac3  recover.py
+51dd8bd85153848f4be3ee86f707f408308b00c01fb905eef55db81798b3d8a6  pristine-tree.json
+b3f221e3e56e081768192e89010e867cb5c962964ed0ee43d1928d7b590d9a5d  r85-tree.json
+36d9d49bbe099ca70cc60468b26d125b98b975da9187e2410d6ab2c6ad7314ba  make-plans.py
+460a6c21a2a1793bdd771b53fcae1e9aa30fbccb95deb0f6600e45e27f0aca3e  ingest-plan.py
+3608c59a9fd0b1a627b2c5294edda31a365be84fc5857b955e3f62194dbbf6fd  verified-inventory.txt
+14c89c7e30410a9fefb08004d5c796fb21b4c2146963520ea2493866bdd2d4c7  missing-inventory.txt
+Web main: 3a28e197bd835833fa8dbe46a275518d01d09cfb
+Web paths: 567
+pristine 177 / 696 missing 519 missing unique 432
+r85 180 / 691 missing 511 missing unique 417
+union 601 verified unique 136 verified bytes 3467346 missing unique 465 missing bytes 6103561
+Tax full tree NOT_RUN; integrated pair tests NOT_RUN
