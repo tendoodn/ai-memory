@@ -1,0 +1,190 @@
+diff --git a/official/web/pdf.js b/official/web/pdf.js
+--- a/official/web/pdf.js
++++ b/official/web/pdf.js
+@@ -109,5 +109,17 @@
+   // ---------- Trang + chữ ----------
+   const W = 595.28, H = 841.89, M = 28; // A4, khung viền cách mép 10 mm
+-  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 30; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 47, FOOTER_RULE = H - M - 26; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  // Keep both rebuilt-PDF notices centered above the existing lookup divider.
++  function drawRebuiltNotice(doc, x, w, ruleY, color) {
++    const lines = [
++      ['Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', 7.3, ruleY - 18],
++      ['!!! LƯU Ý : ĐÂY LÀ HĐ DỰNG LẠI, KHÔNG PHẢI HĐ GỐC, ĐỂ NHẬN HĐ GỐC VUI LÒNG DÙNG LINK TRA CỨU BÊN DƯỚI HOẶC LIÊN HỆ ĐỐI TÁC', 6.6, ruleY - 8.5],
++    ];
++    for (const [text, maxSize, y] of lines) {
++      const width = doc.width(text, maxSize, 1);
++      const size = Math.floor(Math.min(maxSize, maxSize * (w - 4) / width) * 100) / 100;
++      doc.text(x, y, text, { size, bold: true, color, w, align: 'center' });
++    }
++  }
+   const hex4 = (n) => n.toString(16).padStart(4, '0');
+   const num = (v) => (Math.round(v * 100) / 100).toString();
+@@ -599,10 +611,10 @@
+     doc.pages.forEach((ops, i) => {
+       doc.ops = ops;
+-      // Một cảnh báo duy nhất ở đầu mỗi trang PDF dựng; màu đỏ và in đậm toàn bộ câu.
++      // Hai cảnh báo PDF dựng, in đậm màu đỏ, phía trên đường kẻ tra cứu.
+-      doc.text(X0, BOTTOM - 9, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.3, bold: true, color: RED, w: CW, align: 'center' });
++      drawRebuiltNotice(doc, X0, CW, FOOTER_RULE, RED);
+       // Outer black page frame removed. Original table rows/columns remain untouched.
+-      doc.line(M, BOTTOM + 4, W - M, BOTTOM + 4, LIGHT, 0.4);
++      doc.line(M, FOOTER_RULE, W - M, FOOTER_RULE, LIGHT, 0.4);
+-      if (look) doc.para(X0, BOTTOM + 8, look, CW - 60, { size: 7.5, color: MUTED });
++      if (look) doc.para(X0, FOOTER_RULE + 4, look, CW - 60, { size: 7.5, color: MUTED });
+-      doc.text(X0, BOTTOM + 8, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
++      doc.text(X0, FOOTER_RULE + 4, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
+     });
+     return doc.build(`Hóa đơn ${khhdon} số ${shdon}`);
+diff --git a/official-no-cloud/web/pdf.js b/official-no-cloud/web/pdf.js
+--- a/official-no-cloud/web/pdf.js
++++ b/official-no-cloud/web/pdf.js
+@@ -109,5 +109,17 @@
+   // ---------- Trang + chữ ----------
+   const W = 595.28, H = 841.89, M = 28; // A4, khung viền cách mép 10 mm
+-  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 30; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 47, FOOTER_RULE = H - M - 26; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  // Keep both rebuilt-PDF notices centered above the existing lookup divider.
++  function drawRebuiltNotice(doc, x, w, ruleY, color) {
++    const lines = [
++      ['Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', 7.3, ruleY - 18],
++      ['!!! LƯU Ý : ĐÂY LÀ HĐ DỰNG LẠI, KHÔNG PHẢI HĐ GỐC, ĐỂ NHẬN HĐ GỐC VUI LÒNG DÙNG LINK TRA CỨU BÊN DƯỚI HOẶC LIÊN HỆ ĐỐI TÁC', 6.6, ruleY - 8.5],
++    ];
++    for (const [text, maxSize, y] of lines) {
++      const width = doc.width(text, maxSize, 1);
++      const size = Math.floor(Math.min(maxSize, maxSize * (w - 4) / width) * 100) / 100;
++      doc.text(x, y, text, { size, bold: true, color, w, align: 'center' });
++    }
++  }
+   const hex4 = (n) => n.toString(16).padStart(4, '0');
+   const num = (v) => (Math.round(v * 100) / 100).toString();
+@@ -599,10 +611,10 @@
+     doc.pages.forEach((ops, i) => {
+       doc.ops = ops;
+-      // Một cảnh báo duy nhất ở đầu mỗi trang PDF dựng; màu đỏ và in đậm toàn bộ câu.
++      // Hai cảnh báo PDF dựng, in đậm màu đỏ, phía trên đường kẻ tra cứu.
+-      doc.text(X0, BOTTOM - 9, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.3, bold: true, color: RED, w: CW, align: 'center' });
++      drawRebuiltNotice(doc, X0, CW, FOOTER_RULE, RED);
+       // Outer black page frame removed. Original table rows/columns remain untouched.
+-      doc.line(M, BOTTOM + 4, W - M, BOTTOM + 4, LIGHT, 0.4);
++      doc.line(M, FOOTER_RULE, W - M, FOOTER_RULE, LIGHT, 0.4);
+-      if (look) doc.para(X0, BOTTOM + 8, look, CW - 60, { size: 7.5, color: MUTED });
++      if (look) doc.para(X0, FOOTER_RULE + 4, look, CW - 60, { size: 7.5, color: MUTED });
+-      doc.text(X0, BOTTOM + 8, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
++      doc.text(X0, FOOTER_RULE + 4, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
+     });
+     return doc.build(`Hóa đơn ${khhdon} số ${shdon}`);
+diff --git a/official/web/pdf-ai-v10.js b/official/web/pdf-ai-v10.js
+--- a/official/web/pdf-ai-v10.js
++++ b/official/web/pdf-ai-v10.js
+@@ -101,5 +101,17 @@
+   // ---------- Trang + chữ ----------
+   const W = 595.28, H = 841.89, M = 28; // A4, khung viền cách mép 10 mm
+-  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 30; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 47, FOOTER_RULE = H - M - 26; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  // Keep both rebuilt-PDF notices centered above the existing lookup divider.
++  function drawRebuiltNotice(doc, x, w, ruleY, color) {
++    const lines = [
++      ['Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', 7.3, ruleY - 18],
++      ['!!! LƯU Ý : ĐÂY LÀ HĐ DỰNG LẠI, KHÔNG PHẢI HĐ GỐC, ĐỂ NHẬN HĐ GỐC VUI LÒNG DÙNG LINK TRA CỨU BÊN DƯỚI HOẶC LIÊN HỆ ĐỐI TÁC', 6.6, ruleY - 8.5],
++    ];
++    for (const [text, maxSize, y] of lines) {
++      const width = doc.width(text, maxSize, 1);
++      const size = Math.floor(Math.min(maxSize, maxSize * (w - 4) / width) * 100) / 100;
++      doc.text(x, y, text, { size, bold: true, color, w, align: 'center' });
++    }
++  }
+   const hex4 = (n) => n.toString(16).padStart(4, '0');
+   const num = (v) => (Math.round(v * 100) / 100).toString();
+@@ -675,10 +687,10 @@
+     doc.pages.forEach((ops, i) => {
+       doc.ops = ops;
+-      // Một cảnh báo duy nhất ở đầu mỗi trang PDF dựng; màu đỏ và in đậm toàn bộ câu.
++      // Hai cảnh báo PDF dựng, in đậm màu đỏ, phía trên đường kẻ tra cứu.
+-      doc.text(M, 10, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.5, bold: true, color: RED, w: W - 2 * M, align: 'center' });
++      drawRebuiltNotice(doc, X0, CW, FOOTER_RULE, RED);
+       doc.rect(M, FRAME, W - 2 * M, H - M - FRAME, { lw: 1 });
+-      doc.line(M, BOTTOM + 4, W - M, BOTTOM + 4, LIGHT, 0.4);
++      doc.line(M, FOOTER_RULE, W - M, FOOTER_RULE, LIGHT, 0.4);
+-      if (look) doc.para(X0, BOTTOM + 8, look, CW - 60, { size: 7.5, color: MUTED });
++      if (look) doc.para(X0, FOOTER_RULE + 4, look, CW - 60, { size: 7.5, color: MUTED });
+-      doc.text(X0, BOTTOM + 8, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
++      doc.text(X0, FOOTER_RULE + 4, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
+     });
+     return options.capturePng===true ? doc.renderPng() : doc.build(`Hóa đơn ${khhdon} số ${shdon}`);
+diff --git a/official-no-cloud/web/pdf-ai-v10.js b/official-no-cloud/web/pdf-ai-v10.js
+--- a/official-no-cloud/web/pdf-ai-v10.js
++++ b/official-no-cloud/web/pdf-ai-v10.js
+@@ -101,5 +101,17 @@
+   // ---------- Trang + chữ ----------
+   const W = 595.28, H = 841.89, M = 28; // A4, khung viền cách mép 10 mm
+-  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 30; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 47, FOOTER_RULE = H - M - 26; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  // Keep both rebuilt-PDF notices centered above the existing lookup divider.
++  function drawRebuiltNotice(doc, x, w, ruleY, color) {
++    const lines = [
++      ['Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', 7.3, ruleY - 18],
++      ['!!! LƯU Ý : ĐÂY LÀ HĐ DỰNG LẠI, KHÔNG PHẢI HĐ GỐC, ĐỂ NHẬN HĐ GỐC VUI LÒNG DÙNG LINK TRA CỨU BÊN DƯỚI HOẶC LIÊN HỆ ĐỐI TÁC', 6.6, ruleY - 8.5],
++    ];
++    for (const [text, maxSize, y] of lines) {
++      const width = doc.width(text, maxSize, 1);
++      const size = Math.floor(Math.min(maxSize, maxSize * (w - 4) / width) * 100) / 100;
++      doc.text(x, y, text, { size, bold: true, color, w, align: 'center' });
++    }
++  }
+   const hex4 = (n) => n.toString(16).padStart(4, '0');
+   const num = (v) => (Math.round(v * 100) / 100).toString();
+@@ -675,10 +687,10 @@
+     doc.pages.forEach((ops, i) => {
+       doc.ops = ops;
+-      // Một cảnh báo duy nhất ở đầu mỗi trang PDF dựng; màu đỏ và in đậm toàn bộ câu.
++      // Hai cảnh báo PDF dựng, in đậm màu đỏ, phía trên đường kẻ tra cứu.
+-      doc.text(M, 10, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.5, bold: true, color: RED, w: W - 2 * M, align: 'center' });
++      drawRebuiltNotice(doc, X0, CW, FOOTER_RULE, RED);
+       doc.rect(M, FRAME, W - 2 * M, H - M - FRAME, { lw: 1 });
+-      doc.line(M, BOTTOM + 4, W - M, BOTTOM + 4, LIGHT, 0.4);
++      doc.line(M, FOOTER_RULE, W - M, FOOTER_RULE, LIGHT, 0.4);
+-      if (look) doc.para(X0, BOTTOM + 8, look, CW - 60, { size: 7.5, color: MUTED });
++      if (look) doc.para(X0, FOOTER_RULE + 4, look, CW - 60, { size: 7.5, color: MUTED });
+-      doc.text(X0, BOTTOM + 8, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
++      doc.text(X0, FOOTER_RULE + 4, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
+     });
+     return options.capturePng===true ? doc.renderPng() : doc.build(`Hóa đơn ${khhdon} số ${shdon}`);
+diff --git a/docs/web/pdf.js b/docs/web/pdf.js
+--- a/docs/web/pdf.js
++++ b/docs/web/pdf.js
+@@ -103,5 +103,17 @@
+   // ---------- Trang + chữ ----------
+   const W = 595.28, H = 841.89, M = 28; // A4, khung viền cách mép 10 mm
+-  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 30; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 47, FOOTER_RULE = H - M - 26; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
++  // Keep both rebuilt-PDF notices centered above the existing lookup divider.
++  function drawRebuiltNotice(doc, x, w, ruleY, color) {
++    const lines = [
++      ['Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', 7.3, ruleY - 18],
++      ['!!! LƯU Ý : ĐÂY LÀ HĐ DỰNG LẠI, KHÔNG PHẢI HĐ GỐC, ĐỂ NHẬN HĐ GỐC VUI LÒNG DÙNG LINK TRA CỨU BÊN DƯỚI HOẶC LIÊN HỆ ĐỐI TÁC', 6.6, ruleY - 8.5],
++    ];
++    for (const [text, maxSize, y] of lines) {
++      const width = doc.width(text, maxSize, 1);
++      const size = Math.floor(Math.min(maxSize, maxSize * (w - 4) / width) * 100) / 100;
++      doc.text(x, y, text, { size, bold: true, color, w, align: 'center' });
++    }
++  }
+   const hex4 = (n) => n.toString(16).padStart(4, '0');
+   const num = (v) => (Math.round(v * 100) / 100).toString();
+@@ -588,10 +600,10 @@
+     doc.pages.forEach((ops, i) => {
+       doc.ops = ops;
+-      // Một cảnh báo duy nhất ở đầu mỗi trang PDF dựng; màu đỏ và in đậm toàn bộ câu.
++      // Hai cảnh báo PDF dựng, in đậm màu đỏ, phía trên đường kẻ tra cứu.
+-      doc.text(M, 10, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.5, bold: true, color: RED, w: W - 2 * M, align: 'center' });
++      drawRebuiltNotice(doc, X0, CW, FOOTER_RULE, RED);
+       doc.rect(M, FRAME, W - 2 * M, H - M - FRAME, { lw: 1 });
+-      doc.line(M, BOTTOM + 4, W - M, BOTTOM + 4, LIGHT, 0.4);
++      doc.line(M, FOOTER_RULE, W - M, FOOTER_RULE, LIGHT, 0.4);
+-      if (look) doc.para(X0, BOTTOM + 8, look, CW - 60, { size: 7.5, color: MUTED });
++      if (look) doc.para(X0, FOOTER_RULE + 4, look, CW - 60, { size: 7.5, color: MUTED });
+-      doc.text(X0, BOTTOM + 8, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
++      doc.text(X0, FOOTER_RULE + 4, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
+     });
+     return doc.build(`Hóa đơn ${khhdon} số ${shdon}`);
