@@ -14,3 +14,6 @@ RECOVERY prompt: A4 RESUME ROUND4 — read dispatch @780f1dff0e153f26f00239678ad
 
 ## Verified artifact readback
 Read four committed binary parts via fetch_file base64 at e8f1b423b48b533580768d1c101dd227ed57ebe4, exact returned Git SHAs and lengths. Reassembled through supported connector; create_blob returned exact local archive SHA dbc961c5b6cf5c17b45683a3a4800c42fd2aaaa3. Full archive now stored alongside parts. No need to repeat transfer. Evidence-only, no product changes.
+
+## Final HEAD / readback
+Full committed archive fetch_file base64 at 81dfccfe18e815d8997610bf29b9af5bb356daaf reconstructed exact original Git blob dbc961c5b6cf5c17b45683a3a4800c42fd2aaaa3 (14508 base64 chars); PASS. Final observed tax main517bb0df unchanged, hddv main advanced independently to a6b59aaf78a90e65589357d3c272513d4ef200c4. Compare 707267b0..a6b59aaf: ahead1 behind0, six paths solely independent CCCD/PDF: docs/pdf/index.html, docs/pdf/opencv-addon.js, docs/tp/cccd-name-ocr.js, docs/tp/opencv-scanner.js, docs/tp/scan-worker.js, tests/tp-scanner/cccd-side-import.test.mjs. No audited MST schema/RPC paths changed in this delta; original audit pins retained. No A4 product ref writes. Preserve independent changes; recheck HEADs on next approved task. No claim Web live deployment.
