@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: physical custody: complete locked tree and every physical blob
+ok 1 - physical custody: complete locked tree and every physical blob
+  ---
+  duration_ms: 74.917722
+  type: 'test'
+  ...
+# Subtest: detachment: mandatory shared callers contain no retired symbols
+ok 2 - detachment: mandatory shared callers contain no retired symbols
+  ---
+  duration_ms: 6.183827
+  type: 'test'
+  ...
+# Subtest: detachment: full tracked runtime/build/script graph, no missing inputs
+ok 3 - detachment: full tracked runtime/build/script graph, no missing inputs
+  ---
+  duration_ms: 141.098526
+  type: 'test'
+  ...
+# Subtest: final deletion: both retired Web modules absent, not stubs
+ok 4 - final deletion: both retired Web modules absent, not stubs
+  ---
+  duration_ms: 0.221964
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+ok 5 - ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+  ---
+  duration_ms: 25.747059
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: actual full 62-column export, not metadata only
+ok 6 - ordinary XLSX: actual full 62-column export, not metadata only
+  ---
+  duration_ms: 6.854261
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: missing XML detail stays in reconciliation and summary
+ok 7 - ordinary XLSX: missing XML detail stays in reconciliation and summary
+  ---
+  duration_ms: 5.393914
+  type: 'test'
+  ...
+# Subtest: shared K arithmetic and preservation of PDF/MST and K dialog styling
+ok 8 - shared K arithmetic and preservation of PDF/MST and K dialog styling
+  ---
+  duration_ms: 3.384978
+  type: 'test'
+  ...
+# Subtest: actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+ok 9 - actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 13.949001
+  type: 'test'
+  ...
+# Subtest: actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+ok 10 - actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 5.622372
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 338.814157

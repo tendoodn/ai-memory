@@ -1,0 +1,91 @@
+TAP version 13
+# Subtest: physical custody: complete locked tree and every physical blob
+ok 1 - physical custody: complete locked tree and every physical blob
+  ---
+  duration_ms: 78.585726
+  type: 'test'
+  ...
+# Subtest: detachment: mandatory shared callers contain no retired symbols
+ok 2 - detachment: mandatory shared callers contain no retired symbols
+  ---
+  duration_ms: 6.435834
+  type: 'test'
+  ...
+# Subtest: detachment: full tracked runtime/build/script graph, no missing inputs
+not ok 3 - detachment: full tracked runtime/build/script graph, no missing inputs
+  ---
+  duration_ms: 135.251634
+  type: 'test'
+  location: '/tmp/a7r9/evidence/round7-gates.test.mjs:49:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    missing runtime 0/269; literal references 1
+    docs/web/pdf.js:544: const compact=['receipt','ticketsale','ticketvat'].includes(kind)?kind:false,stock=kind==='stock'||kind==='agent',vat=kind==='vat'||kind==='vatm',sale=kind==='sale'||kind==='salem'
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/a7r9/evidence/round7-gates.test.mjs:50:182)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: final deletion: both retired Web modules absent, not stubs
+ok 4 - final deletion: both retired Web modules absent, not stubs
+  ---
+  duration_ms: 0.192248
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+ok 5 - ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+  ---
+  duration_ms: 26.315118
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: actual full 62-column export, not metadata only
+ok 6 - ordinary XLSX: actual full 62-column export, not metadata only
+  ---
+  duration_ms: 9.178286
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: missing XML detail stays in reconciliation and summary
+ok 7 - ordinary XLSX: missing XML detail stays in reconciliation and summary
+  ---
+  duration_ms: 8.965427
+  type: 'test'
+  ...
+# Subtest: shared K arithmetic and preservation of PDF/MST and K dialog styling
+ok 8 - shared K arithmetic and preservation of PDF/MST and K dialog styling
+  ---
+  duration_ms: 3.465611
+  type: 'test'
+  ...
+# Subtest: actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+ok 9 - actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 14.581406
+  type: 'test'
+  ...
+# Subtest: actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+ok 10 - actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 4.002256
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 347.065006

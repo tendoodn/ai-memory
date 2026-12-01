@@ -1,0 +1,14 @@
+files=322, text=262, html=24, sw=6, bytes=47719940, retired refs=0
+
+docs/web/pdf.js: exact production blob d22bd9b7df8fab3d384d43f3165ce73f3ecf73c4
+.cloudflare-pages-dist/web/pdf.js: exact production blob d22bd9b7df8fab3d384d43f3165ce73f3ecf73c4
+docs/web/pdf-stack-v1.js: exact production blob 3b21be78118e70789584df5c71f0adcf1c11955b
+.cloudflare-pages-dist/web/pdf-stack-v1.js: exact production blob 3b21be78118e70789584df5c71f0adcf1c11955b
+docs/index.html: exact PDF loader query
+.cloudflare-pages-dist/index.html: exact PDF loader query
+docs/lite/index.html: exact PDF loader query
+.cloudflare-pages-dist/lite/index.html: exact PDF loader query
+docs/sw.js: exact PDF loader query
+.cloudflare-pages-dist/sw.js: exact PDF loader query
+docs/lite/sw.js: exact PDF loader query
+.cloudflare-pages-dist/lite/sw.js: exact PDF loader query

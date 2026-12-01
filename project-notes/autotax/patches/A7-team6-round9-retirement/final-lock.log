@@ -1,0 +1,20 @@
+A7 R9 physical exact source lock; offline deny-all
+BASE de9acfd4a319cf100dc1e7a53ef6811dba9d049b
+P0 cdab02a316cf37586dc6df7a7b457fcfe898e4ae
+DETACHED 646dbcdd30397d06379aefe66257a37714e50757
+FINAL d6297b129f4db37c7ef8119cb8dc558f1a4ecc01 paths 596
+595 retained physical files byte/mode/blob exact; independent reapply exact tree
+D	docs/web/stock-cache.js
+D	docs/web/tendoo-import.js
+A	tests/sku-excel-retirement/round7-gates.test.mjs
+ docs/web/stock-cache.js                          |  93 -----
+ docs/web/tendoo-import.js                        | 428 -----------------------
+ tests/sku-excel-retirement/round7-gates.test.mjs |  97 +++++
+ 3 files changed, 97 insertions(+), 521 deletions(-)
+d22bd9b7df8fab3d384d43f3165ce73f3ecf73c4
+3b21be78118e70789584df5c71f0adcf1c11955b
+66665f2c7daf19690a3b3335038f3d49ed1addf5
+b50698c6a0eeb144596ebce181b76a9b59828cda
+11beaea7b0612219bc568b96425772248d7fe8d2
+d96c4a3969bba46a533bcf631d22e312574ccb45
+Raw9/10 adapted10/10, no skipped/cancelled/todo, 3 real synthetic XLSX, root/Lite mock DOM+storage, build actual exit0; no live acceptance.
