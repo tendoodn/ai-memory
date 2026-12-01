@@ -1,0 +1,46 @@
+TAP version 13
+# PASS fresh skip persists + explicit resume
+# PASS confirmed canceled historical PO and confirmed create attempt permit skip
+# PASS skip hidden synchronously before first await
+# PASS same-panel busy refuses concurrent skip and duplicate import
+# PASS decoration while import awaiting cannot resurrect Skip
+# PASS restore Skip after rejected start if still eligible
+# PASS keep Skip hidden after operation enters uncertain creation
+# PASS in-flight creation remains locked
+# PASS cancelled PO skipped flag survives reopen + adjacent real link
+# PASS verified history survives newer canceled ticket without PO
+# PASS choose newest valid immutable history not invalid or foreign entry
+# PASS pending cancellation never invents confirmed history
+# PASS no synthetic cancelled label on fresh skipped invoice
+# PASS foreign parent job identity cannot show historical link
+# PASS no history link with invalid id or missing cancellation timestamp
+# PASS live draft PO is not new import skip eligibility
+# PASS open ticket with no create attempt may be skipped
+# PASS uncertain API attempt cannot become new import by canceled label
+# PASS missing invoice lines do not expose Skip
+# PASS legacy import lock remains closed during decorate
+# PASS history link denied on entitlement denial
+# PASS history link denied on Tendoo identity mismatch
+# PASS history link rejects owner switch during permission wait
+# PASS history link rereads immutable record before navigation
+# PASS stale decorator cannot overwrite later active journal
+# PASS reject click with stale visible Skip after job becomes active
+# PASS reject skip if current queue changed
+# PASS persisted skipped history survives missing lines without enabling import
+# PASS detached card cannot persist a stale skip click
+# TOTAL 29 PASS 0 FAIL — actual panel handler and full core code; mocked DOM, storage and RPC; no real POST
+# Subtest: tests/tendoo-ticket-fence/skip-ui.test.mjs
+ok 1 - tests/tendoo-ticket-fence/skip-ui.test.mjs
+  ---
+  duration_ms: 72.887223
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 80.66938

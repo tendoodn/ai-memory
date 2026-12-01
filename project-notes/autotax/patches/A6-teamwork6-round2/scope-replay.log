@@ -1,0 +1,20 @@
+v22.23.5
+git version 2.56.1
+Exact source ffb100e6; sparse only; no live traffic.
+100644 blob 1853669cbcc979b463b59bec8ad6bcda638e1124	official/panel.js
+100644 blob fad500837130036dbe6029c60db455bfac0e0e24	official/tendoo-ai-core.js
+syntax PASS official/panel.js
+syntax PASS official/tendoo-ai-core.js
+syntax PASS tests/tendoo-ticket-fence/skip-ui.test.mjs
+Fresh replay git apply --check/apply succeeded; compare actual bytes via Python (cmp unavailable).
+replay byte-identical official/panel.js
+replay byte-identical official/tendoo-ai-core.js
+replay byte-identical tests/tendoo-ticket-fence/skip-ui.test.mjs
+100644 20076714d07fea485a00b2e702d75e31a991aade 0	official/panel.js
+100644 d9a01ab529d86c627f7479b55a6e2ea6a1c01283 0	official/tendoo-ai-core.js
+100644 dc05a9fc89dc1862c4e62a76daba56198691d0a5 0	tests/tendoo-ticket-fence/skip-ui.test.mjs
+ official/panel.js                          | 51 +++++++++++++------
+ official/tendoo-ai-core.js                 | 79 +++++++++++++++++++++++++++---
+ tests/tendoo-ticket-fence/skip-ui.test.mjs | 76 ++++++++++++++++++++++++++++
+ 3 files changed, 184 insertions(+), 22 deletions(-)
+Full tree / original52 / Chrome / real Tendoo NOT_RUN. Prior revocation and worker unchanged.

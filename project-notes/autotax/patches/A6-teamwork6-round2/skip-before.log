@@ -1,0 +1,82 @@
+PASS fresh skip persists + explicit resume
+FAIL confirmed canceled historical PO and confirmed create attempt permit skip :: Expected values to be strictly equal:
+
+false !== true
+
+FAIL skip hidden synchronously before first await :: Expected values to be strictly equal:
+
+false !== true
+
+PASS same-panel busy refuses concurrent skip and duplicate import
+FAIL decoration while import awaiting cannot resurrect Skip :: Expected values to be strictly equal:
+
+false !== true
+
+PASS restore Skip after rejected start if still eligible
+PASS keep Skip hidden after operation enters uncertain creation
+PASS in-flight creation remains locked
+FAIL cancelled PO skipped flag survives reopen + adjacent real link :: Expected values to be strictly equal:
++ actual - expected
+
++ 'pending'
+- 'skipped'
+
+FAIL verified history survives newer canceled ticket without PO :: The expression evaluated to a falsy value:
+
+  assert.ok(x.link())
+
+FAIL choose newest valid immutable history not invalid or foreign entry :: The expression evaluated to a falsy value:
+
+  assert.ok(x.link())
+
+PASS pending cancellation never invents confirmed history
+PASS no synthetic cancelled label on fresh skipped invoice
+PASS foreign parent job identity cannot show historical link
+PASS no history link with invalid id or missing cancellation timestamp
+PASS live draft PO is not new import skip eligibility
+PASS open ticket with no create attempt may be skipped
+FAIL uncertain API attempt cannot become new import by canceled label :: Expected values to be strictly equal:
+
+false !== true
+
+FAIL missing invoice lines do not expose Skip :: Expected values to be strictly equal:
+
+false !== true
+
+FAIL legacy import lock remains closed during decorate :: Expected values to be strictly equal:
+
+false !== true
+
+FAIL history link denied on entitlement denial :: The expression evaluated to a falsy value:
+
+  assert.ok(x.link())
+
+FAIL history link denied on Tendoo identity mismatch :: The expression evaluated to a falsy value:
+
+  assert.ok(x.link())
+
+FAIL history link rejects owner switch during permission wait :: The expression evaluated to a falsy value:
+
+  assert.ok(x.link())
+
+FAIL history link rereads immutable record before navigation :: The expression evaluated to a falsy value:
+
+  assert.ok(x.link())
+
+FAIL stale decorator cannot overwrite later active journal :: Expected values to be strictly equal:
+
+false !== true
+
+PASS reject click with stale visible Skip after job becomes active
+PASS reject skip if current queue changed
+FAIL persisted skipped history survives missing lines without enabling import :: Expected values to be strictly equal:
++ actual - expected
+
++ 'pending'
+- 'skipped'
+
+FAIL detached card cannot persist a stale skip click :: Expected values to be strictly equal:
+
+1 !== 0
+
+TOTAL 13 PASS 16 FAIL — actual panel handler and full core code; mocked DOM, storage and RPC; no real POST
