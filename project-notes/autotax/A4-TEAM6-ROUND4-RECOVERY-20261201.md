@@ -1,0 +1,2 @@
+# A4 resume ROUND4
+Read dispatch @780f1dff0e153f26f00239678add3c7b523e397f, R3 receipt @ba3db226aa5e8a85d4fb40aab432624533938758 and scope. Verify previous archive SHA256 719ee9ea1c67cad512c913ce98d441fc4256a1c37ef14e9219d823f828fffe50, preserve 28/28,25/25,8/11 active. Local runtime first. Only metadata inventory and export/acceptance design, no schema connection/migration/UI activation. Recheck HEAD before evidence write. WAIT_OWNER for actual schema export. TEST/NO-GO.
