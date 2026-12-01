@@ -1,0 +1,28 @@
+Web exact tree verified 567/567 3a28e197bd835833fa8dbe46a275518d01d09cfb
+Tax codeload HTTP404, partial six test blobs exact via connector on each ref; no full tree claim.
+Cleanup exact five blobs only; no full tree claim.
+v22.23.5
+git version 2.56.1
+A4-R4-incremental.patch: OK
+A4-R4-cumulative.patch: OK
+related.tap: OK
+scope.log: OK
+recovered six-test patch: reverse check PASS
+error: patch failed: tests/v32/addon-console-signup-mst-v133.test.mjs:1
+error: tests/v32/addon-console-signup-mst-v133.test.mjs: patch does not apply
+error: patch failed: tests/v32/fastboot-coalescing-v145.test.mjs:56
+error: tests/v32/fastboot-coalescing-v145.test.mjs: patch does not apply
+Tax main apply check FAIL, untouched
+docs/web/query-controls-v1.js main 16b91b541f4544a94bdf5b4d751dd50ee096f975 cleanup 16b91b541f4544a94bdf5b4d751dd50ee096f975
+docs/index.html main 5274d80525c2af7c920903ba7c38b07c5975971d cleanup 5274d80525c2af7c920903ba7c38b07c5975971d
+docs/lite/index.html main 3f494e695dca18218c00426bb132298f1f911f82 cleanup 3f494e695dca18218c00426bb132298f1f911f82
+docs/customer.js main b338cfb73b1e2c9ca890297203b2bdf4d6919210 cleanup bc19b7cc97277fe0b458cdfed4ce8a8583ac787f
+docs/web/account-embedded.html main 821a61c99e8fa61e2f9a29450d432f098ee34917 cleanup 7d78e9b31188d4e0eb892549c62b8abcb056ca65
+Web worktree status:
+current query CSS:
+8722fb182e40842590dfbe3af62a2572eb041ed0
+current mutation call sites:
+web/docs/web/query-controls-v1.js:261:   const result=await rpc('autotax_mst_permission_set_v129',{p_mst:mst,p_grant:grant});same();
+web/docs/web/query-controls-v1.js:415:      await rpc('addon_set_allowed_msts_v115',{p_msts:[...allowed]});same();
+web/supabase/migrations/098_mst_share_remove_legacy_consent_issuer_refs.sql:291:   v_grant:=public.addon_set_allowed_msts_v115(v_current||array[m]);
+test exit 1
