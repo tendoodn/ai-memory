@@ -1,0 +1,82 @@
+TAP version 13
+# PASS none {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":null} expected={"posts":1,"ok":true,"attempt":"CONFIRMED","permissionChecks":2}
+# PASS revoke-during-preflight {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":false,"error":"fixture denied"} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS revoke-after-lock {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":false,"error":"fixture denied"} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS owner-during-final-gate {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS job-during-final-gate {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"Lệnh tạo NH đã thay đổi; không gửi POST."} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS journal-during-final-gate {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"Lệnh tạo NH đã thay đổi; không gửi POST."} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS tendoo-during-final-gate {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"Tendoo changed"} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS final-gate-offline {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"fixture RPC unavailable"} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS after-lock {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":1,"lateSkip":false,"permission":true,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":1}
+# PASS lost-response {"posts":1,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"UNCONFIRMED","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"fixture response lost"} expected={"posts":1,"ok":false,"attempt":"UNCONFIRMED","permissionChecks":2}
+# PASS skip-during-preflight {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"permissionChecks":1,"lateSkip":true,"permission":true,"error":"Hóa đơn đã bỏ qua."} expected={"posts":0,"ok":false,"attempt":null,"permissionChecks":1}
+# PASS sidepanel {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":1,"lateSkip":false,"permission":true,"error":null} expected={"posts":1,"ok":true,"attempt":"CONFIRMED","permissionChecks":1}
+# PASS batch-match {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":1,"lateSkip":false,"permission":true,"error":null} expected={"posts":1,"ok":true,"attempt":"CONFIRMED","permissionChecks":1}
+# TOTAL 13 PASS 0 FAIL (actual aiCreateNH, mocked gate and transport)
+# Subtest: tests/tendoo-ticket-fence/late-revocation.test.mjs
+ok 1 - tests/tendoo-ticket-fence/late-revocation.test.mjs
+  ---
+  duration_ms: 52.264175
+  type: 'test'
+  ...
+# PASS pre-POST none {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"error":null} expectedPosts=1
+# PASS pre-POST owner {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expectedPosts=0
+# PASS pre-POST aba {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expectedPosts=0
+# PASS pre-POST tendoo {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Tendoo changed"} expectedPosts=0
+# PASS pre-POST after-lock {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expectedPosts=0
+# PASS pre-POST job-replaced {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Đã có lệnh tạo phiếu NH, không gọi trùng."} expectedPosts=0
+# PASS pre-POST store-replaced {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"error":"Đã có lệnh tạo phiếu NH, không gọi trùng."} expectedPosts=0
+# PASS pre-POST manual-incomplete {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":true,"attempt":"CONFIRMED","finalState":"DRAFT_SAVED","identityChecks":2,"error":null} expectedPosts=1
+# PASS pre-POST auto-incomplete {"posts":0,"state":"LINKING_REQUIRED","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"error":"Ticket còn 1/1 sản phẩm chưa liên kết SKU. Có thể bấm Tạo phiếu nhập để lưu nháp."} expectedPosts=0
+# PASS pre-POST permission-revoked {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":0,"error":"fixture denied"} expectedPosts=0
+# PASS pre-POST skip {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":0,"error":"Hóa đơn đã bỏ qua. Bấm Nhập hàng lại để tiếp tục."} expectedPosts=0
+# PASS pre-POST lost-response {"posts":1,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"UNCONFIRMED","finalState":null,"identityChecks":2,"error":"fixture response lost"} expectedPosts=1
+# PASS pre-POST sidepanel {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"error":null} expectedPosts=1
+# PASS pre-POST batch-match {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"error":null} expectedPosts=1
+# PASS pre-POST batch-wrong-account {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"error":"Tài khoản hoặc cửa hàng Tendoo đã đổi trong khi nhập hàng loạt."} expectedPosts=0
+# PASS pre-POST batch-wrong-store {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"error":"Tài khoản hoặc cửa hàng Tendoo đã đổi trong khi nhập hàng loạt."} expectedPosts=0
+# TOTAL 16 PASS 0 FAIL (exact aiCreateNH + assertBatchStore excerpts, mocked dependencies)
+# Subtest: tests/tendoo-ticket-fence/prepost.test.mjs
+ok 2 - tests/tendoo-ticket-fence/prepost.test.mjs
+  ---
+  duration_ms: 58.812508
+  type: 'test'
+  ...
+# PASS delayed ticket 101 -> 202: no old create, new ticket checked
+# PASS visible route ABA rejects old response, fresh visit eligible
+# PASS same-ticket visibility retains in-flight automatic transaction once
+# PASS accepted old transaction completes journal, never navigates ticket 202
+# PASS manual missing SKU remains one request and draft intent is manual
+# PASS native unmanaged ticket remains native after verification
+# PASS unknown ticket cannot dispatch native create while verification pending
+# PASS logout while check pending rejects stale reply
+# PASS same-owner explicit re-login invalidates pending visit
+# PASS different account while check pending rejects stale reply
+# PASS same owner refresh does not invalidate valid check
+# PASS worker restart drops creation grant, fresh manual click needed
+# PASS manual journal-follow can recover read-only after worker restart
+# PASS skip prevents new command, journal untouched
+# PASS open-completed false suppresses automatic navigation
+# PASS open-completed false suppresses manual completed navigation
+# PASS worker rejects stale sender.url misrouting on current ticket 202
+# PASS grant cannot create from another document
+# PASS job replacement/MST after inspection blocks creation
+# PASS stale linkage stage cannot update new job
+# PASS old delayed journal reply never navigates new route
+# PASS grant cannot be used by another tab
+# TOTAL 22 PASS 0 FAIL — actual selected source excerpts, mocked browser/RPC/journal, NOT end-to-end
+# Subtest: tests/tendoo-ticket-fence/ticket-fence.test.mjs
+ok 3 - tests/tendoo-ticket-fence/ticket-fence.test.mjs
+  ---
+  duration_ms: 106.302697
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 118.345594

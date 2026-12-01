@@ -1,0 +1,27 @@
+Recovered only 3 original product blobs from prior authorized local transport; both R4 patches applied and 5 final blobs verified; full tree NOT physically recovered this turn.
+Sandbox codeload and API tarball returned HTTP 404; local isolated directory used for exact scoped VM; no live network calls in tests.
+v22.16.0
+git version 2.47.3
+Prior corrected HEAD:
+100644 blob a9efb8cad7aa89f44c9b8b2b564fc4d343ebb19b	official/background.js
+100644 blob 4bbbc9ef2f18ae87a75399305e0cdb512abfeb83	official/tendoo-ai-agent.js
+100644 blob 7666ac04e7458685a74056d300e1eceb6f087046	official/tendoo-direct-api.js
+100644 blob 8c4fc83031cd11db11dc4c4183eca3a3f94f171b	tests/tendoo-ticket-fence/prepost.test.mjs
+100644 blob 25b57e48d6046cabc005a62149f248673e881066	tests/tendoo-ticket-fence/ticket-fence.test.mjs
+New staged candidate:
+100644 a9efb8cad7aa89f44c9b8b2b564fc4d343ebb19b 0	official/background.js
+100644 4bbbc9ef2f18ae87a75399305e0cdb512abfeb83 0	official/tendoo-ai-agent.js
+100644 071b01fc8b3d4187dc12ec26b3cebd1bd757d785 0	official/tendoo-direct-api.js
+100644 aa690f612e9f3c3e1ce66e03823dfe96aa085933 0	tests/tendoo-ticket-fence/late-revocation.test.mjs
+100644 8c4fc83031cd11db11dc4c4183eca3a3f94f171b 0	tests/tendoo-ticket-fence/prepost.test.mjs
+100644 25b57e48d6046cabc005a62149f248673e881066 0	tests/tendoo-ticket-fence/ticket-fence.test.mjs
+Scope diff:
+ official/tendoo-direct-api.js                      | 13 ++++++++++-
+ tests/tendoo-ticket-fence/late-revocation.test.mjs | 25 ++++++++++++++++++++++
+ 2 files changed, 37 insertions(+), 1 deletion(-)
+syntax PASS official/background.js
+syntax PASS official/tendoo-ai-agent.js
+syntax PASS official/tendoo-direct-api.js
+syntax PASS tests/tendoo-ticket-fence/late-revocation.test.mjs
+syntax PASS tests/tendoo-ticket-fence/prepost.test.mjs
+syntax PASS tests/tendoo-ticket-fence/ticket-fence.test.mjs

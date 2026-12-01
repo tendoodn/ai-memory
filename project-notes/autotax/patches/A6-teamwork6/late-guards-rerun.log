@@ -1,0 +1,4 @@
+OBSERVED skip-during-preflight {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"permissionChecks":1,"lateSkip":true,"permission":true,"error":"Hóa đơn đã bỏ qua."}
+OBSERVED skip-after-lock {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":1,"lateSkip":true,"permission":true,"error":null}
+OBSERVED revoke-during-preflight {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":1,"lateSkip":false,"permission":false,"error":null}
+OBSERVED revoke-after-lock {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":1,"lateSkip":false,"permission":false,"error":null}

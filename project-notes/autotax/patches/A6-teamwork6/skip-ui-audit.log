@@ -1,0 +1,8 @@
+PASS fresh skip persists and explicit resume visible {"writes":1,"import":"Nhập hàng lại"}
+FAIL confirmed cancelled historical NH does not block skip when import available {"ready":true,"writes":0,"status":[["Phiếu đang xử lý hoặc đã có NH. Không thể bỏ qua.",true]]}
+FAIL hide Skip synchronously at import click {"skipHidden":false,"importDisabled":true}
+PASS same panel busy lock refuses concurrent skip mutation {"writes":0}
+PASS in-flight creation remains locked {"importDisabled":true,"skipHidden":true}
+FAIL skipped invoice with confirmed canceled history shows adjacent canceled order {"labels":[],"group":"skipped"}
+PASS unverified cancellation does not invent confirmed history {"group":"pending","labels":[]}
+TOTAL 4 PASS 3 FAIL (actual selected producer/decorator excerpts; mocked DOM/storage; no live writes)

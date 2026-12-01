@@ -1,0 +1,55 @@
+diff --git a/official/tendoo-direct-api.js b/official/tendoo-direct-api.js
+index 7666ac0..071b01f 100644
+--- a/official/tendoo-direct-api.js
++++ b/official/tendoo-direct-api.js
+@@ -1206,7 +1206,18 @@
+         throw Error('Đã có lệnh tạo phiếu NH, không gọi trùng.');
+       // After the async journal lock, recheck security immediately before the POST.
+       // A stale account keeps the journal lock; never clear/replay an uncertain attempt.
+-      if(bound){await assertBound(locked);assertAuthUnchanged(auth,live);if(!msg.ticketIntentCurrent())throw Error('Phiên AutoTax đã đổi; không gửi POST.');}
++      if(bound){
++        await assertBound(locked);assertAuthUnchanged(auth,live);
++        // Permission may have expired or been revoked during preflight or the journal lock.
++        // Recheck the existing server gate; never unlock/replay an accepted journal attempt.
++        await globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
++        const finalJob=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]?.[key];
++        if(!boundJob(finalJob)||finalJob.state!=='CREATING_ORDER'||finalJob.poId||
++           finalJob.createNhAttempt?.stamp!==stamp||finalJob.createNhAttempt?.status!=='PENDING')
++          throw Error('Lệnh tạo NH đã thay đổi; không gửi POST.');
++        await assertBound(finalJob);assertAuthUnchanged(auth,live);
++        if(!msg.ticketIntentCurrent())throw Error('Phiên AutoTax đã đổi; không gửi POST.');
++      }
+       posted=true;
+       // One journaled POST; explicit manual click may precede counter refresh.
+       const created=await aiFetch(auth,live,'POST',AI_CREATE_NH,{voucherId:Number(job.ticketId)});
+diff --git a/tests/tendoo-ticket-fence/late-revocation.test.mjs b/tests/tendoo-ticket-fence/late-revocation.test.mjs
+new file mode 100644
+index 0000000..aa690f6
+--- /dev/null
++++ b/tests/tendoo-ticket-fence/late-revocation.test.mjs
+@@ -0,0 +1,25 @@
++import vm from 'node:vm';import assert from 'node:assert/strict';import fs from 'node:fs';import {fileURLToPath} from 'node:url';
++const root=process.argv[2]||fileURLToPath(new URL('../..',import.meta.url));const source=fs.readFileSync(root+'/official/tendoo-direct-api.js','utf8');
++const begin=source.indexOf('  async function aiCreateNH(msg){'),end=source.indexOf('  // R20:',begin);assert.ok(begin>=0&&end>begin);
++const storeBegin=source.indexOf('  function assertBatchStore('),storeEnd=source.indexOf('  async function readXlsx(',storeBegin);assert.ok(storeBegin>=0&&storeEnd>storeBegin);
++const code=source.slice(storeBegin,storeEnd)+'\n'+source.slice(begin,end);
++// Use the actual worker's action arguments, not a duplicate hand-written binding.
++const worker=fs.readFileSync(root+'/official/background.js','utf8');
++const actionStart=worker.indexOf("const result=await action('autotax-ai-create-nh',{");
++const actionEnd=worker.indexOf('});',actionStart);assert.ok(actionStart>=0&&actionEnd>actionStart);
++const actionCode=worker.slice(actionStart,actionEnd+3);
++const ticketArgs=vm.runInNewContext('(async (grant,msg,action,getEpoch)=>{const tendooTicketAuthEpochProxy=getEpoch;'+actionCode.replace('grant.epoch===tendooTicketAuthEpoch','grant.epoch===tendooTicketAuthEpochProxy()')+'return result;})');
++const uid='11111111-1111-1111-1111-111111111111',other='22222222-2222-2222-2222-222222222222';
++async function scenario(change){let owner=uid,epoch=0,posts=0,identityChecks=0,authChanged=false,lateSkip=false,permission=true,permissionChecks=0;let job={userId:uid,mst:'1234567890',ticketId:'101',invoiceKey:'INV1',state:'TICKET_READY',storeId:'S1',businessId:'B1'};let forceDraft=false;
++ const ctx={Date,requireServerMutation(){},AI_JOB_STORE:'jobs',AI_VOUCHERS:'/voucher',AI_CREATE_NH:'/create',aiCreatingNh:new Set(),aiTicketCancelRunning:new Set(),aiVoucherId:v=>v,requireFreshAuth:async()=> 'auth',assertAuthUnchanged(){if(authChanged)throw Error('Tendoo changed')},assertVerifiedIdentity:async()=>{identityChecks++;if(identityChecks===2){if(change==='owner'){owner=other;epoch++}if(change==='aba')epoch+=2;if(change==='tendoo')authChanged=true;if(change==='job-replaced')job={...job,ticketId:'202',invoiceKey:'INV2'};if(change==='store-replaced')job={...job,storeId:'S2'};if(change==='skip-during-preflight')lateSkip=true;if(change==='revoke-during-preflight')permission=false}return {accountId:'TENDOO-ACCOUNT',storeId:'S1',businessId:'B1',activeBusinessId:'B1'}},delay:async()=>{},aiLinkageCounts:()=>({total:1,linked:['manual-incomplete','auto-incomplete'].includes(change)?0:1,valid:true}),aiFetch:async(_a,_i,method)=>{if(method==='POST'){posts++;if(change==='lost-response')throw Error('fixture response lost');return {id:'12345678-1234-1234-1234-123456789012',po_code:'NH-TEST'}}return {voucherId:'101'}},aiModify:async(_k,fn)=>{const next=fn(job);if(next)job={...job,...next};if(job.createNhAttempt?.status==='PENDING'){forceDraft=job.forceDraft===true}if(job.createNhAttempt?.status==='PENDING'&&change==='after-lock'){owner=other;epoch++}if(job.createNhAttempt?.status==='PENDING'&&change==='skip-after-lock')lateSkip=true;if(job.createNhAttempt?.status==='PENDING'&&change==='revoke-after-lock')permission=false;return job},tokenOK:()=>true,aiApiFinalize:async()=>({ok:true,state:forceDraft?'DRAFT_SAVED':'IMPORTED'}),redactError:e=>String(e),recoverCreatedOrder:async()=>null,chrome:{storage:{local:{get:async(k)=>k==='autotax_license_session_v1'?{[k]:{user:{id:owner}}}:k==='jobs'?{jobs:{J1:job}}:(change==='skip'||lateSkip)&&k.startsWith('autotax-tendoo-skip-v1:')?{[k]:true}:{}}}},AutoTaxTendooFeatureGate:{requirePermission:async()=>{permissionChecks++;if(permissionChecks===2){if(change==='owner-during-final-gate'){owner=other;epoch++}if(change==='job-during-final-gate')job={...job,ticketId:'202',invoiceKey:'INV2'};if(change==='journal-during-final-gate')job={...job,createNhAttempt:{...job.createNhAttempt,stamp:job.createNhAttempt.stamp+1}};if(change==='tendoo-during-final-gate')authChanged=true;if(change==='final-gate-offline')throw Error('fixture RPC unavailable')}if(change==='permission-revoked'||!permission)throw Error('fixture denied');return true}},AutoTaxTendooHeadlessPricing:{fromCreatedOrder:()=>({})}};
++ const c=vm.createContext(ctx);const fn=vm.runInContext(code+'\naiCreateNH',c);let result;try{const base={jobKey:'J1',userId:uid,mst:'1234567890'};if(change.startsWith('batch-'))result=await fn({...base,expectedAccountId:change==='batch-wrong-account'?'OTHER':'TENDOO-ACCOUNT',expectedStoreId:change==='batch-wrong-store'?'S2':'S1'});else if(change==='sidepanel')result=await fn(base);else result=await ticketArgs({epoch:0,view:{ticketId:'101'},invoiceKey:'INV1',storeId:'S1',businessId:'B1'},{manualTicketClick:change==='manual-incomplete'},async(type,args)=>{assert.equal(type,'autotax-ai-create-nh');return fn({...base,...args})},()=>epoch)}catch(e){result={ok:false,error:String(e.message)}}return {posts,state:job.state,ok:!!result?.ok,forceDraft,attempt:job.createNhAttempt?.status||null,finalState:result?.finalState||null,identityChecks,permissionChecks,lateSkip,permission,error:result?.error||null};}
++// Regression: explicit authorization denial after preflight or journal lock must block the first POST.
++// Skip after lock remains a separate unresolved policy diagnostic, not waived by these tests.
++const cases=[['none',1,true,'CONFIRMED'],['revoke-during-preflight',0,false,'PENDING'],['revoke-after-lock',0,false,'PENDING'],['owner-during-final-gate',0,false,'PENDING'],['job-during-final-gate',0,false,'PENDING'],['journal-during-final-gate',0,false,'PENDING'],['tendoo-during-final-gate',0,false,'PENDING'],['final-gate-offline',0,false,'PENDING'],['after-lock',0,false,'PENDING'],['lost-response',1,false,'UNCONFIRMED'],['skip-during-preflight',0,false,null],['sidepanel',1,true,'CONFIRMED'],['batch-match',1,true,'CONFIRMED']];
++let fails=0;
++for(const [change,posts,ok,attempt] of cases){
++ const r=await scenario(change);const expectedChecks=['sidepanel','batch-match','skip-during-preflight','after-lock'].includes(change)?1:2;
++ const pass=r.posts===posts&&r.ok===ok&&r.attempt===attempt&&r.permissionChecks===expectedChecks;
++ if(!pass)fails++;console.log(`${pass?'PASS':'FAIL'} ${change} ${JSON.stringify(r)} expected=${JSON.stringify({posts,ok,attempt,permissionChecks:expectedChecks})}`);
++}
++console.log(`TOTAL ${cases.length-fails} PASS ${fails} FAIL (actual aiCreateNH, mocked gate and transport)`);process.exitCode=fails?1:0;
