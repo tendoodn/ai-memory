@@ -1,0 +1,2 @@
+# A4 ROUND2 recovery
+Read dispatch @25724ee575e3e15ef7fe30fc5f79c4db40e19812, registered scope, prior A4 TEAM6 receipt @4f858be18c08321cc28f65d518cb029d67d4ab34. Preserve prior 8/11 target, R4 16/19 and frozen raw57/79 separately. Build synthetic-only controller and tests for account+epoch+MST draft, one atomic delta and confirmed readback; no real feature or database. A5 shared-file owner, await confirmation before actual JS/CSS edits; A3 independent QA. Save exact artifacts; recheck HEAD before any write. TEST/NO-GO.
