@@ -1,0 +1,2 @@
+# /tracuumst isolated test — 2026-12-01
+Owner requested separate /tracuumst route, leaving /mst unchanged. Web-only. Base hddv a6b59aaf78a90e65589357d3c272513d4ef200c4; branch test/tracuumst-standalone. Write scope docs/tracuumst/index.html, docs/tracuumst/mst-lookup.js, docs/tracuumst/README.md only. Reuse earlier dual portal manual verification candidate 066726f4c08bca07f8c808c0f8fb471e5f8c3776. No automatic CAPTCHA, no addon, no production mutation, no shared files, no GitHub Actions. TEST/NO-GO. Uploaded Zaka ZIP not imported wholesale; full visual parity not verified.
