@@ -41,4 +41,30 @@ ok 7 - ordinary XLSX: missing XML detail stays in reconciliation and summary
   duration_ms: 7.301047
   type: 'test'
   ...
-# Subtest: shared K arithmetic and preservatio¶»§q«^
+# Subtest: shared K arithmetic and preservation of PDF/MST and K dialog styling
+ok 8 - shared K arithmetic and preservation of PDF/MST and K dialog styling
+  ---
+  duration_ms: 4.822945
+  type: 'test'
+  ...
+# Subtest: actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+ok 9 - actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 17.19516
+  type: 'test'
+  ...
+# Subtest: actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+ok 10 - actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 10.37158
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 407.992511
