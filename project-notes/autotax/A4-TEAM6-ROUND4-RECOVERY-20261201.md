@@ -1,2 +1,2 @@
-# A4 resume ROUND4
-Read dispatch @780f1dff0e153f26f00239678add3c7b523e397f, R3 receipt @ba3db226aa5e8a85d4fb40aab432624533938758 and scope. Verify previous archive SHA256 719ee9ea1c67cad512c913ce98d441fc4256a1c37ef14e9219d823f828fffe50, preserve 28/28,25/25,8/11 active. Local runtime first. Only metadata inventory and export/acceptance design, no schema connection/migration/UI activation. Recheck HEAD before evidence write. WAIT_OWNER for actual schema export. TEST/NO-GO.
+# A4 resume R4 — final
+Read SESSION-HANDOFF-20261201-A4-TEAM6-ROUND4.md and embedded recovery prompt; archive SHA256 535d8953444e7749a50435912bd36a7577e15eaf9f7f7a7fa77641d403a9194b, evidence tree8b68fcc97a8b69d06e77dd77da24ff7dd135b0c6. Wait metadata-only authorization; no migration or activation. Keep prior 25/25,28/28,8/11 active. TEST/NO-GO.

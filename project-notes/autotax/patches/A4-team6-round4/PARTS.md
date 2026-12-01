@@ -1,0 +1,1 @@
+Concatenate binary part-00.bin, part-01.bin, part-02.bin, part-03.bin in this order to A4-R4-metadata-evidence.tar.xz; sha256sum -c SHA256SUMS; tar -tJf then extract regular safe paths only. Verify inner SHA256SUMS. Archive exact 10880 bytes, Git blob dbc961c5b6cf5c17b45683a3a4800c42fd2aaaa3. Parts sizes 3000,3000,3000,1880. No product package.
