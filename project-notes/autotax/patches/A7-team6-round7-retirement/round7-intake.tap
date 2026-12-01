@@ -1,0 +1,542 @@
+TAP version 13
+# Subtest: physical custody: complete locked tree and every physical blob
+not ok 1 - physical custody: complete locked tree and every physical blob
+  ---
+  duration_ms: 28.713618
+  type: 'test'
+  location: '/mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:41:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    573/594 missing physical blobs; no full-tree acceptance
+    
+    573 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 573
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:44:73)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: detachment: mandatory shared callers contain no retired symbols
+not ok 2 - detachment: mandatory shared callers contain no retired symbols
+  ---
+  duration_ms: 5.065265
+  type: 'test'
+  location: '/mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    docs/index.html:571: <details id="stockExport" class="stock-export">
+    docs/index.html:577: <button id="stockSkuOpen" type="button" class="outline">Cập nhật file mẫu SKU / Mã hàng</button>
+    docs/index.html:583: <button id="stockDownloadBtn" type="button">Tải phiếu nhập kho ZIP</button>
+    docs/index.html:584: <button id="stockSingleBtn" type="button" class="outline" title="Tải từng phiếu nhập hàng Excel độc lập">Tải riêng từng phiếu</button>
+    docs/index.html:588: <button id="stockMapBtn" type="button" class="outline" hidden>Lệch SKU, bấm để liên kết sản phẩm hoặc tạo thêm</button>
+    docs/index.html:589: <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
+    docs/index.html:636: <dialog id="stockSkuDialog" class="stock-sku-dialog" aria-labelledby="stockSkuDialogTitle">
+    docs/index.html:638: <h2 id="stockSkuDialogTitle">Cập nhật file mẫu SKU / Mã hàng</h2>
+    docs/index.html:639: <button id="stockSkuCloseTop" type="button" class="outline" aria-label="Đóng">✕</button>
+    docs/index.html:641: <p id="stockSkuState" class="stock-sku-state" role="status">Đang kiểm tra danh mục đã lưu…</p>
+    docs/index.html:642: <p id="stockSkuSelected" class="stock-sku-selected" hidden></p>
+    docs/index.html:643: <input id="stockCatalog" type="file" accept=".xlsx,.csv" hidden>
+    docs/index.html:645: <button id="stockSkuChoose" type="button">Cập nhật file mới</button>
+    docs/index.html:646: <button id="stockSkuSave" type="button">Lưu cấu hình</button>
+    docs/index.html:649: <button id="stockSkuClose" type="button" class="outline">Đóng</button>
+    docs/index.html:652: <p id="stockSkuFeedback" class="stock-sku-feedback" role="status" aria-live="polite" hidden></p>
+    docs/index.html:654: <dialog id="skuMapDialog" class="stock-map-dialog" aria-labelledby="skuMapTitle">
+    docs/index.html:655: <div class="dialog-heading sku-map-sticky-head"><h2 id="skuMapTitle">Liên kết lại mã hàng</h2><button type="button" id="closeSkuMap" class="outline" aria-label="Đóng popup liên kết
+    docs/index.html:656: <p>Gõ tên hoặc SKU để chọn sản phẩm trong danh mục. Có thể bỏ qua sản phẩm chưa khớp; file sẽ ghi THIẾU MÃ.</p><input id="stockCatalogReplacement" type="file" accept=".xlsx,.csv" h
+    docs/index.html:657: <div id="skuMapList"></div>
+    docs/index.html:658: <div class="stock-actions"><button id="saveSkuMap" type="button">Liên kết sản phẩm</button><button id="downloadMappedStock" type="button" class="outline">Lưu &amp; xuất ZIP</button
+    docs/index.html:770: <script src="./web/tendoo-import.js?v=1.2.30.4.12"></script>
+    docs/index.html:771: <script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
+    docs/lite/index.html:603: <details id="stockExport" class="stock-export">
+    docs/lite/index.html:609: <button id="stockSkuOpen" type="button" class="outline">Cập nhật file mẫu SKU / Mã hàng</button>
+    docs/lite/index.html:615: <button id="stockDownloadBtn" type="button">Tải phiếu nhập kho ZIP</button>
+    docs/lite/index.html:616: <button id="stockSingleBtn" type="button" class="outline" title="Tải từng phiếu nhập hàng Excel độc lập">Tải riêng từng phiếu</button>
+    docs/lite/index.html:620: <button id="stockMapBtn" type="button" class="outline" hidden>Lệch SKU, bấm để liên kết sản phẩm hoặc tạo thêm</button>
+    docs/lite/index.html:621: <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
+    docs/lite/index.html:668: <dialog id="stockSkuDialog" class="stock-sku-dialog" aria-labelledby="stockSkuDialogTitle">
+    docs/lite/index.html:670: <h2 id="stockSkuDialogTitle">Cập nhật file mẫu SKU / Mã hàng</h2>
+    docs/lite/index.html:671: <button id="stockSkuCloseTop" type="button" class="outline" aria-label="Đóng">✕</button>
+    docs/lite/index.html:673: <p id="stockSkuState" class="stock-sku-state" role="status">Đang kiểm tra danh mục đã lưu…</p>
+    docs/lite/index.html:674: <p id="stockSkuSelected" class="stock-sku-selected" hidden></p>
+    docs/lite/index.html:675: <input id="stockCatalog" type="file" accept=".xlsx,.csv" hidden>
+    docs/lite/index.html:677: <button id="stockSkuChoose" type="button">Cập nhật file mới</button>
+    docs/lite/index.html:678: <button id="stockSkuSave" type="button">Lưu cấu hình</button>
+    docs/lite/index.html:681: <button id="stockSkuClose" type="button" class="outline">Đóng</button>
+    docs/lite/index.html:684: <p id="stockSkuFeedback" class="stock-sku-feedback" role="status" aria-live="polite" hidden></p>
+    docs/lite/index.html:686: <dialog id="skuMapDialog" class="stock-map-dialog" aria-labelledby="skuMapTitle">
+    docs/lite/index.html:687: <div class="dialog-heading sku-map-sticky-head"><h2 id="skuMapTitle">Liên kết lại mã hàng</h2><button type="button" id="closeSkuMap" class="outline" aria-label="Đóng popup liên kết
+    docs/lite/index.html:688: <p>Gõ tên hoặc SKU để chọn sản phẩm trong danh mục. Có thể bỏ qua sản phẩm chưa khớp; file sẽ ghi THIẾU MÃ.</p><input id="stockCatalogReplacement" type="file" accept=".xlsx,.csv" h
+    docs/lite/index.html:689: <div id="skuMapList"></div>
+    docs/lite/index.html:690: <div class="stock-actions"><button id="saveSkuMap" type="button">Liên kết sản phẩm</button><button id="downloadMappedStock" type="button" class="outline">Lưu &amp; xuất ZIP</button
+    docs/lite/index.html:790: <script src="../web/tendoo-import.js?v=20261124-local-r75"></script>
+    docs/lite/index.html:791: <script src="../web/stock-cache.js?v=20261124-local-r75"></script>
+    docs/web/web-results.js:35: const node=$('stockSkuFeedback');node.textContent=message;node.hidden=!message;
+    docs/web/web-results.js:43: $('stockSkuState').textContent=label+' · '+platform+' · MST '+(validMst(mst)?mst:'chưa chọn');
+    docs/web/web-results.js:45: $('stockSkuSelected').hidden=!pending;
+    docs/web/web-results.js:46: if(pending)$('stockSkuSelected').textContent='File mới: '+pending.file.name+' · '+pending.items.length+' mã hàng (bấm Lưu cấu hình để ghi đè)';
+    docs/web/web-results.js:47: $('stockSkuSave').disabled=!user||!validMst(mst)||!pending;
+    docs/web/web-results.js:48: $('stockSkuChoose').disabled=!user||!validMst(mst);
+    docs/web/web-results.js:53: const dialog=$('stockSkuDialog');if(!dialog.open)dialog.showModal();
+    docs/web/web-results.js:55: const cache=()=>window.AutoTaxWebStockCache;
+    docs/web/web-results.js:59: const normalSku=product=>window.TendooImport.normalize(product.name);
+    docs/web/web-results.js:214: if(!window.AutoTaxLite)scheduleMismatchCheck();
+    docs/web/web-results.js:219: ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
+    docs/web/web-results.js:354: return 'autotax_web_sku_alias_v3_'+user+'_'+stockPlatform+'_'+currentMst();
+    docs/web/web-results.js:371: const legacy='autotax_web_sku_map_v2_'+(app()?.getAccount?.()?.id||'anonymous')+'_'+stockPlatform+'_'+catalogKey;
+    docs/web/web-results.js:382: async function allocateSpnCodes(entries){
+    docs/web/web-results.js:387: const localKey='autotax_spn_counter_v123a_'+userId+'_'+mst;
+    docs/web/web-results.js:397: async function commitCatalogFile(file,prepared){
+    docs/web/web-results.js:402: const items=prepared||await window.TendooImport.catalog(file,platform);
+    docs/web/web-results.js:412: updateSkuDialog();scheduleMismatchCheck();
+    docs/web/web-results.js:415: async function restoreCatalog(){
+    docs/web/web-results.js:418: scheduleMismatchCheck();
+    docs/web/web-results.js:435: updateSkuDialog();scheduleMismatchCheck();
+    docs/web/web-results.js:445: const items=await window.TendooImport.catalog(file,platform);
+    docs/web/web-results.js:460: $('stockCatalog').value='';
+    docs/web/web-results.js:462: void restoreCatalog().catch(error=>{stockStatus('Chưa khôi phục được SKU: '+error.message,true);updateSkuDialog()});
+    docs/web/web-results.js:464: function scheduleMismatchCheck(){
+    docs/web/web-results.js:467: $('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
+    docs/web/web-results.js:469: mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,0),650);
+    docs/web/web-results.js:471: async function detectMismatch(id,tries){
+    docs/web/web-results.js:474: if(tries<8)mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,tries+1),1000);
+    docs/web/web-results.js:488: const missing=window.TendooImport.missing(batch,detailMap,catalog,skuLinks);
+    docs/web/web-results.js:490: $('stockMapBtn').hidden=false;
+    docs/web/web-results.js:491: (()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=stockPlatform!=='tendoo'})();
+    docs/web/web-results.js:492: $('stockMapBtn').title='Có '+missing.length+' mặt hàng không khớp mã SKU trong các hóa đơn đã kiểm tra';
+    docs/web/web-results.js:493: (()=>{const b=$('stockCreateProductsBtn');if(b)b.title='Tải file tạo thêm sản phẩm Tendoo cho '+missing.length+' sản phẩm đang lệch/chưa có SKU'})();
+    docs/web/web-results.js:497: $('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
+    docs/web/web-results.js:505: const button=$('stockSkuSave');button.disabled=true;
+    docs/web/web-results.js:510: const result=await commitCatalogFile(selected.file,selected.items);
+    docs/web/web-results.js:529: const box=$('skuMapList');box.replaceChildren();pendingSku={...skuLinks};
+    docs/web/web-results.js:546: const matches=window.TendooImport.searchCatalog(catalog,q,10);
+    docs/web/web-results.js:569: const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
+    docs/web/web-results.js:570: if(!missing.length){$('stockMapBtn').hidden=true;stockStatus('Tất cả SKU đã khớp mã hàng.');return;}
+    docs/web/web-results.js:572: $('skuMapDialog').showModal();
+    docs/web/web-results.js:577: async function createMissingProductsFile(){
+    docs/web/web-results.js:583: const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
+    docs/web/web-results.js:585: const prepared=await allocateSpnCodes(missing);
+    docs/web/web-results.js:586: const bytes=window.TendooImport.makeProductCreationFile(prepared);
+    docs/web/web-results.js:587: await app().saveFile('Tao_Them_SP_Tendoo.xlsx',bytes,
+    docs/web/web-results.js:593: async function persistMappings(){
+    docs/web/web-results.js:599: scheduleMismatchCheck();
+    docs/web/web-results.js:601: async function exportStock(single=false){
+    docs/web/web-results.js:604: await window.AutoTaxHeavy?.ensureExport('stock');
+    docs/web/web-results.js:609: window.TendooImport.nextDocumentNumber($('stockLastDoc').value.trim(),1);
+    docs/web/web-results.js:613: const tmpl=window.TendooImport.builtinTemplate(stockPlatform);
+    docs/web/web-results.js:614: const result=window.TendooImport.makePackage(target,detailMap,catalog,tmpl,skuLinks,
+    docs/web/web-results.js:714: $('closeSkuMap').addEventListener('click',()=>$('skuMapDialog').close());
+    docs/web/web-results.js:715: $('saveSkuMap').addEventListener('click',async()=>{
+    docs/web/web-results.js:716: try{await persistMappings();$('skuMapDialog').close()}
+    docs/web/web-results.js:719: $('downloadMappedStock').addEventListener('click',async()=>{
+    docs/web/web-results.js:720: try{await persistMappings();$('skuMapDialog').close();await exportStock(false)}
+    docs/web/web-results.js:723: $('downloadSingleMappedStock').addEventListener('click',async()=>{
+    docs/web/web-results.js:724: try{await persistMappings();$('skuMapDialog').close();await exportStock(true)}
+    docs/web/web-results.js:727: $('stockSkuOpen').addEventListener('click',openSkuConfig);
+    docs/web/web-results.js:728: $('stockSkuChoose').addEventListener('click',()=>$('stockCatalog').click());
+    docs/web/web-results.js:729: $('stockCatalog').addEventListener('change',loadCatalog);
+    docs/web/web-results.js:730: $('stockSkuSave').addEventListener('click',()=>void saveSkuConfig());
+    docs/web/web-results.js:731: const closeSku=()=>{if($('stockSkuDialog').open)$('stockSkuDialog').close();stagedCatalog=null;skuFeedback();updateSkuDialog()};
+    docs/web/web-results.js:732: $('stockSkuClose').addEventListener('click',closeSku);
+    docs/web/web-results.js:733: $('stockSkuCloseTop').addEventListener('click',closeSku);
+    docs/web/web-results.js:734: $('stockCatalogUpdate').addEventListener('click',()=>$('stockCatalogReplacement').click());
+    docs/web/web-results.js:735: $('stockCatalogReplacement').addEventListener('change',async event=>{
+    docs/web/web-results.js:738: const result=await commitCatalogFile(file);
+    docs/web/web-results.js:740: if($('skuMapDialog').open){$('skuMapDialog').close();await openMapping()}
+    docs/web/web-results.js:756: $('stockMapBtn').addEventListener('click',openMapping);
+    docs/web/web-results.js:757: $('stockCreateProductsBtn')?.addEventListener('click',()=>void createMissingProductsFile());
+    docs/web/web-results.js:758: $('stockCreateProductsDialogBtn')?.addEventListener('click',()=>void createMissingProductsFile());
+    docs/web/web-results.js:759: $('stockDownloadBtn').addEventListener('click',()=>void exportStock(false));
+    docs/web/web-results.js:760: $('stockSingleBtn').addEventListener('click',()=>void exportStock(true));
+    docs/web/web.js:61: const premiumActions=['#atLedgerExcelMenu','#exportAllZip','#exportExcel','#exportExcelExpense','#exportExcelFull','#exportXml','#exportHtml','#exportPdf','#resyncInvoices','#expor
+    docs/web/premium-shell-v2.js:208: else if(type==='utils'){showView('workspace');setActive('utils');$('stockExport')?.scrollIntoView({behavior:'smooth',block:'start'})}
+    docs/web/lazy-modules-v130.js:60: if(kind==='stock'){
+    docs/web/web.css:325: .stock-sku-dialog-actions>button#stockSkuData365{background:#133b47;color:#c7f9ff;border-color:#2c7382}
+    docs/web/web.css:326: .stock-sku-dialog-actions>button#stockSkuSave{background:#b91c1c;color:white;border-color:#e14b50}
+    docs/web/web.css:333: #stockMapBtn[hidden]{display:none!important}
+    docs/web/web.css:334: #stockMapBtn:not([hidden]){padding:9px 13px;border-radius:9px;border:1px solid #d09148;background:#3b2a1c;color:#ffe8bb;font-size:12px;font-weight:850;cursor:pointer}
+    docs/web/web.css:335: #stockMapBtn:not([hidden]):hover{background:#614128}
+    docs/web/web.css:336: #stockSingleBtn{background:transparent!important;border-color:#e45b64!important;color:#ffd4d8!important}
+    docs/web/web.css:337: #stockSingleBtn:hover{background:#421f24!important;border-color:#ff737d!important}
+    docs/web/web.css:338: #stockCreateProductsBtn:not([hidden]),#stockCreateProductsDialogBtn{padding:9px 13px;border-radius:9px;border:1px solid #cf7378!important;background:#4a292c!important;color:#ffd8da
+    docs/web/web.css:339: #stockCreateProductsBtn:not([hidden]):hover,#stockCreateProductsDialogBtn:hover{background:#633236!important;border-color:#ea858b!important}
+    docs/web/web.css:342: #stockMapBtn:not([hidden]){animation:autotax-sku-soft-shake 3.2s ease-in-out infinite}
+    docs/web/web.css:348: @media(prefers-reduced-motion:reduce){#stockMapBtn:not([hidden]){animation:none}}
+    docs/web/web.css:353: #stockExport .stock-grid{
+    docs/web/web.css:358: #stockExport .stock-grid>label{min-width:0;align-self:end}
+    docs/web/web.css:359: #stockExport .stock-grid .stock-sku-config{
+    docs/web/web.css:362: #stockExport .stock-grid #stockSkuOpen{
+    docs/web/web.css:367: #skuMapDialog .sku-map-sticky-head{
+    docs/web/web.css:373: #skuMapDialog #closeSkuMap{
+    docs/web/web.css:378: #skuMapDialog #closeSkuMap:hover{background:#494a52}
+    docs/web/web.css:380: #stockExport .stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    docs/web/web.css:383: #skuMapDialog .sku-map-sticky-head{top:0;margin:-12px -12px 10px;padding:12px}
+    docs/web/web.css:384: #stockExport .stock-grid #stockSkuOpen{font-size:11px;padding:7px 6px}
+    docs/web/web.css:539: #skuMapDialog{height:auto;min-height:min(420px,70dvh)}
+    docs/web/web.css:540: #skuMapDialog #skuMapList{min-height:180px}
+    docs/web/web.css:541: #skuMapDialog .stock-actions{position:sticky;bottom:-20px;z-index:20;background:#151518;padding:12px 0 4px;border-top:1px solid #3f3f47}
+    docs/web/web.css:563: #skuMapDialog.stock-map-dialog{width:min(94vw,1120px)!important;max-width:1120px!important;max-height:min(88vh,900px)!important;padding:0 22px 18px!important;overflow:auto!importan
+    docs/web/web.css:564: #skuMapDialog .sku-map-sticky-head{position:sticky!important;top:0!important;z-index:12!important;margin:0 -22px 12px!important;padding:14px 22px!important;background:#151519!impor
+    docs/web/web.css:565: #skuMapDialog #skuMapList{max-height:none!important}
+    docs/web/web.css:566: @media(max-width:700px){#skuMapDialog.stock-map-dialog{width:96vw!important;max-height:92vh!important;padding:0 12px 12px!important}#skuMapDialog .sku-map-sticky-head{margin:0 -12p
+    docs/web/web.css:771: #skuMapDialog[open]{
+    docs/web/web.css:781: html[data-at-ui-theme="light"] #skuMapDialog{
+    docs/web/web.css:785: #skuMapDialog .sku-map-sticky-head{
+    docs/web/web.css:792: #skuMapDialog .sku-map-sticky-head h2{color:inherit!important}
+    docs/web/web.css:793: #skuMapDialog > p{color:var(--sku-muted)!important;flex:0 0 auto!important}
+    docs/web/web.css:794: #skuMapDialog #skuMapList{
+    docs/web/web.css:798: #skuMapDialog .stock-map-entry{
+    docs/web/web.css:802: #skuMapDialog .stock-map-entry :is(strong,span,label){color:var(--sku-ink)!important}
+    docs/web/web.css:803: #skuMapDialog .stock-map-entry small{color:var(--sku-muted)!important}
+    docs/web/web.css:804: #skuMapDialog .stock-map-entry input{
+    docs/web/web.css:808: #skuMapDialog .stock-map-options :is(button,[role=option]){
+    docs/web/web.css:812: #skuMapDialog #closeSkuMap{
+    docs/web/web.css:816: #skuMapDialog .stock-actions{
+    docs/web/web.css:823: #skuMapDialog .stock-actions button{
+    docs/web/web.css:832: #skuMapDialog .stock-actions :is(#saveSkuMap,#stockCatalogUpdate){
+    docs/web/web.css:835: #skuMapDialog .stock-actions button:hover:not(:disabled),#skuMapDialog #closeSkuMap:hover{
+    docs/web/web.css:839: #skuMapDialog .stock-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    docs/web/web.css:840: #skuMapDialog .stock-actions button:last-child{grid-column:1/-1!important}
+    docs/web/web.css:841: #skuMapDialog .stock-actions button{font-size:11px!important;min-height:39px!important}
+    docs/web/web.css:842: #skuMapDialog[open]{padding:12px!important}
+    docs/web/web.css:843: #skuMapDialog .sku-map-sticky-head{margin:-12px -12px 9px!important;padding:10px 12px!important}
+    docs/web/web.css:973: #results #stockExport>summary{
+    docs/web/web.css:977: #results #stockExport:not([open]){padding-block:9px!important}
+    docs/web/interactive-hover-v1.css:11: :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),summary:not(#stockExport>summary),a.web-dialog-butto
+    docs/web/interactive-hover-v1.css:14: :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),summary:not(#stockExport>summary),a.web-dialog-butto
+    docs/web/interactive-hover-v1.css:19: body.at-autotax-hover #results :is(.at-ledger-toolbar,.at-ledger-choice-pop,.at-ledger-menu) :is(button:not(:disabled),summary,label):not(#stockExport>summary):not(:has(input:disab
+    docs/web/interactive-hover-v1.css:29: :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button,summary,a,label):not(#stockExport>summary):active:not(:disabled){transform:translateY(0)!important;box-shadow:none!
+    cloudflare/pages/build.mjs:478: assert(h.includes('<details id="stockExport"')&&
+    docs/autotax-ui-v1249.css:62: #stockDownloadBtn,#stockSingleBtn{
+    docs/autotax-ui-v1249.css:68: #stockDownloadBtn:hover,#stockSingleBtn:hover{
+    docs/autotax-ui-v1249.css:102: #stockDownloadBtn,#stockSingleBtn,
+    docs/autotax-ui-v1249.css:103: #stockDownloadBtn:disabled,#stockSingleBtn:disabled{
+    docs/autotax-ui-v1249.css:107: #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover{
+    docs/autotax-ui-v1249.css:128: #stockDownloadBtn:not(:disabled),#stockSingleBtn:not(:disabled),#liteHome{
+    docs/autotax-ui-v1249.css:131: #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover,#liteHome:hover{
+    docs/autotax-ui-v1249.css:135: #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover{background:#fff6f8!important;color:#a4142c!important}
+    docs/autotax-ui-v1249.css:139: #stockDownloadBtn:hover,#stockSingleBtn:hover,#liteHome:hover{animation:none!important;transform:none!important}
+    
+    191 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 191
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:47:93)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: detachment: full tracked runtime/build/script graph, no missing inputs
+not ok 3 - detachment: full tracked runtime/build/script graph, no missing inputs
+  ---
+  duration_ms: 8.665883
+  type: 'test'
+  location: '/mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:49:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    missing runtime 251/268; literal references 191
+    cloudflare/pages/build.mjs:478: assert(h.includes('<details id="stockExport"')&&
+    docs/autotax-ui-v1249.css:62: #stockDownloadBtn,#stockSingleBtn{
+    docs/autotax-ui-v1249.css:68: #stockDownloadBtn:hover,#stockSingleBtn:hover{
+    docs/autotax-ui-v1249.css:102: #stockDownloadBtn,#stockSingleBtn,
+    docs/autotax-ui-v1249.css:103: #stockDownloadBtn:disabled,#stockSingleBtn:disabled{
+    docs/autotax-ui-v1249.css:107: #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover{
+    docs/autotax-ui-v1249.css:128: #stockDownloadBtn:not(:disabled),#stockSingleBtn:not(:disabled),#liteHome{
+    docs/autotax-ui-v1249.css:131: #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover,#liteHome:hover{
+    docs/autotax-ui-v1249.css:135: #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover{background:#fff6f8!important;color:#a4142c!important}
+    docs/autotax-ui-v1249.css:139: #stockDownloadBtn:hover,#stockSingleBtn:hover,#liteHome:hover{animation:none!important;transform:none!important}
+    docs/index.html:571: <details id="stockExport" class="stock-export">
+    docs/index.html:577: <button id="stockSkuOpen" type="button" class="outline">Cập nhật file mẫu SKU / Mã hàng</button>
+    docs/index.html:583: <button id="stockDownloadBtn" type="button">Tải phiếu nhập kho ZIP</button>
+    docs/index.html:584: <button id="stockSingleBtn" type="button" class="outline" title="Tải từng phiếu nhập hàng Excel độc lập">Tải riêng từng phiếu</button>
+    docs/index.html:588: <button id="stockMapBtn" type="button" class="outline" hidden>Lệch SKU, bấm để liên kết sản phẩm hoặc tạo thêm</button>
+    docs/index.html:589: <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
+    docs/index.html:636: <dialog id="stockSkuDialog" class="stock-sku-dialog" aria-labelledby="stockSkuDialogTitle">
+    docs/index.html:638: <h2 id="stockSkuDialogTitle">Cập nhật file mẫu SKU / Mã hàng</h2>
+    docs/index.html:639: <button id="stockSkuCloseTop" type="button" class="outline" aria-label="Đóng">✕</button>
+    docs/index.html:641: <p id="stockSkuState" class="stock-sku-state" role="status">Đang kiểm tra danh mục đã lưu…</p>
+    docs/index.html:642: <p id="stockSkuSelected" class="stock-sku-selected" hidden></p>
+    docs/index.html:643: <input id="stockCatalog" type="file" accept=".xlsx,.csv" hidden>
+    docs/index.html:645: <button id="stockSkuChoose" type="button">Cập nhật file mới</button>
+    docs/index.html:646: <button id="stockSkuSave" type="button">Lưu cấu hình</button>
+    docs/index.html:649: <button id="stockSkuClose" type="button" class="outline">Đóng</button>
+    docs/index.html:652: <p id="stockSkuFeedback" class="stock-sku-feedback" role="status" aria-live="polite" hidden></p>
+    docs/index.html:654: <dialog id="skuMapDialog" class="stock-map-dialog" aria-labelledby="skuMapTitle">
+    docs/index.html:655: <div class="dialog-heading sku-map-sticky-head"><h2 id="skuMapTitle">Liên kết lại mã hàng</h2><button type="button" id="closeSkuMap" class="outline" aria-label="Đóng popup liên kết
+    docs/index.html:656: <p>Gõ tên hoặc SKU để chọn sản phẩm trong danh mục. Có thể bỏ qua sản phẩm chưa khớp; file sẽ ghi THIẾU MÃ.</p><input id="stockCatalogReplacement" type="file" accept=".xlsx,.csv" h
+    docs/index.html:657: <div id="skuMapList"></div>
+    docs/index.html:658: <div class="stock-actions"><button id="saveSkuMap" type="button">Liên kết sản phẩm</button><button id="downloadMappedStock" type="button" class="outline">Lưu &amp; xuất ZIP</button
+    docs/index.html:770: <script src="./web/tendoo-import.js?v=1.2.30.4.12"></script>
+    docs/index.html:771: <script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
+    docs/lite/index.html:603: <details id="stockExport" class="stock-export">
+    docs/lite/index.html:609: <button id="stockSkuOpen" type="button" class="outline">Cập nhật file mẫu SKU / Mã hàng</button>
+    docs/lite/index.html:615: <button id="stockDownloadBtn" type="button">Tải phiếu nhập kho ZIP</button>
+    docs/lite/index.html:616: <button id="stockSingleBtn" type="button" class="outline" title="Tải từng phiếu nhập hàng Excel độc lập">Tải riêng từng phiếu</button>
+    docs/lite/index.html:620: <button id="stockMapBtn" type="button" class="outline" hidden>Lệch SKU, bấm để liên kết sản phẩm hoặc tạo thêm</button>
+    docs/lite/index.html:621: <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
+    docs/lite/index.html:668: <dialog id="stockSkuDialog" class="stock-sku-dialog" aria-labelledby="stockSkuDialogTitle">
+    docs/lite/index.html:670: <h2 id="stockSkuDialogTitle">Cập nhật file mẫu SKU / Mã hàng</h2>
+    docs/lite/index.html:671: <button id="stockSkuCloseTop" type="button" class="outline" aria-label="Đóng">✕</button>
+    docs/lite/index.html:673: <p id="stockSkuState" class="stock-sku-state" role="status">Đang kiểm tra danh mục đã lưu…</p>
+    docs/lite/index.html:674: <p id="stockSkuSelected" class="stock-sku-selected" hidden></p>
+    docs/lite/index.html:675: <input id="stockCatalog" type="file" accept=".xlsx,.csv" hidden>
+    docs/lite/index.html:677: <button id="stockSkuChoose" type="button">Cập nhật file mới</button>
+    docs/lite/index.html:678: <button id="stockSkuSave" type="button">Lưu cấu hình</button>
+    docs/lite/index.html:681: <button id="stockSkuClose" type="button" class="outline">Đóng</button>
+    docs/lite/index.html:684: <p id="stockSkuFeedback" class="stock-sku-feedback" role="status" aria-live="polite" hidden></p>
+    docs/lite/index.html:686: <dialog id="skuMapDialog" class="stock-map-dialog" aria-labelledby="skuMapTitle">
+    docs/lite/index.html:687: <div class="dialog-heading sku-map-sticky-head"><h2 id="skuMapTitle">Liên kết lại mã hàng</h2><button type="button" id="closeSkuMap" class="outline" aria-label="Đóng popup liên kết
+    docs/lite/index.html:688: <p>Gõ tên hoặc SKU để chọn sản phẩm trong danh mục. Có thể bỏ qua sản phẩm chưa khớp; file sẽ ghi THIẾU MÃ.</p><input id="stockCatalogReplacement" type="file" accept=".xlsx,.csv" h
+    docs/lite/index.html:689: <div id="skuMapList"></div>
+    docs/lite/index.html:690: <div class="stock-actions"><button id="saveSkuMap" type="button">Liên kết sản phẩm</button><button id="downloadMappedStock" type="button" class="outline">Lưu &amp; xuất ZIP</button
+    docs/lite/index.html:790: <script src="../web/tendoo-import.js?v=20261124-local-r75"></script>
+    docs/lite/index.html:791: <script src="../web/stock-cache.js?v=20261124-local-r75"></script>
+    docs/web/interactive-hover-v1.css:11: :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),summary:not(#stockExport>summary),a.web-dialog-butto
+    docs/web/interactive-hover-v1.css:14: :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),summary:not(#stockExport>summary),a.web-dialog-butto
+    docs/web/interactive-hover-v1.css:19: body.at-autotax-hover #results :is(.at-ledger-toolbar,.at-ledger-choice-pop,.at-ledger-menu) :is(button:not(:disabled),summary,label):not(#stockExport>summary):not(:has(input:disab
+    docs/web/interactive-hover-v1.css:29: :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button,summary,a,label):not(#stockExport>summary):active:not(:disabled){transform:translateY(0)!important;box-shadow:none!
+    docs/web/lazy-modules-v130.js:60: if(kind==='stock'){
+    docs/web/premium-shell-v2.js:208: else if(type==='utils'){showView('workspace');setActive('utils');$('stockExport')?.scrollIntoView({behavior:'smooth',block:'start'})}
+    docs/web/web-results.js:35: const node=$('stockSkuFeedback');node.textContent=message;node.hidden=!message;
+    docs/web/web-results.js:43: $('stockSkuState').textContent=label+' · '+platform+' · MST '+(validMst(mst)?mst:'chưa chọn');
+    docs/web/web-results.js:45: $('stockSkuSelected').hidden=!pending;
+    docs/web/web-results.js:46: if(pending)$('stockSkuSelected').textContent='File mới: '+pending.file.name+' · '+pending.items.length+' mã hàng (bấm Lưu cấu hình để ghi đè)';
+    docs/web/web-results.js:47: $('stockSkuSave').disabled=!user||!validMst(mst)||!pending;
+    docs/web/web-results.js:48: $('stockSkuChoose').disabled=!user||!validMst(mst);
+    docs/web/web-results.js:53: const dialog=$('stockSkuDialog');if(!dialog.open)dialog.showModal();
+    docs/web/web-results.js:55: const cache=()=>window.AutoTaxWebStockCache;
+    docs/web/web-results.js:59: const normalSku=product=>window.TendooImport.normalize(product.name);
+    docs/web/web-results.js:214: if(!window.AutoTaxLite)scheduleMismatchCheck();
+    docs/web/web-results.js:219: ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
+    docs/web/web-results.js:354: return 'autotax_web_sku_alias_v3_'+user+'_'+stockPlatform+'_'+currentMst();
+    docs/web/web-results.js:371: const legacy='autotax_web_sku_map_v2_'+(app()?.getAccount?.()?.id||'anonymous')+'_'+stockPlatform+'_'+catalogKey;
+    docs/web/web-results.js:382: async function allocateSpnCodes(entries){
+    docs/web/web-results.js:387: const localKey='autotax_spn_counter_v123a_'+userId+'_'+mst;
+    docs/web/web-results.js:397: async function commitCatalogFile(file,prepared){
+    docs/web/web-results.js:402: const items=prepared||await window.TendooImport.catalog(file,platform);
+    docs/web/web-results.js:412: updateSkuDialog();scheduleMismatchCheck();
+    docs/web/web-results.js:415: async function restoreCatalog(){
+    docs/web/web-results.js:418: scheduleMismatchCheck();
+    docs/web/web-results.js:435: updateSkuDialog();scheduleMismatchCheck();
+    docs/web/web-results.js:445: const items=await window.TendooImport.catalog(file,platform);
+    docs/web/web-results.js:460: $('stockCatalog').value='';
+    docs/web/web-results.js:462: void restoreCatalog().catch(error=>{stockStatus('Chưa khôi phục được SKU: '+error.message,true);updateSkuDialog()});
+    docs/web/web-results.js:464: function scheduleMismatchCheck(){
+    docs/web/web-results.js:467: $('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
+    docs/web/web-results.js:469: mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,0),650);
+    docs/web/web-results.js:471: async function detectMismatch(id,tries){
+    docs/web/web-results.js:474: if(tries<8)mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,tries+1),1000);
+    docs/web/web-results.js:488: const missing=window.TendooImport.missing(batch,detailMap,catalog,skuLinks);
+    docs/web/web-results.js:490: $('stockMapBtn').hidden=false;
+    docs/web/web-results.js:491: (()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=stockPlatform!=='tendoo'})();
+    docs/web/web-results.js:492: $('stockMapBtn').title='Có '+missing.length+' mặt hàng không khớp mã SKU trong các hóa đơn đã kiểm tra';
+    docs/web/web-results.js:493: (()=>{const b=$('stockCreateProductsBtn');if(b)b.title='Tải file tạo thêm sản phẩm Tendoo cho '+missing.length+' sản phẩm đang lệch/chưa có SKU'})();
+    docs/web/web-results.js:497: $('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
+    docs/web/web-results.js:505: const button=$('stockSkuSave');button.disabled=true;
+    docs/web/web-results.js:510: const result=await commitCatalogFile(selected.file,selected.items);
+    docs/web/web-results.js:529: const box=$('skuMapList');box.replaceChildren();pendingSku={...skuLinks};
+    docs/web/web-results.js:546: const matches=window.TendooImport.searchCatalog(catalog,q,10);
+    docs/web/web-results.js:569: const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
+    docs/web/web-results.js:570: if(!missing.length){$('stockMapBtn').hidden=true;stockStatus('Tất cả SKU đã khớp mã hàng.');return;}
+    docs/web/web-results.js:572: $('skuMapDialog').showModal();
+    docs/web/web-results.js:577: async function createMissingProductsFile(){
+    docs/web/web-results.js:583: const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
+    docs/web/web-results.js:585: const prepared=await allocateSpnCodes(missing);
+    docs/web/web-results.js:586: const bytes=window.TendooImport.makeProductCreationFile(prepared);
+    docs/web/web-results.js:587: await app().saveFile('Tao_Them_SP_Tendoo.xlsx',bytes,
+    docs/web/web-results.js:593: async function persistMappings(){
+    docs/web/web-results.js:599: scheduleMismatchCheck();
+    docs/web/web-results.js:601: async function exportStock(single=false){
+    docs/web/web-results.js:604: await window.AutoTaxHeavy?.ensureExport('stock');
+    docs/web/web-results.js:609: window.TendooImport.nextDocumentNumber($('stockLastDoc').value.trim(),1);
+    docs/web/web-results.js:613: const tmpl=window.TendooImport.builtinTemplate(stockPlatform);
+    docs/web/web-results.js:614: const result=window.TendooImport.makePackage(target,detailMap,catalog,tmpl,skuLinks,
+    docs/web/web-results.js:714: $('closeSkuMap').addEventListener('click',()=>$('skuMapDialog').close());
+    docs/web/web-results.js:715: $('saveSkuMap').addEventListener('click',async()=>{
+    docs/web/web-results.js:716: try{await persistMappings();$('skuMapDialog').close()}
+    docs/web/web-results.js:719: $('downloadMappedStock').addEventListener('click',async()=>{
+    docs/web/web-results.js:720: try{await persistMappings();$('skuMapDialog').close();await exportStock(false)}
+    docs/web/web-results.js:723: $('downloadSingleMappedStock').addEventListener('click',async()=>{
+    docs/web/web-results.js:724: try{await persistMappings();$('skuMapDialog').close();await exportStock(true)}
+    docs/web/web-results.js:727: $('stockSkuOpen').addEventListener('click',openSkuConfig);
+    docs/web/web-results.js:728: $('stockSkuChoose').addEventListener('click',()=>$('stockCatalog').click());
+    docs/web/web-results.js:729: $('stockCatalog').addEventListener('change',loadCatalog);
+    docs/web/web-results.js:730: $('stockSkuSave').addEventListener('click',()=>void saveSkuConfig());
+    docs/web/web-results.js:731: const closeSku=()=>{if($('stockSkuDialog').open)$('stockSkuDialog').close();stagedCatalog=null;skuFeedback();updateSkuDialog()};
+    docs/web/web-results.js:732: $('stockSkuClose').addEventListener('click',closeSku);
+    docs/web/web-results.js:733: $('stockSkuCloseTop').addEventListener('click',closeSku);
+    docs/web/web-results.js:734: $('stockCatalogUpdate').addEventListener('click',()=>$('stockCatalogReplacement').click());
+    docs/web/web-results.js:735: $('stockCatalogReplacement').addEventListener('change',async event=>{
+    docs/web/web-results.js:738: const result=await commitCatalogFile(file);
+    docs/web/web-results.js:740: if($('skuMapDialog').open){$('skuMapDialog').close();await openMapping()}
+    docs/web/web-results.js:756: $('stockMapBtn').addEventListener('click',openMapping);
+    docs/web/web-results.js:757: $('stockCreateProductsBtn')?.addEventListener('click',()=>void createMissingProductsFile());
+    docs/web/web-results.js:758: $('stockCreateProductsDialogBtn')?.addEventListener('click',()=>void createMissingProductsFile());
+    docs/web/web-results.js:759: $('stockDownloadBtn').addEventListener('click',()=>void exportStock(false));
+    docs/web/web-results.js:760: $('stockSingleBtn').addEventListener('click',()=>void exportStock(true));
+    docs/web/web.css:325: .stock-sku-dialog-actions>button#stockSkuData365{background:#133b47;color:#c7f9ff;border-color:#2c7382}
+    docs/web/web.css:326: .stock-sku-dialog-actions>button#stockSkuSave{background:#b91c1c;color:white;border-color:#e14b50}
+    docs/web/web.css:333: #stockMapBtn[hidden]{display:none!important}
+    docs/web/web.css:334: #stockMapBtn:not([hidden]){padding:9px 13px;border-radius:9px;border:1px solid #d09148;background:#3b2a1c;color:#ffe8bb;font-size:12px;font-weight:850;cursor:pointer}
+    docs/web/web.css:335: #stockMapBtn:not([hidden]):hover{background:#614128}
+    docs/web/web.css:336: #stockSingleBtn{background:transparent!important;border-color:#e45b64!important;color:#ffd4d8!important}
+    docs/web/web.css:337: #stockSingleBtn:hover{background:#421f24!important;border-color:#ff737d!important}
+    docs/web/web.css:338: #stockCreateProductsBtn:not([hidden]),#stockCreateProductsDialogBtn{padding:9px 13px;border-radius:9px;border:1px solid #cf7378!important;background:#4a292c!important;color:#ffd8da
+    docs/web/web.css:339: #stockCreateProductsBtn:not([hidden]):hover,#stockCreateProductsDialogBtn:hover{background:#633236!important;border-color:#ea858b!important}
+    docs/web/web.css:342: #stockMapBtn:not([hidden]){animation:autotax-sku-soft-shake 3.2s ease-in-out infinite}
+    docs/web/web.css:348: @media(prefers-reduced-motion:reduce){#stockMapBtn:not([hidden]){animation:none}}
+    docs/web/web.css:353: #stockExport .stock-grid{
+    docs/web/web.css:358: #stockExport .stock-grid>label{min-width:0;align-self:end}
+    docs/web/web.css:359: #stockExport .stock-grid .stock-sku-config{
+    docs/web/web.css:362: #stockExport .stock-grid #stockSkuOpen{
+    docs/web/web.css:367: #skuMapDialog .sku-map-sticky-head{
+    docs/web/web.css:373: #skuMapDialog #closeSkuMap{
+    docs/web/web.css:378: #skuMapDialog #closeSkuMap:hover{background:#494a52}
+    docs/web/web.css:380: #stockExport .stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    docs/web/web.css:383: #skuMapDialog .sku-map-sticky-head{top:0;margin:-12px -12px 10px;padding:12px}
+    docs/web/web.css:384: #stockExport .stock-grid #stockSkuOpen{font-size:11px;padding:7px 6px}
+    docs/web/web.css:539: #skuMapDialog{height:auto;min-height:min(420px,70dvh)}
+    docs/web/web.css:540: #skuMapDialog #skuMapList{min-height:180px}
+    docs/web/web.css:541: #skuMapDialog .stock-actions{position:sticky;bottom:-20px;z-index:20;background:#151518;padding:12px 0 4px;border-top:1px solid #3f3f47}
+    docs/web/web.css:563: #skuMapDialog.stock-map-dialog{width:min(94vw,1120px)!important;max-width:1120px!important;max-height:min(88vh,900px)!important;padding:0 22px 18px!important;overflow:auto!importan
+    docs/web/web.css:564: #skuMapDialog .sku-map-sticky-head{position:sticky!important;top:0!important;z-index:12!important;margin:0 -22px 12px!important;padding:14px 22px!important;background:#151519!impor
+    docs/web/web.css:565: #skuMapDialog #skuMapList{max-height:none!important}
+    docs/web/web.css:566: @media(max-width:700px){#skuMapDialog.stock-map-dialog{width:96vw!important;max-height:92vh!important;padding:0 12px 12px!important}#skuMapDialog .sku-map-sticky-head{margin:0 -12p
+    docs/web/web.css:771: #skuMapDialog[open]{
+    docs/web/web.css:781: html[data-at-ui-theme="light"] #skuMapDialog{
+    docs/web/web.css:785: #skuMapDialog .sku-map-sticky-head{
+    docs/web/web.css:792: #skuMapDialog .sku-map-sticky-head h2{color:inherit!important}
+    docs/web/web.css:793: #skuMapDialog > p{color:var(--sku-muted)!important;flex:0 0 auto!important}
+    docs/web/web.css:794: #skuMapDialog #skuMapList{
+    docs/web/web.css:798: #skuMapDialog .stock-map-entry{
+    docs/web/web.css:802: #skuMapDialog .stock-map-entry :is(strong,span,label){color:var(--sku-ink)!important}
+    docs/web/web.css:803: #skuMapDialog .stock-map-entry small{color:var(--sku-muted)!important}
+    docs/web/web.css:804: #skuMapDialog .stock-map-entry input{
+    docs/web/web.css:808: #skuMapDialog .stock-map-options :is(button,[role=option]){
+    docs/web/web.css:812: #skuMapDialog #closeSkuMap{
+    docs/web/web.css:816: #skuMapDialog .stock-actions{
+    docs/web/web.css:823: #skuMapDialog .stock-actions button{
+    docs/web/web.css:832: #skuMapDialog .stock-actions :is(#saveSkuMap,#stockCatalogUpdate){
+    docs/web/web.css:835: #skuMapDialog .stock-actions button:hover:not(:disabled),#skuMapDialog #closeSkuMap:hover{
+    docs/web/web.css:839: #skuMapDialog .stock-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    docs/web/web.css:840: #skuMapDialog .stock-actions button:last-child{grid-column:1/-1!important}
+    docs/web/web.css:841: #skuMapDialog .stock-actions button{font-size:11px!important;min-height:39px!important}
+    docs/web/web.css:842: #skuMapDialog[open]{padding:12px!important}
+    docs/web/web.css:843: #skuMapDialog .sku-map-sticky-head{margin:-12px -12px 9px!important;padding:10px 12px!important}
+    docs/web/web.css:973: #results #stockExport>summary{
+    docs/web/web.css:977: #results #stockExport:not([open]){padding-block:9px!important}
+    docs/web/web.js:61: const premiumActions=['#atLedgerExcelMenu','#exportAllZip','#exportExcel','#exportExcelExpense','#exportExcelFull','#exportXml','#exportHtml','#exportPdf','#resyncInvoices','#expor
+    
+    442 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 442
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:50:182)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: final deletion: both retired Web modules absent, not stubs
+not ok 4 - final deletion: both retired Web modules absent, not stubs
+  ---
+  duration_ms: 0.175435
+  type: 'test'
+  location: '/mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:52:1'
+  failureType: 'testCodeFailure'
+  error: 'docs/web/stock-cache.js remains'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:53:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+ok 5 - ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+  ---
+  duration_ms: 22.54993
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: actual full 62-column export, not metadata only
+ok 6 - ordinary XLSX: actual full 62-column export, not metadata only
+  ---
+  duration_ms: 4.513279
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: missing XML detail stays in reconciliation and summary
+ok 7 - ordinary XLSX: missing XML detail stays in reconciliation and summary
+  ---
+  duration_ms: 4.725059
+  type: 'test'
+  ...
+# Subtest: shared K arithmetic and preservation of PDF/MST and K dialog styling
+ok 8 - shared K arithmetic and preservation of PDF/MST and K dialog styling
+  ---
+  duration_ms: 2.693305
+  type: 'test'
+  ...
+# Subtest: actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+not ok 9 - actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 18.370597
+  type: 'test'
+  location: '/mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:87:32'
+  failureType: 'testCodeFailure'
+  error: |-
+    global AutoTaxWebStockCache
+    global AutoTaxWebStockCache
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs:90:263)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+ok 10 - actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 4.760464
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 5
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 158.521352

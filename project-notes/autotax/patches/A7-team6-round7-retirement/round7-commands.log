@@ -1,0 +1,2 @@
+AUTOTAX_WEB_ROOT=/mnt/data/a7-r7/base AUTOTAX_A7_INDEX="/mnt/data/A7 R7 latest tree temporary metadata.txt" node --test /mnt/data/a7-r7/base/tests/sku-excel-retirement/round7-gates.test.mjs
+exit=1 (5 PASS / 5 FAIL; intentionally incomplete input and active retired callers)
