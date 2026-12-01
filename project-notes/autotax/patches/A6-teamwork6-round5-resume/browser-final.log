@@ -1,0 +1,12 @@
+PASS actual 4-tab markup/count
+PASS counts include real canceled history separately
+PASS Skip moves card and excludes batch
+PASS explicit resume label in actual DOM
+PASS canceled link exact immutable NH
+PASS redraw retains persisted skip
+PASS resume clears flag and hides Skip before await completes
+PASS restored eligible Skip after operation
+PASS cross-context skip update excludes batch
+PASS external resume refreshes counts
+PASS 420px actual CSS: four tabs visible, 3+1 layout; CSS polish remains separate approval
+TOTAL 11 PASS 0 FAIL; actual Chromium DOM, mocked runtime/provider; no network/real transaction

@@ -1,0 +1,114 @@
+TAP version 13
+# PASS none {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":null} expected={"posts":1,"ok":true,"attempt":"CONFIRMED","permissionChecks":2}
+# PASS revoke-during-preflight {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":false,"error":"fixture denied"} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS revoke-after-lock {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":false,"error":"fixture denied"} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS owner-during-final-gate {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS job-during-final-gate {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"Lệnh tạo NH đã thay đổi; không gửi POST."} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS journal-during-final-gate {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"Lệnh tạo NH đã thay đổi; không gửi POST."} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS tendoo-during-final-gate {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"Tendoo changed"} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS final-gate-offline {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"fixture RPC unavailable"} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":2}
+# PASS after-lock {"posts":0,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"PENDING","finalState":null,"identityChecks":2,"permissionChecks":1,"lateSkip":false,"permission":true,"error":"Ticket hoặc tài khoản AutoTax đã đổi; không gửi POST."} expected={"posts":0,"ok":false,"attempt":"PENDING","permissionChecks":1}
+# PASS lost-response {"posts":1,"state":"CREATING_ORDER","ok":false,"forceDraft":false,"attempt":"UNCONFIRMED","finalState":null,"identityChecks":2,"permissionChecks":2,"lateSkip":false,"permission":true,"error":"fixture response lost"} expected={"posts":1,"ok":false,"attempt":"UNCONFIRMED","permissionChecks":2}
+# PASS skip-during-preflight {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":2,"permissionChecks":1,"lateSkip":true,"permission":true,"error":"Hóa đơn đã bỏ qua."} expected={"posts":0,"ok":false,"attempt":null,"permissionChecks":1}
+# PASS sidepanel {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":1,"lateSkip":false,"permission":true,"error":null} expected={"posts":1,"ok":true,"attempt":"CONFIRMED","permissionChecks":1}
+# PASS batch-match {"posts":1,"state":"ORDER_READY","ok":true,"forceDraft":false,"attempt":"CONFIRMED","finalState":"IMPORTED","identityChecks":2,"permissionChecks":1,"lateSkip":false,"permission":true,"error":null} expected={"posts":1,"ok":true,"attempt":"CONFIRMED","permissionChecks":1}
+# PASS batch-wrong-account {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"permissionChecks":1,"lateSkip":false,"permission":true,"error":"Tài khoản hoặc cửa hàng Tendoo đã đổi trong khi nhập hàng loạt."} expected={"posts":0,"ok":false,"attempt":null,"permissionChecks":1}
+# PASS batch-wrong-store {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"permissionChecks":1,"lateSkip":false,"permission":true,"error":"Tài khoản hoặc cửa hàng Tendoo đã đổi trong khi nhập hàng loạt."} expected={"posts":0,"ok":false,"attempt":null,"permissionChecks":1}
+# PASS skip {"posts":0,"state":"TICKET_READY","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":0,"permissionChecks":0,"lateSkip":false,"permission":true,"error":"Hóa đơn đã bỏ qua. Bấm Nhập hàng lại."} expected={"posts":0,"ok":false,"attempt":null,"permissionChecks":0}
+# PASS manual-incomplete {"posts":0,"state":"LINKING_REQUIRED","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"permissionChecks":1,"lateSkip":false,"permission":true,"error":"Ticket còn 1/1 sản phẩm chưa liên kết SKU. Liên kết đủ rồi bấm Tạo phiếu nhập."} expected={"posts":0,"ok":false,"attempt":null,"permissionChecks":1}
+# PASS auto-incomplete {"posts":0,"state":"LINKING_REQUIRED","ok":false,"forceDraft":false,"attempt":null,"finalState":null,"identityChecks":1,"permissionChecks":1,"lateSkip":false,"permission":true,"error":"Ticket còn 1/1 sản phẩm chưa liên kết SKU. Liên kết đủ rồi bấm Tạo phiếu nhập."} expected={"posts":0,"ok":false,"attempt":null,"permissionChecks":1}
+# TOTAL 18 PASS 0 FAIL (actual aiCreateNH, mocked gate and transport)
+# Subtest: tests/tendoo-ticket-fence/r85-prepost.test.mjs
+ok 1 - tests/tendoo-ticket-fence/r85-prepost.test.mjs
+  ---
+  duration_ms: 106.545881
+  type: 'test'
+  ...
+# Subtest: actual core.start blocks persisted skip before any RPC, even from a stale batch choice
+ok 2 - actual core.start blocks persisted skip before any RPC, even from a stale batch choice
+  ---
+  duration_ms: 8.918913
+  type: 'test'
+  ...
+# Subtest: actual headless upload guard blocks same owner/MST/invoice skip before upload
+ok 3 - actual headless upload guard blocks same owner/MST/invoice skip before upload
+  ---
+  duration_ms: 2.582746
+  type: 'test'
+  ...
+# PASS fresh skip persists + explicit resume
+# PASS confirmed canceled historical PO and confirmed create attempt permit skip
+# PASS skip hidden synchronously before first await
+# PASS same-panel busy refuses concurrent skip and duplicate import
+# PASS decoration while import awaiting cannot resurrect Skip
+# PASS restore Skip after rejected start if still eligible
+# PASS keep Skip hidden after operation enters uncertain creation
+# PASS in-flight creation remains locked
+# PASS cancelled PO skipped flag survives reopen + adjacent real link
+# PASS verified history survives newer canceled ticket without PO
+# PASS choose newest valid immutable history not invalid or foreign entry
+# PASS pending cancellation never invents confirmed history
+# PASS no synthetic cancelled label on fresh skipped invoice
+# PASS foreign parent job identity cannot show historical link
+# PASS no history link with invalid id or missing cancellation timestamp
+# PASS live draft PO is not new import skip eligibility
+# PASS open ticket with no create attempt may be skipped
+# PASS uncertain API attempt cannot become new import by canceled label
+# PASS missing invoice lines do not expose Skip
+# PASS legacy import lock remains closed during decorate
+# PASS history link denied on entitlement denial
+# PASS history link denied on Tendoo identity mismatch
+# PASS history link rejects owner switch during permission wait
+# PASS history link rereads immutable record before navigation
+# PASS stale decorator cannot overwrite later active journal
+# PASS reject click with stale visible Skip after job becomes active
+# PASS reject skip if current queue changed
+# PASS persisted skipped history survives missing lines without enabling import
+# PASS detached card cannot persist a stale skip click
+# PASS stale pending card cannot silently resume persisted skipped invoice
+# PASS canceled history click rejects persisted flag removed in other panel
+# TOTAL 31 PASS 0 FAIL — actual panel handler and full core code; mocked DOM, storage and RPC; no real POST
+# Subtest: tests/tendoo-ticket-fence/r85-skip-ui.test.mjs
+ok 3 - tests/tendoo-ticket-fence/r85-skip-ui.test.mjs
+  ---
+  duration_ms: 139.862894
+  type: 'test'
+  ...
+# PASS delayed ticket 101 -> 202: no old create, new ticket checked
+# PASS visible route ABA rejects old response, fresh visit eligible
+# PASS same-ticket visibility retains in-flight automatic transaction once
+# PASS accepted old transaction completes journal, never navigates ticket 202
+# PASS manual missing SKU remains one request and draft intent is manual
+# PASS native unmanaged ticket remains native after verification
+# PASS unknown ticket cannot dispatch native create while verification pending
+# PASS logout while check pending rejects stale reply
+# PASS same-owner explicit re-login invalidates pending visit
+# PASS different account while check pending rejects stale reply
+# PASS same owner refresh does not invalidate valid check
+# PASS worker restart drops creation grant, fresh manual click needed
+# PASS manual journal-follow can recover read-only after worker restart
+# PASS skip prevents new command, journal untouched
+# PASS open-completed false suppresses automatic navigation
+# PASS open-completed false suppresses manual completed navigation
+# PASS worker rejects stale sender.url misrouting on current ticket 202
+# PASS grant cannot create from another document
+# PASS job replacement/MST after inspection blocks creation
+# PASS stale linkage stage cannot update new job
+# PASS old delayed journal reply never navigates new route
+# PASS grant cannot be used by another tab
+# TOTAL 22 PASS 0 FAIL — actual selected source excerpts, mocked browser/RPC/journal, NOT end-to-end
+# Subtest: tests/tendoo-ticket-fence/r85-ticket-proposal.test.mjs
+ok 4 - tests/tendoo-ticket-fence/r85-ticket-proposal.test.mjs
+  ---
+  duration_ms: 160.260466
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 283.347816

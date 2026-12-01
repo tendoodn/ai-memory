@@ -1,0 +1,185 @@
+HEAD:docs/web/web-results.js:72:const normalSku=product=>window.TendooImport.normalize(product.name);
+HEAD:docs/web/web-results.js:432: const items=prepared||await window.TendooImport.catalog(file,platform);
+HEAD:docs/web/web-results.js:481:  const items=await window.TendooImport.catalog(file,platform);
+HEAD:docs/web/web-results.js:523:   const missing=window.TendooImport.missing(batch,detailMap,catalog,skuLinks);
+HEAD:docs/web/web-results.js:624:   const matches=window.TendooImport.searchCatalog(catalog,q,10);
+HEAD:docs/web/web-results.js:646:   const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
+HEAD:docs/web/web-results.js:659:   const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
+HEAD:docs/web/web-results.js:662:   const bytes=window.TendooImport.makeProductCreationFile(prepared);
+HEAD:docs/web/web-results.js:684:   window.TendooImport.nextDocumentNumber($('stockLastDoc').value.trim(),1);
+HEAD:docs/web/web-results.js:688:   const tmpl=window.TendooImport.builtinTemplate(stockPlatform);
+HEAD:docs/web/web-results.js:689:   const result=window.TendooImport.makePackage(target,detailMap,catalog,tmpl,skuLinks,
+HEAD:official-no-cloud/background.js:1955:  if(msg?.type==='stock-tab-allocate-products'){
+HEAD:official-no-cloud/background.js:1967:      try{response=await chrome.runtime.sendMessage({type:'demo-native-allocate-spn',requestId})}catch{}
+HEAD:official-no-cloud/background.js:1993:  if(msg.type==='stock-tab-update-catalog'){
+HEAD:official-no-cloud/background.js:2009:     type:'demo-native-stock-catalog',requestId,filename:name,products:msg.products
+HEAD:official-no-cloud/background.js:2018:  if (msg.type === 'stock-tab-mapping') {
+HEAD:official-no-cloud/background.js:2037:        type:'demo-native-mapping',requestId,mapping:msg.mapping||{}
+HEAD:official-no-cloud/index.html:204:          <input id="tendooSyncCheck" type="checkbox" name="sheet" value="tendoo" />
+HEAD:official-no-cloud/index.html:323:      <button id="tendooDownloadAll" type="button">Tải tất cả Excel</button>
+HEAD:official-no-cloud/native-runner.js:205:async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly, sheets = {}, tendoo = null, stockImportQueue = false, stockExportOnly = false }, send, linkSku) {
+HEAD:official-no-cloud/native-runner.js:305:  const needProductLines=!!(formats.excel||stockImportQueue||stockExportOnly||
+HEAD:official-no-cloud/native-runner.js:416:          lines: (formats.excel||stockImportQueue||stockExportOnly) ? inv.lines : (inv.lines||[]).map(line=>({ma:line.ma,ten:line.ten})),
+HEAD:official-no-cloud/native-runner.js:417:          ...((formats.excel||stockImportQueue||stockExportOnly)?{fees:inv.fees}:{}) });
+HEAD:official-no-cloud/native-runner.js:593:  if((sheets.tendoo&&(formats.excel||stockExportOnly))||stockImportQueue){
+HEAD:official-no-cloud/native-runner.js:595:      if(!stockImportQueue&&(!tendoo?.products?.length||!tendoo?.template?.headers?.length))
+HEAD:official-no-cloud/native-runner.js:597:      if(stockImportQueue&&tendoo?.template?.platform&&tendoo.template.platform!=='tendoo')
+HEAD:official-no-cloud/native-runner.js:605:      if(!stockImportQueue){
+HEAD:official-no-cloud/native-runner.js:606:        unknown=TendooImport.missing(purchases,details,products,skuLinks);
+HEAD:official-no-cloud/native-runner.js:607:        if(unknown.length&&!stockExportOnly){
+HEAD:official-no-cloud/native-runner.js:612:          unknown=TendooImport.missing(purchases,details,products,skuLinks);
+HEAD:official-no-cloud/native-runner.js:615:      if(stockImportQueue){
+HEAD:official-no-cloud/native-runner.js:622:          lines:TendooImport.goods(details.get(row.key)?.lines).map(line=>({
+HEAD:official-no-cloud/native-runner.js:640:      }else if(stockExportOnly){
+HEAD:official-no-cloud/native-runner.js:646:        const pkg=TendooImport.makePackage(purchases,details,products,tendoo.template,
+HEAD:official-no-cloud/native-runner.js:665:        const pkg=TendooImport.makePackage(purchases,details,products,tendoo.template,
+HEAD:official-no-cloud/panel.js:388:  k==='tendoo'?!!$('tendooSyncCheck').checked&&tendooReady():
+HEAD:official-no-cloud/panel.js:394:let tendooTemplate=TendooImport.builtinTemplate(stockPlatform);
+HEAD:official-no-cloud/panel.js:406:const stockCache=globalThis.AutoTaxStockCatalog;
+HEAD:official-no-cloud/panel.js:608:  $('tendooSyncCheck').checked=false;
+HEAD:official-no-cloud/panel.js:619:  state[id]=$('tendooSyncCheck').checked;
+HEAD:official-no-cloud/panel.js:630: if(!$('tendooSyncCheck').checked)return;
+HEAD:official-no-cloud/panel.js:657: const parsed=await TendooImport.catalog(file,platform);
+HEAD:official-no-cloud/panel.js:722:  try{TendooImport.nextDocumentNumber(settings.lastDocNumber,1);return true}
+HEAD:official-no-cloud/panel.js:728:  $('tendooSummary').hidden=!($('tendooSyncCheck').checked||$('tendooImportCheck').checked);
+HEAD:official-no-cloud/panel.js:759:  tendooTemplate=TendooImport.builtinTemplate(stockPlatform);
+HEAD:official-no-cloud/panel.js:772:for(const tick of ['tendooSyncCheck','tendooImportCheck'])$(tick).addEventListener('change',async()=>{
+HEAD:official-no-cloud/panel.js:781:  if($(tick).checked)$(tick==='tendooSyncCheck'?'tendooImportCheck':'tendooSyncCheck').checked=false;
+HEAD:official-no-cloud/panel.js:787:  if($('tendooSyncCheck').checked&&!tendooReady()){
+HEAD:official-no-cloud/panel.js:790:    if($('tendooSyncCheck').checked&&!tendooReady())openTendooSettings();
+HEAD:official-no-cloud/panel.js:833:  const unresolved=TendooImport.missing(rows,details,products,{});
+HEAD:official-no-cloud/panel.js:879:   $('tendooSyncCheck').checked=false;
+HEAD:official-no-cloud/panel.js:893:  if($('tendooSyncCheck').checked)
+HEAD:official-no-cloud/panel.js:899: if(message?.type==='demo-native-allocate-spn'){
+HEAD:official-no-cloud/panel.js:909: if(message?.type==='demo-native-mapping'){
+HEAD:official-no-cloud/panel.js:914: if(message?.type==='demo-native-stock-catalog'){
+HEAD:official-no-cloud/panel.js:951:    !TendooImport.canImportInvoice({kind:'purchase'},[
+HEAD:official-no-cloud/panel.js:963:    const allReady=q.invoices.every(i=>TendooImport.canImportInvoice(
+HEAD:official-no-cloud/panel.js:997:   const name=TendooImport.normalize(entry.name||'');if(!name)continue;
+HEAD:official-no-cloud/panel.js:1012: const bytes=TendooImport.makeProductCreationFile(entries);
+HEAD:official-no-cloud/panel.js:1108: const bytes=TendooImport.makeProductCreationFile(entries);
+HEAD:official-no-cloud/panel.js:1193:    !TendooImport.canImportInvoice({kind:'purchase'},
+HEAD:official-no-cloud/panel.js:1252:     const matched=TendooImport.searchCatalog(tendooCatalog||[],term,12);
+HEAD:official-no-cloud/panel.js:1396:   if(type==='autotax-stock-map-save'){
+HEAD:official-no-cloud/panel.js:1406:       !TendooImport.canImportInvoice({kind:'purchase'},
+HEAD:official-no-cloud/panel.js:1425:   if(type==='autotax-stock-map-download-products'||type==='autotax-stock-map-save-products'){
+HEAD:official-no-cloud/panel.js:1492:  $('tendooSyncCheck').disabled=false; // Standalone ZIP export, no Excel tick required.
+HEAD:official-no-cloud/panel.js:1512:  const selectedMode=$('tendooSyncCheck').checked?'Tạo phiếu nhập kho (ZIP XLSX)':
+HEAD:official-no-cloud/panel.js:1875:   TendooImport.canImportInvoice(invoice.row,invoice.lines,queue.products,queue.links||{});
+HEAD:official-no-cloud/panel.js:2001: const pkg=TendooImport.makePackage([row],detail,queue.products,
+HEAD:official-no-cloud/panel.js:2002:   TendooImport.builtinTemplate('tendoo'),queue.links||{}, {filesOnly:true});
+HEAD:official-no-cloud/panel.js:2497:$('tendooDownloadAll').addEventListener('click',()=>void withStockButton($('tendooDownloadAll'),async()=>{
+HEAD:official-no-cloud/panel.js:2739:  const stockImportQueue=$('tendooImportCheck').checked;
+HEAD:official-no-cloud/panel.js:2740:  const stockExportOnly=$('tendooSyncCheck').checked;
+HEAD:official-no-cloud/panel.js:2741:  if(stockImportQueue&&stockExportOnly)return log('Chỉ được chọn một chế độ: Tạo phiếu nhập kho hoặc Nhập hàng.','warn');
+HEAD:official-no-cloud/panel.js:2742:  if (!Object.values(f).some(Boolean)&&!stockImportQueue&&!stockExportOnly)
+HEAD:official-no-cloud/panel.js:2744:  if(stockExportOnly){
+HEAD:official-no-cloud/panel.js:2750:  if((options.tendoo||stockImportQueue||stockExportOnly)&&!kinds.includes('purchase')){
+HEAD:official-no-cloud/panel.js:2753:  if($('tendooSyncCheck').checked&&!tendooReady()){
+HEAD:official-no-cloud/panel.js:2757:  if(stockImportQueue){
+HEAD:official-no-cloud/panel.js:2789:    kinds, forms, formats: f, sheets: options, stockImportQueue, stockExportOnly, adjOnly: $('adjOnly').checked,
+HEAD:official-no-cloud/panel.js:2790:    ...((options.tendoo||stockImportQueue||stockExportOnly)?{tendoo:{products:tendooCatalog,template:tendooTemplate,
+HEAD:official-no-cloud/panel.js:2838: if($('tendooSyncCheck').checked&&(userChanged||(tokenChanged&&!tendooCatalog?.length&&!!stockMst())))
+HEAD:official-no-cloud/panel.js:2848: if(mst&&$('tendooSyncCheck').checked)void restoreStockCatalog().catch(error=>
+HEAD:official-no-cloud/stock-catalog-sync.js:103:globalThis.AutoTaxStockCatalog=Object.freeze({
+HEAD:official-no-cloud/stock-map-overlay.js:116:      const r=await chrome.runtime.sendMessage({type:'autotax-stock-map-save',requestId,mapping});
+HEAD:official-no-cloud/stock-map-overlay.js:209:      const r=await chrome.runtime.sendMessage({type:'autotax-stock-map-save-products',
+HEAD:official-no-cloud/tendoo-demo.js:23: return TendooImport.canImportInvoice(item.row,item.lines,queue.products,queue.links||{});
+HEAD:official-no-cloud/tendoo-demo.js:50:  const pkg=TendooImport.makePackage([item.row],d,queue.products,
+HEAD:official-no-cloud/tendoo-demo.js:51:    TendooImport.builtinTemplate('tendoo'),queue.links||{});
+HEAD:official-no-cloud/tendoo-match.js:10:  const norm=value=>TendooImport.normalize(value);
+HEAD:official-no-cloud/tendoo-match.js:54:      const matched=TendooImport.searchCatalog(products,term,15);
+HEAD:official-no-cloud/tendoo-match.js:94:        type:'stock-tab-allocate-products',portalTabId,requestId
+HEAD:official-no-cloud/tendoo-match.js:97:      const bytes=TendooImport.makeProductCreationFile(response.entries);
+HEAD:official-no-cloud/tendoo-match.js:112:    const next=await TendooImport.catalog(file,catalogPlatform);
+HEAD:official-no-cloud/tendoo-match.js:115:     type:'stock-tab-update-catalog',portalTabId,requestId,
+HEAD:official-no-cloud/tendoo-match.js:135:      const answer=await chrome.runtime.sendMessage({type:'stock-tab-mapping',portalTabId,requestId,mapping});
+HEAD:official-no-cloud/tendoo-product-api-v12302.js:123:     const result=await globalThis.AutoTaxStockCatalog.appendConfirmed(
+HEAD:official/background.js:1955:  if(msg?.type==='stock-tab-allocate-products'){
+HEAD:official/background.js:1967:      try{response=await chrome.runtime.sendMessage({type:'demo-native-allocate-spn',requestId})}catch{}
+HEAD:official/background.js:1993:  if(msg.type==='stock-tab-update-catalog'){
+HEAD:official/background.js:2009:     type:'demo-native-stock-catalog',requestId,filename:name,products:msg.products
+HEAD:official/background.js:2018:  if (msg.type === 'stock-tab-mapping') {
+HEAD:official/background.js:2037:        type:'demo-native-mapping',requestId,mapping:msg.mapping||{}
+HEAD:official/index.html:204:          <input id="tendooSyncCheck" type="checkbox" name="sheet" value="tendoo" />
+HEAD:official/index.html:323:      <button id="tendooDownloadAll" type="button">Tải tất cả Excel</button>
+HEAD:official/native-runner.js:205:async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly, sheets = {}, tendoo = null, stockImportQueue = false, stockExportOnly = false }, send, linkSku) {
+HEAD:official/native-runner.js:305:  const needProductLines=!!(formats.excel||stockImportQueue||stockExportOnly||
+HEAD:official/native-runner.js:416:          lines: (formats.excel||stockImportQueue||stockExportOnly) ? inv.lines : (inv.lines||[]).map(line=>({ma:line.ma,ten:line.ten})),
+HEAD:official/native-runner.js:417:          ...((formats.excel||stockImportQueue||stockExportOnly)?{fees:inv.fees}:{}) });
+HEAD:official/native-runner.js:593:  if((sheets.tendoo&&(formats.excel||stockExportOnly))||stockImportQueue){
+HEAD:official/native-runner.js:595:      if(!stockImportQueue&&(!tendoo?.products?.length||!tendoo?.template?.headers?.length))
+HEAD:official/native-runner.js:597:      if(stockImportQueue&&tendoo?.template?.platform&&tendoo.template.platform!=='tendoo')
+HEAD:official/native-runner.js:605:      if(!stockImportQueue){
+HEAD:official/native-runner.js:606:        unknown=TendooImport.missing(purchases,details,products,skuLinks);
+HEAD:official/native-runner.js:607:        if(unknown.length&&!stockExportOnly){
+HEAD:official/native-runner.js:612:          unknown=TendooImport.missing(purchases,details,products,skuLinks);
+HEAD:official/native-runner.js:615:      if(stockImportQueue){
+HEAD:official/native-runner.js:622:          lines:TendooImport.goods(details.get(row.key)?.lines).map(line=>({
+HEAD:official/native-runner.js:640:      }else if(stockExportOnly){
+HEAD:official/native-runner.js:646:        const pkg=TendooImport.makePackage(purchases,details,products,tendoo.template,
+HEAD:official/native-runner.js:665:        const pkg=TendooImport.makePackage(purchases,details,products,tendoo.template,
+HEAD:official/panel.js:388:  k==='tendoo'?!!$('tendooSyncCheck').checked&&tendooReady():
+HEAD:official/panel.js:394:let tendooTemplate=TendooImport.builtinTemplate(stockPlatform);
+HEAD:official/panel.js:406:const stockCache=globalThis.AutoTaxStockCatalog;
+HEAD:official/panel.js:608:  $('tendooSyncCheck').checked=false;
+HEAD:official/panel.js:619:  state[id]=$('tendooSyncCheck').checked;
+HEAD:official/panel.js:630: if(!$('tendooSyncCheck').checked)return;
+HEAD:official/panel.js:657: const parsed=await TendooImport.catalog(file,platform);
+HEAD:official/panel.js:722:  try{TendooImport.nextDocumentNumber(settings.lastDocNumber,1);return true}
+HEAD:official/panel.js:728:  $('tendooSummary').hidden=!($('tendooSyncCheck').checked||$('tendooImportCheck').checked);
+HEAD:official/panel.js:759:  tendooTemplate=TendooImport.builtinTemplate(stockPlatform);
+HEAD:official/panel.js:772:for(const tick of ['tendooSyncCheck','tendooImportCheck'])$(tick).addEventListener('change',async()=>{
+HEAD:official/panel.js:781:  if($(tick).checked)$(tick==='tendooSyncCheck'?'tendooImportCheck':'tendooSyncCheck').checked=false;
+HEAD:official/panel.js:787:  if($('tendooSyncCheck').checked&&!tendooReady()){
+HEAD:official/panel.js:790:    if($('tendooSyncCheck').checked&&!tendooReady())openTendooSettings();
+HEAD:official/panel.js:833:  const unresolved=TendooImport.missing(rows,details,products,{});
+HEAD:official/panel.js:879:   $('tendooSyncCheck').checked=false;
+HEAD:official/panel.js:893:  if($('tendooSyncCheck').checked)
+HEAD:official/panel.js:899: if(message?.type==='demo-native-allocate-spn'){
+HEAD:official/panel.js:909: if(message?.type==='demo-native-mapping'){
+HEAD:official/panel.js:914: if(message?.type==='demo-native-stock-catalog'){
+HEAD:official/panel.js:951:    !TendooImport.canImportInvoice({kind:'purchase'},[
+HEAD:official/panel.js:963:    const allReady=q.invoices.every(i=>TendooImport.canImportInvoice(
+HEAD:official/panel.js:997:   const name=TendooImport.normalize(entry.name||'');if(!name)continue;
+HEAD:official/panel.js:1012: const bytes=TendooImport.makeProductCreationFile(entries);
+HEAD:official/panel.js:1108: const bytes=TendooImport.makeProductCreationFile(entries);
+HEAD:official/panel.js:1193:    !TendooImport.canImportInvoice({kind:'purchase'},
+HEAD:official/panel.js:1252:     const matched=TendooImport.searchCatalog(tendooCatalog||[],term,12);
+HEAD:official/panel.js:1396:   if(type==='autotax-stock-map-save'){
+HEAD:official/panel.js:1406:       !TendooImport.canImportInvoice({kind:'purchase'},
+HEAD:official/panel.js:1425:   if(type==='autotax-stock-map-download-products'||type==='autotax-stock-map-save-products'){
+HEAD:official/panel.js:1492:  $('tendooSyncCheck').disabled=false; // Standalone ZIP export, no Excel tick required.
+HEAD:official/panel.js:1512:  const selectedMode=$('tendooSyncCheck').checked?'Tạo phiếu nhập kho (ZIP XLSX)':
+HEAD:official/panel.js:1875:   TendooImport.canImportInvoice(invoice.row,invoice.lines,queue.products,queue.links||{});
+HEAD:official/panel.js:2001: const pkg=TendooImport.makePackage([row],detail,queue.products,
+HEAD:official/panel.js:2002:   TendooImport.builtinTemplate('tendoo'),queue.links||{}, {filesOnly:true});
+HEAD:official/panel.js:2497:$('tendooDownloadAll').addEventListener('click',()=>void withStockButton($('tendooDownloadAll'),async()=>{
+HEAD:official/panel.js:2739:  const stockImportQueue=$('tendooImportCheck').checked;
+HEAD:official/panel.js:2740:  const stockExportOnly=$('tendooSyncCheck').checked;
+HEAD:official/panel.js:2741:  if(stockImportQueue&&stockExportOnly)return log('Chỉ được chọn một chế độ: Tạo phiếu nhập kho hoặc Nhập hàng.','warn');
+HEAD:official/panel.js:2742:  if (!Object.values(f).some(Boolean)&&!stockImportQueue&&!stockExportOnly)
+HEAD:official/panel.js:2744:  if(stockExportOnly){
+HEAD:official/panel.js:2750:  if((options.tendoo||stockImportQueue||stockExportOnly)&&!kinds.includes('purchase')){
+HEAD:official/panel.js:2753:  if($('tendooSyncCheck').checked&&!tendooReady()){
+HEAD:official/panel.js:2757:  if(stockImportQueue){
+HEAD:official/panel.js:2789:    kinds, forms, formats: f, sheets: options, stockImportQueue, stockExportOnly, adjOnly: $('adjOnly').checked,
+HEAD:official/panel.js:2790:    ...((options.tendoo||stockImportQueue||stockExportOnly)?{tendoo:{products:tendooCatalog,template:tendooTemplate,
+HEAD:official/panel.js:2838: if($('tendooSyncCheck').checked&&(userChanged||(tokenChanged&&!tendooCatalog?.length&&!!stockMst())))
+HEAD:official/panel.js:2848: if(mst&&$('tendooSyncCheck').checked)void restoreStockCatalog().catch(error=>
+HEAD:official/stock-catalog-sync.js:103:globalThis.AutoTaxStockCatalog=Object.freeze({
+HEAD:official/stock-map-overlay.js:116:      const r=await chrome.runtime.sendMessage({type:'autotax-stock-map-save',requestId,mapping});
+HEAD:official/stock-map-overlay.js:209:      const r=await chrome.runtime.sendMessage({type:'autotax-stock-map-save-products',
+HEAD:official/tendoo-demo.js:23: return TendooImport.canImportInvoice(item.row,item.lines,queue.products,queue.links||{});
+HEAD:official/tendoo-demo.js:50:  const pkg=TendooImport.makePackage([item.row],d,queue.products,
+HEAD:official/tendoo-demo.js:51:    TendooImport.builtinTemplate('tendoo'),queue.links||{});
+HEAD:official/tendoo-match.js:10:  const norm=value=>TendooImport.normalize(value);
+HEAD:official/tendoo-match.js:54:      const matched=TendooImport.searchCatalog(products,term,15);
+HEAD:official/tendoo-match.js:94:        type:'stock-tab-allocate-products',portalTabId,requestId
+HEAD:official/tendoo-match.js:97:      const bytes=TendooImport.makeProductCreationFile(response.entries);
+HEAD:official/tendoo-match.js:112:    const next=await TendooImport.catalog(file,catalogPlatform);
+HEAD:official/tendoo-match.js:115:     type:'stock-tab-update-catalog',portalTabId,requestId,
+HEAD:official/tendoo-match.js:135:      const answer=await chrome.runtime.sendMessage({type:'stock-tab-mapping',portalTabId,requestId,mapping});
+HEAD:official/tendoo-product-api-v12302.js:123:     const result=await globalThis.AutoTaxStockCatalog.appendConfirmed(
+HEAD:tests/v32/stock-catalog-rls-read-budget.test.mjs:32:const api=ctx.AutoTaxStockCatalog;
+HEAD:tests/v32/ui-v1120a.test.mjs:11:assert(html.includes('id="tendooSyncCheck"')&&html.includes('id="tendooQuickSetup"'));

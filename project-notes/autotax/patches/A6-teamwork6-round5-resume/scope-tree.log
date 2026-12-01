@@ -1,0 +1,23 @@
+Runtime:
+Python 3.13.5
+v22.16.0
+git version 2.47.3
+Chromium 144.0.7559.96 built on Debian GNU/Linux 13 (trixie)
+BASE_TREE=2d66f1d865ada83313aa24d5890cd58ddcce2136
+REPLAY_TREE=6ac38b52acc247d88ac6c1580b2bd9d5a67cd0c5
+VERIFIED ALL INDEX FILES 696 UNCHANGED 686 MODIFIED 5 NEW 5
+official/index.html 6b50668400bb271cbbe161d6d6abb3ddec94fbfd
+official/panel.js 4632d52769332974883f2a84375951a82f353db3
+official/tendoo-ai-agent.js 1862fe79a1b52b91084eb625c53d4b46e056ba4a
+official/tendoo-ai-core.js 0c89ae7b36dbb3c5bfe323398a5f99edd997f111
+official/tendoo-direct-api.js c4f9a5037be67ac3c8680cc1a741fcc84decb126
+tests/tendoo-ticket-fence/r85-browser.py 5699ccbf7d657d32439df39d22762f59f9a67be6
+tests/tendoo-ticket-fence/r85-prepost.test.mjs 96d2ee8138b0c909243e834216961226a14e25bb
+tests/tendoo-ticket-fence/r85-skip-preflight.test.mjs 7b214b669daac6b67087714fd2885085a60fdffa
+tests/tendoo-ticket-fence/r85-skip-ui.test.mjs bfa8305ede7636063548f3dacd9322a4d3f22520
+tests/tendoo-ticket-fence/r85-ticket-proposal.test.mjs 1cfb5516cf7f11e29a28b0905186a8ab75f6b293
+BACKGROUND_UNCHANGED 0d95cadad26c31d42f19f845eecaedaad8a563a0
+REPLAY_AND_SCOPE PASS
+git diff --cached --check PASS; node --check 4 product JS + 4 tests + worker proposal PASS; Python compile PASS
+6a69038142e012e879869983a3289e621e5e5634026fffcc4df34d21542bd3ff  evidence/A6-R85-preview.patch
+0e8e6e0e083b7c23b8b80775cc75ac7b79d4f3635c5798ea6051120a6a6f2f78  evidence/A2-R85-ticket-worker-PROPOSAL.patch

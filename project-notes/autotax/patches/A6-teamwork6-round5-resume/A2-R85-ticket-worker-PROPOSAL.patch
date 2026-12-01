@@ -1,0 +1,255 @@
+--- a/official/background.js
++++ b/official/background.js
+@@ -1095,6 +1095,78 @@
+     await chrome.storage.session.remove([key,'autotax_demo_tendoo_pending_'+entry.token]);
+   })().catch(()=>{});
+ });
++// A6: ephemeral ticket-view capability. Identity comes from the worker's
++// actual tab, signed owner and journal, never from caller-supplied owner/MST.
++const tendooTicketGrants=new Map(),tendooTicketAccepted=new Set();
++let tendooTicketAuthEpoch=0;
++const tendooTicketEpochSupported=typeof chrome.storage.onChanged?.addListener==='function';
++if(tendooTicketEpochSupported)chrome.storage.onChanged.addListener((changes,area)=>{
++ if(area!=='local')return;
++ const session=changes.autotax_license_session_v1,auth=changes.autotax_auth_sync_v1;
++ if(session&&session.oldValue?.user?.id!==session.newValue?.user?.id||
++    auth?.newValue?.explicitLogin===true&&auth.newValue.syncedAt!==auth.oldValue?.syncedAt){
++  tendooTicketAuthEpoch++;tendooTicketGrants.clear();
++ }
++});
++chrome.tabs.onRemoved.addListener(id=>tendooTicketGrants.delete(id));
++function tendooTicketRoute(url){
++ try{const u=new URL(String(url||''));return u.origin==='https://seller-v3.tendoo.vn'?
++  /^\/ai-import-stock\/ticket\/(\d{1,14})\/?$/.exec(u.pathname)?.[1]||'':''}catch{return ''}
++}
++function tendooSameView(a,b){return !!a&&!!b&&['document','generation','route','ticketId','entry'].every(k=>a[k]===b[k])}
++function tendooTicketSender(msg,sender){
++ const view=msg?.view;
++ return tendooTicketEpochSupported&&sender?.id===chrome.runtime.id&&sender.frameId===0&&Number.isInteger(sender.tab?.id)&&
++  typeof sender.documentId==='string'&&sender.documentId.length>0&&
++  /^https:\/\/seller-v3\.tendoo\.vn\//.test(String(sender.url||''))&&
++  typeof view?.document==='string'&&view.document.length<=80&&Number.isSafeInteger(view.generation)&&view.generation>0&&
++  typeof view.route==='string'&&view.route.length<=2048&&typeof view.entry==='string'&&view.entry.length<=200&&
++  !!view.ticketId&&tendooTicketRoute(view.route)===view.ticketId;
++}
++async function tendooTicketViewCurrent(context){
++ if(context.epoch!==tendooTicketAuthEpoch)return false;
++ const tab=await chrome.tabs.get(context.tabId).catch(()=>null);
++ if(tab?.url!==context.view.route||context.epoch!==tendooTicketAuthEpoch)return false;
++ const owner=await currentAutoTaxAccountId();
++ if(owner!==context.userId||context.epoch!==tendooTicketAuthEpoch)return false;
++ const ack=await chrome.tabs.sendMessage(context.tabId,{type:'autotax-ai-ticket-view-check',view:context.view},{documentId:context.documentId}).catch(()=>null);
++ return ack?.ok===true&&context.epoch===tendooTicketAuthEpoch;
++}
++function tendooTicketJobMatches(context,job){
++ return !!job&&job.tabId===context.tabId&&String(job.ticketId)===context.view.ticketId&&
++  job.userId===context.userId&&job.mst===context.mst&&job.invoiceKey===context.invoiceKey&&
++  job.storeId===context.storeId&&job.businessId===context.businessId&&job.state!=='CANCELLED';
++}
++async function tendooReadTicketJob(context){
++ const jobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
++ const job=jobs[context.jobKey];return tendooTicketJobMatches(context,job)?job:null;
++}
++function tendooTicketGrant(msg,sender,{readOnly=false}={}){
++ if(!tendooTicketSender(msg,sender))return null;
++ const grant=tendooTicketGrants.get(sender.tab.id);
++ if(!grant||grant.documentId!==sender.documentId||!tendooSameView(grant.view,msg.view)||grant.token!==msg.token||
++    grant.epoch!==tendooTicketAuthEpoch||(!readOnly&&Date.now()>grant.expires))return null;
++ return grant;
++}
++async function tendooTicketJournalRef(context){
++ const data=JSON.stringify([context.jobKey,context.userId,context.mst,context.invoiceKey,
++  context.storeId,context.businessId,context.view.ticketId]);
++ return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data)))].map(x=>x.toString(16).padStart(2,'0')).join('');
++}
++// Read-only recovery after a worker restart; a lost grant never authorizes
++// creation. Re-derive the same job from actual tab+owner and compare its digest.
++async function tendooTicketRefContext(msg,sender){
++ const grant=tendooTicketGrant(msg,sender,{readOnly:true});if(grant)return grant;
++ if(!tendooTicketSender(msg,sender)||! /^[a-f0-9]{64}$/.test(String(msg.journalRef||'')))return null;
++ const epoch=tendooTicketAuthEpoch,tabId=sender.tab.id,view=msg.view,documentId=sender.documentId;
++ const userId=await currentAutoTaxAccountId();if(!userId||epoch!==tendooTicketAuthEpoch)return null;
++ const jobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
++ const entries=Object.entries(jobs).filter(([,j])=>j?.tabId===tabId&&j.userId===userId&&String(j.ticketId)===view.ticketId&&j.state!=='CANCELLED');
++ if(entries.length!==1)return null;
++ const [jobKey,job]=entries[0],context={epoch,tabId,view,documentId,userId,jobKey,mst:job.mst,invoiceKey:job.invoiceKey,storeId:job.storeId,businessId:job.businessId};
++ return await tendooTicketJournalRef(context)===msg.journalRef&&await tendooTicketViewCurrent(context)?context:null;
++}
++const tendooStaleTicket=()=>({ok:false,staleView:true,error:'Ticket hoặc phiên AutoTax đã đổi; kiểm tra lại.'});
+ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+   if(msg?.type==='autotax-tendoo-entitlement-check'){
+     // Server-authoritative gate, scoped to the authenticated Side Panel.
+@@ -1266,71 +1338,80 @@
+   // The NH page itself reports its real state (draft/imported) to the user.
+   if(msg?.type==='autotax-ai-ticket-nh-ref'){
+    (async()=>{
+-    const tab=sender?.tab;
+-    const m=/^https:\/\/seller-v3\.tendoo\.vn\/ai-import-stock\/ticket\/(\d{1,14})(?:[?#]|$)/.exec(String(sender?.url||''));
+-    if(!Number.isInteger(tab?.id)||!m)return {ok:false};
+-    const jobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
+-    const entries=Object.entries(jobs).filter(([,j])=>j?.tabId===tab.id&&String(j.ticketId)===m[1]&&j.state!=='CANCELLED');
+-    if(entries.length!==1)return {ok:false};
+-    const [,job]=entries[0];
++    const grant=await tendooTicketRefContext(msg,sender);if(!grant)return tendooStaleTicket();
++    const job=await tendooReadTicketJob(grant);if(!job)return tendooStaleTicket();
+     const pending=job.state==='CREATING_ORDER'||!!(job.apiAttempt&&!['SENT','UNCERTAIN','NOT_SENT'].includes(job.apiAttempt.state)&&job.state==='ORDER_READY');
+-    return {ok:true,state:job.state,pending,poId:job.poId||'',poCode:job.poCode||''};
++    const openAllowed=job.state!=='IMPORTED'||(await chrome.storage.local.get('autotax_tendoo_open_completed_v1')).autotax_tendoo_open_completed_v1!==false;
++    if(!await tendooTicketViewCurrent(grant))return tendooStaleTicket();
++    return {ok:true,state:job.state,pending,poId:job.poId||'',poCode:job.poCode||'',openAllowed};
+    })().then(reply,()=>reply({ok:false}));
+    return true;
+   }
+   if(msg?.type==='autotax-ai-create-nh-from-ticket'){
+    (async()=>{
+-    const tab=sender?.tab;
+-    const m=/^https:\/\/seller-v3\.tendoo\.vn\/ai-import-stock\/ticket\/(\d{1,14})(?:[?#]|$)/.exec(String(sender?.url||''));
+-    if(!Number.isInteger(tab?.id)||!m)return {ok:false,error:'Không phải ticket Tendoo đã mở.'};
+-    const jobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
+-    const entries=Object.entries(jobs).filter(([,j])=>j?.tabId===tab.id&&
+-      String(j.ticketId)===m[1]&&j.state!=='CANCELLED');
+-    if(entries.length!==1)return {ok:false,error:'Không xác định duy nhất ticket của hóa đơn.'};
+-    const [jobKey,job]=entries[0];
+-    // If Tendoo already accepted create-stock-in, re-use the original PO.
+-    // The old R19 guard stranded such jobs after its pricing parser failed.
+-    if(job.poId){
+-     if(msg.manualTicketClick!==true||job.apiAttempt||
+-       !['ORDER_READY','AWAITING_CONFIRMATION'].includes(job.state))
+-      return {ok:false,error:'NH đã có hoặc đang được xác minh; không tạo thêm.'};
+-     const result=await globalThis.AutoTaxTendooDirect.onAction({
+-      type:'autotax-ai-resume-existing-nh',jobKey,userId:job.userId,mst:job.mst},
+-      {url:chrome.runtime.getURL('index.html')});
+-     await autotaxOpenTicketNh(tab.id,jobKey,result);
+-     return result;
+-    }
+-    const check=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-ticket-recheck',
+-     jobKey,userId:job.userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
+-    if(!check?.ok)return {ok:false,error:'Không xác minh được ticket Tendoo.'};
+-    // The USER click authorizes a single create-stock-in POST once the exact
+-    // ticket GET shows every SKU linked (the worker re-reads a lagging count).
++    const grant=tendooTicketGrant(msg,sender);if(!grant||grant.used)return tendooStaleTicket();
+     const automatic=msg.autoAllLinked===true&&msg.manualTicketClick!==true;
+-    if(automatic){
+-     const fresh=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1?.[jobKey];
+-     if(!check.allLinked||!fresh||fresh.manualLinkRequired===true||
+-        fresh.poId||fresh.createNhAttempt||!['TICKET_READY','TICKET_ALL_LINKED'].includes(fresh.state))
++    if(automatic?!grant.autoEligible:msg.manualTicketClick!==true)return {ok:false,error:'Chưa có thao tác tạo NH hợp lệ.'};
++    const job=await tendooReadTicketJob(grant);if(!job)return tendooStaleTicket();
++    const {jobKey,userId,mst}=grant;
++    const skipKey='autotax-tendoo-skip-v1:'+encodeURIComponent([userId,mst,job.invoiceKey].join('::'));
++    if((await chrome.storage.local.get(skipKey))[skipKey]===true)return {ok:false,error:'Hóa đơn đã bỏ qua. Bấm Nhập hàng lại.'};
++    // Acceptance boundary: a verified original view and immutable worker job.
++    // From here route/visibility cannot cancel or retarget the transaction.
++    if(!await tendooTicketViewCurrent(grant)||tendooTicketGrant(msg,sender)!==grant||grant.used||tendooTicketAccepted.has(jobKey))return tendooStaleTicket();
++    grant.used=true;tendooTicketAccepted.add(jobKey);
++    const action=(type,extra={})=>globalThis.AutoTaxTendooDirect.onAction({type,jobKey,userId,mst,...extra},{url:chrome.runtime.getURL('index.html')});
++    try{
++     const current=await tendooReadTicketJob(grant);
++     if(!current||grant.epoch!==tendooTicketAuthEpoch||await currentAutoTaxAccountId()!==userId||grant.epoch!==tendooTicketAuthEpoch)return {ok:false,error:'Phiên hoặc ticket đã đổi.'};
++     if(current.poId){
++      if(msg.manualTicketClick!==true||current.apiAttempt||!['ORDER_READY','AWAITING_CONFIRMATION'].includes(current.state))
++       return {ok:false,error:'NH đã có hoặc đang được xác minh; không tạo thêm.'};
++      const result=await action('autotax-ai-resume-existing-nh');
++      await autotaxOpenTicketNh(grant,result);return result;
++     }
++     const check=await action('autotax-ai-ticket-recheck');
++     if(!check?.ok||String(check.ticketId)!==grant.view.ticketId)return {ok:false,error:'Không xác minh được ticket Tendoo.'};
++     const fresh=await tendooReadTicketJob(grant);
++     if(!fresh||grant.epoch!==tendooTicketAuthEpoch||await currentAutoTaxAccountId()!==userId||grant.epoch!==tendooTicketAuthEpoch)return {ok:false,error:'Phiên hoặc ticket đã đổi.'};
++     if(automatic&&(!check.allLinked||fresh.manualLinkRequired===true||fresh.poId||fresh.createNhAttempt||!['TICKET_READY','TICKET_ALL_LINKED'].includes(fresh.state)))
+       return {ok:false,error:'Chưa đủ điều kiện tự tạo NH; ticket thiếu liên kết phải chờ người dùng.'};
+-    }else if(msg.manualTicketClick!==true)
+-     return {ok:false,error:'Chưa có thao tác Tạo phiếu nhập của người dùng.'};
+-    const result=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-create-nh',
+-     jobKey,userId:job.userId,mst:job.mst,manualTicketClick:msg.manualTicketClick===true},{url:chrome.runtime.getURL('index.html')});
+-    await autotaxOpenTicketNh(tab.id,jobKey,result);
+-    return result;
++     const result=await action('autotax-ai-create-nh',{manualTicketClick:msg.manualTicketClick===true,
++      // Internal-only callback: functions cannot be serialized by runtime messages.
++      ticketIntentCurrent:()=>grant.epoch===tendooTicketAuthEpoch,
++      expectedTicketId:grant.view.ticketId,expectedInvoiceKey:grant.invoiceKey,
++      expectedTicketStoreId:grant.storeId,expectedBusinessId:grant.businessId});
++     await autotaxOpenTicketNh(grant,result);return result;
++    }finally{tendooTicketAccepted.delete(jobKey)}
+    })().then(reply,error=>reply({ok:false,error:String(error?.message||error).slice(0,240)}));
+    return true;
+   }
+   if(msg?.type==='autotax-ai-ticket-check'){
+    (async()=>{
+-    const tab=sender?.tab,location=String(sender?.url||'');
+-    const m=/^https:\/\/seller-v3\.tendoo\.vn\/ai-import-stock\/ticket\/(\d{1,14})(?:[?#]|$)/.exec(location);
+-    if(!Number.isInteger(tab?.id)||!m)return {ok:false};
++    if(!tendooTicketSender(msg,sender))return tendooStaleTicket();
++    const tabId=sender.tab.id,view=msg.view,epoch=tendooTicketAuthEpoch,documentId=sender.documentId;
+     const jobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
+-    const entry=Object.entries(jobs).find(([,job])=>job.tabId===tab.id&&String(job.ticketId)===m[1]);
+-    if(!entry)return {ok:false,error:'Tab ticket không thuộc tác vụ AutoTax đang theo dõi.'};
+-    const [jobKey,job]=entry;
+-    return globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-ticket-check',
+-     jobKey,userId:job.userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
++    const userId=await currentAutoTaxAccountId();
++    const context={tabId,view,epoch,documentId,userId};
++    if(!await tendooTicketViewCurrent(context))return tendooStaleTicket();
++    const entries=Object.entries(jobs).filter(([,j])=>j?.tabId===tabId&&String(j.ticketId)===view.ticketId&&j.state!=='CANCELLED');
++    if(!entries.length)return {ok:false,unmanaged:true};
++    if(entries.length!==1||!userId||entries[0][1].userId!==userId)return {ok:false,error:'Không xác định đúng tài khoản và ticket.'};
++    const [jobKey,job]=entries[0];
++    Object.assign(context,{jobKey,mst:job.mst,invoiceKey:job.invoiceKey,storeId:job.storeId,businessId:job.businessId});
++    const result=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-ticket-check',jobKey,userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
++    if(!await tendooReadTicketJob(context)||context.epoch!==tendooTicketAuthEpoch)return tendooStaleTicket();
++    // Return a verified job capability for explicit manual resume even when
++    // the check is busy (existing NH). Only successful linkage permits auto.
++    const existing=tendooTicketGrants.get(tabId);
++    if(existing&&tendooSameView(existing.view,view)&&existing.used&&tendooTicketAccepted.has(jobKey))return {ok:false,busy:true};
++    const journalRef=await tendooTicketJournalRef(context);
++    if(!await tendooTicketViewCurrent(context))return tendooStaleTicket();
++    const token=crypto.randomUUID();
++    const grant={...context,token,journalRef,expires:Date.now()+30000,used:false,
++      autoEligible:result?.ok===true&&String(result.ticketId)===view.ticketId&&result.autoEligible===true&&!result.requiresManualClick};
++    tendooTicketGrants.set(tabId,grant);
++    return {...result,token,journalRef,ticketId:view.ticketId,autoEligible:grant.autoEligible};
+    })().then(reply,error=>reply({ok:false,error:String(error?.message||error).slice(0,180)}));
+    return true;
+   }
+@@ -1429,6 +1510,14 @@
+   }
+   if(msg?.type==='autotax-ai-stage'){
+    (async()=>{
++    if(['LINKING_REQUIRED','TICKET_ALL_LINKED','TICKET_READY','CREATING_ORDER'].includes(msg.stage)){
++     const grant=tendooTicketGrant(msg,sender,{readOnly:true});if(!grant)return tendooStaleTicket();
++     const job=await tendooReadTicketJob(grant);
++     if(!job||!await tendooTicketViewCurrent(grant))return tendooStaleTicket();
++     // aiTicketCheck already committed verified linkage for this exact job.
++     // Stage notifications must not re-write another ticket or steal its tab.
++     return {ok:true};
++    }
+     // The page may only update an EXISTING job registered by the panel.
+     // It cannot register itself or choose the invoice/business identity.
+     const tab=sender?.tab;
+@@ -2183,18 +2272,16 @@
+ });
+ 
+ // Navigate the ticket tab to the exact NH created from that ticket.
+-async function autotaxOpenTicketNh(tabId,jobKey,result){
++async function autotaxOpenTicketNh(grant,result){
+  try{
+-  const job=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1?.[jobKey];
++  const job=await tendooReadTicketJob(grant);
+   const poId=String(result?.poId||job?.poId||''),poCode=String(result?.poCode||job?.poCode||'');
+-  if(!/^[0-9a-f-]{36}$/i.test(poId)||!poCode||poCode.length>64||job?.poId&&job.poId!==poId)return false;
+-  const state=result?.finalState||job?.state;
++  if(!job||!job.poId||String(job.poId)!==poId||String(job.poCode)!==poCode||
++     !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(poId)||!poCode||poCode.length>64)return false;
++  const state=result?.finalState||job.state;
+   if(state==='IMPORTED'&&(await chrome.storage.local.get('autotax_tendoo_open_completed_v1')).autotax_tendoo_open_completed_v1===false)return false;
+-  const tab=await chrome.tabs.get(tabId).catch(()=>null);
+-  if(!tab||!/^https:\/\/seller-v3\.tendoo\.vn\/ai-import-stock\/ticket\//.test(String(tab.url||'')))return false;
+-  const u=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');
+-  u.search=new URLSearchParams({dialog:'ImportBookDetails',size:'full',placement:'top',id:poId,po_code:poCode}).toString();
+-  await chrome.tabs.update(tabId,{url:u.href,active:true});
+-  return true;
++  if(!await tendooTicketViewCurrent(grant))return false;
++  const opened=await chrome.tabs.sendMessage(grant.tabId,{type:'autotax-ai-ticket-open-nh',view:grant.view,token:grant.token,poId,poCode},{documentId:grant.documentId}).catch(()=>null);
++  return opened?.ok===true;
+  }catch{return false}
+ }
