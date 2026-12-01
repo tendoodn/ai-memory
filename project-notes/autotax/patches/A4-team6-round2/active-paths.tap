@@ -1,0 +1,116 @@
+TAP version 13
+# Subtest: current docs/index.html MST dialog links exact existing controls
+ok 1 - current docs/index.html MST dialog links exact existing controls
+  ---
+  duration_ms: 1.869725
+  type: 'test'
+  ...
+# Subtest: current docs/lite/index.html MST dialog links exact existing controls
+ok 2 - current docs/lite/index.html MST dialog links exact existing controls
+  ---
+  duration_ms: 0.864084
+  type: 'test'
+  ...
+# Subtest: actual paidReady rejects Free and unverified/wrong-account entitlement
+ok 3 - actual paidReady rejects Free and unverified/wrong-account entitlement
+  ---
+  duration_ms: 1.024912
+  type: 'test'
+  ...
+# Subtest: actual importQuick preserves concurrent revocation; never restores revoked B
+not ok 4 - actual importQuick preserves concurrent revocation; never restores revoked B
+  ---
+  duration_ms: 1.690164
+  type: 'test'
+  location: '/tmp/a4r2/receipt/mst-extra.mjs:48:1'
+  failureType: 'testCodeFailure'
+  error: 'Stale whitelist restores B revoked by another tab'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/a4r2/receipt/mst-extra.mjs:49:79)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: actual importQuick stops before grant after owner while snapshot pending
+ok 5 - actual importQuick stops before grant after owner while snapshot pending
+  ---
+  duration_ms: 1.554901
+  type: 'test'
+  ...
+# Subtest: actual importQuick stops before grant after logout while snapshot pending
+ok 6 - actual importQuick stops before grant after logout while snapshot pending
+  ---
+  duration_ms: 0.667054
+  type: 'test'
+  ...
+# Subtest: actual importQuick stops before grant after close while snapshot pending
+ok 7 - actual importQuick stops before grant after close while snapshot pending
+  ---
+  duration_ms: 0.728426
+  type: 'test'
+  ...
+# Subtest: v133 fixed 10 rows, filter and confirmed status; shared profiles read-only
+ok 8 - v133 fixed 10 rows, filter and confirmed status; shared profiles read-only
+  ---
+  duration_ms: 3.018727
+  type: 'test'
+  ...
+# Subtest: v133 per-profile grant is explicit delta, owner/paid/shared guards and server readback
+ok 9 - v133 per-profile grant is explicit delta, owner/paid/shared guards and server readback
+  ---
+  duration_ms: 2.24758
+  type: 'test'
+  ...
+# Subtest: v133 bulk grant controller: cross-page draft, owner fencing, quota, conflict and confirmed readback
+not ok 10 - v133 bulk grant controller: cross-page draft, owner fencing, quota, conflict and confirmed readback
+  ---
+  duration_ms: 0.947183
+  type: 'test'
+  location: '/tmp/a4r2/receipt/v133-current-web.mjs:45:1'
+  failureType: 'testCodeFailure'
+  error: 'UNIMPLEMENTED bulk grant UI: atMstBulkOpen'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/a4r2/receipt/v133-current-web.mjs:47:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: v133 importQuick never overwrites another tab grant using stale full whitelist
+not ok 11 - v133 importQuick never overwrites another tab grant using stale full whitelist
+  ---
+  duration_ms: 2.098926
+  type: 'test'
+  location: '/tmp/a4r2/receipt/v133-current-web.mjs:106:1'
+  failureType: 'testCodeFailure'
+  error: 'Concurrent D grant must survive import of C; stale full-list write loses D'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/a4r2/receipt/v133-current-web.mjs:119:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 8
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 142.619669

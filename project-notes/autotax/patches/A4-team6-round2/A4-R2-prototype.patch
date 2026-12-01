@@ -1,0 +1,238 @@
+diff --git a/docs/web/query-controls-v1.css b/docs/web/query-controls-v1.css
+index 8722fb1..d9e1854 100644
+--- a/docs/web/query-controls-v1.css
++++ b/docs/web/query-controls-v1.css
+@@ -104,3 +104,15 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
+ }
+ 
+ #autotaxCloudUsageMeter{width:100%}
++
++/* A4 TEST-only isolated bulk prototype; not mounted by production init. */
++.at-mst-bulk-prototype{display:grid;gap:10px;color:var(--at-query-ink);background:var(--at-query-bg);padding:12px;border:1px solid var(--at-query-line);border-radius:10px}
++.at-mst-bulk-prototype>input{min-width:0;width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--at-query-line);border-radius:7px;color:inherit;background:var(--at-query-input)}
++.at-mst-bulk-prototype p{margin:0;font-size:13px;overflow-wrap:anywhere}
++.at-mst-bulk-rows{display:grid;gap:4px}
++.at-mst-bulk-row{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border-bottom:1px solid var(--at-query-line);overflow-wrap:anywhere}
++.at-mst-bulk-row input{flex:0 0 auto;accent-color:var(--at-query-red)}
++.at-mst-bulk-row span{min-width:0}
++.at-mst-bulk-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
++.at-mst-bulk-actions button{font:inherit;padding:7px 10px;border:1px solid var(--at-query-line);border-radius:7px;color:inherit;background:var(--at-query-input)}
++.at-mst-bulk-actions button:disabled{opacity:.5;cursor:not-allowed}
+diff --git a/docs/web/query-controls-v1.js b/docs/web/query-controls-v1.js
+index 16b91b5..f000042 100644
+--- a/docs/web/query-controls-v1.js
++++ b/docs/web/query-controls-v1.js
+@@ -14,6 +14,213 @@ const vn=iso=>iso.split('-').reverse().join('/');
+ const iso=vnDate=>String(vnDate||'').split('/').reverse().join('-');
+ const status=(id,msg)=>{$(id).textContent=msg||''};
+ const rpc=async(name,args={})=>{const c=window.AutoTaxSharedClient;if(!c||!owner())throw Error('Vui lòng đăng nhập AutoTax.');const {data,error}=await c.rpc(name,args);if(error)throw Error(error.message);return data};
++
++// A4 TEAM6 TEST ONLY. No production adapter or init() binding exists.
++// getContext/readback and applyDelta must be supplied by an authorized atomic transport.
++// A local epoch is a UI fence, never server authorization.
++function createMstGrantDraft({getContext,applyDelta,readback,makeRequestId}){
++ const result=(code,extra={})=>({success:false,code,...extra});
++ const isMst=m=>typeof m==='string'&&/^(?:\d{10}|\d{12}|\d{13})$/.test(m);
++ const shared=p=>p?.shared_readonly===true||p?.source==='share';
++ function snapshot(s){
++  if(!s||typeof s.owner!=='string'||!s.owner||!Number.isSafeInteger(s.epoch)||s.epoch<0||
++     !Number.isSafeInteger(s.revision)||s.revision<0||!Number.isSafeInteger(s.capacity)||s.capacity<0||
++     typeof s.paid!=='boolean'||typeof s.free!=='boolean'||!Array.isArray(s.profiles)||!Array.isArray(s.allowed))return null;
++  const catalog=new Map(),rights=new Set();
++  for(const p of s.profiles){
++   if(!isMst(p?.mst)||catalog.has(p.mst)||typeof p.mst_allowed!=='boolean')return null;
++   catalog.set(p.mst,{mst:p.mst,display_name:String(p.display_name||''),mst_allowed:p.mst_allowed,shared_readonly:shared(p)});
++  }
++  for(const m of s.allowed){
++   if(!isMst(m)||rights.has(m)||!catalog.has(m)||catalog.get(m).shared_readonly)return null;
++   rights.add(m);
++  }
++  for(const p of catalog.values())if(!p.shared_readonly&&p.mst_allowed!==rights.has(p.mst))return null;
++  return {owner:s.owner,epoch:s.epoch,revision:s.revision,capacity:s.capacity,paid:s.paid,free:s.free,catalog,rights};
++ }
++ const current=()=>{try{return snapshot(getContext())}catch{return null}};
++ const same=(a,b)=>!!a&&!!b&&a.owner===b.owner&&a.epoch===b.epoch;
++ let base=null,dirty=new Map(),state='idle',flight=null,generation=0,lastError='',uncertainRequest='',reviewProof=null;
++ function clear(){generation++;base=null;dirty.clear();state='idle';lastError='';uncertainRequest='';reviewProof=null}
++ function check(){const now=current();if(base&&!same(base,now)){clear();return null}return now}
++ function begin(){
++  if(flight)return result('busy');
++  if(base&&state!=='idle')return result('not_editable');
++  const now=current();clear();
++  if(!now)return result('invalid_context');
++  if(now.free||!now.paid)return result('not_paid');
++  base=now;state='editing';return {success:true};
++ }
++ function getPending(){
++  check();
++  return [...dirty].sort(([a],[b])=>a.localeCompare(b)).map(([mst,grant])=>({mst,grant}));
++ }
++ function count(){let n=base?.rights.size||0;for(const [m,g] of dirty){if(g&&!base.rights.has(m))n++;if(!g&&base.rights.has(m))n--}return n}
++ function getState(){
++  const now=check();return {state,pending:dirty.size,selected:count(),capacity:Math.min(base?.capacity??0,now?.capacity??0),error:lastError,canSave:!!base&&!!now&&now.paid&&!now.free&&state==='editing'&&dirty.size>0&&count()<=Math.min(base.capacity,now.capacity)};
++ }
++ function toggle(mst,grant){
++  const now=check();
++  if(!base||!now||state!=='editing'||flight)return result('not_editable');
++  if(!isMst(mst)||typeof grant!=='boolean'||!base.catalog.has(mst)||!now.catalog.has(mst)||
++     base.catalog.get(mst).shared_readonly||now.catalog.get(mst).shared_readonly)return result('forbidden');
++  if(now.free||!now.paid)return result('not_paid');
++  if(now.revision!==base.revision){state='review';lastError='revision_conflict';return result(lastError)}
++  if(base.rights.has(mst)===grant)dirty.delete(mst);else dirty.set(mst,grant);
++  return {success:true};
++ }
++ function view(visible){
++  const now=check();
++  return visible.map(p=>{
++   const row=now?.catalog.get(p.mst);
++   return {...p,checked:!!row&&(base&&dirty.has(p.mst)?dirty.get(p.mst):row.mst_allowed),
++    disabled:!row||!base||row.shared_readonly||now.free||!now.paid||state!=='editing'||!!flight};
++  });
++ }
++ function cancel(){
++  check();if(flight)return result('busy');
++  if(uncertainRequest)return result('readback_required');
++  clear();return {success:true};
++ }
++ // Explicit review only: keep dirty intent, never reconstruct entire whitelist.
++ // Same-MST changes after the initial snapshot require an explicit per-MST choice.
++ function reconcile(raw,{confirm=false,resolve={}}={}){
++  const now=check(),fresh=snapshot(raw);
++  if(flight||state==='reviewing'||!base||!same(base,now)||!same(base,fresh)||fresh.revision!==now.revision||fresh.revision<base.revision)return result('invalid_context');
++  if(now.free||!now.paid||fresh.free||!fresh.paid)return result('not_paid');
++  if(uncertainRequest&&(!reviewProof||reviewProof.revision!==fresh.revision||reviewProof.owner!==fresh.owner||reviewProof.epoch!==fresh.epoch||reviewProof.requestId!==uncertainRequest))return result('readback_required');
++  // Reject fabricated or incomplete readback supplied by a stale caller.
++  if(fresh.capacity!==now.capacity||fresh.rights.size!==now.rights.size||[...fresh.rights].some(m=>!now.rights.has(m)))return result('invalid_readback');
++  const conflicts=[],next=new Map();
++  for(const [m,g] of dirty){
++   const p=fresh.catalog.get(m),actual=now.catalog.get(m);
++   if(!p||!actual||p.shared_readonly||actual.shared_readonly){if(resolve[m]!=='drop')conflicts.push({mst:m,reason:'forbidden'});continue}
++   if(fresh.rights.has(m)===g)continue; // intent already satisfied, no write
++   // In this binary model a changed base value usually satisfies intent; a
++   // per-row history/version check is still required for ABA on the server.
++   next.set(m,g);
++  }
++  // A revision change may include ABA on a touched MST; never automatically
++  // re-grant after an intervening revoke. Explicit review of every pending delta.
++  if(fresh.revision!==base.revision||state==='uncertain'||state==='review'){
++   for(const [m,g] of next)if(resolve[m]!==g&&resolve[m]!=='drop')conflicts.push({mst:m,reason:'review_intent',grant:g});
++  }
++  if(!confirm||conflicts.length){state='review';return result('review_required',{conflicts})}
++  for(const [m] of next)if(resolve[m]==='drop')next.delete(m);
++  base=fresh;dirty=next;state='editing';lastError='';uncertainRequest='';reviewProof=null;return {success:true};
++ }
++ function save(){
++  const now=check();if(flight)return flight;
++  if(!base||!now||state!=='editing')return Promise.resolve(result('not_editable'));
++  if(!now.paid||now.free)return Promise.resolve(result('not_paid'));
++  if(now.revision!==base.revision){state='review';lastError='revision_conflict';return Promise.resolve(result(lastError))}
++  if(!dirty.size)return Promise.resolve(result('empty_delta'));
++  for(const [m] of dirty)if(!now.catalog.has(m)||now.catalog.get(m).shared_readonly)return Promise.resolve(result('forbidden'));
++  if(count()>Math.min(base.capacity,now.capacity))return Promise.resolve(result('mst_capacity_reached'));
++  if(typeof applyDelta!=='function'||typeof readback!=='function'||typeof makeRequestId!=='function')return Promise.resolve(result('backend_unavailable'));
++  let requestId;try{requestId=makeRequestId()}catch{return Promise.resolve(result('invalid_request_id'))}
++  if(typeof requestId!=='string'||!requestId)return Promise.resolve(result('invalid_request_id'));
++  const captured=base,gen=generation,changes=getPending(),request={owner:captured.owner,epoch:captured.epoch,expectedRevision:captured.revision,requestId,changes};
++  state='saving';
++  const stillCurrent=()=>generation===gen&&same(captured,check());
++  const fail=(code,next='review')=>{if(stillCurrent()){state=next;lastError=code;if(next==='uncertain'){uncertainRequest=requestId;reviewProof=null}}return result(code)};
++  const task=Promise.resolve().then(async()=>{
++   if(!stillCurrent())return result('account_changed');
++   // No client-side loop of single-MST writes. Exactly one atomic request.
++   let ack;
++   try{ack=await applyDelta(request)}catch{return fail('unknown_commit','uncertain')}
++   if(!stillCurrent())return result('account_changed');
++   if(ack?.success!==true)return fail(typeof ack?.code==='string'?ack.code:'server_rejected');
++   if(ack.requestId!==requestId||!Number.isSafeInteger(ack.revision)||ack.revision<=captured.revision)return fail('invalid_ack','uncertain');
++   let raw;
++   try{raw=await readback({owner:captured.owner,epoch:captured.epoch,requestId})}catch{return fail('readback_failed','uncertain')}
++   if(!stillCurrent())return result('account_changed');
++   const fresh=snapshot(raw),latest=current();
++   if(!same(captured,fresh)||!same(captured,latest)||fresh.revision<ack.revision||latest.revision!==fresh.revision||
++      fresh.rights.size!==latest.rights.size||[...fresh.rights].some(m=>!latest.rights.has(m))||
++      changes.some(c=>!fresh.catalog.has(c.mst)||fresh.catalog.get(c.mst).shared_readonly||fresh.rights.has(c.mst)!==c.grant))
++    return fail('readback_mismatch','uncertain');
++   clear();return {success:true,revision:fresh.revision};
++  });
++  flight=task.finally(()=>{flight=null});
++  return flight;
++ }
++ // Read current authoritative rights after conflict/ambiguous commit, never write.
++ async function loadReview(){
++  const now=check();if(!base||!now||flight||!['review','uncertain'].includes(state)||typeof readback!=='function')return result('not_editable');
++  const captured=base,gen=generation,oldState=state;state='reviewing';
++  let raw;
++  try{raw=await readback({owner:captured.owner,epoch:captured.epoch,requestId:uncertainRequest||undefined})}catch{
++   if(generation===gen&&same(captured,check())){state=oldState;lastError='readback_failed'}
++   return result('readback_failed');
++  }
++  if(generation!==gen||!same(captured,check()))return result('account_changed');
++  state=oldState;
++  const fresh=snapshot(raw);
++  if(!same(captured,fresh)||fresh.revision<captured.revision)return result('invalid_readback');
++  if(uncertainRequest){
++   const outcome=raw?.requestOutcome;
++   if(outcome?.requestId!==uncertainRequest||!['committed','not_committed'].includes(outcome.status))return result('commit_status_pending');
++   // A terminal request disposition must come from the atomic backend, not
++   // from a guessed client snapshot. No adapter is enabled in production.
++   reviewProof={owner:fresh.owner,epoch:fresh.epoch,revision:fresh.revision,requestId:uncertainRequest};
++  }
++  return {success:true,snapshot:raw,changes:getPending()};
++ }
++ return {begin,toggle,view,getPending,getState,cancel,reconcile,save,loadReview};
++}
++// Isolated prototype renderer: never called by production init(). It receives
++// an explicit synthetic controller and host. No GdtVault, RPC, network or storage.
++function mountMstGrantPrototype(host,controller,getProfiles){
++ let page=1,filter='',message='';
++ const doc=host.ownerDocument,el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n};
++ const field=el('input');field.type='search';field.placeholder='Tìm MST hoặc tên';field.setAttribute('aria-label','Tìm MST hoặc tên');
++ const rows=el('div'),summary=el('p'),notice=el('p'),pager=el('div'),actions=el('div'),reviewPanel=el('div');let reviewed=null;
++ const prev=el('button','Trước'),next=el('button','Sau'),info=el('span'),save=el('button','Lưu một lần (TEST)'),cancel=el('button','Hủy'),begin=el('button','Thiết lập quyền MST (TEST)');
++ const review=el('button','Đọc lại quyền');
++ for(const b of [prev,next,save,cancel,begin,review])b.type='button';
++ host.className='at-mst-bulk-prototype';rows.className='at-mst-bulk-rows';pager.className='at-mst-bulk-actions';actions.className='at-mst-bulk-actions';notice.setAttribute('role','status');summary.setAttribute('aria-live','polite');
++ pager.append(prev,info,next);actions.append(begin,cancel,save,review);host.replaceChildren(field,summary,rows,pager,actions,notice,reviewPanel);
++ function render(){
++  const all=getProfiles().filter(p=>!filter||(p.mst+' '+(p.display_name||'')).toLocaleLowerCase('vi-VN').includes(filter));
++  const pages=Math.max(1,Math.ceil(all.length/10));page=Math.min(Math.max(page,1),pages);rows.replaceChildren();
++  for(const p of controller.view(all.slice((page-1)*10,page*10))){
++   const line=el('label'),box=el('input'),desc=el('span',p.mst+' · '+(p.display_name||'')+(p.shared_readonly?' · Chỉ đọc':''));
++   box.type='checkbox';box.checked=p.checked;box.disabled=p.disabled;
++   box.addEventListener('change',()=>{const r=controller.toggle(p.mst,box.checked);message=r.success?'':r.code;render()});
++   line.className='at-mst-bulk-row';line.append(box,desc);rows.append(line);
++  }
++  const s=controller.getState();
++  summary.textContent='Đã chọn '+s.selected+'/'+s.capacity+' MST cá nhân · '+s.pending+' thay đổi';
++  info.textContent=page+' / '+pages;prev.disabled=page===1;next.disabled=page===pages;
++  save.disabled=!s.canSave;begin.disabled=s.state!=='idle';cancel.disabled=['idle','saving','uncertain','reviewing'].includes(s.state);review.disabled=!['review','uncertain'].includes(s.state);notice.textContent=message||s.error;
++  if(!['review','uncertain'].includes(s.state)){reviewed=null;reviewPanel.replaceChildren()}
++ }
++ field.addEventListener('input',()=>{filter=field.value.trim().toLocaleLowerCase('vi-VN');page=1;render()});
++ prev.addEventListener('click',()=>{page--;render()});next.addEventListener('click',()=>{page++;render()});
++ begin.addEventListener('click',()=>{message=controller.begin().code||'';render()});
++ cancel.addEventListener('click',()=>{message=controller.cancel().code||'';render()});
++ review.addEventListener('click',async()=>{
++  reviewed=null;reviewPanel.replaceChildren();const task=controller.loadReview();render();const r=await task;
++  if(!r.success){message=r.code;render();return}
++  reviewed=r;const choices=new Map();reviewPanel.append(el('p','Quyền đã thay đổi. Chọn lại từng thay đổi hoặc bỏ qua. Chưa lưu gì.'));
++  for(const c of r.changes){
++   const p=r.snapshot.profiles.find(p=>p.mst===c.mst);
++   const row=el('label',c.mst+' · '+(c.grant?'Cấp quyền':'Thu hồi')+' · Hiện tại: '+(r.snapshot.allowed.includes(c.mst)?'đã cấp':'chưa cấp'));
++   const select=el('select');for(const [v,t] of [['','Chọn'],['keep','Giữ thay đổi'],['drop','Bỏ thay đổi']]){const option=el('option',t);option.value=v;if(v==='keep'&&(!p||p.shared_readonly||p.source==='share'))option.disabled=true;select.append(option)}
++   select.setAttribute('aria-label','Xử lý thay đổi '+c.mst);select.addEventListener('change',()=>choices.set(c.mst,select.value));row.append(select);reviewPanel.append(row);
++  }
++  const accept=el('button','Xác nhận lựa chọn sau đối chiếu');accept.type='button';
++  accept.addEventListener('click',()=>{
++   if(reviewed!==r||r.changes.some(c=>!['keep','drop'].includes(choices.get(c.mst)))){message='Chọn cách xử lý từng MST.';render();return}
++   const resolve=Object.fromEntries(r.changes.map(c=>[c.mst,choices.get(c.mst)==='drop'?'drop':c.grant]));
++   const out=controller.reconcile(r.snapshot,{confirm:true,resolve});message=out.success?'Đã đối chiếu. Kiểm tra và bấm Lưu nếu còn thay đổi.':out.code;render();
++  });reviewPanel.append(accept);message='Đã đọc lại quyền.';render();
++ });
++ save.addEventListener('click',async()=>{const p=controller.save();render();const r=await p;message=r.success?'Mô phỏng: đã xác minh lưu quyền.':r.code;render()});
++ render();return {render};
++}
++
+ function createMstDialogFlow(list,children,getOwner,render){
+  let returnToList=null;
+  function restore(child){

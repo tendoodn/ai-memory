@@ -1,0 +1,160 @@
+TAP version 13
+# Subtest: draft across 10/10/3 pages, filter and rerender; one confirmed write
+ok 1 - draft across 10/10/3 pages, filter and rerender; one confirmed write
+  ---
+  duration_ms: 12.349389
+  type: 'test'
+  ...
+# Subtest: dirty delta removes no-op and cancel never writes
+ok 2 - dirty delta removes no-op and cancel never writes
+  ---
+  duration_ms: 0.583733
+  type: 'test'
+  ...
+# Subtest: shared/foreign/invalid blocked; quota-neutral swap
+ok 3 - shared/foreign/invalid blocked; quota-neutral swap
+  ---
+  duration_ms: 0.988023
+  type: 'test'
+  ...
+# Subtest: quota excess local rejection no transport; capacity reduced after begin
+ok 4 - quota excess local rejection no transport; capacity reduced after begin
+  ---
+  duration_ms: 0.359233
+  type: 'test'
+  ...
+# Subtest: Free / unpaid / expired / missing context fail closed
+ok 5 - Free / unpaid / expired / missing context fail closed
+  ---
+  duration_ms: 0.489902
+  type: 'test'
+  ...
+# Subtest: adapter absent cannot write or claim success
+ok 6 - adapter absent cannot write or claim success
+  ---
+  duration_ms: 0.309859
+  type: 'test'
+  ...
+# Subtest: concurrent D grant retained; explicit review required before retry
+ok 7 - concurrent D grant retained; explicit review required before retry
+  ---
+  duration_ms: 1.770523
+  type: 'test'
+  ...
+# Subtest: concurrent revoke B retained, no stale snapshot re-grant
+ok 8 - concurrent revoke B retained, no stale snapshot re-grant
+  ---
+  duration_ms: 0.86697
+  type: 'test'
+  ...
+# Subtest: ABA same MST grant/revoke requires explicit intent review, drop preserves revoke
+ok 9 - ABA same MST grant/revoke requires explicit intent review, drop preserves revoke
+  ---
+  duration_ms: 0.674059
+  type: 'test'
+  ...
+# Subtest: revision conflict at commit time rejects entire transaction
+ok 10 - revision conflict at commit time rejects entire transaction
+  ---
+  duration_ms: 0.946654
+  type: 'test'
+  ...
+# Subtest: inflight double click coalesced; cancel cannot undo accepted transaction
+ok 11 - inflight double click coalesced; cancel cannot undo accepted transaction
+  ---
+  duration_ms: 0.691534
+  type: 'test'
+  ...
+# Subtest: owner/epoch fence switch clears draft and rejects pending completion
+ok 12 - owner/epoch fence switch clears draft and rejects pending completion
+  ---
+  duration_ms: 0.457466
+  type: 'test'
+  ...
+# Subtest: owner/epoch fence logout clears draft and rejects pending completion
+ok 13 - owner/epoch fence logout clears draft and rejects pending completion
+  ---
+  duration_ms: 0.366295
+  type: 'test'
+  ...
+# Subtest: owner/epoch fence same-account-relogin clears draft and rejects pending completion
+ok 14 - owner/epoch fence same-account-relogin clears draft and rejects pending completion
+  ---
+  duration_ms: 0.616676
+  type: 'test'
+  ...
+# Subtest: unknown commit response freezes pending; no blind retry
+ok 15 - unknown commit response freezes pending; no blind retry
+  ---
+  duration_ms: 1.822874
+  type: 'test'
+  ...
+# Subtest: failed readback does not show success or repeat write
+ok 16 - failed readback does not show success or repeat write
+  ---
+  duration_ms: 0.629195
+  type: 'test'
+  ...
+# Subtest: wrong ACK and readback mismatch do not show success
+ok 17 - wrong ACK and readback mismatch do not show success
+  ---
+  duration_ms: 1.019641
+  type: 'test'
+  ...
+# Subtest: owner changes during readback fence, accepted transaction is not repeated
+ok 18 - owner changes during readback fence, accepted transaction is not repeated
+  ---
+  duration_ms: 0.610653
+  type: 'test'
+  ...
+# Subtest: server rejection retains draft; shared becoming read-only blocks retry
+ok 19 - server rejection retains draft; shared becoming read-only blocks retry
+  ---
+  duration_ms: 1.373119
+  type: 'test'
+  ...
+# Subtest: invalid duplicate/malformed/contradictory snapshot rejects draft
+ok 20 - invalid duplicate/malformed/contradictory snapshot rejects draft
+  ---
+  duration_ms: 0.232442
+  type: 'test'
+  ...
+# Subtest: actual prototype renderer: 10/page, checkbox retained, one save, no real adapter
+ok 21 - actual prototype renderer: 10/page, checkbox retained, one save, no real adapter
+  ---
+  duration_ms: 2.758495
+  type: 'test'
+  ...
+# Subtest: production init and RPC paths remain disconnected from prototype
+ok 22 - production init and RPC paths remain disconnected from prototype
+  ---
+  duration_ms: 0.269096
+  type: 'test'
+  ...
+# Subtest: uncertain commit cannot be dismissed by begin/cancel; authoritative review only
+ok 23 - uncertain commit cannot be dismissed by begin/cancel; authoritative review only
+  ---
+  duration_ms: 1.252267
+  type: 'test'
+  ...
+# Subtest: actual renderer conflict review requires explicit choices, then one new save
+ok 24 - actual renderer conflict review requires explicit choices, then one new save
+  ---
+  duration_ms: 3.210616
+  type: 'test'
+  ...
+# Subtest: ambiguous write cannot be retried until server reports terminal request outcome
+ok 25 - ambiguous write cannot be retried until server reports terminal request outcome
+  ---
+  duration_ms: 1.84841
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 139.299115

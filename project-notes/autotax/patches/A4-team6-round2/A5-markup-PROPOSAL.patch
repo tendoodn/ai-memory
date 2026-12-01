@@ -1,0 +1,18 @@
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -450,4 +450,6 @@
+       <div class="at-query-dialog-head"><h2 id="atMstListTitle">Danh sách MST</h2><div class="at-query-head-actions"><button id="atMstQuickOpen" type="button">Tạo nhanh hồ sơ</button><button id="atCloudUsageOpen" type="button">Kiểm tra dung lượng</button><button type="button" data-at-close="atMstList">Đóng</button></div></div>
+       <div class="at-query-list-tools"><input type="search" id="atMstFilter" name="at-mst-filter-q" placeholder="Tìm nhanh MST hoặc tên" aria-label="Tìm nhanh MST hoặc tên" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly><button id="atMstAdd" type="button">Thêm MST</button></div>
++      <!-- A4 future bulk UI host: hidden until atomic backend and A8 acceptance. No listener or real save. -->
++      <section id="atMstBulkPrototype" hidden aria-label="Thiết lập quyền MST (chưa khả dụng)"><button id="atMstBulkOpen" type="button" disabled>Thiết lập quyền MST</button><p id="atMstBulkSummary" role="status"></p><button id="atMstBulkSave" type="button" disabled>Lưu quyền MST</button><button id="atMstBulkCancel" type="button" disabled>Hủy</button></section>
+       <div id="atMstRows"></div><div class="at-query-pages"><button type="button" id="atMstPrev">Trước</button><span id="atMstPage"></span><button type="button" id="atMstNext">Sau</button></div>
+       <p id="atMstListStatus" role="status" aria-live="polite"></p>
+--- a/docs/lite/index.html
++++ b/docs/lite/index.html
+@@ -533,4 +533,6 @@
+       <div class="at-query-dialog-head"><h2 id="atMstListTitle">Danh sách MST</h2><button type="button" data-at-close="atMstList">Đóng</button></div>
+       <div class="at-query-list-tools"><input type="search" id="atMstFilter" name="at-mst-filter-q" placeholder="Tìm nhanh MST hoặc tên" aria-label="Tìm nhanh MST hoặc tên" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly><button id="atMstAdd" type="button">Thêm MST</button></div>
++      <!-- A4 future bulk UI host: hidden until atomic backend and A8 acceptance. No listener or real save. -->
++      <section id="atMstBulkPrototype" hidden aria-label="Thiết lập quyền MST (chưa khả dụng)"><button id="atMstBulkOpen" type="button" disabled>Thiết lập quyền MST</button><p id="atMstBulkSummary" role="status"></p><button id="atMstBulkSave" type="button" disabled>Lưu quyền MST</button><button id="atMstBulkCancel" type="button" disabled>Hủy</button></section>
+       <div id="atMstRows"></div><div class="at-query-pages"><button type="button" id="atMstPrev">Trước</button><span id="atMstPage"></span><button type="button" id="atMstNext">Sau</button></div>
+       <p id="atMstListStatus" role="status" aria-live="polite"></p>

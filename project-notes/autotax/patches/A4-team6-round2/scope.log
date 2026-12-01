@@ -1,0 +1,39 @@
+verified baseline 567 paths tree 3a28e197bd835833fa8dbe46a275518d01d09cfb
+v22.23.5
+git version 2.56.1
+candidate tree
+4e69016c34d7cce86aabae92a9840b0392af5764
+ docs/web/query-controls-v1.css |  12 +++
+ docs/web/query-controls-v1.js  | 207 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 219 insertions(+)
+reverse apply PASS
+A5 markup apply-check only PASS, not applied
+M  docs/web/query-controls-v1.css
+M  docs/web/query-controls-v1.js
+shared HTML base blobs
+5274d80525c2af7c920903ba7c38b07c5975971d
+3f494e695dca18218c00426bb132298f1f911f82
+Web exact source call sites:
+web/docs/web/query-controls-v1.js:468:   const result=await rpc('autotax_mst_permission_set_v129',{p_mst:mst,p_grant:grant});same();
+web/docs/web/query-controls-v1.js:492:  await rpc('addon_remove_mst_profile_v113',{p_mst:p.mst,p_confirm:true});
+web/docs/web/query-controls-v1.js:622:      await rpc('addon_set_allowed_msts_v115',{p_msts:[...allowed]});same();
+web/docs/web/web.js:877: const {data:decision,error:decisionError}=await client.rpc('autotax_mst_consent_decide_v128',
+web/supabase/migrations/098_mst_share_remove_legacy_consent_issuer_refs.sql:261:CREATE OR REPLACE FUNCTION public.autotax_mst_consent_decide_v128(p_mst text, p_grant boolean)
+web/supabase/migrations/098_mst_share_remove_legacy_consent_issuer_refs.sql:291:   v_grant:=public.addon_set_allowed_msts_v115(v_current||array[m]);
+Final new prototype TAP
+# tests 25
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+Existing production-path TAP
+not ok 4 - actual importQuick preserves concurrent revocation; never restores revoked B
+not ok 10 - v133 bulk grant controller: cross-page draft, owner fencing, quota, conflict and confirmed readback
+not ok 11 - v133 importQuick never overwrites another tab grant using stale full whitelist
+# tests 11
+# pass 8
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
