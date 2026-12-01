@@ -1,0 +1,22 @@
+Python 3.13.5
+v22.16.0
+git version 2.47.3
+recover.py SHA256 fa14691b115cc48267446f8dbdc2d1fcccfd5264975112e5aefa764b133fcac3
+Authorized private Docs transfer text/plain -> mounted bytes: R85 914833 bytes; locked inputs 405172 bytes; UTF-8 BOM stripped only on JSON wrapper.
+29 input rows, 28 unique verified via recover.verify and recover.py ingest; deduplicated 1. R85 manifest 691 paths 545 unique, cache10 paths5 unique; missing681 paths540 unique.
+Full R85 restore exit2, destination absent: PASS fail-closed, full physical tree NOT_RUN.
+METADATA TREE PASS 95 directories 2d66f1d865ada83313aa24d5890cd58ddcce2136 (NOT full byte recovery)
+Derived five-path sparse tree dcbeb1ab19dd193eb57bd87207ba2586a86cbdf1 (NOT upstream full tree).
+official/panel.js 100644 03395140f8e86ff0ac9c0c03fb79f18c032e842a 181353
+official/tendoo-ai-core.js 100644 81fb67d1aca00c6eb159f1b759b1170b7e54d46e 25566
+official/tendoo-direct-api.js 100644 37baf6ba7bb8ee889d60f1439ae143461957b46f 157581
+official/tendoo-ai-agent.js 100644 0afa70ba24641ec1b84898b891f543904026c136 58539
+official/background.js 100644 0d95cadad26c31d42f19f845eecaedaad8a563a0 120105
+VERIFIED CACHE 5/5 paths; missing 0 paths, 0 unique blobs
+FULL TREE PASS 5 paths dcbeb1ab19dd193eb57bd87207ba2586a86cbdf1
+5/5 restored files equal exact verified input bytes; no product execution.
+r85-tree.json size=199445 sha256=50e8f4b39d5b3a4c3866859a62d12af42445bd5c876e64490f93174ca9ee0026
+r85-sparse-manifest.json size=1290 sha256=22630c96ebfd1fbf9181301911fd31ac1ca56eb5c58ed846b1bb15c204082c1d
+batch.json size=1713040 sha256=79cc0ce2a2596af0fb8e65c483bb08abe196bf738859b31f2fbd75bbbedb4acc
+recover.py size=4552 sha256=fa14691b115cc48267446f8dbdc2d1fcccfd5264975112e5aefa764b133fcac3
+reconcile.py size=3665 sha256=008a17bef5b92d892dbd5886d2c6d94400a0ea88d7a41fee975fdc3b29a373fd

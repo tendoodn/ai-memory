@@ -1,0 +1,221 @@
+CHAIN PASS A6-R4.patch 8934adef539a9ddb9a7f5f0f4ff3efdc8b454eda2f36f1213de031a43cf2374a
+CHAIN PASS A6-R4-corrective.patch 67a20273e91f44c15af9f31f99c8cfb469f2a16092c3df80aaad3e2b7e95a693
+CHAIN PASS A6-team6-revocation.patch 36ea6307ceab2f579a805d699592eec31bd759ef857b6f9e7c6132c9bb640f72
+CHAIN PASS A6-team6-round2-skip.patch 7c4a386114525adffe720b3210cea24f49aa7ceed1763e0485e4a42107456177
+LOCKED BLOB PASS official/panel.js 20076714d07fea485a00b2e702d75e31a991aade
+LOCKED BLOB PASS official/tendoo-ai-core.js d9a01ab529d86c627f7479b55a6e2ea6a1c01283
+LOCKED BLOB PASS official/tendoo-direct-api.js 071b01fc8b3d4187dc12ec26b3cebd1bd757d785
+LOCKED BLOB PASS official/tendoo-ai-agent.js 4bbbc9ef2f18ae87a75399305e0cdb512abfeb83
+LOCKED BLOB PASS official/background.js a9efb8cad7aa89f44c9b8b2b564fc4d343ebb19b
+LOCKED TEST BLOB prepost.test.mjs 8c4fc83031cd11db11dc4c4183eca3a3f94f171b
+LOCKED TEST BLOB ticket-fence.test.mjs 25b57e48d6046cabc005a62149f248673e881066
+LOCKED TEST BLOB late-revocation.test.mjs aa690f612e9f3c3e1ce66e03823dfe96aa085933
+LOCKED TEST BLOB skip-ui.test.mjs dc05a9fc89dc1862c4e62a76daba56198691d0a5
+R85 source untouched; per-path cumulative diff check; scratch only
+PATH official/panel.js R85 03395140f8e86ff0ac9c0c03fb79f18c032e842a apply-check 1
+Checking patch official/panel.js...
+error: while searching for:
+  const card=document.createElement('article');card.className='tendoo-import-card';card.dataset.invoiceKey=row.key;
+  const cachedJob=aiJobs[window.AutoTaxAiCore.identity(row,q)];
+  const skipKey=skippedInvoiceKey(row,q);
+  card.dataset.skipped=String(skippedFlags[skipKey]===true&&!cachedJob?.poId&&!legacyImportLocked(priorDraft));
+  card.dataset.importGroup=cachedJob?.state==='IMPORTED'?'done':card.dataset.skipped==='true'?'skipped':'pending';
+  const name=document.createElement('strong');name.className='tendoo-invoice-heading';name.textContent=[row.khhdon,row.shdon].filter(Boolean).join(' / ')||'Hóa đơn chưa có số';
+  const choice=document.createElement('label');choice.className='tendoo-batch-choice';
+  const pick=document.createElement('input');pick.type='checkbox';pick.dataset.batchInvoice=String(row.key||'');
+
+error: patch failed: official/panel.js:2359
+error: official/panel.js: patch does not apply
+3WAY_READONLY 2 conflict markers 2
+PATH official/tendoo-ai-core.js R85 81fb67d1aca00c6eb159f1b759b1170b7e54d46e apply-check 1
+Checking patch official/tendoo-ai-core.js...
+error: while searching for:
+  hasNh?(state==='DRAFT_SAVED'?'Đã lưu nháp':
+   state==='IMPORTED'?'Đã nhập hàng':state==='ORDER_READY'&&!x?.apiAttempt?'Tiếp tục xử lý NH':'Đang xử lý NH'):
+   hasTicket?(canOpenTicket?'Mở ticket':'Đã tạo ticket, đang xử lý'):label[state]||'Nhập hàng';
+ const skipped=card.dataset.skipped==='true'&&!hasNh&&!cancelling;
+ if(skipped)b.textContent='Nhập hàng lại';
+ const st=card.querySelector('.stock-state');
+ if(st&&canOpenTicket){st.hidden=false;st.textContent='Đã tạo ticket'+(state==='LINKING_REQUIRED'||(Number(x.totalProducts)>Number(x.linkedProducts))?' · Thiếu liên kết':'');}
+ else if(st&&st.textContent.startsWith('Đã tạo ticket')){st.hidden=true;st.textContent='';}
+ const skip=card.querySelector('.autotax-ai-skip-action');
+ if(skip)skip.hidden=skipped||hasNh||cancelling||!(canOpenTicket||['NOT_STARTED','CANCELLED','PNG_REJECTED'].includes(state));
+ const cancel=card.querySelector('.autotax-ai-delete-action');
+ if(cancel){cancel.hidden=!(hasTicket||hasNh);cancel.textContent=cancelling?'Kiểm tra hủy':'Huỷ đơn';cancel.disabled=false;cancel.dataset.importPending='false';}
+ // Avoid a second import click. The draft button only re-reads exact NH.
+ // Only DRAFT and missing-SKU ticket buttons remain interactive as READ/RESUME.
+ // All other existing jobs are locked against accidentally creating duplicates.
+ const needsInvoice=['NOT_STARTED','CANCELLED','PNG_REJECTED'].includes(state);
+ b.disabled=needsInvoice?!Array.isArray(invoice.lines)||!invoice.lines.length:
+   !(state==='DRAFT_SAVED'||canOpenTicket||canResume);
+ b.dataset.importPending=String(b.disabled);
+ b.classList.toggle('is-imported',['DRAFT_SAVED','IMPORTED'].includes(state));
+ card.classList.toggle('is-completed',state==='IMPORTED');
+ card.dataset.importGroup=state==='IMPORTED'?'done':skipped?'skipped':'pending';
+
+error: patch failed: official/tendoo-ai-core.js:228
+error: official/tendoo-ai-core.js: patch does not apply
+3WAY_READONLY 1 conflict markers 1
+PATH official/tendoo-direct-api.js R85 37baf6ba7bb8ee889d60f1439ae143461957b46f apply-check 1
+Checking patch official/tendoo-direct-api.js...
+error: while searching for:
+    if(aiCreatingNh.has(key)||aiTicketCancelRunning.has(key))throw Error('Ticket đang tạo/hủy, không gửi lại.');
+    aiCreatingNh.add(key);
+    let posted=false;
+    try{
+      const job=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]?.[key];
+      if(!job||job.userId!==uid||job.mst!==mst||!aiVoucherId(job.ticketId)||
+         job.poId||!['TICKET_READY','TICKET_ALL_LINKED','LINKING_REQUIRED'].includes(job.state)||
+         job.createNhAttempt)
+        throw Error('Ticket đã có phiếu hoặc lượt tạo NH chưa xác minh. Không tạo lại.');
+      const skipKey='autotax-tendoo-skip-v1:'+encodeURIComponent([uid,mst,job.invoiceKey].join('::'));
+      if((await chrome.storage.local.get(skipKey))[skipKey]===true)
+
+error: patch failed: official/tendoo-direct-api.js:1129
+error: official/tendoo-direct-api.js: patch does not apply
+3WAY_READONLY 1 conflict markers 1
+PATH official/tendoo-ai-agent.js R85 0afa70ba24641ec1b84898b891f543904026c136 apply-check 1
+Checking patch official/tendoo-ai-agent.js...
+error: while searching for:
+ // Require a unique, enabled native create button; never click an ambiguous choice.
+ return candidates.length===1?candidates[0]:null;
+}
+function stageOnce(name,extra={}){
+ if(lastLinkStage!==name){lastLinkStage=name;void send({type:'autotax-ai-stage',stage:name,...extra})}
+}
+async function inspectTicket(){
+ const id=ticketId();if(!id||checkRunning||automaticCreated||Date.now()-manualClickAt<4500)return;
+ if(Date.now()-lastCheckAt<1800)return;
+ checkRunning=true;lastCheckAt=Date.now();
+ try{
+  const server=await send({type:'autotax-ai-ticket-check'});
+  if(!server?.ok||String(server.ticketId)!==id||
+    !Number.isInteger(server.total)||server.total<1||
+    !Number.isInteger(server.linked)||server.linked<0||server.linked>server.total)return;
+  managedTicket=true; // exact voucher matched a registered AutoTax invoice
+  if(!server.allLinked||server.linked!==server.total){
+   // Pause automatic creation only; the human may click Create NH while incomplete.
+   if(linkNoticeTicket!==id){linkNoticeTicket=id;detailNotice(LINK_NEEDED_TEXT,'linking');}
+   stageOnce('LINKING_REQUIRED',{total:server.total,linked:server.linked});
+   return;
+  }
+  if(linkNoticeTicket===id){document.querySelector('#autotax-ai-nh-notice[data-kind="linking"]')?.remove();linkNoticeTicket='';}
+  stageOnce('TICKET_ALL_LINKED',{total:server.total,linked:server.linked});
+  // Tickets which NEVER required manual SKU linking can advance automatically.
+  // Any ticket recorded as missing remains paused until the native click.
+  if(server.autoEligible===true&&!server.requiresManualClick&&!manualTicketCreateBusy){
+   manualTicketCreateBusy=true;automaticCreated=true;manualClickAt=Date.now();
+   void send({type:'autotax-ai-create-nh-from-ticket',autoAllLinked:true})
+    .then(result=>{
+     if(!result?.ok)showPriceAlert('Tự tạo NH chưa được Tendoo xác nhận: '+String(result?.error||'Đang đối soát').slice(0,160));
+     else if(!['DRAFT_SAVED','IMPORTED'].includes(result.finalState))
+      showPriceAlert('NH đã tạo, chưa xác nhận lưu/nhập: '+String(result.finalError||'Đang xác minh').slice(0,160));
+    }).catch(e=>showPriceAlert(String(e?.message||e).slice(0,160)))
+    .finally(()=>{manualTicketCreateBusy=false});
+  }
+  // Tickets that ever had missing links require a human click; linking the
+  // last row is not itself a create-order instruction.
+
+ }finally{checkRunning=false}
+}
+// The ticket's native Create-NH click is the explicit resume signal.
+// Block native SPA navigation to an UNSAVED NH; let the authenticated worker
+// create + save the NH. Only after GET confirms the persisted state may it
+// open the correct NH. This capture listener runs before Tendoo's handlers.
+// 29/11: if the worker reply is lost (service worker restart) or the NH
+// finalization stalls, still move this ticket tab to the NH Tendoo created.
+// Read-only: polls the local journal only, never posts to Tendoo.
+let followTicketStamp=0;
+function followTicketNh(stamp){
+ followTicketStamp=stamp;
+ const started=Date.now(),route=location.href;
+ const tick=async()=>{
+  if(followTicketStamp!==stamp||location.href!==route||!ticketId())return;
+  const ref=await send({type:'autotax-ai-ticket-nh-ref'});
+  const waited=Date.now()-started;
+  if(ref?.ok&&/^[0-9a-f-]{36}$/i.test(String(ref.poId||''))&&ref.poCode&&
+     (!ref.pending||waited>90000)&&!manualTicketCreateBusy||
+     ref?.ok&&ref.poId&&ref.poCode&&waited>150000){
+   const u=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');
+   u.search=new URLSearchParams({dialog:'ImportBookDetails',size:'full',placement:'top',id:ref.poId,po_code:ref.poCode}).toString();
+   if(location.href===route)location.assign(u.href);
+   return;
+  }
+  if(waited<10*60*1000)setTimeout(tick,manualTicketCreateBusy?4000:2500);
+ };
+ setTimeout(tick,4000);
+}
+let manualTicketCreateBusy=false;
+window.addEventListener?.('click',event=>{
+ const button=event.target?.closest?.('button,[role="button"]');
+ if(!ticketId()||!managedTicket||!event.isTrusted||!button||!createButtonText(button))return;
+ event.preventD
+error: patch failed: official/tendoo-ai-agent.js:125
+error: official/tendoo-ai-agent.js: patch does not apply
+3WAY_READONLY 1 conflict markers 1
+PATH official/background.js R85 0d95cadad26c31d42f19f845eecaedaad8a563a0 apply-check 1
+Checking patch official/background.js...
+Hunk #1 succeeded at 1095 (offset -24 lines).
+error: while searching for:
+  // The NH page itself reports its real state (draft/imported) to the user.
+  if(msg?.type==='autotax-ai-ticket-nh-ref'){
+   (async()=>{
+    const tab=sender?.tab;
+    const m=/^https:\/\/seller-v3\.tendoo\.vn\/ai-import-stock\/ticket\/(\d{1,14})(?:[?#]|$)/.exec(String(sender?.url||''));
+    if(!Number.isInteger(tab?.id)||!m)return {ok:false};
+    const jobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
+    const entries=Object.entries(jobs).filter(([,j])=>j?.tabId===tab.id&&String(j.ticketId)===m[1]&&j.state!=='CANCELLED');
+    if(entries.length!==1)return {ok:false};
+    const [,job]=entries[0];
+    const pending=job.state==='CREATING_ORDER'||!!(job.apiAttempt&&!['SENT','UNCERTAIN','NOT_SENT'].includes(job.apiAttempt.state)&&job.state==='ORDER_READY');
+    return {ok:true,state:job.state,pending,poId:job.poId||'',poCode:job.poCode||''};
+   })().then(reply,()=>reply({ok:false}));
+   return true;
+  }
+  if(msg?.type==='autotax-ai-create-nh-from-ticket'){
+   (async()=>{
+    const tab=sender?.tab;
+    const m=/^https:\/\/seller-v3\.tendoo\.vn\/ai-import-stock\/ticket\/(\d{1,14})(?:[?#]|$)/.exec(String(sender?.url||''));
+    if(!Number.isInteger(tab?.id)||!m)return {ok:false,error:'Không phải ticket Tendoo đã mở.'};
+    const jobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
+    const entries=Object.entries(jobs).filter(([,j])=>j?.tabId===tab.id&&
+      String(j.ticketId)===m[1]&&j.state!=='CANCELLED');
+    if(entries.length!==1)return {ok:false,error:'Không xác định duy nhất ticket của hóa đơn.'};
+    const [jobKey,job]=entries[0];
+    const skipKey='autotax-tendoo-skip-v1:'+encodeURIComponent([job.userId,job.mst,job.invoiceKey].join('::'));
+    if((await chrome.storage.local.get(skipKey))[skipKey]===true)return {ok:false,error:'Hóa đơn đã bỏ qua. Bấm Nhập hàng lại.'};
+    // If Tendoo already accepted create-stock-in, re-use the original PO.
+    // The old R19 guard stranded such jobs after its pricing parser failed.
+    if(job.poId){
+     if(msg.manualTicketClick!==true||job.apiAttempt||
+       !['ORDER_READY','AWAITING_CONFIRMATION'].includes(job.state))
+      return {ok:false,error:'NH đã có hoặc đang được xác minh; không tạo thêm.'};
+     const result=await globalThis.AutoTaxTendooDirect.onAction({
+      type:'autotax-ai-resume-existing-nh',jobKey,userId:job.userId,mst:job.mst},
+      {url:chrome.runtime.getURL('index.html')});
+     await autotaxOpenTicketNh(tab.id,jobKey,result);
+     return result;
+    }
+    const check=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-ticket-recheck',
+     jobKey,userId:job.userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
+    if(!check?.ok)return {ok:false,error:'Không xác minh được ticket Tendoo.'};
+    // A trusted user click permits a single journaled POST even with missing SKU.
+    // Only automatic progression requires every SKU linked.
+    const automatic=msg.autoAllLinked===true&&msg.manualTicketClick!==true;
+    if(automatic){
+     const fresh=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1?.[jobKey];
+     if(!check.allLinked||!fresh||fresh.manualLinkRequired===true||
+        fresh.poId||fresh.createNhAttempt||!['TICKET_READY','TICKET_ALL_LINKED'].includes(fresh.state))
+      return {ok:false,error:'Chưa đủ điều kiện tự tạo NH; ticket thiếu liên kết phải chờ người dùng.'};
+    }else if(msg.manualTicketClick!==true)
+     return {ok:false,error:'Chưa có thao tác Tạo phiếu nhập của người dùng.'};
+    const result=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-create-nh',
+     jobKey,userId:job.userId,mst:job.mst,manualTicketClick:msg.manualTicketClick===true},{url:chrome.runtime.getURL('index.html')});
+    await autotaxOpenTicketNh(tab.id,jobKey,result);
+    return result;
+   })().then(reply,error=>reply({ok:false,error:String(error?.message||error).slice(0,240)}));
+   return t
+error: patch failed: official/background.js:1290
+error: official/background.js: patch does not apply
+3WAY_READONLY 1 conflict markers 1
+R85 SPARSE READONLY PASS; full tree NOT_RUN; no product tests repeated
