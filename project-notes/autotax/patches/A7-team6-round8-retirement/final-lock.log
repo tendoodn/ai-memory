@@ -1,0 +1,22 @@
+A7 R8 physical source and patch lock (local sandbox; network deny-all before execution)
+BASE a8f219dcc6ff9ab21178e05b2bff7a86bbdb9d52
+P0 c74daa45b7823217230bb7d91b724e61453eef1b
+DETACHED fd5a65d63f8e689cc1cb255f333453ce4a92c066
+FINAL ee63d6f98724869157211bfd5e49c5b384081b09
+FILES 596
+595 unchanged physical file bytes and modes verified against A5 detached index
+Independent clean worktree reapply exact tree PASS
+D	docs/web/stock-cache.js
+D	docs/web/tendoo-import.js
+A	tests/sku-excel-retirement/round7-gates.test.mjs
+ docs/web/stock-cache.js                          |  93 -----
+ docs/web/tendoo-import.js                        | 428 -----------------------
+ tests/sku-excel-retirement/round7-gates.test.mjs |  97 +++++
+ 3 files changed, 97 insertions(+), 521 deletions(-)
+9e14f068b3455b4ce92102fd7fd68307cc9b4111
+66665f2c7daf19690a3b3335038f3d49ed1addf5
+b50698c6a0eeb144596ebce181b76a9b59828cda
+11beaea7b0612219bc568b96425772248d7fe8d2
+Raw9/10 and adapted10/10; no skip/cancel/todo. PDF source unchanged. Actual offline static build exit0.
+899a06c80a3267c0ff571168e1bcb07fc9b519ce
+e088a7382ebef61d8ce900ad6751230c57003a60

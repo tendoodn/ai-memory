@@ -1,0 +1,44 @@
+TAP version 13
+# Subtest: physical custody: complete locked tree and every physical blob
+ok 1 - physical custody: complete locked tree and every physical blob
+  ---
+  duration_ms: 88.170055
+  type: 'test'
+  ...
+# Subtest: detachment: mandatory shared callers contain no retired symbols
+ok 2 - detachment: mandatory shared callers contain no retired symbols
+  ---
+  duration_ms: 7.0618
+  type: 'test'
+  ...
+# Subtest: detachment: full tracked runtime/build/script graph, no missing inputs
+ok 3 - detachment: full tracked runtime/build/script graph, no missing inputs
+  ---
+  duration_ms: 156.063012
+  type: 'test'
+  ...
+# Subtest: final deletion: both retired Web modules absent, not stubs
+ok 4 - final deletion: both retired Web modules absent, not stubs
+  ---
+  duration_ms: 0.354041
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+ok 5 - ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+  ---
+  duration_ms: 32.537972
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: actual full 62-column export, not metadata only
+ok 6 - ordinary XLSX: actual full 62-column export, not metadata only
+  ---
+  duration_ms: 9.457768
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: missing XML detail stays in reconciliation and summary
+ok 7 - ordinary XLSX: missing XML detail stays in reconciliation and summary
+  ---
+  duration_ms: 7.301047
+  type: 'test'
+  ...
+# Subtest: shared K arithmetic and preservatio¶»§q«^
