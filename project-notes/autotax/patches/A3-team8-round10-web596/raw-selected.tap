@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: detachment: mandatory shared callers contain no retired symbols
+ok 1 - detachment: mandatory shared callers contain no retired symbols
+  ---
+  duration_ms: 12.512335
+  type: 'test'
+  ...
+# Subtest: final deletion: both retired Web modules absent, not stubs
+ok 2 - final deletion: both retired Web modules absent, not stubs
+  ---
+  duration_ms: 0.151529
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+ok 3 - ordinary XLSX: both directions, actual 42/46 cells and source SKU, invoice totals once
+  ---
+  duration_ms: 40.787844
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: actual full 62-column export, not metadata only
+ok 4 - ordinary XLSX: actual full 62-column export, not metadata only
+  ---
+  duration_ms: 6.922778
+  type: 'test'
+  ...
+# Subtest: ordinary XLSX: missing XML detail stays in reconciliation and summary
+ok 5 - ordinary XLSX: missing XML detail stays in reconciliation and summary
+  ---
+  duration_ms: 8.550832
+  type: 'test'
+  ...
+# Subtest: shared K arithmetic and preservation of PDF/MST and K dialog styling
+ok 6 - shared K arithmetic and preservation of PDF/MST and K dialog styling
+  ---
+  duration_ms: 4.176647
+  type: 'test'
+  ...
+# Subtest: actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+ok 7 - actual WebResults root boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 20.475951
+  type: 'test'
+  ...
+# Subtest: actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+ok 8 - actual WebResults Lite boot/selection/imported marker/opening stock; no retired storage or globals
+  ---
+  duration_ms: 3.194396
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 168.502932
