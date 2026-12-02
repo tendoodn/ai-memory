@@ -1,0 +1,772 @@
+{
+  "query": "BEGIN READ ONLY;\nSELECT jsonb_build_object('read_only',current_setting('transaction_read_only'),'rpc',(SELECT jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,'definition_md5',md5(pg_get_functiondef(p.oid)),'owner',pg_get_userbyid(p.proowner),'acl',p.proacl,'config',p.proconfig)) FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname IN ('autotax_mst_permission_set_v129','addon_set_allowed_msts_v115','autotax_share_authorized_v1','autotax_mst_consent_decide_v128','addon_start_mst_trial')),'tables',(SELECT jsonb_agg(jsonb_build_object('name',c.relname,'owner',pg_get_userbyid(c.relowner),'rls',c.relrowsecurity,'force_rls',c.relforcerowsecurity,'acl',c.relacl,'columns',(SELECT jsonb_agg(jsonb_build_array(a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull) ORDER BY a.attnum) FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped),'constraints',(SELECT jsonb_agg(jsonb_build_array(k.conname,pg_get_constraintdef(k.oid))) FROM pg_constraint k WHERE k.conrelid=c.oid))) FROM pg_class c WHERE c.relnamespace='public'::regnamespace AND c.relname IN ('addon_mst_assignments','addon_audit_logs','autotax_mst_consent_v128','addon_package_lots','addon_trial_mst_registry')),'dependents',(SELECT jsonb_agg(jsonb_build_array(pg_describe_object(d.classid,d.objid,d.objsubid),d.deptype)) FROM pg_depend d WHERE d.refclassid='pg_proc'::regclass AND d.refobjid=to_regprocedure('public.autotax_mst_permission_set_v129(text,boolean)'))) AS meta;\nROLLBACK;",
+  "results": {
+    "vzunqerkttcctnxzmfot": {
+      "rpc": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "addon_set_allowed_msts_v115(text[])",
+          "definition_md5": "79064d854be853014410909be15e10ca"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=public, auth"
+          ],
+          "signature": "addon_start_mst_trial(text)",
+          "definition_md5": "94a34712936f5867b4f1ccbb040669ed"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_mst_consent_decide_v128(text,boolean)",
+          "definition_md5": "fd05b5018fb98cb405320f762ad9d1e8"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_share_authorized_v1(text)",
+          "definition_md5": "d7fa3499a3826c07f88a1d480be7e392"
+        }
+      ],
+      "tables": [
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxt/postgres"
+          ],
+          "rls": true,
+          "name": "addon_audit_logs",
+          "owner": "postgres",
+          "columns": [
+            [
+              "id",
+              "bigint",
+              true
+            ],
+            [
+              "actor_id",
+              "uuid",
+              false
+            ],
+            [
+              "target_user_id",
+              "uuid",
+              false
+            ],
+            [
+              "action",
+              "text",
+              true
+            ],
+            [
+              "details",
+              "jsonb",
+              true
+            ],
+            [
+              "created_at",
+              "timestamp with time zone",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "addon_audit_logs_actor_id_fkey",
+              "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+            ],
+            [
+              "addon_audit_logs_pkey",
+              "PRIMARY KEY (id)"
+            ],
+            [
+              "addon_audit_logs_target_user_id_fkey",
+              "FOREIGN KEY (target_user_id) REFERENCES auth.users(id)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "authenticated=r/postgres",
+            "service_role=arwdDxt/postgres"
+          ],
+          "rls": true,
+          "name": "addon_mst_assignments",
+          "owner": "postgres",
+          "columns": [
+            [
+              "id",
+              "bigint",
+              true
+            ],
+            [
+              "user_id",
+              "uuid",
+              true
+            ],
+            [
+              "mst",
+              "text",
+              true
+            ],
+            [
+              "assigned_at",
+              "timestamp with time zone",
+              true
+            ],
+            [
+              "display_name",
+              "text",
+              true
+            ],
+            [
+              "password_updated_at",
+              "timestamp with time zone",
+              false
+            ],
+            [
+              "name_verified_at",
+              "timestamp with time zone",
+              false
+            ],
+            [
+              "mst_allowed",
+              "boolean",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "addon_mst_assignments_display_name_length",
+              "CHECK ((char_length(display_name) <= 120))"
+            ],
+            [
+              "addon_mst_assignments_pkey",
+              "PRIMARY KEY (id)"
+            ],
+            [
+              "addon_mst_assignments_user_id_fkey",
+              "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+            ],
+            [
+              "addon_mst_assignments_user_id_mst_key",
+              "UNIQUE (user_id, mst)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "authenticated=r/postgres",
+            "service_role=arwdDxt/postgres"
+          ],
+          "rls": true,
+          "name": "addon_package_lots",
+          "owner": "postgres",
+          "columns": [
+            [
+              "id",
+              "uuid",
+              true
+            ],
+            [
+              "user_id",
+              "uuid",
+              true
+            ],
+            [
+              "package_code",
+              "text",
+              true
+            ],
+            [
+              "family",
+              "text",
+              true
+            ],
+            [
+              "quantity",
+              "integer",
+              true
+            ],
+            [
+              "remaining",
+              "integer",
+              true
+            ],
+            [
+              "price_snapshot",
+              "bigint",
+              true
+            ],
+            [
+              "starts_at",
+              "timestamp with time zone",
+              true
+            ],
+            [
+              "expires_at",
+              "timestamp with time zone",
+              false
+            ],
+            [
+              "order_id",
+              "uuid",
+              false
+            ],
+            [
+              "created_at",
+              "timestamp with time zone",
+              true
+            ],
+            [
+              "grant_kind",
+              "text",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "addon_package_lots_family_check",
+              "CHECK ((family = ANY (ARRAY['invoice'::text, 'mst'::text, 'storage'::text])))"
+            ],
+            [
+              "addon_package_lots_grant_kind_check",
+              "CHECK ((grant_kind = ANY (ARRAY['paid'::text, 'gift'::text, 'trial'::text])))"
+            ],
+            [
+              "addon_package_lots_order_id_fkey",
+              "FOREIGN KEY (order_id) REFERENCES addon_orders(id)"
+            ],
+            [
+              "addon_package_lots_order_id_key",
+              "UNIQUE (order_id)"
+            ],
+            [
+              "addon_package_lots_package_code_fkey",
+              "FOREIGN KEY (package_code) REFERENCES addon_package_catalog(code)"
+            ],
+            [
+              "addon_package_lots_pkey",
+              "PRIMARY KEY (id)"
+            ],
+            [
+              "addon_package_lots_quantity_check",
+              "CHECK ((quantity > 0))"
+            ],
+            [
+              "addon_package_lots_remaining_check",
+              "CHECK ((remaining >= 0))"
+            ],
+            [
+              "addon_package_lots_user_id_fkey",
+              "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxt/postgres"
+          ],
+          "rls": true,
+          "name": "addon_trial_mst_registry",
+          "owner": "postgres",
+          "columns": [
+            [
+              "mst",
+              "text",
+              true
+            ],
+            [
+              "first_user_id",
+              "uuid",
+              false
+            ],
+            [
+              "claimed_at",
+              "timestamp with time zone",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "addon_trial_mst_registry_pkey",
+              "PRIMARY KEY (mst)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxt/postgres"
+          ],
+          "rls": true,
+          "name": "autotax_mst_consent_v128",
+          "owner": "postgres",
+          "columns": [
+            [
+              "user_id",
+              "uuid",
+              true
+            ],
+            [
+              "mst",
+              "text",
+              true
+            ],
+            [
+              "choice",
+              "boolean",
+              true
+            ],
+            [
+              "decided_at",
+              "timestamp with time zone",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "autotax_mst_consent_v128_mst_check",
+              "CHECK ((mst ~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$'::text))"
+            ],
+            [
+              "autotax_mst_consent_v128_pkey",
+              "PRIMARY KEY (user_id, mst)"
+            ],
+            [
+              "autotax_mst_consent_v128_user_id_fkey",
+              "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+            ]
+          ]
+        }
+      ],
+      "read_only": "on",
+      "dependents": null
+    },
+    "lggtdlxztweyyzdcjkbg": {
+      "rpc": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "addon_set_allowed_msts_v115(text[])",
+          "definition_md5": "79064d854be853014410909be15e10ca"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=public, auth"
+          ],
+          "signature": "addon_start_mst_trial(text)",
+          "definition_md5": "ce083ae5f91abe09ba152c33ea3720b9"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_mst_consent_decide_v128(text,boolean)",
+          "definition_md5": "fd05b5018fb98cb405320f762ad9d1e8"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_mst_permission_set_v129(text,boolean)",
+          "definition_md5": "2e5b67e500b3ff1135f96f3fed07e068"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_share_authorized_v1(text)",
+          "definition_md5": "d7fa3499a3826c07f88a1d480be7e392"
+        }
+      ],
+      "tables": [
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "rls": true,
+          "name": "addon_audit_logs",
+          "owner": "postgres",
+          "columns": [
+            [
+              "id",
+              "bigint",
+              true
+            ],
+            [
+              "actor_id",
+              "uuid",
+              false
+            ],
+            [
+              "target_user_id",
+              "uuid",
+              false
+            ],
+            [
+              "action",
+              "text",
+              true
+            ],
+            [
+              "details",
+              "jsonb",
+              true
+            ],
+            [
+              "created_at",
+              "timestamp with time zone",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "addon_audit_logs_actor_id_fkey",
+              "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+            ],
+            [
+              "addon_audit_logs_pkey",
+              "PRIMARY KEY (id)"
+            ],
+            [
+              "addon_audit_logs_target_user_id_fkey",
+              "FOREIGN KEY (target_user_id) REFERENCES auth.users(id)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "rls": true,
+          "name": "addon_mst_assignments",
+          "owner": "postgres",
+          "columns": [
+            [
+              "id",
+              "bigint",
+              true
+            ],
+            [
+              "user_id",
+              "uuid",
+              true
+            ],
+            [
+              "mst",
+              "text",
+              true
+            ],
+            [
+              "assigned_at",
+              "timestamp with time zone",
+              true
+            ],
+            [
+              "display_name",
+              "text",
+              true
+            ],
+            [
+              "password_updated_at",
+              "timestamp with time zone",
+              false
+            ],
+            [
+              "name_verified_at",
+              "timestamp with time zone",
+              false
+            ],
+            [
+              "mst_allowed",
+              "boolean",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "addon_mst_assignments_display_name_length",
+              "CHECK ((char_length(display_name) <= 120))"
+            ],
+            [
+              "addon_mst_assignments_pkey",
+              "PRIMARY KEY (id)"
+            ],
+            [
+              "addon_mst_assignments_user_id_fkey",
+              "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+            ],
+            [
+              "addon_mst_assignments_user_id_mst_key",
+              "UNIQUE (user_id, mst)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "rls": true,
+          "name": "addon_package_lots",
+          "owner": "postgres",
+          "columns": [
+            [
+              "id",
+              "uuid",
+              true
+            ],
+            [
+              "user_id",
+              "uuid",
+              true
+            ],
+            [
+              "package_code",
+              "text",
+              true
+            ],
+            [
+              "family",
+              "text",
+              true
+            ],
+            [
+              "quantity",
+              "integer",
+              true
+            ],
+            [
+              "remaining",
+              "integer",
+              true
+            ],
+            [
+              "price_snapshot",
+              "bigint",
+              true
+            ],
+            [
+              "starts_at",
+              "timestamp with time zone",
+              true
+            ],
+            [
+              "expires_at",
+              "timestamp with time zone",
+              false
+            ],
+            [
+              "order_id",
+              "uuid",
+              false
+            ],
+            [
+              "created_at",
+              "timestamp with time zone",
+              true
+            ],
+            [
+              "grant_kind",
+              "text",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "addon_package_lots_family_check",
+              "CHECK ((family = ANY (ARRAY['invoice'::text, 'mst'::text, 'storage'::text])))"
+            ],
+            [
+              "addon_package_lots_grant_kind_check",
+              "CHECK ((grant_kind = ANY (ARRAY['paid'::text, 'gift'::text, 'trial'::text])))"
+            ],
+            [
+              "addon_package_lots_order_id_fkey",
+              "FOREIGN KEY (order_id) REFERENCES addon_orders(id)"
+            ],
+            [
+              "addon_package_lots_order_id_key",
+              "UNIQUE (order_id)"
+            ],
+            [
+              "addon_package_lots_package_code_fkey",
+              "FOREIGN KEY (package_code) REFERENCES addon_package_catalog(code)"
+            ],
+            [
+              "addon_package_lots_pkey",
+              "PRIMARY KEY (id)"
+            ],
+            [
+              "addon_package_lots_quantity_check",
+              "CHECK ((quantity > 0))"
+            ],
+            [
+              "addon_package_lots_remaining_check",
+              "CHECK ((remaining >= 0))"
+            ],
+            [
+              "addon_package_lots_user_id_fkey",
+              "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "rls": true,
+          "name": "addon_trial_mst_registry",
+          "owner": "postgres",
+          "columns": [
+            [
+              "mst",
+              "text",
+              true
+            ],
+            [
+              "first_user_id",
+              "uuid",
+              false
+            ],
+            [
+              "claimed_at",
+              "timestamp with time zone",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "addon_trial_mst_registry_pkey",
+              "PRIMARY KEY (mst)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "rls": true,
+          "name": "autotax_mst_consent_v128",
+          "owner": "postgres",
+          "columns": [
+            [
+              "user_id",
+              "uuid",
+              true
+            ],
+            [
+              "mst",
+              "text",
+              true
+            ],
+            [
+              "choice",
+              "boolean",
+              true
+            ],
+            [
+              "decided_at",
+              "timestamp with time zone",
+              true
+            ]
+          ],
+          "force_rls": false,
+          "constraints": [
+            [
+              "autotax_mst_consent_v128_mst_check",
+              "CHECK ((mst ~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$'::text))"
+            ],
+            [
+              "autotax_mst_consent_v128_pkey",
+              "PRIMARY KEY (user_id, mst)"
+            ],
+            [
+              "autotax_mst_consent_v128_user_id_fkey",
+              "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+            ]
+          ]
+        }
+      ],
+      "read_only": "on",
+      "dependents": null
+    }
+  }
+}
