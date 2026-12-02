@@ -1,0 +1,3141 @@
+{
+  "project": "lggtdlxztweyyzdcjkbg",
+  "query": "BEGIN READ ONLY;\nWITH r AS (SELECT c.oid,c.relname,n.nspname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','autotax_cloud_private') AND c.relkind IN ('r','p') AND c.relname ~ '^(addon_(mst|profile|package_lot|order|payment|trial|subscription|audit|gift)|autotax_(mst|share|combo|cloud|sepay))'),\nf AS (SELECT p.oid,n.nspname,p.proname,p.prosrc,p.proacl,p.prosecdef,pg_get_userbyid(p.proowner) owner,md5(pg_get_functiondef(p.oid)) md5 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','autotax_cloud_private') AND p.prokind='f'),\nroots AS (SELECT DISTINCT f.oid FROM f JOIN r ON f.prosrc ~* ('\\m'||r.relname||'\\M') WHERE f.prosrc ~* '\\m(insert|update|delete|merge|truncate|execute)\\M' UNION SELECT DISTINCT t.tgfoid FROM pg_trigger t JOIN r ON r.oid=t.tgrelid WHERE NOT t.tgisinternal),\nedges AS (SELECT DISTINCT a.oid caller,b.oid callee FROM f a JOIN f b ON a.oid<>b.oid AND a.prosrc ~* ('\\m'||b.proname||'\\s*\\(')),\nclosure AS (WITH RECURSIVE w(oid) AS (SELECT oid FROM roots UNION SELECT e.caller FROM edges e JOIN w ON w.oid=e.callee) SELECT oid FROM w)\nSELECT jsonb_build_object('read_only',current_setting('transaction_read_only'),'relation_count',(SELECT count(*) FROM r),'functions_count',(SELECT count(*) FROM f),'roots',(SELECT jsonb_agg(oid::regprocedure::text ORDER BY oid::regprocedure::text) FROM roots),\n'closure',(SELECT jsonb_agg(jsonb_build_object('signature',f.oid::regprocedure::text,'md5',f.md5,'owner',f.owner,'definer',f.prosecdef,'acl',f.proacl,'dynamic_execute',f.prosrc ~* '\\mexecute\\M','relations',(SELECT jsonb_agg(r.relname ORDER BY r.relname) FROM r WHERE f.prosrc ~* ('\\m'||r.relname||'\\M')),'lock_lines',(SELECT jsonb_agg(jsonb_build_array(i,CASE WHEN l ~* 'secret|password|token|api.?key|https?://' THEN '[redacted]' ELSE substring(l,1,300) END) ORDER BY i) FROM regexp_split_to_table(f.prosrc,E'\\n') WITH ORDINALITY AS lines(l,i) WHERE l ~* 'pg_advisory|for (no key )?update|lock table')) ORDER BY f.oid::regprocedure::text) FROM f JOIN closure c ON c.oid=f.oid),\n'edges',(SELECT jsonb_agg(jsonb_build_array(caller::regprocedure::text,callee::regprocedure::text)) FROM edges WHERE caller IN (SELECT oid FROM closure) AND callee IN (SELECT oid FROM closure)),\n'privileges',(SELECT jsonb_agg(jsonb_build_array(r.nspname||'.'||r.relname,role.rolname,role.rolbypassrls,has_table_privilege(role.oid,r.oid,'INSERT'),has_table_privilege(role.oid,r.oid,'UPDATE'),has_table_privilege(role.oid,r.oid,'DELETE'),has_table_privilege(role.oid,r.oid,'TRUNCATE'))) FROM r CROSS JOIN pg_roles role WHERE role.rolname IN ('anon','authenticated','service_role','postgres')),\n'triggers',(SELECT jsonb_agg(jsonb_build_array(r.relname,t.tgname,t.tgenabled,t.tgfoid::regprocedure::text)) FROM r JOIN pg_trigger t ON t.tgrelid=r.oid WHERE NOT t.tgisinternal),\n'fk_edges',(SELECT jsonb_agg(jsonb_build_array(c.conname,c.conrelid::regclass::text,c.confrelid::regclass::text,c.confdeltype,c.confupdtype)) FROM pg_constraint c WHERE c.contype='f' AND (c.conrelid IN (SELECT oid FROM r) OR c.confrelid IN (SELECT oid FROM r))),\n'catalog_dependencies',(SELECT jsonb_agg(jsonb_build_array(d.objid::regprocedure::text,d.refobjid::regclass::text,d.deptype)) FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.refclassid='pg_class'::regclass AND d.objid IN (SELECT oid FROM closure))) AS meta;\nROLLBACK;",
+  "limitations": "lexical conservative closure, not exhaustive; dynamic SQL, overloaded names, external writers not proven; locks are excerpts",
+  "meta": {
+    "edges": [
+      [
+        "addon_claim_invoice_quota(jsonb)",
+        "autotax_claim_invoice_quota_v118(jsonb)"
+      ],
+      [
+        "addon_record_invoice_download(jsonb)",
+        "autotax_claim_invoice_quota_v118(jsonb)"
+      ],
+      [
+        "autotax_claim_invoice_quota_v118(jsonb)",
+        "autotax_personal_claim_invoice_quota_v119(jsonb)"
+      ],
+      [
+        "autotax_mst_consent_decide_v128(text,boolean)",
+        "addon_set_allowed_msts_v115(text[])"
+      ],
+      [
+        "autotax_create_package_order_v200(text,text,uuid,text)",
+        "autotax_create_package_order_v123a(text,text,uuid,text)"
+      ],
+      [
+        "autotax_tendoo_checkout_v126(text)",
+        "autotax_tendoo_checkout_v127(text,text,uuid)"
+      ],
+      [
+        "autotax_sepay_credit_dispatch_v126(text,text,bigint,text,text)",
+        "autotax_sepay_credit_v200(text,text,bigint,text,text)"
+      ],
+      [
+        "autotax_sepay_credit_dispatch_v126(text,text,bigint,text,text)",
+        "autotax_tendoo_credit_v126(text,text,bigint,text,text)"
+      ],
+      [
+        "autotax_admin_prepare_one_time_sepay_trial_v204()",
+        "autotax_create_package_order_v123a(text,text,uuid,text)"
+      ],
+      [
+        "autotax_sepay_credit_one_time_trial_v204(text,text,bigint,text,text)",
+        "autotax_sepay_credit_dispatch_v126(text,text,bigint,text,text)"
+      ],
+      [
+        "autotax_admin_permanent_delete_v213(uuid,text,text,boolean)",
+        "autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean)"
+      ],
+      [
+        "autotax_admin_grant_selected_msts_v127(uuid,text,text[])",
+        "addon_admin_grant_package_v32(uuid,text)"
+      ],
+      [
+        "autotax_tracuu_verify_v1(text)",
+        "autotax_tracuu_access_v1()"
+      ],
+      [
+        "autotax_tracuu_record_lookup_v2(text)",
+        "autotax_tracuu_access_v1()"
+      ],
+      [
+        "autotax_free_invoice_quota_v120(text,jsonb,boolean)",
+        "autotax_tracuu_access_v1()"
+      ],
+      [
+        "autotax_mst_permission_set_v129(text,boolean)",
+        "addon_set_allowed_msts_v115(text[])"
+      ]
+    ],
+    "roots": [
+      "addon_add_mst_profile_v33(text)",
+      "addon_admin_adjust_package_lot_v32(uuid,text,text)",
+      "addon_admin_compensate_failed_order_v32(uuid,text)",
+      "addon_admin_create_gift(integer,timestamp with time zone)",
+      "addon_admin_create_package_unlock(text,timestamp with time zone)",
+      "addon_admin_create_package(text,text,text,integer,bigint,text,integer)",
+      "addon_admin_delete_custom_package(text)",
+      "addon_admin_delete_gift(uuid)",
+      "addon_admin_grant_package_v32(uuid,text)",
+      "addon_admin_grant(uuid,text)",
+      "addon_admin_hide_package_history_v32(text,text,boolean,text)",
+      "addon_admin_reset_vault(uuid)",
+      "addon_admin_revoke_subscription(uuid)",
+      "addon_admin_set_gift_active(uuid,boolean)",
+      "addon_admin_set_mst_profile_name(uuid,text,text)",
+      "addon_admin_set_package_active(text,boolean)",
+      "addon_admin_set_package_price(text,bigint)",
+      "addon_admin_set_package_terms(text,integer)",
+      "addon_admin_set_package_unlock_active(uuid,boolean)",
+      "addon_admin_set_price(text,bigint)",
+      "addon_admin_set_usage_mode_v120(uuid,text)",
+      "addon_claim_trial()",
+      "addon_confirm_gdt_mst_name(text,text)",
+      "addon_create_order(text)",
+      "addon_create_package_order(text)",
+      "addon_mark_mst_password_updated(text)",
+      "addon_process_sepay_payment(text,text,bigint,jsonb)",
+      "addon_redeem_gift(text)",
+      "addon_redeem_package_unlock(text)",
+      "addon_register_gdt_signin_v115(text)",
+      "addon_remove_mst_profile_v113(text,boolean)",
+      "addon_remove_mst_profile_v33(text)",
+      "addon_set_allowed_msts_v115(text[])",
+      "addon_set_mst_profile_name(text,text)",
+      "addon_set_usage_mode(text)",
+      "addon_start_dual_trial()",
+      "addon_start_mst_trial(text)",
+      "addon_sync_profile()",
+      "addon_unlink_mst(text,uuid)",
+      "autotax_admin_bootstrap_v200(uuid)",
+      "autotax_admin_compensate_failed_order_v118(uuid,text)",
+      "autotax_admin_create_package_v118(text,text,text,integer,bigint,text,integer,integer,integer)",
+      "autotax_admin_delete_discount_v12304(text)",
+      "autotax_admin_grant_selected_msts_v127(uuid,text,text[])",
+      "autotax_admin_grant_v200(uuid)",
+      "autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean)",
+      "autotax_admin_prepare_one_time_sepay_trial_v204()",
+      "autotax_admin_rotate_sepay_secret_v203()",
+      "autotax_admin_sepay_save_new_bank_v203(text,text,text)",
+      "autotax_admin_set_sepay_channel_v200(text,text,text,boolean)",
+      "autotax_admin_set_tendoo_mst_v126(uuid,text,boolean,timestamp with time zone)",
+      "autotax_admin_set_tendoo_price_v126(integer)",
+      "autotax_admin_update_discount_v12304(text,text,bigint,integer,timestamp with time zone)",
+      "autotax_admin_update_package_v118(text,bigint,integer,integer,integer)",
+      "autotax_allocate_mst_renewal_v120()",
+      "autotax_apply_package_validity_v118()",
+      "autotax_cancel_expired_qr_orders_v12412()",
+      "autotax_claim_invoice_quota_v118(jsonb)",
+      "autotax_cloud_claim_purges_v2(integer)",
+      "autotax_cloud_private.track_mst_grace()",
+      "autotax_combo_companion_lot_v118()",
+      "autotax_combo_snapshot_order_v118()",
+      "autotax_combo_suspend_companion_v118()",
+      "autotax_create_cloud_order_v1(text,text)",
+      "autotax_create_package_order_v119(text,text,uuid)",
+      "autotax_create_package_order_v123a(text,text,uuid,text)",
+      "autotax_create_package_order_v200(text,text,uuid,text)",
+      "autotax_mst_consent_decide_v128(text,boolean)",
+      "autotax_mst_permission_set_v129(text,boolean)",
+      "autotax_order_cancelled_at_v136()",
+      "autotax_personal_claim_invoice_quota_v119(jsonb)",
+      "autotax_sepay_credit_one_time_trial_v204(text,text,bigint,text,text)",
+      "autotax_sepay_credit_v200(text,text,bigint,text,text)",
+      "autotax_set_mst_purchase_mode_v120(uuid,text)",
+      "autotax_share_accept_v1(uuid)",
+      "autotax_share_create_v1(text)",
+      "autotax_share_delete_v1(uuid)",
+      "autotax_share_invite_v1(uuid,text)",
+      "autotax_share_leave_v1(uuid)",
+      "autotax_share_owner_password_sync_v1(text,text)",
+      "autotax_share_password_write_v1(uuid,text,text)",
+      "autotax_share_remove_v1(uuid,uuid)",
+      "autotax_share_set_msts_v1(uuid,uuid,text[])",
+      "autotax_tendoo_checkout_v126(text)",
+      "autotax_tendoo_checkout_v127(text,text,uuid)",
+      "autotax_tendoo_credit_v126(text,text,bigint,text,text)",
+      "autotax_tracuu_access_v1()"
+    ],
+    "closure": [
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "a6e5f53bbf1ba261d37e38f2c8fe91be",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments"
+        ],
+        "signature": "addon_add_mst_profile_v33(text)",
+        "lock_lines": [
+          [
+            8,
+            " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "15d588d27c76871e0c1bf5c860ef3b9d",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_package_lots"
+        ],
+        "signature": "addon_admin_adjust_package_lot_v32(uuid,text,text)",
+        "lock_lines": [
+          [
+            21,
+            "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,774219));"
+          ],
+          [
+            22,
+            "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+          ],
+          [
+            23,
+            "  select * into v_lot from public.addon_package_lots where id=p_lot_id for update;"
+          ],
+          [
+            51,
+            " where lot_id=p_lot_id for update;"
+          ],
+          [
+            56,
+            " perform pg_advisory_xact_lock(hashtextextended(v_user::text,774219));"
+          ],
+          [
+            57,
+            " perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "248be7596dee2af307119f1507111b18",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders",
+          "addon_package_lots"
+        ],
+        "signature": "addon_admin_compensate_failed_order_v32(uuid,text)",
+        "lock_lines": [
+          [
+            13,
+            " select * into v_order from public.addon_orders where id=p_order_id for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "4afe7a86ff974114aa2a3bfa3e8ef769",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_gift_codes"
+        ],
+        "signature": "addon_admin_create_gift(integer,timestamp with time zone)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "605adb2a816e44a19356df69ee1b080d",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_create_package_unlock(text,timestamp with time zone)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "d99ece189fb1c23076d94f8a5c95360b",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_create_package(text,text,text,integer,bigint,text,integer)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "914a72037a318f54b7d04cf3797f7ed2",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders",
+          "addon_package_lots"
+        ],
+        "signature": "addon_admin_delete_custom_package(text)",
+        "lock_lines": [
+          [
+            14,
+            "  where code=p_code for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "a030b126f9c0d4a94edd4f8f59c2dcea",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_gift_codes"
+        ],
+        "signature": "addon_admin_delete_gift(uuid)",
+        "lock_lines": [
+          [
+            14,
+            "  for update;\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "ca4a72c90cd429336f28ed200a556195",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_package_lots"
+        ],
+        "signature": "addon_admin_grant_package_v32(uuid,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ceba6b44cb0aee779d82d0bdeb6649a9",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_subscriptions"
+        ],
+        "signature": "addon_admin_grant(uuid,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "6808ec72a5d389f7d92775f17c6cbc3a",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders",
+          "addon_package_lots"
+        ],
+        "signature": "addon_admin_hide_package_history_v32(text,text,boolean,text)",
+        "lock_lines": [
+          [
+            30,
+            "   from public.addon_orders o where o.id=v_order_id for update;"
+          ],
+          [
+            38,
+            "   limit 1 for update;"
+          ],
+          [
+            65,
+            "  for update;"
+          ],
+          [
+            75,
+            "    for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "aa2b0f711e8c924c763b4032748f1b79",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_reset_vault(uuid)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "92bb1eb513b218fae5efe4775be83c9c",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_subscriptions"
+        ],
+        "signature": "addon_admin_revoke_subscription(uuid)",
+        "lock_lines": [
+          [
+            9,
+            "    FOR UPDATE;\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "e351420c8042aecfe1b9ca7e1a5bf1c5",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_gift_codes"
+        ],
+        "signature": "addon_admin_set_gift_active(uuid,boolean)",
+        "lock_lines": [
+          [
+            17,
+            "  for update;\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "d1f49c96c90edce59f70bebe2e9676e4",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments"
+        ],
+        "signature": "addon_admin_set_mst_profile_name(uuid,text,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "c29c6da55d25cb18c841e59f3d3a205c",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_set_package_active(text,boolean)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "0005cf57f43a54b13c984d21ea68e1b9",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_set_package_price(text,bigint)",
+        "lock_lines": [
+          [
+            6,
+            " select price_vnd into old from public.addon_package_catalog where code=p_code for update;\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "f111a4fc05954d482edcb69016004919",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_set_package_terms(text,integer)",
+        "lock_lines": [
+          [
+            5,
+            " select family into v_family from public.addon_package_catalog where code=p_code for update;\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "860c334e0ac8f51e35a9fa6ec7ea3b63",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_set_package_unlock_active(uuid,boolean)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "c159ea7a8254351cfeb0bfbfc4babfc8",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_set_price(text,bigint)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "1df82b0113da6718e52e8298eea22b67",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "addon_admin_set_usage_mode_v120(uuid,text)",
+        "lock_lines": [
+          [
+            18,
+            "  from public.addon_usage_modes m where m.user_id=p_user_id for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "c6b4315710e40fed62bee63f23422259",
+        "owner": "postgres",
+        "definer": true,
+        "relations": null,
+        "signature": "addon_claim_invoice_quota(jsonb)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ca7129151b3e737bf36d5285f2c926f5",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_package_lots",
+          "addon_subscriptions",
+          "addon_trial_claims",
+          "addon_trial_email_registry"
+        ],
+        "signature": "addon_claim_trial()",
+        "lock_lines": [
+          [
+            19,
+            "  perform pg_advisory_xact_lock(hashtextextended('trial-email:'||v_email,20));"
+          ],
+          [
+            20,
+            "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "11f27f92620f004f0d85ceb3cf98fca1",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments"
+        ],
+        "signature": "addon_confirm_gdt_mst_name(text,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "fb9f37efbf8273a941c88694268c9edd",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders"
+        ],
+        "signature": "addon_create_order(text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "cc9830c40a2154dad997204397a91170",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders"
+        ],
+        "signature": "addon_create_package_order(text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "0f720024178df24ab740ce425f12acc3",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments"
+        ],
+        "signature": "addon_mark_mst_password_updated(text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "2d14312e599484c405db48e7ac420403",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders",
+          "addon_package_lots",
+          "addon_payment_events"
+        ],
+        "signature": "addon_process_sepay_payment(text,text,bigint,jsonb)",
+        "lock_lines": [
+          [
+            5,
+            " select * into o from public.addon_orders where payment_reference=pg_catalog.upper(pg_catalog.btrim(p_payment_reference)) for update;\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "97261153decb48184cf8d58e1d1dac09",
+        "owner": "postgres",
+        "definer": true,
+        "relations": null,
+        "signature": "addon_record_invoice_download(jsonb)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "72bc11dcf15c3317444014033d7d5bd6",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_gift_codes",
+          "addon_gift_redemptions",
+          "addon_subscriptions"
+        ],
+        "signature": "addon_redeem_gift(text)",
+        "lock_lines": [
+          [
+            23,
+            "  for update;\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "e6276132bb6ba8e7a0ce67243f44c70b",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_package_lots"
+        ],
+        "signature": "addon_redeem_package_unlock(text)",
+        "lock_lines": [
+          [
+            6,
+            " select * into v from public.addon_package_unlock_codes where code=upper(trim(p_code)) for update;\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "addon_package_lots",
+          "addon_trial_mst_registry"
+        ],
+        "signature": "addon_register_gdt_signin_v115(text)",
+        "lock_lines": [
+          [
+            15,
+            " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+          ],
+          [
+            44,
+            "  perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "5276aa288d2c3e6bb3729b4703addeda",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "addon_package_lots"
+        ],
+        "signature": "addon_remove_mst_profile_v113(text,boolean)",
+        "lock_lines": [
+          [
+            9,
+            " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "c5b93ea3327a23fe7c3a1233ea9e3d9e",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments"
+        ],
+        "signature": "addon_remove_mst_profile_v33(text)",
+        "lock_lines": [
+          [
+            10,
+            " perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "79064d854be853014410909be15e10ca",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "addon_package_lots",
+          "addon_trial_mst_registry"
+        ],
+        "signature": "addon_set_allowed_msts_v115(text[])",
+        "lock_lines": [
+          [
+            13,
+            " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+          ],
+          [
+            25,
+            "   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "216a3ec20089af4a7c3dca0ea6c233c5",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments"
+        ],
+        "signature": "addon_set_mst_profile_name(text,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "b58c30344ba91556f526eef2cd61abe1",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_package_lots"
+        ],
+        "signature": "addon_set_usage_mode(text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "f0640cc09f925b029db396c40719de6e",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_package_lots",
+          "addon_trial_claims",
+          "addon_trial_email_registry"
+        ],
+        "signature": "addon_start_dual_trial()",
+        "lock_lines": [
+          [
+            7,
+            " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+          ],
+          [
+            8,
+            " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "ce083ae5f91abe09ba152c33ea3720b9",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "addon_package_lots",
+          "addon_trial_claims",
+          "addon_trial_email_registry",
+          "addon_trial_mst_registry"
+        ],
+        "signature": "addon_start_mst_trial(text)",
+        "lock_lines": [
+          [
+            11,
+            " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+          ],
+          [
+            12,
+            " perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+          ],
+          [
+            13,
+            " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b152af21945fa27e1ddb8ea7dbaa90a0",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_profiles"
+        ],
+        "signature": "addon_sync_profile()",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "18b23c5815d7c15d80d72227ef59c669",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "addon_package_lots"
+        ],
+        "signature": "addon_unlink_mst(text,uuid)",
+        "lock_lines": [
+          [
+            16,
+            " perform pg_advisory_xact_lock(hashtextextended(target::text,0));\r"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "db87b3888fa89c6e9f72e5cbfb0c53af",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "autotax_admin_bootstrap_v200(uuid)",
+        "lock_lines": [
+          [
+            8,
+            " PERFORM pg_catalog.pg_advisory_xact_lock(20114,201);"
+          ],
+          [
+            14,
+            " FOR UPDATE;"
+          ],
+          [
+            20,
+            " WHERE slot=1 FOR UPDATE;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "0835b98f284d573c6e71f9eace7c4834",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders",
+          "addon_package_lots"
+        ],
+        "signature": "autotax_admin_compensate_failed_order_v118(uuid,text)",
+        "lock_lines": [
+          [
+            13,
+            " select * into v_order from public.addon_orders where id=p_order_id for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "2a66e3e4f2f79c6ce24e4ce97288fcdb",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_combo_catalog_v118"
+        ],
+        "signature": "autotax_admin_create_package_v118(text,text,text,integer,bigint,text,integer,integer,integer)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "a2fc382c695a915fd50fe0ba0e332501",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders"
+        ],
+        "signature": "autotax_admin_delete_discount_v12304(text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "577f1f4bce5beb7d3ef375189f987b04",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "addon_package_lots"
+        ],
+        "signature": "autotax_admin_grant_selected_msts_v127(uuid,text,text[])",
+        "lock_lines": [
+          [
+            26,
+            " PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "92598d1b87b3debc6415c3be8414a1eb",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "autotax_admin_grant_v200(uuid)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b16b8756d459269e5832b79f8322891f",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_gift_codes",
+          "addon_gift_redemptions",
+          "addon_orders",
+          "addon_package_lots",
+          "addon_payment_events",
+          "addon_profiles",
+          "addon_subscriptions",
+          "addon_trial_claims",
+          "addon_trial_email_registry",
+          "addon_trial_mst_registry",
+          "autotax_combo_suspensions_v118",
+          "autotax_sepay_receipts_v200",
+          "autotax_share_groups_v1",
+          "autotax_share_members_v1"
+        ],
+        "signature": "autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean)",
+        "lock_lines": [
+          [
+            55,
+            " PERFORM 1 FROM auth.users WHERE id=p_target FOR UPDATE;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "c7a9406b24478f24c93119b9993b713f",
+        "owner": "postgres",
+        "definer": true,
+        "relations": null,
+        "signature": "autotax_admin_permanent_delete_v213(uuid,text,text,boolean)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "93c658a2276635fee1d157468d492b97",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders"
+        ],
+        "signature": "autotax_admin_prepare_one_time_sepay_trial_v204()",
+        "lock_lines": [
+          [
+            14,
+            "  PERFORM pg_catalog.pg_advisory_xact_lock("
+          ],
+          [
+            29,
+            "  SELECT * INTO v_ticket FROM autotax_private.sepay_one_time_trial_v204 WHERE id=1 FOR UPDATE;"
+          ],
+          [
+            50,
+            "    SELECT * INTO v_order FROM public.addon_orders WHERE id=(v_result->>'order_id')::uuid FOR UPDATE;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "49402ce08cf4d20f9c331cb295ccbdac",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "autotax_admin_rotate_sepay_secret_v203()",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "1082b66217e7960bbd138237ccfc0a63",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "autotax_admin_sepay_save_new_bank_v203(text,text,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "3f95d9d6b4386d0934eb3b295f7a6d0c",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "autotax_admin_set_sepay_channel_v200(text,text,text,boolean)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "091688214df02b0955346bcab81183af",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments"
+        ],
+        "signature": "autotax_admin_set_tendoo_mst_v126(uuid,text,boolean,timestamp with time zone)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ac05bd4e0848c40d0075c5dc25d4e7e9",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs"
+        ],
+        "signature": "autotax_admin_set_tendoo_price_v126(integer)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "683d654714cf281b992855d21b984b60",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders"
+        ],
+        "signature": "autotax_admin_update_discount_v12304(text,text,bigint,integer,timestamp with time zone)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "a58e71ffd7e7ba276ea61483ff585e0a",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_combo_catalog_v118"
+        ],
+        "signature": "autotax_admin_update_package_v118(text,bigint,integer,integer,integer)",
+        "lock_lines": [
+          [
+            6,
+            " select family into v_family from public.addon_package_catalog where code=p_code for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "0ac117aa032044907588c0ac943633b1",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders",
+          "addon_package_lots",
+          "autotax_combo_catalog_v118",
+          "autotax_combo_lot_links_v118",
+          "autotax_mst_renewal_allocations_v120"
+        ],
+        "signature": "autotax_allocate_mst_renewal_v120()",
+        "lock_lines": [
+          [
+            19,
+            "  order by l.expires_at,l.id for update of l"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "4d1726108320d6c2ce115dc99cc3acd7",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders"
+        ],
+        "signature": "autotax_apply_package_validity_v118()",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b9af067f7ee14830163ce59b65e0fbcb",
+        "owner": "postgres",
+        "definer": false,
+        "relations": [
+          "addon_orders",
+          "addon_package_lots",
+          "addon_payment_events"
+        ],
+        "signature": "autotax_cancel_expired_qr_orders_v12412()",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "c8e2f416ada97011ca3ec5b37e45dade",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_package_lots"
+        ],
+        "signature": "autotax_claim_invoice_quota_v118(jsonb)",
+        "lock_lines": [
+          [
+            12,
+            " perform pg_advisory_xact_lock(hashtextextended(u::text,774219));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b078caa46889d868185858bc0a72d83c",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments"
+        ],
+        "signature": "autotax_cloud_claim_purges_v2(integer)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": null,
+        "md5": "b7019ff79b82b85f782feec37ec31bb5",
+        "owner": "postgres",
+        "definer": true,
+        "relations": null,
+        "signature": "autotax_cloud_private.track_mst_grace()",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "a575be71eb4a24e57ed4296696e76e1d",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders",
+          "addon_package_lots",
+          "autotax_combo_catalog_v118",
+          "autotax_combo_lot_links_v118",
+          "autotax_combo_suspensions_v118"
+        ],
+        "signature": "autotax_combo_companion_lot_v118()",
+        "lock_lines": [
+          [
+            7,
+            " where primary_lot_id=new.id and restored_at is null for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "607c2741b1010f40c594a8a36e03edc4",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_combo_catalog_v118"
+        ],
+        "signature": "autotax_combo_snapshot_order_v118()",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ad8dbb798dfb8f41b808da556fd92ab7",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_package_lots",
+          "autotax_combo_lot_links_v118",
+          "autotax_combo_suspensions_v118"
+        ],
+        "signature": "autotax_combo_suspend_companion_v118()",
+        "lock_lines": [
+          [
+            7,
+            " where x.primary_lot_id=old.id for update of l;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "7e0d1c52927341f05f82cd55df30e091",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders"
+        ],
+        "signature": "autotax_create_cloud_order_v1(text,text)",
+        "lock_lines": [
+          [
+            39,
+            " PERFORM pg_catalog.pg_advisory_xact_lock("
+          ],
+          [
+            44,
+            " ORDER BY o.created_at DESC LIMIT 1 FOR UPDATE OF o;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "89f383d4d94d5f03c4df395a8f9de403",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders",
+          "addon_package_lots"
+        ],
+        "signature": "autotax_create_package_order_v119(text,text,uuid)",
+        "lock_lines": [
+          [
+            16,
+            "  select * into v_coupon from public.autotax_discount_coupons_v119 c where c.code=v_code for update;"
+          ],
+          [
+            30,
+            "  select * into v_old from public.addon_orders o where o.id=p_replace_order_id and o.user_id=v_user for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b41b57407855c819f65475a66feecec7",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_orders",
+          "addon_package_lots",
+          "autotax_combo_catalog_v118",
+          "autotax_combo_lot_links_v118"
+        ],
+        "signature": "autotax_create_package_order_v123a(text,text,uuid,text)",
+        "lock_lines": [
+          [
+            34,
+            "  select * into v_coupon from public.autotax_discount_coupons_v119 c where c.code=v_code for update;"
+          ],
+          [
+            54,
+            "  select * into v_old from public.addon_orders o where o.id=p_replace_order_id and o.user_id=v_user for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "3c66f78544396cf323cafeb93d0cd9ef",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders"
+        ],
+        "signature": "autotax_create_package_order_v200(text,text,uuid,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "3a7995ec20414fabd5cc25180f2475a8",
+        "owner": "postgres",
+        "definer": true,
+        "relations": null,
+        "signature": "autotax_free_invoice_quota_v120(text,jsonb,boolean)",
+        "lock_lines": [
+          [
+            11,
+            " select t.bound_mst into b from public.autotax_tracuu_free_v1 t where t.user_id=u for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments",
+          "autotax_mst_consent_v128"
+        ],
+        "signature": "autotax_mst_consent_decide_v128(text,boolean)",
+        "lock_lines": [
+          [
+            9,
+            " perform pg_advisory_xact_lock(hashtextextended('consent-mst:'||u::text||':'||m,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "autotax_mst_consent_v128"
+        ],
+        "signature": "autotax_mst_permission_set_v129(text,boolean)",
+        "lock_lines": [
+          [
+            6,
+            " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent-mst:'||u::text||':'||m,0));"
+          ],
+          [
+            7,
+            " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "=X/postgres",
+          "postgres=X/postgres",
+          "anon=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ff5b80d0f2e53dceb91eb8cb7be596b8",
+        "owner": "postgres",
+        "definer": false,
+        "relations": null,
+        "signature": "autotax_order_cancelled_at_v136()",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "03c85a4de494fc642f79a71889d19467",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_package_lots"
+        ],
+        "signature": "autotax_personal_claim_invoice_quota_v119(jsonb)",
+        "lock_lines": [
+          [
+            40,
+            " perform pg_advisory_xact_lock(hashtextextended(u::text, 774219));"
+          ],
+          [
+            88,
+            "   order by created_at,id for update limit 1;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "92a245b159c9fa52b97440023c884f24",
+        "owner": "postgres",
+        "definer": false,
+        "relations": [
+          "autotax_sepay_receipts_v200"
+        ],
+        "signature": "autotax_sepay_credit_dispatch_v126(text,text,bigint,text,text)",
+        "lock_lines": [
+          [
+            12,
+            " PERFORM pg_catalog.pg_advisory_xact_lock("
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "56dac45894e581f0c6ea37241cf4a154",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders",
+          "autotax_sepay_receipts_v200"
+        ],
+        "signature": "autotax_sepay_credit_one_time_trial_v204(text,text,bigint,text,text)",
+        "lock_lines": [
+          [
+            18,
+            "   WHERE id=1 FOR UPDATE;"
+          ],
+          [
+            35,
+            " SELECT * INTO v_channel FROM autotax_private.sepay_channel_v200 WHERE id=1 FOR UPDATE;"
+          ],
+          [
+            36,
+            " SELECT * INTO v_gate FROM autotax_private.sepay_activation_gate_v201 WHERE id=1 FOR UPDATE;"
+          ],
+          [
+            37,
+            " SELECT * INTO v_order FROM public.addon_orders WHERE id=v_ticket.order_id FOR UPDATE;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "35685222d09e53bca3227995a0bb95fa",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "addon_orders",
+          "addon_package_lots",
+          "addon_payment_events",
+          "autotax_sepay_receipts_v200"
+        ],
+        "signature": "autotax_sepay_credit_v200(text,text,bigint,text,text)",
+        "lock_lines": [
+          [
+            26,
+            " WHERE provider_event_id=v_event_id FOR UPDATE;"
+          ],
+          [
+            44,
+            " WHERE payment_reference=v_ref FOR UPDATE;"
+          ],
+          [
+            98,
+            "   WHERE provider_event_id=v_event_id FOR UPDATE;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "dfb36a269061988b5955613c111d6c84",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_orders",
+          "addon_package_lots",
+          "autotax_combo_catalog_v118",
+          "autotax_combo_lot_links_v118"
+        ],
+        "signature": "autotax_set_mst_purchase_mode_v120(uuid,text)",
+        "lock_lines": [
+          [
+            9,
+            " where id=p_order_id and user_id=v_user for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "7dafc2e0b52752670b7ed05e5df7c72b",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_share_members_v1"
+        ],
+        "signature": "autotax_share_accept_v1(uuid)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "5088f96b9ac03fb8b75bf93655c7fb79",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_share_groups_v1"
+        ],
+        "signature": "autotax_share_create_v1(text)",
+        "lock_lines": [
+          [
+            7,
+            " perform pg_advisory_xact_lock(hashtextextended('mstshare:'||u::text,0));"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "fe90eadeb8e57dab3d0e0658c5dab4ba",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_share_groups_v1"
+        ],
+        "signature": "autotax_share_delete_v1(uuid)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "8729aeb24fa7755f15f66b39fa7e969c",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_share_groups_v1",
+          "autotax_share_members_v1"
+        ],
+        "signature": "autotax_share_invite_v1(uuid,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "7662f096814b3a5bcb69dc92ea0a6b79",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_share_members_v1"
+        ],
+        "signature": "autotax_share_leave_v1(uuid)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b6b1bf4772340d118d3e42a5f39b05c3",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_share_groups_v1"
+        ],
+        "signature": "autotax_share_owner_password_sync_v1(text,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "177043a1bb4b6df39c778cf80e3ef433",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments",
+          "autotax_share_groups_v1"
+        ],
+        "signature": "autotax_share_password_write_v1(uuid,text,text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "d2bb738ab6a3bb89e013d94482ca6f31",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "autotax_share_groups_v1",
+          "autotax_share_members_v1"
+        ],
+        "signature": "autotax_share_remove_v1(uuid,uuid)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "fa321e63af1d157937eede774665a8a2",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments",
+          "autotax_share_groups_v1",
+          "autotax_share_members_v1"
+        ],
+        "signature": "autotax_share_set_msts_v1(uuid,uuid,text[])",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "13281401312c9d972ad2fc7185c9a966",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_mst_assignments"
+        ],
+        "signature": "autotax_tendoo_checkout_v126(text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "cd1849f2a98acde5fe8c8f5edbf4c517",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_audit_logs",
+          "addon_mst_assignments",
+          "addon_orders"
+        ],
+        "signature": "autotax_tendoo_checkout_v127(text,text,uuid)",
+        "lock_lines": [
+          [
+            19,
+            " PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_uid::text||':'||p_mst,0));"
+          ],
+          [
+            29,
+            "   WHERE code=v_code FOR UPDATE;"
+          ],
+          [
+            53,
+            "   WHERE id=p_replace_order_id AND user_id=v_uid AND mst=p_mst FOR UPDATE;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "cf37efc63762e1ff98b2916e2d220b58",
+        "owner": "postgres",
+        "definer": false,
+        "relations": [
+          "addon_audit_logs",
+          "autotax_sepay_receipts_v200"
+        ],
+        "signature": "autotax_tendoo_credit_v126(text,text,bigint,text,text)",
+        "lock_lines": [
+          [
+            24,
+            " WHERE provider_event_id=v_id FOR UPDATE;"
+          ],
+          [
+            34,
+            " WHERE payment_reference=v_ref FOR UPDATE;"
+          ]
+        ],
+        "dynamic_execute": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "57cb763214ab5b163b54b3e6aabd350a",
+        "owner": "postgres",
+        "definer": true,
+        "relations": [
+          "addon_package_lots"
+        ],
+        "signature": "autotax_tracuu_access_v1()",
+        "lock_lines": null,
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "36e521cf78603709bdcd16ea32be5f8b",
+        "owner": "postgres",
+        "definer": true,
+        "relations": null,
+        "signature": "autotax_tracuu_record_lookup_v2(text)",
+        "lock_lines": [
+          [
+            13,
+            "   where user_id=v_user for update;"
+          ]
+        ],
+        "dynamic_execute": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "3e33418eff3b4a0d409675ee2bcdcbc5",
+        "owner": "postgres",
+        "definer": true,
+        "relations": null,
+        "signature": "autotax_tracuu_verify_v1(text)",
+        "lock_lines": null,
+        "dynamic_execute": false
+      }
+    ],
+    "fk_edges": [
+      [
+        "addon_orders_plan_code_fkey",
+        "addon_orders",
+        "addon_plans",
+        "a",
+        "a"
+      ],
+      [
+        "addon_orders_user_id_fkey",
+        "addon_orders",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "addon_package_lots_order_id_fkey",
+        "addon_package_lots",
+        "addon_orders",
+        "a",
+        "a"
+      ],
+      [
+        "addon_package_lots_package_code_fkey",
+        "addon_package_lots",
+        "addon_package_catalog",
+        "a",
+        "a"
+      ],
+      [
+        "addon_package_lots_user_id_fkey",
+        "addon_package_lots",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "addon_audit_logs_actor_id_fkey",
+        "addon_audit_logs",
+        "auth.users",
+        "a",
+        "a"
+      ],
+      [
+        "addon_audit_logs_target_user_id_fkey",
+        "addon_audit_logs",
+        "auth.users",
+        "a",
+        "a"
+      ],
+      [
+        "addon_gift_codes_created_by_fkey",
+        "addon_gift_codes",
+        "auth.users",
+        "a",
+        "a"
+      ],
+      [
+        "addon_gift_redemptions_gift_id_fkey",
+        "addon_gift_redemptions",
+        "addon_gift_codes",
+        "n",
+        "a"
+      ],
+      [
+        "addon_gift_redemptions_subscription_id_fkey",
+        "addon_gift_redemptions",
+        "addon_subscriptions",
+        "n",
+        "a"
+      ],
+      [
+        "addon_gift_redemptions_user_id_fkey",
+        "addon_gift_redemptions",
+        "auth.users",
+        "a",
+        "a"
+      ],
+      [
+        "addon_mst_assignments_user_id_fkey",
+        "addon_mst_assignments",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "addon_mst_password_v118_user_id_fkey",
+        "addon_mst_password_v118",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "addon_orders_coupon_code_fkey",
+        "addon_orders",
+        "autotax_discount_coupons_v119",
+        "a",
+        "a"
+      ],
+      [
+        "addon_orders_package_code_fkey",
+        "addon_orders",
+        "addon_package_catalog",
+        "a",
+        "a"
+      ],
+      [
+        "addon_payment_events_order_id_fkey",
+        "addon_payment_events",
+        "addon_orders",
+        "a",
+        "a"
+      ],
+      [
+        "addon_profiles_user_id_fkey",
+        "addon_profiles",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "addon_subscriptions_created_by_fkey",
+        "addon_subscriptions",
+        "auth.users",
+        "a",
+        "a"
+      ],
+      [
+        "addon_subscriptions_plan_code_fkey",
+        "addon_subscriptions",
+        "addon_plans",
+        "a",
+        "a"
+      ],
+      [
+        "addon_subscriptions_user_id_fkey",
+        "addon_subscriptions",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "addon_trial_claims_user_id_fkey",
+        "addon_trial_claims",
+        "auth.users",
+        "r",
+        "a"
+      ],
+      [
+        "autotax_combo_catalog_v118_package_code_fkey",
+        "autotax_combo_catalog_v118",
+        "addon_package_catalog",
+        "c",
+        "a"
+      ],
+      [
+        "autotax_combo_lot_links_v118_companion_lot_id_fkey",
+        "autotax_combo_lot_links_v118",
+        "addon_package_lots",
+        "c",
+        "a"
+      ],
+      [
+        "autotax_combo_lot_links_v118_order_id_fkey",
+        "autotax_combo_lot_links_v118",
+        "addon_orders",
+        "n",
+        "a"
+      ],
+      [
+        "autotax_combo_lot_links_v118_primary_lot_id_fkey",
+        "autotax_combo_lot_links_v118",
+        "addon_package_lots",
+        "c",
+        "a"
+      ],
+      [
+        "autotax_mst_consent_v128_user_id_fkey",
+        "autotax_mst_consent_v128",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "autotax_mst_renewal_allocations_v120_lot_id_fkey",
+        "autotax_mst_renewal_allocations_v120",
+        "addon_package_lots",
+        "n",
+        "a"
+      ],
+      [
+        "autotax_mst_renewal_allocations_v120_order_id_fkey",
+        "autotax_mst_renewal_allocations_v120",
+        "addon_orders",
+        "c",
+        "a"
+      ],
+      [
+        "autotax_mst_renewal_allocations_v120_user_id_fkey",
+        "autotax_mst_renewal_allocations_v120",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "autotax_sepay_receipts_v200_order_id_fkey",
+        "autotax_sepay_receipts_v200",
+        "addon_orders",
+        "r",
+        "a"
+      ],
+      [
+        "sepay_one_time_trial_v204_order_id_fkey",
+        "autotax_private.sepay_one_time_trial_v204",
+        "addon_orders",
+        "a",
+        "a"
+      ],
+      [
+        "autotax_share_groups_v1_owner_id_fkey",
+        "autotax_share_groups_v1",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "autotax_share_members_v1_group_id_fkey",
+        "autotax_share_members_v1",
+        "autotax_share_groups_v1",
+        "c",
+        "a"
+      ],
+      [
+        "autotax_share_members_v1_user_id_fkey",
+        "autotax_share_members_v1",
+        "auth.users",
+        "c",
+        "a"
+      ],
+      [
+        "mst_share_credentials_v1_group_id_fkey",
+        "autotax_private.mst_share_credentials_v1",
+        "autotax_share_groups_v1",
+        "c",
+        "a"
+      ],
+      [
+        "checkout_scope_order_id_fkey",
+        "autotax_cloud_private.checkout_scope",
+        "addon_orders",
+        "c",
+        "a"
+      ]
+    ],
+    "triggers": [
+      [
+        "addon_mst_assignments",
+        "autotax_cloud_mst_grace",
+        "O",
+        "autotax_cloud_private.track_mst_grace()"
+      ],
+      [
+        "addon_orders",
+        "autotax_combo_snapshot_order_v118",
+        "O",
+        "autotax_combo_snapshot_order_v118()"
+      ],
+      [
+        "addon_orders",
+        "autotax_order_cancelled_at_v136_trg",
+        "O",
+        "autotax_order_cancelled_at_v136()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_apply_package_validity_v118",
+        "O",
+        "autotax_apply_package_validity_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_combo_companion_lot_v118",
+        "O",
+        "autotax_combo_companion_lot_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_combo_suspend_companion_v118",
+        "O",
+        "autotax_combo_suspend_companion_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "zz_autotax_allocate_mst_renewal_v120",
+        "O",
+        "autotax_allocate_mst_renewal_v120()"
+      ]
+    ],
+    "read_only": "on",
+    "privileges": [
+      [
+        "public.addon_audit_logs",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_audit_logs",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_audit_logs",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_audit_logs",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_gift_codes",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_gift_codes",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_gift_codes",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_gift_codes",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_gift_redemptions",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_gift_redemptions",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_gift_redemptions",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_gift_redemptions",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_mst_assignments",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_mst_assignments",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_mst_assignments",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_mst_assignments",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_mst_password_v118",
+        "authenticated",
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      [
+        "public.addon_mst_password_v118",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_mst_password_v118",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_mst_password_v118",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_orders",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_orders",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_orders",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_orders",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_package_lots",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_package_lots",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_package_lots",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_package_lots",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_payment_events",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_payment_events",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_payment_events",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_payment_events",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_profiles",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_profiles",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_profiles",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_profiles",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_subscriptions",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_subscriptions",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_subscriptions",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_subscriptions",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_trial_claims",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_trial_claims",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_trial_claims",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_trial_claims",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_trial_email_registry",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_trial_email_registry",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_trial_email_registry",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_trial_email_registry",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_trial_mst_registry",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_trial_mst_registry",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.addon_trial_mst_registry",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.addon_trial_mst_registry",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_combo_catalog_v118",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_combo_catalog_v118",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_combo_catalog_v118",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_combo_catalog_v118",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_combo_lot_links_v118",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_combo_lot_links_v118",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_combo_lot_links_v118",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_combo_lot_links_v118",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_combo_suspensions_v118",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_combo_suspensions_v118",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_combo_suspensions_v118",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_combo_suspensions_v118",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_mst_consent_v128",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_mst_consent_v128",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_mst_consent_v128",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_mst_consent_v128",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_mst_renewal_allocations_v120",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_mst_renewal_allocations_v120",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_mst_renewal_allocations_v120",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_mst_renewal_allocations_v120",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_sepay_receipts_v200",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_sepay_receipts_v200",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_sepay_receipts_v200",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_sepay_receipts_v200",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_share_groups_v1",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_share_groups_v1",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_share_groups_v1",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_share_groups_v1",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_share_members_v1",
+        "authenticated",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_share_members_v1",
+        "anon",
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      [
+        "public.autotax_share_members_v1",
+        "service_role",
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "public.autotax_share_members_v1",
+        "postgres",
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    ],
+    "relation_count": 21,
+    "functions_count": 197,
+    "catalog_dependencies": null
+  }
+}
