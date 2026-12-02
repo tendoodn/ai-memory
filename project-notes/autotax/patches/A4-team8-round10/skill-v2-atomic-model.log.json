@@ -1,0 +1,61 @@
+{
+  "runtime": "Code Mode ECMAScript; pure in-memory serial interleaving model",
+  "tests": [
+    {
+      "name": "RED4 model: stale grant after revoke rejected",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    },
+    {
+      "name": "RED11 model: concurrent snapshot conflict and explicit reconfirm",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    },
+    {
+      "name": "capacity race cannot exceed cap",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    },
+    {
+      "name": "lost ACK replay after later revision does not reapply",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    },
+    {
+      "name": "id reuse with different payload fails",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    },
+    {
+      "name": "canonical order normalizes exact retries",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    },
+    {
+      "name": "owner switch and epoch reject",
+      "status": "PASS"
+    },
+    {
+      "name": "ABA revision never reused",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    },
+    {
+      "name": "overlapping delta rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "no-op stays same revision and retry stable",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    },
+    {
+      "name": "terminal conflict cannot later change outcome on same ID",
+      "status": "FAIL",
+      "error": "ReferenceError: structuredClone is not defined"
+    }
+  ],
+  "pass": 2,
+  "fail": 9,
+  "limitations": "not raw/adapted product, not PG27/RED actual, no actual parallel transaction, no all-writer, no auth/session server proof, no benchmark"
+}
