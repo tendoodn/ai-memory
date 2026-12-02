@@ -1,0 +1,88 @@
+{
+  "expected_tree": "a2ba0128061c33a049bd1d850d6ed73e3445e383",
+  "expected_known_paths": 4,
+  "exact_matched_distinct_paths": [
+    "tendoo-ai-agent.js",
+    "tendoo-ai-journal.js",
+    "tendoo-direct-api.js"
+  ],
+  "full_tree_status": "NOT_RUN",
+  "results": [
+    {
+      "file": "AutoTax_1.3.0.4.18_R85_PDFNOTICE2_UNSIGNED_QA.zip",
+      "sha256": "1ed03295c41e728c966330106ba3eca626673317e5e37d6c80714ce835b73252",
+      "paths": [
+        {
+          "path": "background.js",
+          "expected": "3ec0213528aa986d63d7341d686b4cc035937141",
+          "blob": "0d95cadad26c31d42f19f845eecaedaad8a563a0",
+          "sha256": "2f22b4be4906cc8a7215c780d7137545862602b76f6aa003290f15a84aa0c834",
+          "size": 120105,
+          "status": "DIFFERENT"
+        },
+        {
+          "path": "tendoo-direct-api.js",
+          "expected": "37baf6ba7bb8ee889d60f1439ae143461957b46f",
+          "blob": "37baf6ba7bb8ee889d60f1439ae143461957b46f",
+          "sha256": "477333b1e41fdf31ab46dd5b53f20b2fb804132744a286990c846cb8446746f0",
+          "size": 157581,
+          "status": "MATCH"
+        },
+        {
+          "path": "tendoo-ai-agent.js",
+          "expected": "0afa70ba24641ec1b84898b891f543904026c136",
+          "blob": "0afa70ba24641ec1b84898b891f543904026c136",
+          "sha256": "f175c89c21957b6fa4403ff8de63247265f6c8b5432a1d489ad06be795680542",
+          "size": 58539,
+          "status": "MATCH"
+        },
+        {
+          "path": "tendoo-ai-journal.js",
+          "expected": "01f3120402afc487b5abbf1fdb9eb39de941521e",
+          "blob": "01f3120402afc487b5abbf1fdb9eb39de941521e",
+          "sha256": "8aed4886bc74a56df5937a7473867e0488282de99319ae4cf31ff7d690f06ad9",
+          "size": 1199,
+          "status": "MATCH"
+        }
+      ]
+    },
+    {
+      "file": "AutoTax_1.3.0.4.18_P0_FINAL_DIAGNOSTIC_TEST.zip",
+      "sha256": "14aeb0d1d5131dd627de06053905dbf524ea3d9059d8be4b9fe7bd337a14fe60",
+      "paths": [
+        {
+          "path": "background.js",
+          "expected": "3ec0213528aa986d63d7341d686b4cc035937141",
+          "blob": "1b59089afccbe1f0eb4209001f773025ef1ac82f",
+          "sha256": "2f7277a57b764a0f7f1ac76b8100e403c1c711e0e2d73aca0baf16cc64eb30cf",
+          "size": 146538,
+          "status": "DIFFERENT"
+        },
+        {
+          "path": "tendoo-direct-api.js",
+          "expected": "37baf6ba7bb8ee889d60f1439ae143461957b46f",
+          "blob": "5423a57a2d79ea56bc4ccb104655037a4dc46784",
+          "sha256": "411b44cc65995fbf5c1b8d74dad9dc9eef1c6c67e003e26147f8b321f4c808ad",
+          "size": 158064,
+          "status": "DIFFERENT"
+        },
+        {
+          "path": "tendoo-ai-agent.js",
+          "expected": "0afa70ba24641ec1b84898b891f543904026c136",
+          "blob": "ef527d410d59882049f75f7e9aaa48fe00b2d5cf",
+          "sha256": "4fb6695d4327cebdd201c56027f1d90ee19f5cd0a0d090dbd815a2246c0362a1",
+          "size": 58587,
+          "status": "DIFFERENT"
+        },
+        {
+          "path": "tendoo-ai-journal.js",
+          "expected": "01f3120402afc487b5abbf1fdb9eb39de941521e",
+          "blob": "01f3120402afc487b5abbf1fdb9eb39de941521e",
+          "sha256": "8aed4886bc74a56df5937a7473867e0488282de99319ae4cf31ff7d690f06ad9",
+          "size": 1199,
+          "status": "MATCH"
+        }
+      ]
+    }
+  ]
+}
