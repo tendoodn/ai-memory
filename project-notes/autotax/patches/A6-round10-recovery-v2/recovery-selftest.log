@@ -1,0 +1,15 @@
+test_duplicate_contract (test_verify_a6_r9.Admission.test_duplicate_contract) ... ok
+test_duplicate_entry (test_verify_a6_r9.Admission.test_duplicate_entry) ... ok
+test_inner_digest (test_verify_a6_r9.Admission.test_inner_digest) ... ok
+test_manifest_digest (test_verify_a6_r9.Admission.test_manifest_digest) ... ok
+test_no_contract (test_verify_a6_r9.Admission.test_no_contract) ... ok
+test_outer_digest (test_verify_a6_r9.Admission.test_outer_digest) ... ok
+test_pinned_production_rejects_fixture (test_verify_a6_r9.Admission.test_pinned_production_rejects_fixture) ... ok
+test_traversal (test_verify_a6_r9.Admission.test_traversal) ... ok
+test_unlisted_entry (test_verify_a6_r9.Admission.test_unlisted_entry) ... ok
+test_valid_synthetic (test_verify_a6_r9.Admission.test_valid_synthetic) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
