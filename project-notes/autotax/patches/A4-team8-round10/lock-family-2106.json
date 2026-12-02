@@ -1,0 +1,306 @@
+{
+  "query": "BEGIN READ ONLY;\nSELECT jsonb_build_object('read_only',current_setting('transaction_read_only'),'functions',(SELECT jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,'md5',md5(pg_get_functiondef(p.oid)),'locks',(SELECT jsonb_agg(jsonb_build_array(i,CASE WHEN l~*'secret|password|token|api.?key|https?://' THEN '[redacted]' ELSE substring(l,1,350) END) ORDER BY i) FROM regexp_split_to_table(p.prosrc,E'\\n') WITH ORDINALITY AS lines(l,i) WHERE l~*'pg_advisory|for (no key )?update|lock table')) ORDER BY p.oid::regprocedure::text) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE p.prokind='f' AND n.nspname NOT IN ('pg_catalog','information_schema') AND p.prosrc~*'consent-mst:|trial-mst:|trial-email:|774219')) AS meta;\nROLLBACK;",
+  "scope": "catalog excerpts only; not proof of runtime lock order or dynamic SQL coverage",
+  "projects": {
+    "vzunqerkttcctnxzmfot": {
+      "functions": [
+        {
+          "md5": "15d588d27c76871e0c1bf5c860ef3b9d",
+          "locks": [
+            [
+              21,
+              "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,774219));"
+            ],
+            [
+              22,
+              "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+            ],
+            [
+              23,
+              "  select * into v_lot from public.addon_package_lots where id=p_lot_id for update;"
+            ],
+            [
+              51,
+              " where lot_id=p_lot_id for update;"
+            ],
+            [
+              56,
+              " perform pg_advisory_xact_lock(hashtextextended(v_user::text,774219));"
+            ],
+            [
+              57,
+              " perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+            ]
+          ],
+          "signature": "addon_admin_adjust_package_lot_v32(uuid,text,text)"
+        },
+        {
+          "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+          "locks": [
+            [
+              15,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              44,
+              "  perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ]
+          ],
+          "signature": "addon_register_gdt_signin_v115(text)"
+        },
+        {
+          "md5": "79064d854be853014410909be15e10ca",
+          "locks": [
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              25,
+              "   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));"
+            ]
+          ],
+          "signature": "addon_set_allowed_msts_v115(text[])"
+        },
+        {
+          "md5": "652c2bb968db650cf4bfdd663b5856c2",
+          "locks": [
+            [
+              7,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              8,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "signature": "addon_start_dual_trial()"
+        },
+        {
+          "md5": "94a34712936f5867b4f1ccbb040669ed",
+          "locks": [
+            [
+              11,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ],
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "signature": "addon_start_mst_trial(text)"
+        },
+        {
+          "md5": "0d78b4c9a28d770bb21ef1ad9d4e4c5f",
+          "locks": [
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,774219));"
+            ]
+          ],
+          "signature": "autotax_claim_invoice_quota_v118(jsonb)"
+        },
+        {
+          "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+          "locks": [
+            [
+              9,
+              " perform pg_advisory_xact_lock(hashtextextended('consent-mst:'||u::text||':'||m,0));"
+            ]
+          ],
+          "signature": "autotax_mst_consent_decide_v128(text,boolean)"
+        },
+        {
+          "md5": "03c85a4de494fc642f79a71889d19467",
+          "locks": [
+            [
+              40,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text, 774219));"
+            ],
+            [
+              88,
+              "   order by created_at,id for update limit 1;"
+            ]
+          ],
+          "signature": "autotax_personal_claim_invoice_quota_v119(jsonb)"
+        }
+      ],
+      "read_only": "on"
+    },
+    "lggtdlxztweyyzdcjkbg": {
+      "functions": [
+        {
+          "md5": "15d588d27c76871e0c1bf5c860ef3b9d",
+          "locks": [
+            [
+              21,
+              "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,774219));"
+            ],
+            [
+              22,
+              "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+            ],
+            [
+              23,
+              "  select * into v_lot from public.addon_package_lots where id=p_lot_id for update;"
+            ],
+            [
+              51,
+              " where lot_id=p_lot_id for update;"
+            ],
+            [
+              56,
+              " perform pg_advisory_xact_lock(hashtextextended(v_user::text,774219));"
+            ],
+            [
+              57,
+              " perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+            ]
+          ],
+          "signature": "addon_admin_adjust_package_lot_v32(uuid,text,text)"
+        },
+        {
+          "md5": "ca7129151b3e737bf36d5285f2c926f5",
+          "locks": [
+            [
+              19,
+              "  perform pg_advisory_xact_lock(hashtextextended('trial-email:'||v_email,20));"
+            ],
+            [
+              20,
+              "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+            ]
+          ],
+          "signature": "addon_claim_trial()"
+        },
+        {
+          "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+          "locks": [
+            [
+              15,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              44,
+              "  perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ]
+          ],
+          "signature": "addon_register_gdt_signin_v115(text)"
+        },
+        {
+          "md5": "79064d854be853014410909be15e10ca",
+          "locks": [
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              25,
+              "   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));"
+            ]
+          ],
+          "signature": "addon_set_allowed_msts_v115(text[])"
+        },
+        {
+          "md5": "f0640cc09f925b029db396c40719de6e",
+          "locks": [
+            [
+              7,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              8,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "signature": "addon_start_dual_trial()"
+        },
+        {
+          "md5": "ce083ae5f91abe09ba152c33ea3720b9",
+          "locks": [
+            [
+              11,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ],
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "signature": "addon_start_mst_trial(text)"
+        },
+        {
+          "md5": "c8e2f416ada97011ca3ec5b37e45dade",
+          "locks": [
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,774219));"
+            ]
+          ],
+          "signature": "autotax_claim_invoice_quota_v118(jsonb)"
+        },
+        {
+          "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+          "locks": [
+            [
+              9,
+              " perform pg_advisory_xact_lock(hashtextextended('consent-mst:'||u::text||':'||m,0));"
+            ]
+          ],
+          "signature": "autotax_mst_consent_decide_v128(text,boolean)"
+        },
+        {
+          "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+          "locks": [
+            [
+              6,
+              " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent-mst:'||u::text||':'||m,0));"
+            ],
+            [
+              7,
+              " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,0));"
+            ]
+          ],
+          "signature": "autotax_mst_permission_set_v129(text,boolean)"
+        },
+        {
+          "md5": "03c85a4de494fc642f79a71889d19467",
+          "locks": [
+            [
+              40,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text, 774219));"
+            ],
+            [
+              88,
+              "   order by created_at,id for update limit 1;"
+            ]
+          ],
+          "signature": "autotax_personal_claim_invoice_quota_v119(jsonb)"
+        },
+        {
+          "md5": "40ddc0f9801905a1fa617d7e22b346cb",
+          "locks": [
+            [
+              6,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              7,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "signature": "autotax_private.auto_dual_trial_v121(uuid,text)"
+        }
+      ],
+      "read_only": "on"
+    }
+  }
+}
