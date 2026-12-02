@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "repo": "openai/skills",
+      "ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "path": "skills/.curated/playwright",
+      "name": "playwright",
+      "blob": "77c01afb31aa602d0b002ae2438c2b67f0335fcb"
+    },
+    {
+      "repo": "openai/skills",
+      "ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "path": "skills/.curated/security-best-practices",
+      "name": "security-best-practices",
+      "blob": "45ccbd8d671c4c4cc3e7e0645a16a3f80ec50de7"
+    },
+    {
+      "repo": "openai/skills",
+      "ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "path": "skills/.system/skill-creator",
+      "name": "skill-creator",
+      "blob": "72bc0b97e7a6476254a9d5c424c9971748402ec3"
+    },
+    {
+      "repo": "cloudflare/skills",
+      "ref": "42a677cd3f0f328da03c1ccd5e00254120028543",
+      "path": "skills/web-perf",
+      "name": "web-perf",
+      "blob": "9c70b7079aef1fbac9af3669bd38d5dfb712f4b7",
+      "license": "LICENSE"
+    },
+    {
+      "repo": "cloudflare/skills",
+      "ref": "42a677cd3f0f328da03c1ccd5e00254120028543",
+      "path": "skills/workers-best-practices",
+      "name": "workers-best-practices",
+      "blob": "d150906f403b130b68e7e47b958c4e46fbd053f3",
+      "license": "LICENSE"
+    },
+    {
+      "repo": "cloudflare/skills",
+      "ref": "42a677cd3f0f328da03c1ccd5e00254120028543",
+      "path": "skills/workers-profiling",
+      "name": "workers-profiling",
+      "blob": "792be905e836a3a892200f2c9f5a3ecbdc710314",
+      "license": "LICENSE"
+    },
+    {
+      "repo": "supabase/agent-skills",
+      "ref": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "path": "skills/supabase-postgres-best-practices",
+      "name": "supabase-postgres-best-practices",
+      "blob": "6400792389dfcc82c81953054e546bd72ebcd259",
+      "license": "LICENSE"
+    }
+  ]
+}
