@@ -1,0 +1,189 @@
+--- a/license.js
++++ b/license.js
+@@ -5,7 +5,7 @@
+  const STORE=CONTRACT?.auth.sessionKey||'autotax_license_session_v1';
+  const SYNC=CONTRACT?.auth.syncKey||'autotax_auth_sync_v1';
+  const MANUAL_SIGNOUT=CONTRACT?.auth.manualLogoutKey||'autotax_extension_explicit_logout_v12412';
+- let session=null,license=null,timer=null,checking=false,packages=[],trialActivationConfirmed=false,profileMsts=[],profileAllowedMsts=[],profileNames={};
++ let session=null,license=null,timer=null,checking=null,packages=[],trialActivationConfirmed=false,profileMsts=[],profileAllowedMsts=[],profileNames={};
+  let renderedPackagesFingerprint=null,invoiceQuotaPopupUser='',sharedProfileMsts=[],data365Active=false;
+  const showInvoiceQuotaPopup=()=>{const dialog=$('lic-invoice-limit-dialog');if(dialog&&!dialog.open)dialog.showModal()};
+  const LOGIN_PREF_KEY='autotax-remembered-login-v113';
+@@ -70,11 +70,15 @@
+    }catch(e){console.warn('MST legacy sync pending for '+mst+':',e.message)}
+   }
+  }
+- window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
+-  if(session?.expires_at&&session.expires_at*1000<Date.now()+30000)
+-   await refreshToken();
+-  return {userId:session?.user?.id,token:session?.access_token};
+- });
++ async function ownerSession(owner,operationEpoch){
++  const assertCurrent=()=>{if(!owner||operationEpoch!==authActionEpoch||session?.user?.id!==owner||!session?.access_token)throw Error('Tài khoản đã thay đổi.');};
++  assertCurrent();
++  if(session.expires_at&&session.expires_at*1000<Date.now()+30000&&!(await refreshToken()))
++   throw Error('Chưa làm mới được phiên AutoTax.');
++  assertCurrent();
++  return {userId:owner,token:session.access_token};
++ }
++ window.AutoTaxSharedMstVault?.setAuthProvider(()=>ownerSession(session?.user?.id,authActionEpoch));
+  async function rememberLogin(email,password){
+   // Encrypt credentials in device-local IndexedDB, never in cleartext chrome.storage.
+   await globalThis.DemoSecureStorage.setItem(LOGIN_PREF_KEY,JSON.stringify({email,password}));
+@@ -179,8 +183,9 @@
+  let tokenRefreshInFlight=null;
+  async function refreshToken(){
+   if(!session?.refresh_token)return false;
+-  if(tokenRefreshInFlight)return tokenRefreshInFlight;
+-  const localEpoch=authActionEpoch,previous=structuredClone(session);
++  const localEpoch=authActionEpoch;
++  if(tokenRefreshInFlight?.epoch===localEpoch)return tokenRefreshInFlight.promise;
++  const previous=structuredClone(session);
+   const capturePromise=capturedAuthority().catch(()=>null);
+   const run=async()=>{
+    try{
+@@ -223,9 +228,10 @@
+    }
+   };
+   // Same-origin panel refreshes share a lock; the worker CAS is still mandatory.
+-  tokenRefreshInFlight=globalThis.navigator?.locks?.request?
+-   navigator.locks.request('autotax-native-session-refresh-v1',run):run();
+-  try{return await tokenRefreshInFlight}finally{tokenRefreshInFlight=null}
++  const flight={epoch:localEpoch,promise:globalThis.navigator?.locks?.request?
++   navigator.locks.request('autotax-native-session-refresh-v1',run):run()};
++  tokenRefreshInFlight=flight;
++  try{return await flight.promise}finally{if(tokenRefreshInFlight===flight)tokenRefreshInFlight=null}
+  }
+  async function authed(path,options={}){
+   if(!session?.access_token)throw new Error('Vui lòng đăng nhập.');
+@@ -371,15 +377,16 @@
+  }
+  let lastAccountCatalogueAt=0;
+  async function check(){
+-  if(checking)return license;
+-  checking=true;
+   const operationEpoch=authActionEpoch;
++  if(checking?.epoch===operationEpoch)return license;
++  const flight={epoch:operationEpoch};
++  checking=flight;
+   try{await status()}
+   catch(e){
+    if(operationEpoch!==authActionEpoch)return license;
+    license={allowed:false,offline:true,reason:e.message};emit();
+    message('Đang chờ đồng bộ quyền sử dụng: '+e.message,true);
+-  }finally{checking=false}
++  }finally{if(checking===flight)checking=null}
+   if(operationEpoch!==authActionEpoch)return license;
+   render();
+   if(session?.access_token&&Date.now()-lastAccountCatalogueAt>150000){
+@@ -393,16 +400,18 @@
+  // Console only needs a fresh quota snapshot. Do not download profiles,
+  // re-check packages or reset the session while the invoice scan is active.
+  async function refreshQuota(){
+-  if(checking||!session?.access_token)return license;
+-  checking=true;
++  const operationEpoch=authActionEpoch;
++  if(checking?.epoch===operationEpoch||!session?.access_token)return license;
++  const flight={epoch:operationEpoch};
++  checking=flight;
+   try{
+    // Lightweight polling: avoid full auth/profile reload while scanning.
+    const current=await authed('/rest/v1/rpc/autotax_my_entitlements_v118',{
+     method:'POST',body:'{}',signal:AbortSignal.timeout(12000)
+    });
+-   if(current)license=current;
++   if(current&&operationEpoch===authActionEpoch)license=current;
+   }catch(error){console.warn('Chưa làm mới được hạn mức phiên quét:',error.message)}
+-  finally{checking=false}
++  finally{if(checking===flight)checking=null}
+   return license;
+  }
+  const accountFlow=globalThis.AutoTaxAccountFlow;
+@@ -1288,7 +1297,7 @@
+   // the first focus/visibility event or on frequent tab switches.
+   let lastEntitlementCheck=Date.now();
+   const refreshOnReturn=()=>{
+-   if(document.hidden||!session?.access_token||checking||
++   if(document.hidden||!session?.access_token||checking?.epoch===authActionEpoch||
+       document.querySelector('dialog[open]')||
+       document.body.classList.contains('autotax-scanning'))return;
+    if(Date.now()-lastEntitlementCheck<90000)return;
+@@ -1438,5 +1447,5 @@
+  void buy(order.code,$('lic-coupon-apply'),false,{coupon,replaceId:order.orderId,
+    purchaseMode:order.purchaseMode});
+ });$('lic-close-qr').addEventListener('click',()=>closePayment(false));init().catch(e=>message(e.message,true))});
+- globalThis.License={getAccountId:()=>session?.user?.id||'',getSessionContext:()=>({ownerId:session?.user?.id||'',epoch:nativeViewAuthority?.epoch||'',generation:authActionEpoch}),rpcForOwner:async(owner,name,params={})=>{if(session?.user?.id!==owner)throw Error('Tài khoản đã thay đổi.');if(session.expires_at*1000<Date.now()+30000)await refreshToken();if(session?.user?.id!==owner)throw Error('Tài khoản đã thay đổi.');const token=session.access_token;return request('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(params)},token)},ensureMstVault,refreshProfiles:loadMyMst,xmlRpc:(name,params)=>rpc(name,params||{}),status,check,autoNameFromGdt,mstConsentStatus,mstConsentDecide,rememberSignedInMst,requireMstAllowed,markTaxPasswordUpdated,purchaseData365:()=>Promise.reject(Error('DATA365 đã ngừng cung cấp')),closeInlinePayment:()=>closePayment(true),hasData365:()=>false,canUse:()=>!!license?.allowed,refreshQuota,getState:()=>license,getProfiles:()=>[...profileMsts],getAllowedProfiles:()=>[...profileAllowedMsts],getProfileLabels:()=>({...profileNames}),getSharedMsts:()=>[...sharedProfileMsts]};
++ globalThis.License={getAccountId:()=>session?.user?.id||'',getSessionContext:()=>({ownerId:session?.user?.id||'',epoch:nativeViewAuthority?.epoch||'',generation:authActionEpoch}),rpcForOwner:async(owner,name,params={})=>{const operationEpoch=authActionEpoch;const {token}=await ownerSession(owner,operationEpoch);const assertCurrent=()=>{if(operationEpoch!==authActionEpoch||session?.user?.id!==owner||!session?.access_token)throw Error('Tài khoản đã thay đổi.');};assertCurrent();const result=await request('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(params)},token);assertCurrent();return result},ensureMstVault,refreshProfiles:loadMyMst,xmlRpc:(name,params)=>rpc(name,params||{}),status,check,autoNameFromGdt,mstConsentStatus,mstConsentDecide,rememberSignedInMst,requireMstAllowed,markTaxPasswordUpdated,purchaseData365:()=>Promise.reject(Error('DATA365 đã ngừng cung cấp')),closeInlinePayment:()=>closePayment(true),hasData365:()=>false,canUse:()=>!!license?.allowed,refreshQuota,getState:()=>license,getProfiles:()=>[...profileMsts],getAllowedProfiles:()=>[...profileAllowedMsts],getProfileLabels:()=>({...profileNames}),getSharedMsts:()=>[...sharedProfileMsts]};
+ })();
+\ No newline at end of file
+--- a/web/cloud-xml-addon-v1.js
++++ b/web/cloud-xml-addon-v1.js
+@@ -35,12 +35,18 @@
+  // Cache by account + MST and coalesce calls; never cache a previous account's result.
+  const rightsCache=new Map(),rightsPending=new Map();
+  async function eligible(scope,check){
+-  await session(scope,check);
+   const license=globalThis.License;
++  const initial=license?.getSessionContext?.();
++  const currentSession=()=>{
++   const current=license?.getSessionContext?.();
++   return !!initial&&initial.ownerId===scope.userId&&Number.isSafeInteger(initial.generation)&&
++    current?.ownerId===initial.ownerId&&current.epoch===initial.epoch&&current.generation===initial.generation;
++  };
++  await session(scope,check);
+   const ownMst=()=>!!license?.rpcForOwner&&license.getAllowedProfiles?.().includes(scope.mst)&&
+       !license.getSharedMsts?.().includes(scope.mst);
+-  if(!ownMst())return false;
+-  const key=scopeKey(scope,'rights'),hit=rightsCache.get(key);
++  if(!currentSession()||!ownMst())return false;
++  const key=JSON.stringify([scopeKey(scope,'rights'),initial.epoch,initial.generation]),hit=rightsCache.get(key);
+   if(hit&&Date.now()<hit.until)return hit.active;
+   if(!rightsPending.has(key)){
+    const task=(async()=>{
+@@ -52,6 +58,7 @@
+      active=item?.state==='active'&&Number.isSafeInteger(item.expiresAt)&&item.expiresAt>Date.now();
+      if(active)expiresAt=item.expiresAt;
+     }catch{/* Unknown rights never authorize XML Cloud. */}
++    if(!currentSession())return false;
+     if(rightsCache.size>=LIMIT)rightsCache.clear();
+     const until=Date.now()+(known?60000:10000);
+     rightsCache.set(key,{active,until:active?Math.min(until,expiresAt):until});
+@@ -62,7 +69,7 @@
+   const active=await rightsPending.get(key);
+   await session(scope,check);
+   const current=rightsCache.get(key);
+-  return active&&ownMst()&&!!current?.active&&Date.now()<current.until;
++  return currentSession()&&active&&ownMst()&&!!current?.active&&Date.now()<current.until;
+  }
+  async function restore(scope,row,check,capturedGeneration=null){
+   const identity=checkIdentity(scope,row);if(!identity||Number(row.ttxly)===6)return {state:'local_only'};
+--- a/web/hddt-api.js
++++ b/web/hddt-api.js
+@@ -907,11 +907,17 @@
+     const cache=globalThis.AutoTaxInvoiceCache;
+     const owner=String(scope?.mst||'').replace(/-/g,'');
+     const taxToken=token();
++    const initial=globalThis.License?.getSessionContext?.();
++    const currentSession=()=>{
++      const current=globalThis.License?.getSessionContext?.();
++      return !!initial&&initial.ownerId===scope?.userId&&Number.isSafeInteger(initial.generation)&&
++        current?.ownerId===initial.ownerId&&current.epoch===initial.epoch&&current.generation===initial.generation;
++    };
+     const check=async()=>{
+       if(shouldStop())throw Error(STOPPED);
+       const session=(await chrome.storage.local.get('autotax_license_session_v1')).autotax_license_session_v1;
+       const info=tokenInfo();
+-      if(!scope?.userId||session?.user?.id!==scope.userId||!session?.access_token||
++      if(!currentSession()||!scope?.userId||session?.user?.id!==scope.userId||!session?.access_token||
+          !taxToken||token()!==taxToken||!info||info.exp&&info.exp<=Date.now()||
+          String(info.mst||'').replace(/-/g,'')!==owner)
+         throw new HttpError('Phiên AutoTax/MST đã thay đổi hoặc hết hạn. Hãy quét lại.',401);
+@@ -958,7 +964,7 @@
+     }
+     const started=Date.now();
+     try{
+-      const result=await fetchInvoiceRemote(row,()=>shouldStop()||token()!==taxToken,onWait,{metadataOnly,localXml});
++      const result=await fetchInvoiceRemote(row,()=>shouldStop()||!currentSession()||token()!==taxToken,onWait,{metadataOnly,localXml});
+       await check();
+       const stored=result?await cache?.put(scope,row,result,guard):false;
+       await check();
