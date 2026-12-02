@@ -1,0 +1,91 @@
+{
+  "node": "v22.16.0",
+  "sourceBlob": "575ffa51824c9349d75a4e1f2606e8f5f4342b5e",
+  "scope": "synthetic Chrome/storage timing, no network; proposal model not product code",
+  "results": [
+    {
+      "lane": "R85 actual source mock",
+      "name": "late old state must not publish after logout",
+      "status": "FAIL",
+      "detail": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'signed_out',\n+   'signed_in'\n  ]\n"
+    },
+    {
+      "lane": "R85 actual source mock",
+      "name": "credential notification delayed past owner change must not dispatch old owner",
+      "status": "FAIL",
+      "detail": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "lane": "R85 actual source mock",
+      "name": "rejected application must not yield success logout ACK",
+      "status": "FAIL",
+      "detail": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "lane": "R85 actual source mock",
+      "name": "distinct credential updates at same timestamp remain separate",
+      "status": "PASS",
+      "detail": {
+        "runtimeMessages": 2
+      }
+    },
+    {
+      "lane": "review-only model",
+      "name": "60 concurrent passive wakes share pending read",
+      "status": "PASS",
+      "detail": {
+        "reads": 1,
+        "posts": 1
+      }
+    },
+    {
+      "lane": "review-only model",
+      "name": "owner invalidation allows new flight and rejects old result",
+      "status": "PASS",
+      "detail": {
+        "reads": 2,
+        "posts": [
+          "B"
+        ]
+      }
+    },
+    {
+      "lane": "review-only model",
+      "name": "logout invalidates pending read even without new flight",
+      "status": "PASS",
+      "detail": "no old result"
+    },
+    {
+      "lane": "review-only model",
+      "name": "read rejection releases flight for retry",
+      "status": "PASS",
+      "detail": {
+        "reads": 2,
+        "posts": [
+          "fresh"
+        ]
+      }
+    },
+    {
+      "lane": "review-only model",
+      "name": "dispose invalidates pending result and blocks future wakes",
+      "status": "PASS",
+      "detail": {
+        "reads": 1,
+        "posts": []
+      }
+    },
+    {
+      "lane": "review-only model",
+      "name": "sequential wakes are not cached authorization",
+      "status": "PASS",
+      "detail": {
+        "reads": 2,
+        "posts": [
+          1,
+          2
+        ]
+      }
+    }
+  ]
+}
