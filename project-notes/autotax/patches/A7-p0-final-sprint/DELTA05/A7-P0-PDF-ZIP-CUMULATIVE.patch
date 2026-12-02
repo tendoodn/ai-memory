@@ -1,0 +1,31 @@
+--- a/zip-batch.js
++++ b/zip-batch.js
+@@ -16,12 +16,15 @@
+  current={mst:digits,alias:safe(alias),from:String(from||''),to:String(to||''),files:[],total:0};
+ }
+ async function capture(name,data,mime,invoiceIdentity=''){
+- if(!current)throw Error('Chưa khởi tạo ZIP.');
++ const batch=current;
++ if(!batch)throw Error('Chưa khởi tạo ZIP.');
+  const nameStr=String(name||'').replace(/\\/g,'/');
+  if(!nameStr||nameStr.split('/').includes('..'))throw Error('Tên tệp không hợp lệ.');
+  const content=await bytes(data);if(content.length>100*1024*1024)throw Error('Tệp vượt 100 MB.');
+- current.total+=content.length;if(current.total>350*1024*1024)throw Error('Dữ liệu quá 350 MB.');
+- current.files.push({name:nameStr,data:content,mime,invoiceIdentity:String(invoiceIdentity||'')});return nameStr;
++ if(current!==batch)throw Error('Đợt tải đã kết thúc hoặc bị thay thế.');
++ if(batch.total+content.length>350*1024*1024)throw Error('Dữ liệu quá 350 MB.');
++ batch.total+=content.length;
++ batch.files.push({name:nameStr,data:content,mime,invoiceIdentity:String(invoiceIdentity||'')});return nameStr;
+ }
+ const unique=(entries)=>{const used=new Set(),out=[];
+  for(const entry of entries){let name=entry.name,n=2;const dot=name.lastIndexOf('.'),root=dot<0?name:name.slice(0,dot),ext=dot<0?'':name.slice(dot);
+@@ -67,7 +70,8 @@
+  for(const f of groups.pdf){
+   const parsed=globalThis.AutoTaxPdfNames.parse(f.name);
+   if(!parsed)continue;
+-  const key=f.identity||parsed.key;
++  // Canonical seller/series/number is stable across history-key aliases.
++  const key=parsed.key;
+   const old=selected.get(key);
+   if(!old||parsed.kind==='goc'&&old.kind!=='goc')
+    selected.set(key,{...f,kind:parsed.kind});
