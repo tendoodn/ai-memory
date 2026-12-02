@@ -1,0 +1,114 @@
+✖ late passive read does not publish after durable logout (11.918654ms)
+✖ owner transition cancels pending credential work (11.280278ms)
+✖ legacy logout returns a correlated negative ACK for a no-op (3.182839ms)
+✔ legacy applied logout and durable idempotent logout both acknowledge (4.769107ms)
+✖ legacy applied response cannot confirm a later signed-in snapshot (2.169845ms)
+✔ two independent same-timestamp credential changes are forwarded (1.948151ms)
+✖ invalidated extension context does not publish a pending read (2.991631ms)
+✔ canonical ACK keeps action correlation and authority from worker (3.683703ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 3
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122.385911
+
+✖ failing tests:
+
+test at relay-delta.test.cjs:44:1
+✖ late passive read does not publish after durable logout (11.918654ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'signed_out',
+  +   'signed_in'
+    ]
+  
+      at TestContext.<anonymous> (/workspace/work/cw1-p0/relay-delta.test.cjs:49:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'signed_out', 'signed_in' ],
+    expected: [ 'signed_out' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at relay-delta.test.cjs:51:1
+✖ owner transition cancels pending credential work (11.280278ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (/workspace/work/cw1-p0/relay-delta.test.cjs:56:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at relay-delta.test.cjs:58:1
+✖ legacy logout returns a correlated negative ACK for a no-op (3.182839ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        '11111111-1111-4111-8111-111111111111',
+  +     true
+  -     false
+      ]
+    ]
+  
+      at TestContext.<anonymous> (/workspace/work/cw1-p0/relay-delta.test.cjs:62:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ '11111111-1111-4111-8111-111111111111', true ] ],
+    expected: [ [ '11111111-1111-4111-8111-111111111111', false ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at relay-delta.test.cjs:72:1
+✖ legacy applied response cannot confirm a later signed-in snapshot (2.169845ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (/workspace/work/cw1-p0/relay-delta.test.cjs:76:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at relay-delta.test.cjs:83:1
+✖ invalidated extension context does not publish a pending read (2.991631ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (/workspace/work/cw1-p0/relay-delta.test.cjs:87:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

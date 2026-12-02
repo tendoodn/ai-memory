@@ -1,0 +1,29 @@
+✖ actual worker and relay report a legacy stale logout as unconfirmed (25.940392ms)
+✔ canonical logout retains authority across worker restart while ACK is pending (46.630774ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 441.553491
+
+✖ failing tests:
+
+test at paired-auth-delta.test.mjs:70:1
+✖ actual worker and relay report a legacy stale logout as unconfirmed (25.940392ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///workspace/work/cw1-p0/paired-auth-delta.test.mjs:77:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

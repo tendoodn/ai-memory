@@ -1,0 +1,16 @@
+✔ late passive read does not publish after durable logout (13.635788ms)
+✔ owner transition cancels pending credential work (2.719141ms)
+✔ legacy logout returns a correlated negative ACK for a no-op (4.557468ms)
+✔ legacy applied logout and durable idempotent logout both acknowledge (3.274968ms)
+✔ legacy applied response cannot confirm a later signed-in snapshot (1.744705ms)
+✔ two independent same-timestamp credential changes are forwarded (2.139539ms)
+✔ invalidated extension context does not publish a pending read (1.979338ms)
+✔ canonical ACK keeps action correlation and authority from worker (2.037335ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 114.550907
