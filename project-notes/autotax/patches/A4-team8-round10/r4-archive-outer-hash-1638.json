@@ -1,0 +1,11 @@
+{
+  "path": "project-notes/autotax/patches/A4-team6-round4/A4-R4-metadata-evidence.tar.xz",
+  "ref": "d1ac8354843cd896f30bbc06b1e3054350c9b71f",
+  "blob": "dbc961c5b6cf5c17b45683a3a4800c42fd2aaaa3",
+  "bytes": 10880,
+  "sha256": "535d8953444e7749a50435912bd36a7577e15eaf9f7f7a7fa77641d403a9194b",
+  "expected": "535d8953444e7749a50435912bd36a7577e15eaf9f7f7a7fa77641d403a9194b",
+  "pass": true,
+  "sha256_abc_self_test": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "limitations": "actual connector bytes decoded and SHA256 computed; XZ inner extraction and hashes not performed"
+}
