@@ -1,0 +1,142 @@
+{
+  "task": "A3-R10-INPUT-QA-01",
+  "invocation": "owner manual 2026-12-02 17:55 ICT, not scheduled",
+  "source": {
+    "memoryEntry": "df40cbe8d57186cd74f4a84d71044298598b4316",
+    "memoryPrewrite": "6d7960a5e7cb9e4adb896e90cf9055c02b9347f5",
+    "taxHead": "517bb0df5ccbec333bdb17c1c892dc2c6da50b4d",
+    "taxTree": "2d66f1d865ada83313aa24d5890cd58ddcce2136",
+    "webHead": "485f5380020d711b4a4b1b9ababd24e907cad73f",
+    "webTree": "de9acfd4a319cf100dc1e7a53ef6811dba9d049b",
+    "a5Artifacts": "43489a4fe4d0539be6d9ce3389003d0fdf35cc5a"
+  },
+  "runtime": "isolated Code Mode ECMAScript V8; custom byte Base64/DEFLATE decoder, gzip CRC32/ISIZE, SHA256 abc vector, Git SHA1 abc vector, strict unified-diff application and Git tree serialization; no product code executed; no persistent local filesystem checkout",
+  "patches": [
+    {
+      "name": "A5-R9-P0.patch.gz",
+      "parts": [
+        "6f2436de7fad8d5f6d2ecff075c6b6a14a3cddb1",
+        "dc15679c01ff05faa8da7ac8313c9a6acbeec277",
+        "e23dfc254b7693ecbbf1d762c4f95cdf26e42356"
+      ],
+      "gzipBytes": 53846,
+      "gzipSHA256": "8f31ff95e3394fff5eab955e86abbb1706d79d261a4b945345d5ece90083f0a2",
+      "rawBytes": 207152,
+      "rawSHA256": "c2853a7c77b1e648e7bf755d75930fc0f62e2950783aefbdb8be3b4ba50a2596",
+      "crcIsize": "PASS",
+      "sha256": "PASS"
+    },
+    {
+      "name": "A5-R9-retirement.patch.gz",
+      "parts": [
+        "e9c09713e0fcce9edba1d7d6c946da6f03ee9bd9",
+        "4d14f3d4fbdff67bce8ab112c85da59451af31ac"
+      ],
+      "gzipBytes": 21974,
+      "gzipSHA256": "9f369cedf9451e0bbdf8cb79671f61c589c05acc6775785fb31728a95b88a1b3",
+      "rawBytes": 91100,
+      "rawSHA256": "e0859c21189ec2694fd65207f5f65d5683be09bbb8b0b750041294adaf4ab798",
+      "crcIsize": "PASS",
+      "sha256": "PASS"
+    }
+  ],
+  "treeMetadata": [
+    {
+      "phase": "base",
+      "paths": 593,
+      "actual": "de9acfd4a319cf100dc1e7a53ef6811dba9d049b",
+      "status": "PASS"
+    },
+    {
+      "phase": "P0",
+      "paths": 597,
+      "headerPreimages": 22,
+      "actual": "cdab02a316cf37586dc6df7a7b457fcfe898e4ae",
+      "status": "PASS"
+    },
+    {
+      "phase": "detached",
+      "paths": 597,
+      "headerPreimages": 13,
+      "actual": "646dbcdd30397d06379aefe66257a37714e50757",
+      "status": "PASS"
+    }
+  ],
+  "actualByteReconstruction": [
+    {
+      "path": "docs/index.html",
+      "base": "1d2b3712adcd4a5b5701ed21b8b4e1be7700391c",
+      "baseBytes": 87408,
+      "p0": "72e566c32452d043a431516ce9b50cee73389fc8",
+      "p0Bytes": 87417,
+      "detached": "00271bea81519cadac41f3a6ccfd3b3c56ad56cb",
+      "detachedBytes": 83232,
+      "pdfTagBoth": true,
+      "status": "PASS"
+    },
+    {
+      "path": "docs/lite/index.html",
+      "base": "fcc76fedc199e685aaeca45b85096cc6047f8762",
+      "baseBytes": 84056,
+      "p0": "05158e43cf56a00cbec014b627f9db667ecc5292",
+      "p0Bytes": 84076,
+      "detached": "7b19676a16d5573a177636c7136c7fe0b70a3d5d",
+      "detachedBytes": 79887,
+      "pdfTagBoth": true,
+      "status": "PASS"
+    },
+    {
+      "path": "docs/sw.js",
+      "base": "138f0cd9fc392dd38bc668058ba41f399ac04620",
+      "baseBytes": 4829,
+      "p0": "2420891373d8ccd90797977f0e80b6c304ce9249",
+      "p0Bytes": 4842,
+      "detached": "b3b5eafc8811b8142b2d975f7dc859593a734975",
+      "detachedBytes": 4859,
+      "pdfTagBoth": true,
+      "p0Cache": "v310-pdfnotice2-p0-r9",
+      "detachedCache": "v311-pdfnotice2-retirement-r9",
+      "status": "PASS"
+    },
+    {
+      "path": "docs/lite/sw.js",
+      "base": "ea76bbfc4c6629fa79fe52c4f7c4a8107c8054a1",
+      "baseBytes": 5312,
+      "p0": "1b9430c6d7e7a869f6953f84478bd489e40f7660",
+      "p0Bytes": 5327,
+      "detached": "40e5c323396f39034f99bf41a7442f9bb66542ad",
+      "detachedBytes": 5344,
+      "pdfTagBoth": true,
+      "p0Cache": "v302-pdfnotice2-p0-r9",
+      "detachedCache": "v303-pdfnotice2-retirement-r9",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "All-path attempt stopped: Code Mode exceeded the maximum number of tool calls. No complete stage result emitted; discard any unreported partial results.",
+    "4 exact base preimages and 8 derived exact byte postimages verified in execution memory only, not retained as local checkout.",
+    "Tree metadata reconstructed using immutable base API path/mode/SHA and extracted patch header deltas (22+13); not physical git write-tree or verification of unchanged blob bytes.",
+    "A7 inner21/raw patch already PASS, not rerun; final physical596 and four OCR packages absent.",
+    "No new comparative52, old43 ledger reproduction, Chrome, build, XLSX, PG, real Cloud/Tendoo/PDF.zip acceptance."
+  ],
+  "scheduler": {
+    "id": "6b0fd46a80648191b44843f19f265055",
+    "chat": "6b0fd18b-7470-83ec-8574-7537331ae13f",
+    "enabled": true,
+    "run": "bccb06df-42c8-8320-a79f-80bec7054362",
+    "scheduled_for": "2026-12-02T10:45:00Z",
+    "started_at": "2026-12-02T10:44:00.676112Z",
+    "completed_at": "2026-12-02T10:44:42.564549Z",
+    "next": "2026-12-02T18:45:00+07:00",
+    "status": "17:45 early completed before slot; due-time invocation NOT_VERIFIED; both receipt lanes 404; no backdate or scheduler mutation"
+  },
+  "rawHistorical": {
+    "r8": "18/68 PASS, 50 FAIL",
+    "r9": "0/10 PASS, 10 FAIL",
+    "old43": "43/43 named raw FAIL retained; historical ledger SHA256 ccd40cbd46ee8bff108e442657036bb2a5fdb739c15b76a3b94ff5b8e18a59d1; inaccessible original archive not retried"
+  },
+  "productWrites": 0,
+  "productTests": "NOT_RUN",
+  "release": "P0 VETO TEST/NO-GO",
+  "policy": "NO GITHUB ACTIONS / LOCAL BUILD ONLY"
+}
