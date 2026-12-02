@@ -1,0 +1,8 @@
+{"node":"v22.16.0","sourceBlob":"575ffa51824c9349d75a4e1f2606e8f5f4342b5e","mode":"actual R85 relay; isolated VM; mock chrome storage/runtime; no network; event counts only"}
+{"case":"startup","storageGet":2,"storageSet":0,"statePosts":1,"mstPosts":1,"credentialMessages":0,"otherMessages":0}
+{"case":"20 pull+20 pageshow+20 visible events, one owner unchanged","storageGet":120,"storageSet":0,"statePosts":60,"mstPosts":60,"credentialMessages":0,"otherMessages":0}
+{"case":"20 same MST pushes with increasing timestamps","storageGet":60,"storageSet":20,"statePosts":0,"mstPosts":20,"credentialMessages":20,"otherMessages":0}
+{"case":"20 identical MST pushes with same timestamp","storageGet":40,"storageSet":0,"statePosts":0,"mstPosts":0,"credentialMessages":0,"otherMessages":0}
+{"case":"20 same owner/MST credential-update notifications","storageGet":20,"storageSet":0,"statePosts":0,"mstPosts":0,"credentialMessages":20,"otherMessages":0}
+{"case":"20 hidden visibility events","storageGet":0,"storageSet":0,"statePosts":0,"mstPosts":0,"credentialMessages":0,"otherMessages":0}
+6/6 baseline count assertions PASS; performance reduction, candidate behavior, actual Chrome/network/permission NOT_RUN. No source edit.
