@@ -1,0 +1,644 @@
+{
+  "query": "BEGIN READ ONLY;\nWITH f AS (SELECT p.oid,n.nspname,p.proname,p.prosrc,p.proacl,p.prosecdef,p.proconfig,pg_get_userbyid(p.proowner) owner,pg_get_function_identity_arguments(p.oid) args,md5(pg_get_functiondef(p.oid)) hash FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE p.prokind='f' AND n.nspname IN ('public','autotax_cloud_private')),\nroot AS (SELECT * FROM f WHERE proname IN ('autotax_verify_session_mst_v118','addon_verify_session_mst_v33','autotax_tracuu_verify_v1','autotax_tracuu_record_lookup_v2','autotax_free_invoice_quota_v120','autotax_claim_invoice_quota_v118','autotax_my_entitlements_v118','autotax_share_authorized_v1')),\nedges AS (SELECT DISTINCT a.oid caller,b.oid callee FROM f a JOIN f b ON a.oid<>b.oid AND a.prosrc ~* ('\\m'||b.proname||'\\s*\\(')),\nclosure AS (WITH RECURSIVE w(oid) AS (SELECT oid FROM root UNION SELECT e.callee FROM edges e JOIN w ON w.oid=e.caller) SELECT oid FROM w)\nSELECT jsonb_build_object('read_only',current_setting('transaction_read_only'),'functions',(SELECT jsonb_agg(jsonb_build_object('name',f.proname,'signature',f.oid::regprocedure::text,'md5',f.hash,'acl',f.proacl,'owner',f.owner,'definer',f.prosecdef,'config',f.proconfig,'definition',CASE WHEN pg_get_functiondef(f.oid) ~* '(https?://|service_role_key|api_key\\s*[:=]|secret\\s*[:=]|password\\s*[:=])' THEN NULL ELSE pg_get_functiondef(f.oid) END,'callers',(SELECT jsonb_agg(e.caller::regprocedure::text) FROM edges e WHERE e.callee=f.oid),'callees',(SELECT jsonb_agg(e.callee::regprocedure::text) FROM edges e WHERE e.caller=f.oid)) ORDER BY f.proname) FROM f JOIN closure c ON c.oid=f.oid)) AS meta;\nROLLBACK;",
+  "scope": "actual metadata only; lexical call graph, no RPC invocation, no rows or secrets; no changes",
+  "projects": {
+    "vzunqerkttcctnxzmfot": {
+      "functions": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "1ff968b641598425ba899e97df7544f1",
+          "name": "addon_verify_session_mst_v33",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_verify_session_mst_v118(text)"
+          ],
+          "callers": [
+            "addon_authorize_mst(text)",
+            "autotax_personal_claim_invoice_quota_v119(jsonb)"
+          ],
+          "definer": true,
+          "signature": "addon_verify_session_mst_v33(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_verify_session_mst_v33(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'authentication_required';END IF;\nRETURN public.autotax_verify_session_mst_v118(p_mst);END $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "0d78b4c9a28d770bb21ef1ad9d4e4c5f",
+          "name": "autotax_claim_invoice_quota_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_personal_claim_invoice_quota_v119(jsonb)",
+            "autotax_share_authorized_v1(text)"
+          ],
+          "callers": [
+            "addon_claim_invoice_quota(jsonb)",
+            "addon_record_invoice_download(jsonb)"
+          ],
+          "definer": true,
+          "signature": "autotax_claim_invoice_quota_v118(jsonb)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_claim_invoice_quota_v118(p_items jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); item jsonb; v_mst text; v_form text; v_series text; v_number text;\n personal_items jsonb:='[]'::jsonb; shared_items jsonb:='[]'::jsonb;\n personal_result jsonb:='{}'::jsonb; denied_items jsonb:='[]'::jsonb;\n can_use_personal boolean; v_shared_new integer:=0; v_shared_seen integer:=0;\n v_personal_denied integer:=0;\nbegin\n if u is null then raise exception 'authentication_required';end if;\n if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'invalid_items';end if;\n if jsonb_array_length(p_items)>250 then raise exception 'too_many_invoice_items';end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,774219));\n for item in select value from jsonb_array_elements(p_items) loop\n  v_mst:=regexp_replace(coalesce(item->>'mst',''),'[^0-9]','','g');\n  v_form:=left(trim(coalesce(item->>'form_code','')),100);\n  v_series:=left(trim(coalesce(item->>'series','')),100);\n  v_number:=left(trim(coalesce(item->>'invoice_number','')),100);\n  if v_mst~'^([0-9]{10}|[0-9]{12}|[0-9]{13})$'\n     and v_form<>'' and v_number<>''\n     and public.autotax_share_authorized_v1(v_mst) then\n   if exists(select 1 from public.addon_invoice_seen_v117 si\n     where si.user_id=u and si.mst=v_mst and si.form_code=v_form\n       and si.series=v_series and si.invoice_number=v_number) then\n     v_shared_seen:=v_shared_seen+1;\n   else\n     v_shared_new:=v_shared_new+1;\n   end if;\n   insert into public.addon_invoice_seen_v117(user_id,mst,form_code,series,invoice_number,first_mode)\n   values(u,v_mst,v_form,v_series,v_number,'mst') on conflict do nothing;\n   shared_items:=shared_items||jsonb_build_array(item);\n  else\n   personal_items:=personal_items||jsonb_build_array(item);\n  end if;\n end loop;\n if jsonb_array_length(personal_items)>0 then\n  select exists(select 1 from public.addon_package_lots l\n    where l.user_id=u and l.family in ('mst','invoice')\n    and (l.expires_at is null or l.expires_at>now()))\n   into can_use_personal;\n  if can_use_personal then\n    begin\n      personal_result:=public.autotax_personal_claim_invoice_quota_v119(personal_items);\n    exception when others then\n      if sqlerrm in ('invoice_package_expired','mst_package_expired') then\n       personal_result:='{}'::jsonb;\n       denied_items:=personal_items;\n       v_personal_denied:=jsonb_array_length(personal_items);\n      else\n       raise;\n      end if;\n    end;\n  else\n    denied_items:=personal_items;\n    v_personal_denied:=jsonb_array_length(personal_items);\n  end if;\n end if;\n return jsonb_build_object(\n  'deducted',coalesce((personal_result->>'deducted')::integer,0),\n  'personal_deducted',coalesce((personal_result->>'deducted')::integer,0),\n  'shared_reads',v_shared_new,\n  'previously_deducted',coalesce((personal_result->>'previously_deducted')::integer,0)+v_shared_seen,\n  'recorded_without_charge',coalesce((personal_result->>'recorded_without_charge')::integer,0)+v_shared_new,\n  'denied',coalesce((personal_result->>'denied')::integer,0)+v_personal_denied,\n  'allowed_items',coalesce(personal_result->'allowed_items','[]'::jsonb)||shared_items,\n  'denied_items',coalesce(personal_result->'denied_items','[]'::jsonb)||denied_items,\n  'mode',coalesce(personal_result->>'mode','mst')\n );\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "0a0d22a0b86e7029de2854775c74951e",
+          "name": "autotax_my_entitlements_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_personal_entitlements_v119()",
+            "autotax_share_profiles_v1()"
+          ],
+          "callers": [
+            "addon_my_entitlements()",
+            "autotax_set_usage_mode_v118(text)",
+            "autotax_tracuu_access_v1()"
+          ],
+          "definer": true,
+          "signature": "autotax_my_entitlements_v118()",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_my_entitlements_v118()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n v_base jsonb; v_shared jsonb; v_numbers jsonb;\n v_mode text; v_stored text; v_mst boolean; v_invoice boolean; v_own_mst bigint; v_invoice_left bigint;\n v_options jsonb;\nbegin\n if auth.uid() is null then raise exception 'authentication_required'; end if;\n v_base:=public.autotax_personal_entitlements_v119();\n v_shared:=coalesce(public.autotax_share_profiles_v1(),'[]'::jsonb);\n select coalesce(jsonb_agg(distinct item->>'mst'),'[]'::jsonb) into v_numbers\n  from jsonb_array_elements(v_shared) item where item->>'mst' is not null;\n v_own_mst:=coalesce((v_base#>>'{packages,mst,active_quantity}')::bigint,0);\n v_invoice_left:=coalesce((v_base#>>'{packages,invoice,remaining}')::bigint,0);\n v_mst:=v_own_mst>0 or jsonb_array_length(v_shared)>0;\n v_invoice:=v_invoice_left>0;\n v_mode:=coalesce((select mode from public.addon_usage_modes where user_id=auth.uid()),v_base->>'mode','mst');\n if v_mode='mst' and not v_mst and v_invoice then v_mode:='invoice'; end if;\n if v_mode='invoice' and not v_invoice and v_mst then v_mode:='mst'; end if;\n select mode into v_stored from public.addon_usage_modes where user_id=auth.uid();\n if v_stored is distinct from v_mode then\n  insert into public.addon_usage_modes(user_id,mode) values(auth.uid(),v_mode)\n  on conflict(user_id) do update set mode=excluded.mode,updated_at=now()\n   where public.addon_usage_modes.mode is distinct from excluded.mode;\n end if;\n v_options:=case when v_mst and v_invoice then '[\"mst\",\"invoice\"]'::jsonb\n     when v_mst then '[\"mst\"]'::jsonb\n     when v_invoice then '[\"invoice\"]'::jsonb\n     else jsonb_build_array(v_mode) end;\n return v_base||jsonb_build_object(\n  'mode',v_mode,'mode_options',v_options,\n  'available_mst',v_mst,'available_invoice',v_invoice,\n  'share_profiles',v_shared,'share_mst_allowed',v_numbers,\n  'allowed',case when v_mode='mst' then v_mst\n    else coalesce((v_base->>'allowed')::boolean,false) end,\n  'can_download_new_invoices',\n    (coalesce((v_base->>'can_download_new_invoices')::boolean,false)\n      or (v_mode='mst' and v_mst))\n );\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "03c85a4de494fc642f79a71889d19467",
+          "name": "autotax_personal_claim_invoice_quota_v119",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "addon_verify_session_mst_v33(text)"
+          ],
+          "callers": [
+            "autotax_claim_invoice_quota_v118(jsonb)"
+          ],
+          "definer": true,
+          "signature": "autotax_personal_claim_invoice_quota_v119(jsonb)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_personal_claim_invoice_quota_v119(p_items jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid := auth.uid();\n item jsonb;\n v_mst text; v_direction text; v_form text; v_series text; v_invoice text;\n v_mode text; v_auth jsonb;\n v_new integer:=0; v_seen integer:=0; v_denied integer:=0; v_free integer:=0;\n v_lot uuid;\n v_keys jsonb:='[]'::jsonb;\n v_denied_keys jsonb:='[]'::jsonb;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'invalid_items'; end if;\n if jsonb_array_length(p_items)>250 then raise exception 'too_many_invoice_items'; end if;\n select coalesce(\n  (select mode from public.addon_usage_modes where user_id=u),\n  (case when exists(select 1 from public.addon_package_lots\n      where user_id=u and family='invoice')\n    and not exists(select 1 from public.addon_package_lots\n      where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n    then 'invoice' else 'mst' end)\n ) into v_mode;\n if v_mode='mst'\n    and not exists(select 1 from public.addon_package_lots where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n    and exists(select 1 from public.addon_package_lots where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n then v_mode:='invoice';\n elsif v_mode='invoice'\n    and not exists(select 1 from public.addon_package_lots where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n    and exists(select 1 from public.addon_package_lots where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n then v_mode:='mst';\n end if;\n if v_mode='invoice' and not exists(\n  select 1 from public.addon_package_lots\n   where user_id=u and family='invoice' and (expires_at is null or expires_at>now())\n ) then raise exception 'invoice_package_expired'; end if;\n if v_mode='mst' and not exists(\n  select 1 from public.addon_package_lots\n   where user_id=u and family='mst' and (expires_at is null or expires_at>now())\n ) then raise exception 'mst_package_expired'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text, 774219));\n for item in select value from jsonb_array_elements(p_items) loop\n  v_mst:=regexp_replace(trim(coalesce(item->>'mst','')),'[^0-9]','','g');\n  v_direction:=left(trim(coalesce(item->>'direction','')),40);\n  v_form:=left(trim(coalesce(item->>'form_code','')),100);\n  v_series:=left(trim(coalesce(item->>'series','')),100);\n  v_invoice:=left(trim(coalesce(item->>'invoice_number','')),100);\n  if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'\n    or v_invoice='' or v_form='' then\n   v_denied:=v_denied+1;\n   v_denied_keys:=v_denied_keys||jsonb_build_array(item);\n   continue;\n  end if;\n  if v_mode='mst' then\n   v_auth:=public.addon_verify_session_mst_v33(v_mst);\n   if coalesce((v_auth->>'allowed')::boolean,false) is not true then\n    v_denied:=v_denied+1;\n    v_denied_keys:=v_denied_keys||jsonb_build_array(item);\n    continue;\n   end if;\n  end if;\n  if exists(select 1 from public.addon_invoice_seen_v117 s\n   where s.user_id=u and s.mst=v_mst and s.form_code=v_form\n    and s.series=v_series and s.invoice_number=v_invoice)\n   or exists(select 1 from public.addon_invoice_deductions d\n   where d.user_id=u and d.mst=v_mst and d.form_code=v_form\n    and d.series=v_series and d.invoice_number=v_invoice) then\n   v_seen:=v_seen+1;\n   insert into public.addon_invoice_seen_v117(\n    user_id,mst,form_code,series,invoice_number,first_mode)\n   values(u,v_mst,v_form,v_series,v_invoice,v_mode)\n   on conflict do nothing;\n   v_keys:=v_keys||jsonb_build_array(item);\n   continue;\n  end if;\n  if v_mode='mst' then\n   insert into public.addon_invoice_seen_v117(\n    user_id,mst,form_code,series,invoice_number,first_mode)\n   values(u,v_mst,v_form,v_series,v_invoice,'mst')\n   on conflict do nothing;\n   v_free:=v_free+1;\n   v_keys:=v_keys||jsonb_build_array(item);\n   continue;\n  end if;\n  v_lot:=null;\n  select id into v_lot from public.addon_package_lots\n   where user_id=u and family='invoice' and remaining>0\n     and (expires_at is null or expires_at>now())\n   order by created_at,id for update limit 1;\n  if v_lot is null then\n   v_denied:=v_denied+1;\n   v_denied_keys:=v_denied_keys||jsonb_build_array(item);\n   continue;\n  end if;\n  update public.addon_package_lots set remaining=remaining-1 where id=v_lot;\n  insert into public.addon_invoice_deductions(user_id,mst,direction,form_code,series,invoice_number)\n  values(u,v_mst,v_direction,v_form,v_series,v_invoice)\n  on conflict do nothing;\n  insert into public.addon_invoice_seen_v117(user_id,mst,form_code,series,invoice_number,first_mode)\n  values(u,v_mst,v_form,v_series,v_invoice,'invoice') on conflict do nothing;\n  v_new:=v_new+1;\n  v_keys:=v_keys||jsonb_build_array(item);\n end loop;\n return jsonb_build_object(\n  'deducted',v_new,'previously_deducted',v_seen,\n  'recorded_without_charge',v_free,'mode',v_mode,\n  'denied',v_denied,'allowed_items',v_keys,'denied_items',v_denied_keys\n );\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "1df932e78bcbbb7e1ab4ccccea6cda45",
+          "name": "autotax_personal_entitlements_v119",
+          "owner": "postgres",
+          "config": [
+            "search_path=public, auth"
+          ],
+          "callees": null,
+          "callers": [
+            "autotax_my_entitlements_v118()"
+          ],
+          "definer": true,
+          "signature": "autotax_personal_entitlements_v119()",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_personal_entitlements_v119()\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\ndeclare\n u uuid:=auth.uid();\n inv jsonb;ms jsonb;v_mode text;\n v_invoice_remaining bigint;v_invoice_purchased bigint;v_mst_capacity bigint;\n v_nearest timestamptz;v_expiring bigint;\n v_has_history boolean;v_trial_used boolean;v_ever_had_package boolean;v_trial_expires timestamptz;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n select jsonb_build_object('remaining',coalesce(sum(remaining),0),\n   'purchased',coalesce(sum(quantity),0)),coalesce(sum(remaining),0),coalesce(sum(quantity),0)\n into inv,v_invoice_remaining,v_invoice_purchased\n from public.addon_package_lots where user_id=u and family='invoice'\n  and (expires_at is null or expires_at>now());\n select (exists(select 1 from public.addon_invoice_deductions where user_id=u) or exists(select 1 from public.addon_invoice_seen_v117 where user_id=u))\n   and exists(select 1 from public.addon_package_lots\n      where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n into v_has_history;\n select (\n  exists(select 1 from public.addon_package_lots where user_id=u)\n  or exists(select 1 from public.addon_package_revocations where user_id=u)\n ) into v_ever_had_package;\n select exists(select 1 from public.addon_trial_email_registry\n  where first_user_id=u or email_normalized=\n   (select lower(btrim(email)) from auth.users where id=u)) into v_trial_used;\n select max(expires_at) into v_trial_expires from public.addon_package_lots\n where user_id=u and grant_kind='trial';\n select min(expires_at) into v_nearest from public.addon_package_lots\n where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n select coalesce(sum(quantity),0) into v_expiring from public.addon_package_lots\n where user_id=u and family='mst' and expires_at::date=v_nearest::date and expires_at>now();\n select jsonb_build_object('active_quantity',coalesce(sum(quantity),0),\n  'nearest_expiry',v_nearest,'farthest_expiry',max(expires_at),\n  'expiring_quantity',v_expiring),coalesce(sum(quantity),0)\n into ms,v_mst_capacity from public.addon_package_lots\n where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n select mode into v_mode from public.addon_usage_modes where user_id=u;\n if v_mode is null then\n  v_mode:=case when (v_invoice_purchased>0 or v_has_history)\n   and v_mst_capacity=0 then 'invoice' else 'mst' end;\n end if;\n return jsonb_build_object(\n  'allowed',case when v_mode='invoice'\n    then v_invoice_remaining>0 or v_has_history else v_mst_capacity>0 end,\n  'can_download_new_invoices',v_invoice_remaining>0,\n  'can_reread_charged_invoices',v_has_history,\n  'trial_used',v_trial_used,'trial_expires_at',v_trial_expires,\n  'ever_had_package',v_ever_had_package,\n  'packages',jsonb_build_object('invoice',inv,'mst',ms),\n  'mode',v_mode,'updated_at',now());\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "d5c68b48136c05f0689bd8f8e2039ee4",
+          "name": "autotax_personal_verify_mst_v119",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": null,
+          "callers": [
+            "autotax_verify_session_mst_v118(text)"
+          ],
+          "definer": true,
+          "signature": "autotax_personal_verify_mst_v119(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_personal_verify_mst_v119(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n selected_mode text; cap int; rank_no bigint; can_invoice boolean;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if exists(select 1 from auth.users a where a.id=u\n   and a.raw_app_meta_data->>'autotax_force_password_change'='true') then\n  return jsonb_build_object('allowed',false,'mst',m,\n   'reason','password_change_required');\n end if;\n if m !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then\n  return jsonb_build_object('allowed',false,'mst',m,'reason','invalid_mst');\n end if;\n select coalesce(\n  (select mode from public.addon_usage_modes where user_id=u),\n  (case when exists(select 1 from public.addon_package_lots\n     where user_id=u and family='invoice')\n   and not exists(select 1 from public.addon_package_lots\n     where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n    then 'invoice' else 'mst' end)\n ) into selected_mode;\n if selected_mode='mst'\n   and not exists(select 1 from public.addon_package_lots where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n   and exists(select 1 from public.addon_package_lots where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n then selected_mode:='invoice';\n elsif selected_mode='invoice'\n   and not exists(select 1 from public.addon_package_lots where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n   and exists(select 1 from public.addon_package_lots where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n then selected_mode:='mst';\n end if;\n if selected_mode='invoice' then\n  select exists(select 1 from public.addon_package_lots\n    where user_id=u and family='invoice' and remaining>0\n     and (expires_at is null or expires_at>now()))\n    or ((exists(select 1 from public.addon_invoice_deductions where user_id=u) or exists(select 1 from public.addon_invoice_seen_v117 where user_id=u))\n      and exists(select 1 from public.addon_package_lots\n       where user_id=u and family='invoice' and (expires_at is null or expires_at>now())))\n  into can_invoice;\n  return jsonb_build_object('allowed',can_invoice,'mode','invoice','mst',m,\n   'reason',case when can_invoice then 'ok' else 'invoice_package_required' end);\n end if;\n select coalesce(sum(quantity),0)::int into cap from public.addon_package_lots\n  where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n if cap=0 then\n  return jsonb_build_object('allowed',false,'mode','mst','mst',m,'capacity',0,\n   'reason','mst_package_expired');\n end if;\n if not exists(select 1 from public.addon_mst_assignments\n  where user_id=u and mst=m and mst_allowed=true) then\n  return jsonb_build_object('allowed',false,'mode','mst','mst',m,\n   'capacity',cap,'reason','mst_not_whitelisted');\n end if;\n select count(*) into rank_no from public.addon_mst_assignments\n where user_id=u and mst_allowed=true and id<=(\n  select id from public.addon_mst_assignments where user_id=u and mst=m\n );\n return jsonb_build_object('allowed',rank_no<=cap,'mode','mst','mst',m,\n  'capacity',cap,'assigned_rank',rank_no,\n  'reason',case when rank_no<=cap then 'ok' else 'mst_capacity_reduced' end);\nend\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "d7fa3499a3826c07f88a1d480be7e392",
+          "name": "autotax_share_authorized_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": null,
+          "callers": [
+            "autotax_claim_invoice_quota_v118(jsonb)",
+            "autotax_mst_consent_decide_v128(text,boolean)",
+            "autotax_mst_consent_status_v128(text)",
+            "autotax_verify_session_mst_v118(text)",
+            "autotax_share_password_read_v1(text)",
+            "autotax_vault_replace_v2(jsonb,jsonb,boolean)"
+          ],
+          "definer": true,
+          "signature": "autotax_share_authorized_v1(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_share_authorized_v1(p_mst text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select auth.uid() is not null and exists(\n  select 1 from public.autotax_share_members_v1 m\n  join public.autotax_share_groups_v1 g on g.id=m.group_id\n  join public.addon_mst_assignments a\n    on a.user_id=g.owner_id and a.mst=p_mst and a.mst_allowed=true\n  where m.user_id=auth.uid() and m.status='active'\n    and p_mst=any(m.shared_msts)\n    and exists(select 1 from public.addon_package_lots l\n      where l.user_id=g.owner_id and l.family='mst'\n      and l.quantity>0 and (l.expires_at is null or l.expires_at>now()))\n );\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "b73e59cda5bd519e23077e504bfc2a8c",
+          "name": "autotax_share_profiles_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": null,
+          "callers": [
+            "autotax_my_entitlements_v118()"
+          ],
+          "definer": true,
+          "signature": "autotax_share_profiles_v1()",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_share_profiles_v1()\n RETURNS jsonb\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select coalesce(jsonb_agg(distinct jsonb_build_object(\n  'group_id',g.id,'owner_id',g.owner_id,'mst',a.mst,'display_name',\n  coalesce(nullif(a.display_name,''),a.mst),\n  'shared_readonly',true,\n  'password_shared',exists(select 1 from autotax_private.mst_share_credentials_v1 c\n    where c.group_id=g.id and c.mst=a.mst)\n )),'[]'::jsonb)\n from public.autotax_share_members_v1 m\n join public.autotax_share_groups_v1 g on g.id=m.group_id\n join public.addon_mst_assignments a\n   on a.user_id=g.owner_id and a.mst=any(m.shared_msts) and a.mst_allowed=true\n where m.user_id=auth.uid() and m.status='active'\n   and exists(select 1 from public.addon_package_lots l\n    where l.user_id=g.owner_id and l.family='mst'\n    and l.quantity>0 and (l.expires_at is null or l.expires_at>now()));\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "83c576bfc15f2c43ef6b21eb0b9104c0",
+          "name": "autotax_tracuu_access_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_my_entitlements_v118()"
+          ],
+          "callers": [
+            "autotax_tracuu_verify_v1(text)",
+            "autotax_tracuu_record_lookup_v2(text)"
+          ],
+          "definer": true,
+          "signature": "autotax_tracuu_access_v1()",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_tracuu_access_v1()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid := auth.uid(); v_member record;\n  v_ent jsonb; v_paid boolean := false; v_free_only boolean := false;\nbegin\n  if v_user is null then raise exception 'authentication_required'; end if;\n  select t.bound_mst,t.first_lookup_at,t.last_lookup_at,t.lookup_count\n    into v_member from public.autotax_tracuu_free_v1 t where t.user_id=v_user;\n  if not found then\n    return jsonb_build_object('code','TRACUU','price_vnd',0,\n      'free_active',false,'free_only',false,\n      'can_use_full',true,'can_use_extension',true,\n      'can_export',true,'can_capture',true,'lite_enabled',false,\n      'bound_mst',null,'last_lookup_at',null,'lookup_count',0);\n  end if;\n  v_ent := public.autotax_my_entitlements_v118();\n  v_paid :=\n      coalesce((v_ent->>'available_invoice')::boolean,false)\n   or coalesce((v_ent->>'available_mst')::boolean,false)\n   or coalesce((v_ent->>'can_reread_charged_invoices')::boolean,false)\n   or exists (\n     select 1 from public.addon_package_lots l\n     where l.user_id=v_user and l.family in ('mst','invoice','combo')\n       and (l.expires_at is null or l.expires_at>now())\n       and (l.family <> 'invoice' or l.remaining>0)\n   );\n  v_free_only := not v_paid;\n  return jsonb_build_object(\n    'code','TRACUU','price_vnd',0,'free_active',true,\n    'free_only',v_free_only,'paid_active',v_paid,\n    'can_use_full',not v_free_only,'can_use_extension',not v_free_only,\n    'can_export',not v_free_only,'can_capture',not v_free_only,\n    'lite_enabled',true,'max_mst',1,'can_use_invoice_quota',false,\n    'bound_mst',v_member.bound_mst,\n    'first_lookup_at',v_member.first_lookup_at,\n    'last_lookup_at',v_member.last_lookup_at,\n    'lookup_count',v_member.lookup_count\n  );\nend;\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "3f3b2b6f86a1dca390a5cc782ef60c46",
+          "name": "autotax_tracuu_record_lookup_v2",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_tracuu_access_v1()"
+          ],
+          "callers": null,
+          "definer": true,
+          "signature": "autotax_tracuu_record_lookup_v2(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_tracuu_record_lookup_v2(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_mst text := regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n  v_bound text; v_tier jsonb; v_last timestamptz; v_count bigint;\nbegin\n  if v_user is null then raise exception 'authentication_required'; end if;\n  if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then\n    return jsonb_build_object('allowed',false,'reason','invalid_mst');\n  end if;\n  select bound_mst into v_bound from public.autotax_tracuu_free_v1\n   where user_id=v_user for update;\n  if not found then\n    return jsonb_build_object('allowed',false,'reason','tracuu_not_activated');\n  end if;\n  v_tier := public.autotax_tracuu_access_v1();\n  if not coalesce((v_tier->>'free_only')::boolean,false) then\n    return jsonb_build_object('allowed',false,'reason','tracuu_not_eligible');\n  end if;\n  if v_bound is not null and v_bound <> v_mst then\n    return jsonb_build_object('allowed',false,'reason','tracuu_mst_locked',\n       'bound_mst',v_bound);\n  end if;\n  update public.autotax_tracuu_free_v1\n    set bound_mst=coalesce(bound_mst,v_mst),\n        first_lookup_at=coalesce(first_lookup_at,now()),\n        last_lookup_at=now(),\n        lookup_count=lookup_count+1\n    where user_id=v_user and (bound_mst is null or bound_mst=v_mst)\n    returning last_lookup_at,lookup_count into v_last,v_count;\n  if not found then\n    return jsonb_build_object('allowed',false,'reason','tracuu_mst_locked');\n  end if;\n  return jsonb_build_object('allowed',true,'mst',v_mst,\n      'locked',true,'last_lookup_at',v_last,'lookup_count',v_count);\nend;\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "3e33418eff3b4a0d409675ee2bcdcbc5",
+          "name": "autotax_tracuu_verify_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_tracuu_access_v1()"
+          ],
+          "callers": null,
+          "definer": true,
+          "signature": "autotax_tracuu_verify_v1(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_tracuu_verify_v1(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_mst text := regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n  v_tier jsonb; v_bound text;\nbegin\n  if auth.uid() is null then raise exception 'authentication_required'; end if;\n  if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then\n    return jsonb_build_object('allowed',false,'reason','invalid_mst');\n  end if;\n  v_tier := public.autotax_tracuu_access_v1();\n  if not coalesce((v_tier->>'free_only')::boolean,false) then\n    return jsonb_build_object('allowed',false,'reason','tracuu_not_eligible');\n  end if;\n  v_bound := v_tier->>'bound_mst';\n  if v_bound is not null and v_bound <> v_mst then\n    return jsonb_build_object('allowed',false,'reason','tracuu_mst_locked',\n      'bound_mst',v_bound);\n  end if;\n  return jsonb_build_object('allowed',true,'reason','tracuu_view_only',\n    'mode','view_only','mst',v_mst,'bound_mst',v_bound,\n    'can_export',false,'can_capture',false,'can_use_extension',false,\n    'can_use_invoice_package',false);\nend;\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "366cb49576e5d581d31057f9b80b413c",
+          "name": "autotax_verify_session_mst_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_personal_verify_mst_v119(text)",
+            "autotax_share_authorized_v1(text)"
+          ],
+          "callers": [
+            "addon_verify_session_mst_v33(text)",
+            "autotax_cloud_private.personal_allowed(text)"
+          ],
+          "definer": true,
+          "signature": "autotax_verify_session_mst_v118(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_verify_session_mst_v118(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_mst text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n v_personal jsonb;\nbegin\n if auth.uid() is null then raise exception 'authentication_required';end if;\n v_personal:=public.autotax_personal_verify_mst_v119(v_mst);\n if v_personal->>'reason'='password_change_required' then return v_personal;end if;\n if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then return v_personal;end if;\n if coalesce((v_personal->>'allowed')::boolean,false) then return v_personal;end if;\n if public.autotax_share_authorized_v1(v_mst) then\n  return jsonb_build_object('allowed',true,'mode','mst','mst',v_mst,\n   'source','mst_share','reason','ok','shared_readonly',true);\n end if;\n return v_personal;\nend $function$\n"
+        }
+      ],
+      "read_only": "on"
+    },
+    "lggtdlxztweyyzdcjkbg": {
+      "functions": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "d1d72be99afc04d9ffcee123e14c87e9",
+          "name": "addon_is_admin",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": null,
+          "callers": [
+            "addon_admin_adjust_package_lot_v32(uuid,text,text)",
+            "addon_admin_compensate_failed_order_v32(uuid,text)",
+            "addon_admin_create_gift(integer,timestamp with time zone)",
+            "addon_admin_create_package(text,text,text,integer,bigint,text,integer)",
+            "addon_admin_create_package_unlock(text,timestamp with time zone)",
+            "addon_admin_delete_custom_package(text)",
+            "addon_admin_delete_gift(uuid)",
+            "addon_admin_feedback_delete(uuid)",
+            "addon_admin_feedback_delete_reply(uuid)",
+            "addon_admin_feedback_list()",
+            "addon_admin_feedback_reply(uuid,text)",
+            "addon_admin_grant(uuid,text)",
+            "addon_admin_grant_package_v32(uuid,text)",
+            "addon_admin_hide_package_history_v32(text,text,boolean,text)",
+            "addon_admin_list_gifts()",
+            "addon_admin_list_logs(integer)",
+            "addon_admin_list_mst_assignments(uuid)",
+            "addon_admin_list_package_history_v32()",
+            "addon_admin_list_package_unlocks()",
+            "addon_admin_list_packages()",
+            "addon_admin_list_users(text)",
+            "addon_admin_list_users_v32(text)",
+            "addon_admin_package_transactions_v32(integer,text,uuid)",
+            "addon_admin_publish_announcement(text,text,boolean)",
+            "addon_admin_reset_vault(uuid)",
+            "addon_admin_revoke_subscription(uuid)",
+            "addon_admin_search_package_transactions_v32(integer,text,uuid,text)",
+            "addon_admin_set_gift_active(uuid,boolean)",
+            "addon_admin_set_mst_profile_name(uuid,text,text)",
+            "addon_admin_set_package_active(text,boolean)",
+            "addon_admin_set_package_price(text,bigint)",
+            "addon_admin_set_package_terms(text,integer)",
+            "addon_admin_set_package_unlock_active(uuid,boolean)",
+            "addon_admin_set_price(text,bigint)",
+            "addon_admin_set_usage_mode_v120(uuid,text)",
+            "addon_unlink_mst(text,uuid)",
+            "autotax_admin_compensate_failed_order_v118(uuid,text)",
+            "autotax_admin_create_discount_v119(text,text,bigint,integer,timestamp with time zone)",
+            "autotax_admin_create_package_v118(text,text,text,integer,bigint,text,integer,integer,integer)",
+            "autotax_admin_list_discounts_v119()",
+            "autotax_admin_set_discount_active_v119(text,boolean)",
+            "autotax_admin_update_package_v118(text,bigint,integer,integer,integer)",
+            "autotax_admin_user_names_v120()",
+            "autotax_issuer_footer_admin_list_v3()",
+            "autotax_issuer_footer_admin_update_v3(text,text,text,text,jsonb)",
+            "autotax_issuer_reference_admin_list_v1()",
+            "autotax_issuer_reference_admin_pending_v2()",
+            "autotax_issuer_reference_admin_resolve_v2(text,text,text,text,text)",
+            "autotax_issuer_reference_admin_update_v1(text,jsonb)",
+            "autotax_admin_update_discount_v12304(text,text,bigint,integer,timestamp with time zone)",
+            "autotax_admin_delete_discount_v12304(text)",
+            "autotax_admin_grant_selected_msts_v127(uuid,text,text[])",
+            "autotax_tracuu_access_v1()"
+          ],
+          "definer": true,
+          "signature": "addon_is_admin()",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_is_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1 from public.addon_admins\r\n    where user_id = (select auth.uid())\r\n  );\r\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "1ff968b641598425ba899e97df7544f1",
+          "name": "addon_verify_session_mst_v33",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_verify_session_mst_v118(text)"
+          ],
+          "callers": [
+            "autotax_personal_claim_invoice_quota_v119(jsonb)",
+            "addon_authorize_mst(text)"
+          ],
+          "definer": true,
+          "signature": "addon_verify_session_mst_v33(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_verify_session_mst_v33(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'authentication_required';END IF;\nRETURN public.autotax_verify_session_mst_v118(p_mst);END $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "c8e2f416ada97011ca3ec5b37e45dade",
+          "name": "autotax_claim_invoice_quota_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_personal_claim_invoice_quota_v119(jsonb)",
+            "autotax_share_authorized_v1(text)"
+          ],
+          "callers": [
+            "addon_claim_invoice_quota(jsonb)",
+            "addon_record_invoice_download(jsonb)"
+          ],
+          "definer": true,
+          "signature": "autotax_claim_invoice_quota_v118(jsonb)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_claim_invoice_quota_v118(p_items jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); item jsonb; v_mst text; v_form text; v_series text; v_number text;\n personal_items jsonb:='[]'::jsonb; shared_items jsonb:='[]'::jsonb;\n personal_result jsonb:='{}'::jsonb; denied_items jsonb:='[]'::jsonb;\n can_use_personal boolean; v_shared_new integer:=0; v_shared_seen integer:=0;\n v_personal_denied integer:=0;\nbegin\n if u is null then raise exception 'authentication_required';end if;\n if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'invalid_items';end if;\n if jsonb_array_length(p_items)>250 then raise exception 'too_many_invoice_items';end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,774219));\n for item in select value from jsonb_array_elements(p_items) loop\n  v_mst:=regexp_replace(coalesce(item->>'mst',''),'[^0-9]','','g');\n  v_form:=left(trim(coalesce(item->>'form_code','')),100);\n  v_series:=left(trim(coalesce(item->>'series','')),100);\n  v_number:=left(trim(coalesce(item->>'invoice_number','')),100);\n  if v_mst~'^([0-9]{10}|[0-9]{12}|[0-9]{13})$'\n     and v_form<>'' and v_number<>''\n     and public.autotax_share_authorized_v1(v_mst) then\n   if exists(select 1 from public.addon_invoice_seen_v117 si\n     where si.user_id=u and si.mst=v_mst and si.form_code=v_form\n       and si.series=v_series and si.invoice_number=v_number) then\n     v_shared_seen:=v_shared_seen+1;\n   else\n     v_shared_new:=v_shared_new+1;\n   end if;\n   insert into public.addon_invoice_seen_v117(user_id,mst,form_code,series,invoice_number,first_mode)\n   values(u,v_mst,v_form,v_series,v_number,'mst') on conflict do nothing;\n   shared_items:=shared_items||jsonb_build_array(item);\n  else\n   personal_items:=personal_items||jsonb_build_array(item);\n  end if;\n end loop;\n if jsonb_array_length(personal_items)>0 then\n  select exists(select 1 from public.addon_package_lots l\n    where l.user_id=u and l.family in ('mst','invoice')\n    and (l.expires_at is null or l.expires_at>now()))\n   into can_use_personal;\n  if can_use_personal then\n    begin\n      personal_result:=public.autotax_personal_claim_invoice_quota_v119(personal_items);\n    exception when others then\n      if sqlerrm in ('invoice_package_expired','mst_package_expired') then\n       personal_result:='{}'::jsonb;\n       denied_items:=personal_items;\n       v_personal_denied:=jsonb_array_length(personal_items);\n      else\n       raise;\n      end if;\n    end;\n  else\n    denied_items:=personal_items;\n    v_personal_denied:=jsonb_array_length(personal_items);\n  end if;\n end if;\n select regexp_replace(coalesce(x->>'mst',''),'[^0-9]','','g') into v_mst\n from jsonb_array_elements(coalesce(personal_result->'allowed_items','[]'::jsonb)||shared_items) with ordinality as t(x,n)\n where coalesce(x->>'mst','')<>'' order by n desc limit 1;\n if v_mst~'^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then\n  update public.autotax_tracuu_free_v1 set last_paid_mst=v_mst,last_paid_lookup_at=now() where user_id=u;\n end if;\n return jsonb_build_object(\n  'deducted',coalesce((personal_result->>'deducted')::integer,0),\n  'personal_deducted',coalesce((personal_result->>'deducted')::integer,0),\n  'shared_reads',v_shared_new,\n  'previously_deducted',coalesce((personal_result->>'previously_deducted')::integer,0)+v_shared_seen,\n  'recorded_without_charge',coalesce((personal_result->>'recorded_without_charge')::integer,0)+v_shared_new,\n  'denied',coalesce((personal_result->>'denied')::integer,0)+v_personal_denied,\n  'allowed_items',coalesce(personal_result->'allowed_items','[]'::jsonb)||shared_items,\n  'denied_items',coalesce(personal_result->'denied_items','[]'::jsonb)||denied_items,\n  'mode',coalesce(personal_result->>'mode','mst')\n );\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "3a7995ec20414fabd5cc25180f2475a8",
+          "name": "autotax_free_invoice_quota_v120",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_tracuu_access_v1()"
+          ],
+          "callers": null,
+          "definer": true,
+          "signature": "autotax_free_invoice_quota_v120(text,jsonb,boolean)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_free_invoice_quota_v120(p_mst text, p_keys jsonb, p_claim boolean DEFAULT true)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n mon date:=date_trunc('month',now() at time zone 'Asia/Ho_Chi_Minh')::date;\n b text; tier jsonb; k jsonb; item jsonb; idx bigint; n integer; allowed jsonb:='[]'::jsonb;\nbegin\n if u is null then raise exception 'authentication_required';end if;\n if m !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' or p_keys is null or jsonb_typeof(p_keys)<>'array' then raise exception 'invalid_invoice_request';end if;\n if jsonb_array_length(p_keys)>1000 then raise exception 'invalid_invoice_request';end if;\n tier:=public.autotax_tracuu_access_v1();\n select t.bound_mst into b from public.autotax_tracuu_free_v1 t where t.user_id=u for update;\n if not found or b is distinct from m then return jsonb_build_object('allowed_indexes',allowed,'reason','tracuu_mst_locked');end if;\n if not coalesce((tier->>'free_only')::boolean,false) then return jsonb_build_object('allowed_indexes',allowed,'reason','tracuu_not_eligible');end if;\n select count(*) into n from public.autotax_free_invoice_monthly_v120 q where q.user_id=u and q.month_start=mon;\n for item,idx in select value,ordinality from jsonb_array_elements(p_keys) with ordinality loop\n  if jsonb_typeof(item)<>'array' then continue;end if;\n  if jsonb_array_length(item)<>4 or length(item::text)>300 then continue;end if;\n  if coalesce(item->>0,'') !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' or coalesce(item->>1,'')='' or coalesce(item->>3,'')='' then continue;end if;\n  k:=jsonb_build_array(item->>0,btrim(item->>1),upper(btrim(coalesce(item->>2,''))),regexp_replace(btrim(item->>3),'^0+(?=[0-9])',''));\n  if exists(select 1 from public.autotax_free_invoice_monthly_v120 q where q.user_id=u and q.month_start=mon and q.invoice_key=k) then\n   allowed:=allowed||jsonb_build_array(idx-1);\n  elsif p_claim and n<20 then\n   insert into public.autotax_free_invoice_monthly_v120(user_id,month_start,invoice_key) values(u,mon,k);\n   n:=n+1;allowed:=allowed||jsonb_build_array(idx-1);\n  end if;\n end loop;\n return jsonb_build_object('allowed_indexes',allowed,'used',n,'limit',20,'remaining',greatest(0,20-n),'month_start',mon);\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "0a0d22a0b86e7029de2854775c74951e",
+          "name": "autotax_my_entitlements_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_personal_entitlements_v119()",
+            "autotax_share_profiles_v1()"
+          ],
+          "callers": [
+            "addon_my_entitlements()",
+            "autotax_set_usage_mode_v118(text)",
+            "autotax_tracuu_access_v1()"
+          ],
+          "definer": true,
+          "signature": "autotax_my_entitlements_v118()",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_my_entitlements_v118()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n v_base jsonb; v_shared jsonb; v_numbers jsonb;\n v_mode text; v_stored text; v_mst boolean; v_invoice boolean; v_own_mst bigint; v_invoice_left bigint;\n v_options jsonb;\nbegin\n if auth.uid() is null then raise exception 'authentication_required'; end if;\n v_base:=public.autotax_personal_entitlements_v119();\n v_shared:=coalesce(public.autotax_share_profiles_v1(),'[]'::jsonb);\n select coalesce(jsonb_agg(distinct item->>'mst'),'[]'::jsonb) into v_numbers\n  from jsonb_array_elements(v_shared) item where item->>'mst' is not null;\n v_own_mst:=coalesce((v_base#>>'{packages,mst,active_quantity}')::bigint,0);\n v_invoice_left:=coalesce((v_base#>>'{packages,invoice,remaining}')::bigint,0);\n v_mst:=v_own_mst>0 or jsonb_array_length(v_shared)>0;\n v_invoice:=v_invoice_left>0;\n v_mode:=coalesce((select mode from public.addon_usage_modes where user_id=auth.uid()),v_base->>'mode','mst');\n if v_mode='mst' and not v_mst and v_invoice then v_mode:='invoice'; end if;\n if v_mode='invoice' and not v_invoice and v_mst then v_mode:='mst'; end if;\n select mode into v_stored from public.addon_usage_modes where user_id=auth.uid();\n if v_stored is distinct from v_mode then\n  insert into public.addon_usage_modes(user_id,mode) values(auth.uid(),v_mode)\n  on conflict(user_id) do update set mode=excluded.mode,updated_at=now()\n   where public.addon_usage_modes.mode is distinct from excluded.mode;\n end if;\n v_options:=case when v_mst and v_invoice then '[\"mst\",\"invoice\"]'::jsonb\n     when v_mst then '[\"mst\"]'::jsonb\n     when v_invoice then '[\"invoice\"]'::jsonb\n     else jsonb_build_array(v_mode) end;\n return v_base||jsonb_build_object(\n  'mode',v_mode,'mode_options',v_options,\n  'available_mst',v_mst,'available_invoice',v_invoice,\n  'share_profiles',v_shared,'share_mst_allowed',v_numbers,\n  'allowed',case when v_mode='mst' then v_mst\n    else coalesce((v_base->>'allowed')::boolean,false) end,\n  'can_download_new_invoices',\n    (coalesce((v_base->>'can_download_new_invoices')::boolean,false)\n      or (v_mode='mst' and v_mst))\n );\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "03c85a4de494fc642f79a71889d19467",
+          "name": "autotax_personal_claim_invoice_quota_v119",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "addon_verify_session_mst_v33(text)"
+          ],
+          "callers": [
+            "autotax_claim_invoice_quota_v118(jsonb)"
+          ],
+          "definer": true,
+          "signature": "autotax_personal_claim_invoice_quota_v119(jsonb)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_personal_claim_invoice_quota_v119(p_items jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid := auth.uid();\n item jsonb;\n v_mst text; v_direction text; v_form text; v_series text; v_invoice text;\n v_mode text; v_auth jsonb;\n v_new integer:=0; v_seen integer:=0; v_denied integer:=0; v_free integer:=0;\n v_lot uuid;\n v_keys jsonb:='[]'::jsonb;\n v_denied_keys jsonb:='[]'::jsonb;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'invalid_items'; end if;\n if jsonb_array_length(p_items)>250 then raise exception 'too_many_invoice_items'; end if;\n select coalesce(\n  (select mode from public.addon_usage_modes where user_id=u),\n  (case when exists(select 1 from public.addon_package_lots\n      where user_id=u and family='invoice')\n    and not exists(select 1 from public.addon_package_lots\n      where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n    then 'invoice' else 'mst' end)\n ) into v_mode;\n if v_mode='mst'\n    and not exists(select 1 from public.addon_package_lots where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n    and exists(select 1 from public.addon_package_lots where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n then v_mode:='invoice';\n elsif v_mode='invoice'\n    and not exists(select 1 from public.addon_package_lots where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n    and exists(select 1 from public.addon_package_lots where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n then v_mode:='mst';\n end if;\n if v_mode='invoice' and not exists(\n  select 1 from public.addon_package_lots\n   where user_id=u and family='invoice' and (expires_at is null or expires_at>now())\n ) then raise exception 'invoice_package_expired'; end if;\n if v_mode='mst' and not exists(\n  select 1 from public.addon_package_lots\n   where user_id=u and family='mst' and (expires_at is null or expires_at>now())\n ) then raise exception 'mst_package_expired'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text, 774219));\n for item in select value from jsonb_array_elements(p_items) loop\n  v_mst:=regexp_replace(trim(coalesce(item->>'mst','')),'[^0-9]','','g');\n  v_direction:=left(trim(coalesce(item->>'direction','')),40);\n  v_form:=left(trim(coalesce(item->>'form_code','')),100);\n  v_series:=left(trim(coalesce(item->>'series','')),100);\n  v_invoice:=left(trim(coalesce(item->>'invoice_number','')),100);\n  if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'\n    or v_invoice='' or v_form='' then\n   v_denied:=v_denied+1;\n   v_denied_keys:=v_denied_keys||jsonb_build_array(item);\n   continue;\n  end if;\n  if v_mode='mst' then\n   v_auth:=public.addon_verify_session_mst_v33(v_mst);\n   if coalesce((v_auth->>'allowed')::boolean,false) is not true then\n    v_denied:=v_denied+1;\n    v_denied_keys:=v_denied_keys||jsonb_build_array(item);\n    continue;\n   end if;\n  end if;\n  if exists(select 1 from public.addon_invoice_seen_v117 s\n   where s.user_id=u and s.mst=v_mst and s.form_code=v_form\n    and s.series=v_series and s.invoice_number=v_invoice)\n   or exists(select 1 from public.addon_invoice_deductions d\n   where d.user_id=u and d.mst=v_mst and d.form_code=v_form\n    and d.series=v_series and d.invoice_number=v_invoice) then\n   v_seen:=v_seen+1;\n   insert into public.addon_invoice_seen_v117(\n    user_id,mst,form_code,series,invoice_number,first_mode)\n   values(u,v_mst,v_form,v_series,v_invoice,v_mode)\n   on conflict do nothing;\n   v_keys:=v_keys||jsonb_build_array(item);\n   continue;\n  end if;\n  if v_mode='mst' then\n   insert into public.addon_invoice_seen_v117(\n    user_id,mst,form_code,series,invoice_number,first_mode)\n   values(u,v_mst,v_form,v_series,v_invoice,'mst')\n   on conflict do nothing;\n   v_free:=v_free+1;\n   v_keys:=v_keys||jsonb_build_array(item);\n   continue;\n  end if;\n  v_lot:=null;\n  select id into v_lot from public.addon_package_lots\n   where user_id=u and family='invoice' and remaining>0\n     and (expires_at is null or expires_at>now())\n   order by created_at,id for update limit 1;\n  if v_lot is null then\n   v_denied:=v_denied+1;\n   v_denied_keys:=v_denied_keys||jsonb_build_array(item);\n   continue;\n  end if;\n  update public.addon_package_lots set remaining=remaining-1 where id=v_lot;\n  insert into public.addon_invoice_deductions(user_id,mst,direction,form_code,series,invoice_number)\n  values(u,v_mst,v_direction,v_form,v_series,v_invoice)\n  on conflict do nothing;\n  insert into public.addon_invoice_seen_v117(user_id,mst,form_code,series,invoice_number,first_mode)\n  values(u,v_mst,v_form,v_series,v_invoice,'invoice') on conflict do nothing;\n  v_new:=v_new+1;\n  v_keys:=v_keys||jsonb_build_array(item);\n end loop;\n return jsonb_build_object(\n  'deducted',v_new,'previously_deducted',v_seen,\n  'recorded_without_charge',v_free,'mode',v_mode,\n  'denied',v_denied,'allowed_items',v_keys,'denied_items',v_denied_keys\n );\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "1df932e78bcbbb7e1ab4ccccea6cda45",
+          "name": "autotax_personal_entitlements_v119",
+          "owner": "postgres",
+          "config": [
+            "search_path=public, auth"
+          ],
+          "callees": null,
+          "callers": [
+            "autotax_my_entitlements_v118()"
+          ],
+          "definer": true,
+          "signature": "autotax_personal_entitlements_v119()",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_personal_entitlements_v119()\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\ndeclare\n u uuid:=auth.uid();\n inv jsonb;ms jsonb;v_mode text;\n v_invoice_remaining bigint;v_invoice_purchased bigint;v_mst_capacity bigint;\n v_nearest timestamptz;v_expiring bigint;\n v_has_history boolean;v_trial_used boolean;v_ever_had_package boolean;v_trial_expires timestamptz;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n select jsonb_build_object('remaining',coalesce(sum(remaining),0),\n   'purchased',coalesce(sum(quantity),0)),coalesce(sum(remaining),0),coalesce(sum(quantity),0)\n into inv,v_invoice_remaining,v_invoice_purchased\n from public.addon_package_lots where user_id=u and family='invoice'\n  and (expires_at is null or expires_at>now());\n select (exists(select 1 from public.addon_invoice_deductions where user_id=u) or exists(select 1 from public.addon_invoice_seen_v117 where user_id=u))\n   and exists(select 1 from public.addon_package_lots\n      where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n into v_has_history;\n select (\n  exists(select 1 from public.addon_package_lots where user_id=u)\n  or exists(select 1 from public.addon_package_revocations where user_id=u)\n ) into v_ever_had_package;\n select exists(select 1 from public.addon_trial_email_registry\n  where first_user_id=u or email_normalized=\n   (select lower(btrim(email)) from auth.users where id=u)) into v_trial_used;\n select max(expires_at) into v_trial_expires from public.addon_package_lots\n where user_id=u and grant_kind='trial';\n select min(expires_at) into v_nearest from public.addon_package_lots\n where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n select coalesce(sum(quantity),0) into v_expiring from public.addon_package_lots\n where user_id=u and family='mst' and expires_at::date=v_nearest::date and expires_at>now();\n select jsonb_build_object('active_quantity',coalesce(sum(quantity),0),\n  'nearest_expiry',v_nearest,'farthest_expiry',max(expires_at),\n  'expiring_quantity',v_expiring),coalesce(sum(quantity),0)\n into ms,v_mst_capacity from public.addon_package_lots\n where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n select mode into v_mode from public.addon_usage_modes where user_id=u;\n if v_mode is null then\n  v_mode:=case when (v_invoice_purchased>0 or v_has_history)\n   and v_mst_capacity=0 then 'invoice' else 'mst' end;\n end if;\n return jsonb_build_object(\n  'allowed',case when v_mode='invoice'\n    then v_invoice_remaining>0 or v_has_history else v_mst_capacity>0 end,\n  'can_download_new_invoices',v_invoice_remaining>0,\n  'can_reread_charged_invoices',v_has_history,\n  'trial_used',v_trial_used,'trial_expires_at',v_trial_expires,\n  'ever_had_package',v_ever_had_package,\n  'packages',jsonb_build_object('invoice',inv,'mst',ms),\n  'mode',v_mode,'updated_at',now());\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "d5c68b48136c05f0689bd8f8e2039ee4",
+          "name": "autotax_personal_verify_mst_v119",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": null,
+          "callers": [
+            "autotax_verify_session_mst_v118(text)"
+          ],
+          "definer": true,
+          "signature": "autotax_personal_verify_mst_v119(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_personal_verify_mst_v119(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n selected_mode text; cap int; rank_no bigint; can_invoice boolean;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if exists(select 1 from auth.users a where a.id=u\n   and a.raw_app_meta_data->>'autotax_force_password_change'='true') then\n  return jsonb_build_object('allowed',false,'mst',m,\n   'reason','password_change_required');\n end if;\n if m !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then\n  return jsonb_build_object('allowed',false,'mst',m,'reason','invalid_mst');\n end if;\n select coalesce(\n  (select mode from public.addon_usage_modes where user_id=u),\n  (case when exists(select 1 from public.addon_package_lots\n     where user_id=u and family='invoice')\n   and not exists(select 1 from public.addon_package_lots\n     where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n    then 'invoice' else 'mst' end)\n ) into selected_mode;\n if selected_mode='mst'\n   and not exists(select 1 from public.addon_package_lots where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n   and exists(select 1 from public.addon_package_lots where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n then selected_mode:='invoice';\n elsif selected_mode='invoice'\n   and not exists(select 1 from public.addon_package_lots where user_id=u and family='invoice' and (expires_at is null or expires_at>now()))\n   and exists(select 1 from public.addon_package_lots where user_id=u and family='mst' and (expires_at is null or expires_at>now()))\n then selected_mode:='mst';\n end if;\n if selected_mode='invoice' then\n  select exists(select 1 from public.addon_package_lots\n    where user_id=u and family='invoice' and remaining>0\n     and (expires_at is null or expires_at>now()))\n    or ((exists(select 1 from public.addon_invoice_deductions where user_id=u) or exists(select 1 from public.addon_invoice_seen_v117 where user_id=u))\n      and exists(select 1 from public.addon_package_lots\n       where user_id=u and family='invoice' and (expires_at is null or expires_at>now())))\n  into can_invoice;\n  return jsonb_build_object('allowed',can_invoice,'mode','invoice','mst',m,\n   'reason',case when can_invoice then 'ok' else 'invoice_package_required' end);\n end if;\n select coalesce(sum(quantity),0)::int into cap from public.addon_package_lots\n  where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n if cap=0 then\n  return jsonb_build_object('allowed',false,'mode','mst','mst',m,'capacity',0,\n   'reason','mst_package_expired');\n end if;\n if not exists(select 1 from public.addon_mst_assignments\n  where user_id=u and mst=m and mst_allowed=true) then\n  return jsonb_build_object('allowed',false,'mode','mst','mst',m,\n   'capacity',cap,'reason','mst_not_whitelisted');\n end if;\n select count(*) into rank_no from public.addon_mst_assignments\n where user_id=u and mst_allowed=true and id<=(\n  select id from public.addon_mst_assignments where user_id=u and mst=m\n );\n return jsonb_build_object('allowed',rank_no<=cap,'mode','mst','mst',m,\n  'capacity',cap,'assigned_rank',rank_no,\n  'reason',case when rank_no<=cap then 'ok' else 'mst_capacity_reduced' end);\nend\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "d7fa3499a3826c07f88a1d480be7e392",
+          "name": "autotax_share_authorized_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": null,
+          "callers": [
+            "autotax_claim_invoice_quota_v118(jsonb)",
+            "autotax_mst_consent_decide_v128(text,boolean)",
+            "autotax_mst_consent_status_v128(text)",
+            "autotax_verify_session_mst_v118(text)",
+            "autotax_share_password_read_v1(text)",
+            "autotax_mst_permission_set_v129(text,boolean)"
+          ],
+          "definer": true,
+          "signature": "autotax_share_authorized_v1(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_share_authorized_v1(p_mst text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select auth.uid() is not null and exists(\n  select 1 from public.autotax_share_members_v1 m\n  join public.autotax_share_groups_v1 g on g.id=m.group_id\n  join public.addon_mst_assignments a\n    on a.user_id=g.owner_id and a.mst=p_mst and a.mst_allowed=true\n  where m.user_id=auth.uid() and m.status='active'\n    and p_mst=any(m.shared_msts)\n    and exists(select 1 from public.addon_package_lots l\n      where l.user_id=g.owner_id and l.family='mst'\n      and l.quantity>0 and (l.expires_at is null or l.expires_at>now()))\n );\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "b73e59cda5bd519e23077e504bfc2a8c",
+          "name": "autotax_share_profiles_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": null,
+          "callers": [
+            "autotax_my_entitlements_v118()"
+          ],
+          "definer": true,
+          "signature": "autotax_share_profiles_v1()",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_share_profiles_v1()\n RETURNS jsonb\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select coalesce(jsonb_agg(distinct jsonb_build_object(\n  'group_id',g.id,'owner_id',g.owner_id,'mst',a.mst,'display_name',\n  coalesce(nullif(a.display_name,''),a.mst),\n  'shared_readonly',true,\n  'password_shared',exists(select 1 from autotax_private.mst_share_credentials_v1 c\n    where c.group_id=g.id and c.mst=a.mst)\n )),'[]'::jsonb)\n from public.autotax_share_members_v1 m\n join public.autotax_share_groups_v1 g on g.id=m.group_id\n join public.addon_mst_assignments a\n   on a.user_id=g.owner_id and a.mst=any(m.shared_msts) and a.mst_allowed=true\n where m.user_id=auth.uid() and m.status='active'\n   and exists(select 1 from public.addon_package_lots l\n    where l.user_id=g.owner_id and l.family='mst'\n    and l.quantity>0 and (l.expires_at is null or l.expires_at>now()));\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "57cb763214ab5b163b54b3e6aabd350a",
+          "name": "autotax_tracuu_access_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_my_entitlements_v118()",
+            "addon_is_admin()"
+          ],
+          "callers": [
+            "autotax_tracuu_verify_v1(text)",
+            "autotax_tracuu_record_lookup_v2(text)",
+            "autotax_free_invoice_quota_v120(text,jsonb,boolean)"
+          ],
+          "definer": true,
+          "signature": "autotax_tracuu_access_v1()",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_tracuu_access_v1()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid := auth.uid(); v_member record;\n  v_ent jsonb; v_paid boolean := false; v_free_only boolean := false;\nbegin\n  if v_user is null then raise exception 'authentication_required'; end if;\n  select t.bound_mst,t.first_lookup_at,t.last_lookup_at,t.lookup_count,t.last_paid_mst\n    into v_member from public.autotax_tracuu_free_v1 t where t.user_id=v_user;\n  if not found then\n    insert into public.autotax_tracuu_free_v1(user_id) values(v_user) on conflict(user_id) do nothing;\n    select t.bound_mst,t.first_lookup_at,t.last_lookup_at,t.lookup_count,t.last_paid_mst\n      into v_member from public.autotax_tracuu_free_v1 t where t.user_id=v_user;\n  end if;\n  v_ent := public.autotax_my_entitlements_v118();\n  v_paid :=\n      coalesce(public.addon_is_admin(),false)\n   or coalesce((v_ent->>'available_invoice')::boolean,false)\n   or coalesce((v_ent->>'available_mst')::boolean,false)\n   or coalesce((v_ent->>'can_reread_charged_invoices')::boolean,false)\n   or exists (\n     select 1 from public.addon_package_lots l\n     where l.user_id=v_user and l.family in ('mst','invoice','combo')\n       and (l.expires_at is null or l.expires_at>now())\n\n   );\n  v_free_only := not v_paid;\n  if v_free_only and v_member.last_paid_mst is not null and v_member.bound_mst is distinct from v_member.last_paid_mst then\n    update public.autotax_tracuu_free_v1 set bound_mst=last_paid_mst where user_id=v_user;\n    v_member.bound_mst:=v_member.last_paid_mst;\n  end if;\n  return jsonb_build_object(\n    'code','TRACUU','price_vnd',0,'free_active',v_free_only,\n    'free_only',v_free_only,'paid_active',v_paid,\n    'can_use_full',true,'can_use_extension',not v_free_only,\n    'can_export',not v_free_only,'can_capture',not v_free_only,\n    'lite_enabled',true,'max_mst',1,'can_use_invoice_quota',false,\n    'bound_mst',case when v_free_only then v_member.bound_mst else null end,\n    'first_lookup_at',v_member.first_lookup_at,\n    'last_lookup_at',v_member.last_lookup_at,\n    'lookup_count',v_member.lookup_count,\n    'monthly_invoice_limit',20,\n    'monthly_invoice_used',(select count(*) from public.autotax_free_invoice_monthly_v120 q where q.user_id=v_user and q.month_start=date_trunc('month',now() at time zone 'Asia/Ho_Chi_Minh')::date),\n    'monthly_invoice_remaining',greatest(0,20-(select count(*) from public.autotax_free_invoice_monthly_v120 q where q.user_id=v_user and q.month_start=date_trunc('month',now() at time zone 'Asia/Ho_Chi_Minh')::date))\n  );\nend;\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "36e521cf78603709bdcd16ea32be5f8b",
+          "name": "autotax_tracuu_record_lookup_v2",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_verify_session_mst_v118(text)",
+            "autotax_tracuu_access_v1()"
+          ],
+          "callers": null,
+          "definer": true,
+          "signature": "autotax_tracuu_record_lookup_v2(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_tracuu_record_lookup_v2(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_mst text := regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n  v_bound text; v_tier jsonb; v_last timestamptz; v_count bigint;\nbegin\n  if v_user is null then raise exception 'authentication_required'; end if;\n  if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then\n    return jsonb_build_object('allowed',false,'reason','invalid_mst');\n  end if;\n  v_tier := public.autotax_tracuu_access_v1();\n  select bound_mst into v_bound from public.autotax_tracuu_free_v1\n   where user_id=v_user for update;\n  if not found then\n    return jsonb_build_object('allowed',false,'reason','tracuu_not_activated');\n  end if;\n  if not coalesce((v_tier->>'free_only')::boolean,false) then\n    if not coalesce((public.autotax_verify_session_mst_v118(v_mst)->>'allowed')::boolean,false) then\n      return jsonb_build_object('allowed',false,'reason','mst_not_authorized');\n    end if;\n    update public.autotax_tracuu_free_v1 set last_paid_mst=v_mst,last_paid_lookup_at=now() where user_id=v_user;\n    return jsonb_build_object('allowed',true,'mst',v_mst,'locked',false,'paid_active',true);\n  end if;\n  if v_bound is not null and v_bound <> v_mst then\n    return jsonb_build_object('allowed',false,'reason','tracuu_mst_locked',\n       'bound_mst',v_bound);\n  end if;\n  update public.autotax_tracuu_free_v1\n    set bound_mst=coalesce(bound_mst,v_mst),\n        first_lookup_at=coalesce(first_lookup_at,now()),\n        last_lookup_at=now(),\n        lookup_count=lookup_count+1\n    where user_id=v_user and (bound_mst is null or bound_mst=v_mst)\n    returning last_lookup_at,lookup_count into v_last,v_count;\n  if not found then\n    return jsonb_build_object('allowed',false,'reason','tracuu_mst_locked');\n  end if;\n  return jsonb_build_object('allowed',true,'mst',v_mst,\n      'locked',true,'last_lookup_at',v_last,'lookup_count',v_count);\nend;\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "3e33418eff3b4a0d409675ee2bcdcbc5",
+          "name": "autotax_tracuu_verify_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_tracuu_access_v1()"
+          ],
+          "callers": null,
+          "definer": true,
+          "signature": "autotax_tracuu_verify_v1(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_tracuu_verify_v1(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_mst text := regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n  v_tier jsonb; v_bound text;\nbegin\n  if auth.uid() is null then raise exception 'authentication_required'; end if;\n  if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then\n    return jsonb_build_object('allowed',false,'reason','invalid_mst');\n  end if;\n  v_tier := public.autotax_tracuu_access_v1();\n  if not coalesce((v_tier->>'free_only')::boolean,false) then\n    return jsonb_build_object('allowed',false,'reason','tracuu_not_eligible');\n  end if;\n  v_bound := v_tier->>'bound_mst';\n  if v_bound is not null and v_bound <> v_mst then\n    return jsonb_build_object('allowed',false,'reason','tracuu_mst_locked',\n      'bound_mst',v_bound);\n  end if;\n  return jsonb_build_object('allowed',true,'reason','tracuu_view_only',\n    'mode','view_only','mst',v_mst,'bound_mst',v_bound,\n    'can_export',false,'can_capture',false,'can_use_extension',false,\n    'can_use_invoice_package',false);\nend;\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "366cb49576e5d581d31057f9b80b413c",
+          "name": "autotax_verify_session_mst_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "callees": [
+            "autotax_personal_verify_mst_v119(text)",
+            "autotax_share_authorized_v1(text)"
+          ],
+          "callers": [
+            "addon_verify_session_mst_v33(text)",
+            "autotax_tracuu_record_lookup_v2(text)",
+            "autotax_cloud_private.personal_allowed(text)"
+          ],
+          "definer": true,
+          "signature": "autotax_verify_session_mst_v118(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_verify_session_mst_v118(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_mst text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n v_personal jsonb;\nbegin\n if auth.uid() is null then raise exception 'authentication_required';end if;\n v_personal:=public.autotax_personal_verify_mst_v119(v_mst);\n if v_personal->>'reason'='password_change_required' then return v_personal;end if;\n if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then return v_personal;end if;\n if coalesce((v_personal->>'allowed')::boolean,false) then return v_personal;end if;\n if public.autotax_share_authorized_v1(v_mst) then\n  return jsonb_build_object('allowed',true,'mode','mst','mst',v_mst,\n   'source','mst_share','reason','ok','shared_readonly',true);\n end if;\n return v_personal;\nend $function$\n"
+        }
+      ],
+      "read_only": "on"
+    }
+  }
+}
