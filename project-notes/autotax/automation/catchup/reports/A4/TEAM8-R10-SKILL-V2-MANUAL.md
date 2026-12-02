@@ -1,0 +1,2 @@
+# A4-R10-SQL-PREP-01 — SKILL V2 MANUAL — CLAIMED
+Pack intake e46fb9438b54568e51d16025710ab0d7c7eed2b1 tree84309c55725bf25a5490fac54fd7cd58c82e225a; A8 Smooth v2 handoff blob4b995212297745c97989ed000f4299d5fbec1aff. Previous manual closed via CAS da99d2896bde4ff1253828c69bc197ee20f95812. No scheduled slot claimed. Continue bounded offline SQL protocol review and synthetic model, no database execution, no shared product writer. TEST/NO-GO.
