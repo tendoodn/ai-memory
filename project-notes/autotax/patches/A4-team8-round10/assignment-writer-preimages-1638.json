@@ -1,0 +1,1239 @@
+{
+  "query": "BEGIN READ ONLY;\nWITH f AS (SELECT p.oid,n.nspname,p.proname,p.prosrc,p.proacl,p.prosecdef,p.proconfig,pg_get_userbyid(p.proowner) owner,md5(pg_get_functiondef(p.oid)) hash,pg_get_function_identity_arguments(p.oid) args FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE p.prokind='f' AND n.nspname NOT IN ('pg_catalog','information_schema') AND (p.prosrc ~* '\\maddon_mst_assignments\\M' OR p.prosrc ~* '\\mautotax_mst_consent_v128\\M')),\nhits AS (SELECT f.*, regexp_matches(f.prosrc,'\\m(insert\\s+into|update|delete\\s+from|truncate(?:\\s+table)?|merge\\s+into)\\s+(?:public\\s*\\.\\s*)?\"?(addon_mst_assignments|autotax_mst_consent_v128)\"?\\M','gi') hit FROM f)\nSELECT jsonb_build_object('read_only',current_setting('transaction_read_only'),'candidates',(SELECT jsonb_agg(jsonb_build_object('signature',f.oid::regprocedure::text,'md5',f.hash,'writer_hits',(SELECT jsonb_agg(DISTINCT h.hit) FROM hits h WHERE h.oid=f.oid),'dynamic',f.prosrc ~* '\\mexecute\\M','owner',f.owner,'acl',f.proacl,'lock_lines',(SELECT jsonb_agg(jsonb_build_array(i,CASE WHEN l ~* 'secret|password|token|api.?key|https?://' THEN '[redacted]' ELSE substring(l,1,350) END) ORDER BY i) FROM regexp_split_to_table(f.prosrc,E'\\n') WITH ORDINALITY AS lines(l,i) WHERE l ~* 'pg_advisory|for (no key )?update|lock table')) ORDER BY f.oid::regprocedure::text) FROM f),'preimages',(SELECT jsonb_agg(jsonb_build_object('signature',f.oid::regprocedure::text,'md5',f.hash,'owner',f.owner,'acl',f.proacl,'config',f.proconfig,'definition',CASE WHEN pg_get_functiondef(f.oid) ~* '(https?://|service_role_key|api_key\\s*[:=]|secret\\s*[:=]|password\\s*[:=])' THEN NULL ELSE pg_get_functiondef(f.oid) END)) FROM f WHERE f.proname IN ('addon_start_mst_trial','addon_register_gdt_signin_v115','autotax_admin_grant_selected_msts_v127','addon_set_allowed_msts_v115','autotax_mst_permission_set_v129','autotax_mst_consent_decide_v128'))) AS meta;\nROLLBACK;",
+  "limitations": "literal DML regex is conservative and can miss quoted schemas, dynamic SQL, cascades, external writers; no actual data changed",
+  "projects": {
+    "vzunqerkttcctnxzmfot": {
+      "preimages": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "addon_register_gdt_signin_v115(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_register_gdt_signin_v115(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid();\n m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n current_mode text;\n cap int:=0;\n used int:=0;\n is_allowed boolean:=false;\n is_trial_only boolean:=false;\n owner_id uuid;\n warning text:='';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n insert into public.addon_mst_assignments(user_id,mst,mst_allowed)\n values(u,m,false) on conflict (user_id,mst) do nothing;\n select coalesce((select mode from public.addon_usage_modes where user_id=u),'mst')\n into current_mode;\n select mst_allowed into is_allowed from public.addon_mst_assignments\n where user_id=u and mst=m;\n if current_mode <> 'mst' then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n    'allowed',is_allowed,'auto_granted',false,'warning','invoice_mode_no_mst_grant');\n end if;\n select coalesce(sum(quantity),0)::int into cap\n from public.addon_package_lots where user_id=u and family='mst'\n  and (expires_at is null or expires_at>now());\n select count(*) into used from public.addon_mst_assignments\n where user_id=u and mst_allowed=true;\n if is_allowed then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n   'allowed',true,'auto_granted',false,'capacity',cap,'used',used);\n end if;\n if cap=0 or used>=cap then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n   'allowed',false,'auto_granted',false,'warning','mst_capacity_reached',\n   'capacity',cap,'used',used);\n end if;\n select not exists(select 1 from public.addon_package_lots\n  where user_id=u and family='mst' and grant_kind<>'trial'\n   and (expires_at is null or expires_at>now())) into is_trial_only;\n if is_trial_only then\n  perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));\n  select first_user_id into owner_id from public.addon_trial_mst_registry\n  where mst=m;\n  if owner_id is not null and owner_id<>u then\n   return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n    'allowed',false,'auto_granted',false,'warning','trial_mst_already_used',\n    'invoice_mode_available',true);\n  end if;\n  insert into public.addon_trial_mst_registry(mst,first_user_id)\n  values(m,u) on conflict (mst) do nothing;\n end if;\n update public.addon_mst_assignments set mst_allowed=true\n where user_id=u and mst=m and mst_allowed=false;\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_auto_allowed_after_gdt_login_v115',\n  jsonb_build_object('mst',m,'capacity',cap,'trial',is_trial_only));\n return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n  'allowed',true,'auto_granted',true,'capacity',cap,'used',used+1);\nend\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "79064d854be853014410909be15e10ca",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "addon_set_allowed_msts_v115(text[])",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_set_allowed_msts_v115(p_msts text[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); chosen text[]; cap int; count_saved int; trial_only boolean; rec record;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n -- Whitelist management is independent of the active lookup mode.\n if p_msts is null then p_msts:=array[]::text[]; end if;\n if cardinality(p_msts)>10000 then raise exception 'too_many_msts'; end if;\n select coalesce(array_agg(distinct v order by v),array[]::text[]) into chosen\n from unnest(p_msts) t(v);\n if exists(select 1 from unnest(chosen) t(v) where v !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$')\n then raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n select coalesce(sum(quantity),0)::int into cap from public.addon_package_lots\n where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n if cardinality(chosen)>cap then raise exception 'mst_capacity_reached'; end if;\n select count(*) into count_saved from public.addon_mst_assignments\n where user_id=u and mst=any(chosen);\n if count_saved<>cardinality(chosen) then raise exception 'mst_profile_not_saved'; end if;\n select not exists(select 1 from public.addon_package_lots\n  where user_id=u and family='mst' and grant_kind<>'trial'\n   and (expires_at is null or expires_at>now())) into trial_only;\n if trial_only then\n  for rec in select v from unnest(chosen) t(v) order by v loop\n   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));\n   if exists(select 1 from public.addon_trial_mst_registry\n    where mst=rec.v and first_user_id<>u) then\n    raise exception 'trial_mst_already_used';\n   end if;\n   insert into public.addon_trial_mst_registry(mst,first_user_id)\n   values(rec.v,u) on conflict(mst) do nothing;\n  end loop;\n end if;\n update public.addon_mst_assignments set mst_allowed=(mst=any(chosen))\n where user_id=u and mst_allowed is distinct from (mst=any(chosen));\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_allowed_list_set_v115',jsonb_build_object(\n  'msts',to_jsonb(chosen),'capacity',cap,'count',cardinality(chosen)));\n return jsonb_build_object('success',true,'msts',to_jsonb(chosen),\n  'count',cardinality(chosen),'capacity',cap);\nend\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "94a34712936f5867b4f1ccbb040669ed",
+          "owner": "postgres",
+          "config": [
+            "search_path=public, auth"
+          ],
+          "signature": "addon_start_mst_trial(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_start_mst_trial(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\ndeclare\n u uuid:=auth.uid();\n e text;m text:=upper(regexp_replace(coalesce(p_mst,''),'[[:space:]-]','','g'));\n v_package text;v_lot uuid;v_expires timestamptz:=now()+interval '7 days';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m !~ '^[0-9]{10}([0-9]{2}|[0-9]{3})?$' then raise exception 'invalid_mst'; end if;\n select lower(btrim(email)) into e from auth.users where id=u;\n if e is null or e='' then raise exception 'email_required'; end if;\n perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));\n perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if exists(select 1 from public.addon_trial_email_registry where email_normalized=e)\n then raise exception 'trial_email_already_used'; end if;\n if exists(select 1 from public.addon_trial_mst_registry where mst=m)\n then raise exception 'trial_mst_already_used'; end if;\n if exists(select 1 from public.addon_package_lots where user_id=u)\n    or exists(select 1 from public.addon_package_revocations where user_id=u)\n then raise exception 'existing_package_account_not_eligible_for_trial'; end if;\n if exists(select 1 from public.addon_mst_assignments where user_id=u)\n then raise exception 'existing_mst_account_not_eligible_for_trial'; end if;\n select code into v_package from public.addon_package_catalog\n where code='MST1' and family='mst';\n if v_package is null then raise exception 'trial_catalog_package_missing'; end if;\n insert into public.addon_trial_email_registry(email_normalized,first_user_id)\n values(e,u);\n insert into public.addon_trial_mst_registry(mst,first_user_id) values(m,u);\n insert into public.addon_package_lots\n (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values(u,v_package,'mst',1,1,0,now(),v_expires,'trial') returning id into v_lot;\n insert into public.addon_mst_assignments(user_id,mst) values(u,m);\n insert into public.addon_usage_modes(user_id,mode) values(u,'mst')\n on conflict(user_id) do update set mode='mst',updated_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_trial_started',jsonb_build_object('mst',m,'lot_id',v_lot,'expires_at',v_expires));\n return jsonb_build_object('success',true,'mst',m,'expires_at',v_expires,'days',7);\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_mst_consent_decide_v128(text,boolean)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_mst_consent_decide_v128(p_mst text, p_grant boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n v_grant jsonb;v_allowed boolean;v_existing boolean;v_current text[];\nbegin\n if u is null then raise exception 'authentication_required';end if;\n if m !~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$' or p_grant is null\n then raise exception 'invalid_mst_or_choice';end if;\n perform pg_advisory_xact_lock(hashtextextended('consent-mst:'||u::text||':'||m,0));\n select exists(select 1 from public.addon_mst_assignments\n   where user_id=u and mst=m and mst_allowed=true)\n    or public.autotax_share_authorized_v1(m)\n into v_allowed;\n if v_allowed then return jsonb_build_object('mst',m,'allowed',true,'already_allowed',true);end if;\n select exists(select 1 from public.autotax_mst_consent_v128 where user_id=u and mst=m) into v_existing;\n if v_existing then return public.autotax_mst_consent_status_v128(m);end if;\n if p_grant then\n   -- Do not consume the consent forever before the actual MST grant has\n   -- succeeded. This RPC respects per-account capacity and trial registry,\n   -- independent of the user's current invoice/MST mode.\n   insert into public.addon_mst_assignments(user_id,mst,mst_allowed)\n   values(u,m,false) on conflict(user_id,mst) do nothing;\n   select coalesce(array_agg(a.mst order by a.mst),array[]::text[])\n   into v_current from public.addon_mst_assignments a\n   where a.user_id=u and a.mst_allowed;\n   v_grant:=public.addon_set_allowed_msts_v115(v_current||array[m]);\n   if (v_grant->>'success')::boolean is distinct from true then\n     raise exception 'mst_grant_failed';\n   end if;\n end if;\n insert into public.autotax_mst_consent_v128(user_id,mst,choice) values(u,m,p_grant);\n return jsonb_build_object('mst',m,'allowed',p_grant,'asked',true,'choice',p_grant);\nend $function$\n"
+        }
+      ],
+      "read_only": "on",
+      "candidates": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "a6e5f53bbf1ba261d37e38f2c8fe91be",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_add_mst_profile_v33(text)",
+          "lock_lines": [
+            [
+              8,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "2ad829e59c4887dc2592aa7e3d417d87",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_admin_list_mst_assignments(uuid)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "faacfd981248ed86d45e2fe3231a3853",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_admin_list_users_v32(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "d1f49c96c90edce59f70bebe2e9676e4",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_admin_set_mst_profile_name(uuid,text,text)",
+          "lock_lines": null,
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "11f27f92620f004f0d85ceb3cf98fca1",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_confirm_gdt_mst_name(text,text)",
+          "lock_lines": null,
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "70cf1cf1f9e4e963f7354f688474e3f1",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_list_my_mst_assignments()",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "0f720024178df24ab740ce425f12acc3",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_mark_mst_password_updated(text)",
+          "lock_lines": null,
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_register_gdt_signin_v115(text)",
+          "lock_lines": [
+            [
+              15,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              44,
+              "  perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "addon_mst_assignments"
+            ],
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "5276aa288d2c3e6bb3729b4703addeda",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_remove_mst_profile_v113(text,boolean)",
+          "lock_lines": [
+            [
+              9,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "delete from",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "c5b93ea3327a23fe7c3a1233ea9e3d9e",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_remove_mst_profile_v33(text)",
+          "lock_lines": [
+            [
+              10,
+              " perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "delete from",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "79064d854be853014410909be15e10ca",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_set_allowed_msts_v115(text[])",
+          "lock_lines": [
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              25,
+              "   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "216a3ec20089af4a7c3dca0ea6c233c5",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_set_mst_profile_name(text,text)",
+          "lock_lines": null,
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "94a34712936f5867b4f1ccbb040669ed",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_start_mst_trial(text)",
+          "lock_lines": [
+            [
+              11,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ],
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "18b23c5815d7c15d80d72227ef59c669",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_unlink_mst(text,uuid)",
+          "lock_lines": [
+            [
+              16,
+              " perform pg_advisory_xact_lock(hashtextextended(target::text,0));\r"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "delete from",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "091688214df02b0955346bcab81183af",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_admin_set_tendoo_mst_v126(uuid,text,boolean,timestamp with time zone)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "b078caa46889d868185858bc0a72d83c",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_cloud_claim_purges_v2(integer)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres"
+          ],
+          "md5": "2e2a5eb9a449b59ad8e3258f60104c23",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_cloud_due_purges_v1(integer)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "c1d51e288c7d99af31e456b5bb84981a",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_cloud_share_allowed_v1(text,uuid,uuid)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_mst_consent_decide_v128(text,boolean)",
+          "lock_lines": [
+            [
+              9,
+              " perform pg_advisory_xact_lock(hashtextextended('consent-mst:'||u::text||':'||m,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "addon_mst_assignments"
+            ],
+            [
+              "insert into",
+              "autotax_mst_consent_v128"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "b5dbf2a6df86746ed52bf7549f86837c",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_mst_consent_status_v128(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "d5c68b48136c05f0689bd8f8e2039ee4",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_personal_verify_mst_v119(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "fa1c2773c0aef2f698a9ac21fd0ea4e3",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_sepay_credit_v200(text,text,bigint,text,text)",
+          "lock_lines": [
+            [
+              26,
+              " WHERE provider_event_id=v_event_id FOR UPDATE;"
+            ],
+            [
+              44,
+              " WHERE payment_reference=v_ref FOR UPDATE;"
+            ],
+            [
+              95,
+              "   WHERE provider_event_id=v_event_id FOR UPDATE;"
+            ]
+          ],
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "d7fa3499a3826c07f88a1d480be7e392",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_share_authorized_v1(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "177043a1bb4b6df39c778cf80e3ef433",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_share_password_write_v1(uuid,text,text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "b73e59cda5bd519e23077e504bfc2a8c",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_share_profiles_v1()",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "fa321e63af1d157937eede774665a8a2",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_share_set_msts_v1(uuid,uuid,text[])",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "f71c5674bd53dd8f7a55fdf53f059787",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_tendoo_checkout_v126(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "a26b37cc5962b517e32a98d880d85171",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_tendoo_entitlement_v125(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "6a8395aa90fb51abec901668806fad65",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_vault_replace_v2(jsonb,jsonb,boolean)",
+          "lock_lines": [
+            [
+              6,
+              " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mst-vault:'||u::text,0));"
+            ]
+          ],
+          "writer_hits": null
+        }
+      ]
+    },
+    "lggtdlxztweyyzdcjkbg": {
+      "preimages": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "addon_register_gdt_signin_v115(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_register_gdt_signin_v115(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid();\n m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n current_mode text;\n cap int:=0;\n used int:=0;\n is_allowed boolean:=false;\n is_trial_only boolean:=false;\n owner_id uuid;\n warning text:='';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n insert into public.addon_mst_assignments(user_id,mst,mst_allowed)\n values(u,m,false) on conflict (user_id,mst) do nothing;\n select coalesce((select mode from public.addon_usage_modes where user_id=u),'mst')\n into current_mode;\n select mst_allowed into is_allowed from public.addon_mst_assignments\n where user_id=u and mst=m;\n if current_mode <> 'mst' then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n    'allowed',is_allowed,'auto_granted',false,'warning','invoice_mode_no_mst_grant');\n end if;\n select coalesce(sum(quantity),0)::int into cap\n from public.addon_package_lots where user_id=u and family='mst'\n  and (expires_at is null or expires_at>now());\n select count(*) into used from public.addon_mst_assignments\n where user_id=u and mst_allowed=true;\n if is_allowed then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n   'allowed',true,'auto_granted',false,'capacity',cap,'used',used);\n end if;\n if cap=0 or used>=cap then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n   'allowed',false,'auto_granted',false,'warning','mst_capacity_reached',\n   'capacity',cap,'used',used);\n end if;\n select not exists(select 1 from public.addon_package_lots\n  where user_id=u and family='mst' and grant_kind<>'trial'\n   and (expires_at is null or expires_at>now())) into is_trial_only;\n if is_trial_only then\n  perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));\n  select first_user_id into owner_id from public.addon_trial_mst_registry\n  where mst=m;\n  if owner_id is not null and owner_id<>u then\n   return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n    'allowed',false,'auto_granted',false,'warning','trial_mst_already_used',\n    'invoice_mode_available',true);\n  end if;\n  insert into public.addon_trial_mst_registry(mst,first_user_id)\n  values(m,u) on conflict (mst) do nothing;\n end if;\n update public.addon_mst_assignments set mst_allowed=true\n where user_id=u and mst=m and mst_allowed=false;\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_auto_allowed_after_gdt_login_v115',\n  jsonb_build_object('mst',m,'capacity',cap,'trial',is_trial_only));\n return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n  'allowed',true,'auto_granted',true,'capacity',cap,'used',used+1);\nend\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "79064d854be853014410909be15e10ca",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "addon_set_allowed_msts_v115(text[])",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_set_allowed_msts_v115(p_msts text[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); chosen text[]; cap int; count_saved int; trial_only boolean; rec record;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n -- Whitelist management is independent of the active lookup mode.\n if p_msts is null then p_msts:=array[]::text[]; end if;\n if cardinality(p_msts)>10000 then raise exception 'too_many_msts'; end if;\n select coalesce(array_agg(distinct v order by v),array[]::text[]) into chosen\n from unnest(p_msts) t(v);\n if exists(select 1 from unnest(chosen) t(v) where v !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$')\n then raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n select coalesce(sum(quantity),0)::int into cap from public.addon_package_lots\n where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n if cardinality(chosen)>cap then raise exception 'mst_capacity_reached'; end if;\n select count(*) into count_saved from public.addon_mst_assignments\n where user_id=u and mst=any(chosen);\n if count_saved<>cardinality(chosen) then raise exception 'mst_profile_not_saved'; end if;\n select not exists(select 1 from public.addon_package_lots\n  where user_id=u and family='mst' and grant_kind<>'trial'\n   and (expires_at is null or expires_at>now())) into trial_only;\n if trial_only then\n  for rec in select v from unnest(chosen) t(v) order by v loop\n   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));\n   if exists(select 1 from public.addon_trial_mst_registry\n    where mst=rec.v and first_user_id<>u) then\n    raise exception 'trial_mst_already_used';\n   end if;\n   insert into public.addon_trial_mst_registry(mst,first_user_id)\n   values(rec.v,u) on conflict(mst) do nothing;\n  end loop;\n end if;\n update public.addon_mst_assignments set mst_allowed=(mst=any(chosen))\n where user_id=u and mst_allowed is distinct from (mst=any(chosen));\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_allowed_list_set_v115',jsonb_build_object(\n  'msts',to_jsonb(chosen),'capacity',cap,'count',cardinality(chosen)));\n return jsonb_build_object('success',true,'msts',to_jsonb(chosen),\n  'count',cardinality(chosen),'capacity',cap);\nend\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_mst_consent_decide_v128(text,boolean)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_mst_consent_decide_v128(p_mst text, p_grant boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n v_grant jsonb;v_allowed boolean;v_existing boolean;v_current text[];\nbegin\n if u is null then raise exception 'authentication_required';end if;\n if m !~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$' or p_grant is null\n then raise exception 'invalid_mst_or_choice';end if;\n perform pg_advisory_xact_lock(hashtextextended('consent-mst:'||u::text||':'||m,0));\n select exists(select 1 from public.addon_mst_assignments\n   where user_id=u and mst=m and mst_allowed=true)\n    or public.autotax_share_authorized_v1(m)\n into v_allowed;\n if v_allowed then return jsonb_build_object('mst',m,'allowed',true,'already_allowed',true);end if;\n select exists(select 1 from public.autotax_mst_consent_v128 where user_id=u and mst=m) into v_existing;\n if v_existing then return public.autotax_mst_consent_status_v128(m);end if;\n if p_grant then\n   -- Do not consume the consent forever before the actual MST grant has\n   -- succeeded. This RPC respects per-account capacity and trial registry,\n   -- independent of the user's current invoice/MST mode.\n   insert into public.addon_mst_assignments(user_id,mst,mst_allowed)\n   values(u,m,false) on conflict(user_id,mst) do nothing;\n   select coalesce(array_agg(a.mst order by a.mst),array[]::text[])\n   into v_current from public.addon_mst_assignments a\n   where a.user_id=u and a.mst_allowed;\n   v_grant:=public.addon_set_allowed_msts_v115(v_current||array[m]);\n   if (v_grant->>'success')::boolean is distinct from true then\n     raise exception 'mst_grant_failed';\n   end if;\n end if;\n insert into public.autotax_mst_consent_v128(user_id,mst,choice) values(u,m,p_grant);\n return jsonb_build_object('mst',m,'allowed',p_grant,'asked',true,'choice',p_grant);\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_mst_permission_set_v129(text,boolean)",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_mst_permission_set_v129(p_mst text, p_grant boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid(); m text:=p_mst; chosen text[]; result jsonb;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m is null or m !~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$' or p_grant is null then raise exception 'invalid_mst_or_choice'; end if;\n perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent-mst:'||u::text||':'||m,0));\n perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,0));\n if not exists(select 1 from public.addon_mst_assignments where user_id=u and mst=m) then raise exception 'mst_profile_not_saved'; end if;\n if public.autotax_share_authorized_v1(m) then raise exception 'shared_mst_readonly'; end if;\n if p_grant then\n  if not exists(select 1 from public.addon_mst_assignments where user_id=u and mst=m and mst_allowed) then\n   select coalesce(array_agg(a.mst order by a.mst),array[]::text[]) into chosen from public.addon_mst_assignments a where a.user_id=u and a.mst_allowed;\n   result:=public.addon_set_allowed_msts_v115(chosen||array[m]);\n   if (result->>'success')::boolean is distinct from true then raise exception 'mst_grant_failed'; end if;\n  end if;\n else\n  update public.addon_mst_assignments set mst_allowed=false where user_id=u and mst=m and mst_allowed;\n end if;\n insert into public.autotax_mst_consent_v128(user_id,mst,choice) values(u,m,p_grant)\n on conflict(user_id,mst) do update set choice=excluded.choice,decided_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_permission_set_v129',jsonb_build_object('mst',m,'allowed',p_grant));\n return jsonb_build_object('success',true,'mst',m,'allowed',p_grant);\nend $function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "577f1f4bce5beb7d3ef375189f987b04",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "signature": "autotax_admin_grant_selected_msts_v127(uuid,text,text[])",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_admin_grant_selected_msts_v127(p_user_id uuid, p_package_code text, p_msts text[] DEFAULT ARRAY[]::text[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n v_actor uuid := auth.uid();\n v_pkg public.addon_package_catalog%rowtype;\n v_selected text[];\n v_count int;\n v_capacity int;\n v_allowed int;\n v_until timestamptz;\n v_begin timestamptz;\n v_eid uuid;\n v_result jsonb;\nBEGIN\n IF v_actor IS NULL OR NOT public.addon_is_admin() THEN\n  RAISE EXCEPTION 'admin_required'; END IF;\n IF p_user_id IS NULL OR NOT EXISTS (SELECT 1 FROM auth.users WHERE id=p_user_id)\n THEN RAISE EXCEPTION 'customer_not_found'; END IF;\n IF p_package_code IS NULL OR p_package_code !~ '^[A-Z0-9_]{2,24}$'\n THEN RAISE EXCEPTION 'invalid_package'; END IF;\n SELECT coalesce(array_agg(DISTINCT s ORDER BY s),ARRAY[]::text[]) INTO v_selected\n FROM unnest(coalesce(p_msts,ARRAY[]::text[])) s;\n v_count := cardinality(v_selected);\n IF v_count>50 OR EXISTS(\n  SELECT 1 FROM unnest(v_selected) s WHERE s !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'\n ) THEN RAISE EXCEPTION 'invalid_mst_selection'; END IF;\n PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text,0));\n IF EXISTS(\n  SELECT 1 FROM unnest(v_selected) s WHERE NOT EXISTS(\n   SELECT 1 FROM public.addon_mst_assignments m WHERE m.user_id=p_user_id AND m.mst=s)\n ) THEN RAISE EXCEPTION 'mst_not_linked_to_user'; END IF;\n IF p_package_code='TENDOO365' THEN\n  IF v_count<>1 THEN RAISE EXCEPTION 'one_mst_required'; END IF;\n  PERFORM 1 FROM public.autotax_tendoo_plans_v125\n   WHERE code='TENDOO365' AND active IS TRUE AND validity_days=365 FOR SHARE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'package_unavailable'; END IF;\n  SELECT max(ends_at) INTO v_until FROM public.autotax_tendoo_entitlements_v125\n   WHERE user_id=p_user_id AND mst=v_selected[1] AND status='active'\n    AND ends_at>pg_catalog.now();\n  v_begin:=GREATEST(pg_catalog.now(),coalesce(v_until,pg_catalog.now()));\n  v_until:=v_begin+interval '365 days';\n  INSERT INTO public.autotax_tendoo_entitlements_v125(\n   user_id,mst,package_code,starts_at,ends_at,status,issued_by,paid_order_id)\n  VALUES(p_user_id,v_selected[1],'TENDOO365',v_begin,v_until,'active','admin_grant',NULL)\n  RETURNING id INTO v_eid;\n  INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)\n  VALUES(v_actor,p_user_id,'admin_tendoo365_granted_v127',\n   pg_catalog.jsonb_build_object('entitlement_id',v_eid,'mst',v_selected[1],\n    'expires_at',v_until,'issued_by','admin_grant'));\n  RETURN pg_catalog.jsonb_build_object('success',true,'package_code','TENDOO365',\n    'msts',to_jsonb(v_selected),'expires_at',v_until,'entitlement_id',v_eid);\n END IF;\n SELECT * INTO v_pkg FROM public.addon_package_catalog\n WHERE code=p_package_code AND active IS TRUE FOR SHARE;\n IF NOT FOUND THEN RAISE EXCEPTION 'package_unavailable'; END IF;\n IF v_pkg.family='mst' THEN\n  IF v_count=0 OR v_count>v_pkg.quantity THEN RAISE EXCEPTION 'mst_selection_exceeds_package'; END IF;\n ELSIF v_count>0 THEN\n  RAISE EXCEPTION 'mst_selection_only_for_mst_packages';\n END IF;\n v_result:=public.addon_admin_grant_package_v32(p_user_id,p_package_code);\n IF v_pkg.family='mst' THEN\n  SELECT coalesce(sum(quantity),0)::int INTO v_capacity\n  FROM public.addon_package_lots WHERE user_id=p_user_id AND family='mst'\n   AND (expires_at IS NULL OR expires_at>pg_catalog.now());\n  SELECT count(*) INTO v_allowed FROM public.addon_mst_assignments\n  WHERE user_id=p_user_id AND (mst_allowed OR mst=ANY(v_selected));\n  IF v_allowed>v_capacity THEN RAISE EXCEPTION 'mst_capacity_reached'; END IF;\n  UPDATE public.addon_mst_assignments SET mst_allowed=TRUE\n   WHERE user_id=p_user_id AND mst=ANY(v_selected) AND mst_allowed IS DISTINCT FROM TRUE;\n END IF;\n INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)\n VALUES(v_actor,p_user_id,'admin_package_mst_selected_v127',\n  pg_catalog.jsonb_build_object('package_code',p_package_code,'msts',to_jsonb(v_selected),\n   'lot_id',v_result->>'lot_id'));\n RETURN v_result||pg_catalog.jsonb_build_object('msts',to_jsonb(v_selected));\nEND;\n$function$\n"
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "ce083ae5f91abe09ba152c33ea3720b9",
+          "owner": "postgres",
+          "config": [
+            "search_path=public, auth"
+          ],
+          "signature": "addon_start_mst_trial(text)",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_start_mst_trial(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\ndeclare\n u uuid:=auth.uid();\n e text;m text:=upper(regexp_replace(coalesce(p_mst,''),'[[:space:]-]','','g'));\n v_package text;v_lot uuid;v_expires timestamptz:=now()+interval '7 days';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m !~ '^[0-9]{10}([0-9]{2}|[0-9]{3})?$' then raise exception 'invalid_mst'; end if;\n select lower(btrim(email)) into e from auth.users where id=u;\n if e is null or e='' then raise exception 'email_required'; end if;\n perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));\n perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)\n then raise exception 'trial_email_already_used'; end if;\n if exists(select 1 from public.addon_trial_mst_registry where mst=m)\n then raise exception 'trial_mst_already_used'; end if;\n if exists(select 1 from public.addon_package_lots where user_id=u)\n    or exists(select 1 from public.addon_package_revocations where user_id=u)\n then raise exception 'existing_package_account_not_eligible_for_trial'; end if;\n if exists(select 1 from public.addon_mst_assignments where user_id=u)\n then raise exception 'existing_mst_account_not_eligible_for_trial'; end if;\n select code into v_package from public.addon_package_catalog\n where code='MST1' and family='mst';\n if v_package is null then raise exception 'trial_catalog_package_missing'; end if;\n insert into public.addon_trial_email_registry(email_normalized,first_user_id)\n values(e,u);\n insert into public.addon_trial_mst_registry(mst,first_user_id) values(m,u);\n insert into public.addon_package_lots\n (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values(u,v_package,'mst',1,1,0,now(),v_expires,'trial') returning id into v_lot;\n insert into public.addon_mst_assignments(user_id,mst) values(u,m);\n insert into public.addon_usage_modes(user_id,mode) values(u,'mst')\n on conflict(user_id) do update set mode='mst',updated_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_trial_started',jsonb_build_object('mst',m,'lot_id',v_lot,'expires_at',v_expires));\n return jsonb_build_object('success',true,'mst',m,'expires_at',v_expires,'days',7);\nend $function$\n"
+        }
+      ],
+      "read_only": "on",
+      "candidates": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "a6e5f53bbf1ba261d37e38f2c8fe91be",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_add_mst_profile_v33(text)",
+          "lock_lines": [
+            [
+              8,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "2ad829e59c4887dc2592aa7e3d417d87",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_admin_list_mst_assignments(uuid)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "faacfd981248ed86d45e2fe3231a3853",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_admin_list_users_v32(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "d1f49c96c90edce59f70bebe2e9676e4",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_admin_set_mst_profile_name(uuid,text,text)",
+          "lock_lines": null,
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "11f27f92620f004f0d85ceb3cf98fca1",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_confirm_gdt_mst_name(text,text)",
+          "lock_lines": null,
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "70cf1cf1f9e4e963f7354f688474e3f1",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_list_my_mst_assignments()",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "0f720024178df24ab740ce425f12acc3",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_mark_mst_password_updated(text)",
+          "lock_lines": null,
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_register_gdt_signin_v115(text)",
+          "lock_lines": [
+            [
+              15,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              44,
+              "  perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "addon_mst_assignments"
+            ],
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "5276aa288d2c3e6bb3729b4703addeda",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_remove_mst_profile_v113(text,boolean)",
+          "lock_lines": [
+            [
+              9,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "delete from",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "c5b93ea3327a23fe7c3a1233ea9e3d9e",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_remove_mst_profile_v33(text)",
+          "lock_lines": [
+            [
+              10,
+              " perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "delete from",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "79064d854be853014410909be15e10ca",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_set_allowed_msts_v115(text[])",
+          "lock_lines": [
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              25,
+              "   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "216a3ec20089af4a7c3dca0ea6c233c5",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_set_mst_profile_name(text,text)",
+          "lock_lines": null,
+          "writer_hits": [
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "ce083ae5f91abe09ba152c33ea3720b9",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_start_mst_trial(text)",
+          "lock_lines": [
+            [
+              11,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ],
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "18b23c5815d7c15d80d72227ef59c669",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "addon_unlink_mst(text,uuid)",
+          "lock_lines": [
+            [
+              16,
+              " perform pg_advisory_xact_lock(hashtextextended(target::text,0));\r"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "delete from",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "577f1f4bce5beb7d3ef375189f987b04",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_admin_grant_selected_msts_v127(uuid,text,text[])",
+          "lock_lines": [
+            [
+              26,
+              " PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "UPDATE",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "091688214df02b0955346bcab81183af",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_admin_set_tendoo_mst_v126(uuid,text,boolean,timestamp with time zone)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "b078caa46889d868185858bc0a72d83c",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_cloud_claim_purges_v2(integer)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres"
+          ],
+          "md5": "2e2a5eb9a449b59ad8e3258f60104c23",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_cloud_due_purges_v1(integer)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_mst_consent_decide_v128(text,boolean)",
+          "lock_lines": [
+            [
+              9,
+              " perform pg_advisory_xact_lock(hashtextextended('consent-mst:'||u::text||':'||m,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "addon_mst_assignments"
+            ],
+            [
+              "insert into",
+              "autotax_mst_consent_v128"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "b5dbf2a6df86746ed52bf7549f86837c",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_mst_consent_status_v128(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_mst_permission_set_v129(text,boolean)",
+          "lock_lines": [
+            [
+              6,
+              " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent-mst:'||u::text||':'||m,0));"
+            ],
+            [
+              7,
+              " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,0));"
+            ]
+          ],
+          "writer_hits": [
+            [
+              "insert into",
+              "autotax_mst_consent_v128"
+            ],
+            [
+              "update",
+              "addon_mst_assignments"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "d5c68b48136c05f0689bd8f8e2039ee4",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_personal_verify_mst_v119(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "35685222d09e53bca3227995a0bb95fa",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_sepay_credit_v200(text,text,bigint,text,text)",
+          "lock_lines": [
+            [
+              26,
+              " WHERE provider_event_id=v_event_id FOR UPDATE;"
+            ],
+            [
+              44,
+              " WHERE payment_reference=v_ref FOR UPDATE;"
+            ],
+            [
+              98,
+              "   WHERE provider_event_id=v_event_id FOR UPDATE;"
+            ]
+          ],
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "d7fa3499a3826c07f88a1d480be7e392",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_share_authorized_v1(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "177043a1bb4b6df39c778cf80e3ef433",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_share_password_write_v1(uuid,text,text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "b73e59cda5bd519e23077e504bfc2a8c",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_share_profiles_v1()",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "fa321e63af1d157937eede774665a8a2",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_share_set_msts_v1(uuid,uuid,text[])",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "13281401312c9d972ad2fc7185c9a966",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_tendoo_checkout_v126(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "cd1849f2a98acde5fe8c8f5edbf4c517",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_tendoo_checkout_v127(text,text,uuid)",
+          "lock_lines": [
+            [
+              19,
+              " PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_uid::text||':'||p_mst,0));"
+            ],
+            [
+              29,
+              "   WHERE code=v_code FOR UPDATE;"
+            ],
+            [
+              53,
+              "   WHERE id=p_replace_order_id AND user_id=v_uid AND mst=p_mst FOR UPDATE;"
+            ]
+          ],
+          "writer_hits": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "e61c77f602ee34d5b2a4c7fa0c4d164f",
+          "owner": "postgres",
+          "dynamic": false,
+          "signature": "autotax_tendoo_entitlement_v125(text)",
+          "lock_lines": null,
+          "writer_hits": null
+        }
+      ]
+    }
+  }
+}
