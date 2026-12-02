@@ -1,0 +1,468 @@
+{
+  "project": "lggtdlxztweyyzdcjkbg",
+  "query": "SELECT jsonb_build_object('version',current_setting('server_version'),'read_only',current_setting('transaction_read_only'),'functions',(SELECT jsonb_agg(jsonb_build_object('name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'definition',pg_get_functiondef(p.oid),'acl',p.proacl,'owner',pg_get_userbyid(p.proowner),'definition_md5',md5(pg_get_functiondef(p.oid)))) FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname IN ('autotax_mst_permission_set_v129','addon_set_allowed_msts_v115','addon_start_mst_trial','autotax_mst_consent_decide_v128')),'policies',(SELECT jsonb_agg(to_jsonb(p)) FROM pg_policies p WHERE schemaname='public' AND tablename IN ('addon_mst_assignments','addon_profiles','addon_package_lots')),'cron',(SELECT jsonb_agg(jsonb_build_array(jobname,schedule,active)) FROM cron.job),'fk',(SELECT jsonb_agg(jsonb_build_array(c.conname,c.conrelid::regclass::text,EXISTS(SELECT 1 FROM pg_index i WHERE i.indrelid=c.conrelid AND i.indisvalid AND (SELECT array_agg(k ORDER BY ord) FROM unnest(i.indkey::smallint[]) WITH ORDINALITY AS t(k,ord) WHERE ord<=cardinality(c.conkey))=c.conkey))) FROM pg_constraint c WHERE c.contype='f' AND c.connamespace='public'::regnamespace)) AS meta;",
+  "metadata": {
+    "fk": [
+      [
+        "addon_orders_plan_code_fkey",
+        "addon_orders",
+        true
+      ],
+      [
+        "addon_orders_user_id_fkey",
+        "addon_orders",
+        true
+      ],
+      [
+        "addon_package_lots_order_id_fkey",
+        "addon_package_lots",
+        true
+      ],
+      [
+        "addon_package_lots_package_code_fkey",
+        "addon_package_lots",
+        true
+      ],
+      [
+        "addon_package_lots_user_id_fkey",
+        "addon_package_lots",
+        true
+      ],
+      [
+        "addon_package_unlock_codes_created_by_fkey",
+        "addon_package_unlock_codes",
+        true
+      ],
+      [
+        "addon_package_unlock_codes_package_code_fkey",
+        "addon_package_unlock_codes",
+        true
+      ],
+      [
+        "addon_package_unlock_codes_redeemed_by_fkey",
+        "addon_package_unlock_codes",
+        true
+      ],
+      [
+        "addon_admins_user_id_fkey",
+        "addon_admins",
+        true
+      ],
+      [
+        "addon_audit_logs_actor_id_fkey",
+        "addon_audit_logs",
+        true
+      ],
+      [
+        "addon_audit_logs_target_user_id_fkey",
+        "addon_audit_logs",
+        true
+      ],
+      [
+        "addon_customer_feedback_user_id_fkey",
+        "addon_customer_feedback",
+        true
+      ],
+      [
+        "addon_device_sessions_user_id_fkey",
+        "addon_device_sessions",
+        true
+      ],
+      [
+        "addon_feedback_replies_admin_id_fkey",
+        "addon_feedback_replies",
+        true
+      ],
+      [
+        "addon_feedback_replies_feedback_id_fkey",
+        "addon_feedback_replies",
+        true
+      ],
+      [
+        "addon_gift_codes_created_by_fkey",
+        "addon_gift_codes",
+        true
+      ],
+      [
+        "addon_gift_redemptions_gift_id_fkey",
+        "addon_gift_redemptions",
+        true
+      ],
+      [
+        "addon_gift_redemptions_subscription_id_fkey",
+        "addon_gift_redemptions",
+        true
+      ],
+      [
+        "addon_gift_redemptions_user_id_fkey",
+        "addon_gift_redemptions",
+        true
+      ],
+      [
+        "addon_invoice_deductions_user_id_fkey",
+        "addon_invoice_deductions",
+        true
+      ],
+      [
+        "addon_invoice_seen_v117_user_id_fkey",
+        "addon_invoice_seen_v117",
+        true
+      ],
+      [
+        "addon_mst_assignments_user_id_fkey",
+        "addon_mst_assignments",
+        true
+      ],
+      [
+        "addon_mst_password_v118_user_id_fkey",
+        "addon_mst_password_v118",
+        true
+      ],
+      [
+        "addon_orders_coupon_code_fkey",
+        "addon_orders",
+        true
+      ],
+      [
+        "addon_orders_package_code_fkey",
+        "addon_orders",
+        true
+      ],
+      [
+        "addon_payment_events_order_id_fkey",
+        "addon_payment_events",
+        true
+      ],
+      [
+        "addon_profiles_user_id_fkey",
+        "addon_profiles",
+        true
+      ],
+      [
+        "addon_subscriptions_created_by_fkey",
+        "addon_subscriptions",
+        true
+      ],
+      [
+        "addon_subscriptions_plan_code_fkey",
+        "addon_subscriptions",
+        true
+      ],
+      [
+        "addon_subscriptions_user_id_fkey",
+        "addon_subscriptions",
+        true
+      ],
+      [
+        "addon_trial_claims_user_id_fkey",
+        "addon_trial_claims",
+        true
+      ],
+      [
+        "addon_usage_modes_user_id_fkey",
+        "addon_usage_modes",
+        true
+      ],
+      [
+        "addon_user_sku_mappings_user_id_fkey",
+        "addon_user_sku_mappings",
+        true
+      ],
+      [
+        "addon_user_spn_counters_v123a_user_id_fkey",
+        "addon_user_spn_counters_v123a",
+        true
+      ],
+      [
+        "addon_vault_reset_state_user_id_fkey",
+        "addon_vault_reset_state",
+        true
+      ],
+      [
+        "autotax_combo_catalog_v118_package_code_fkey",
+        "autotax_combo_catalog_v118",
+        true
+      ],
+      [
+        "autotax_combo_lot_links_v118_companion_lot_id_fkey",
+        "autotax_combo_lot_links_v118",
+        true
+      ],
+      [
+        "autotax_combo_lot_links_v118_order_id_fkey",
+        "autotax_combo_lot_links_v118",
+        true
+      ],
+      [
+        "autotax_combo_lot_links_v118_primary_lot_id_fkey",
+        "autotax_combo_lot_links_v118",
+        true
+      ],
+      [
+        "autotax_mst_consent_v128_user_id_fkey",
+        "autotax_mst_consent_v128",
+        true
+      ],
+      [
+        "autotax_mst_renewal_allocations_v120_lot_id_fkey",
+        "autotax_mst_renewal_allocations_v120",
+        true
+      ],
+      [
+        "autotax_mst_renewal_allocations_v120_order_id_fkey",
+        "autotax_mst_renewal_allocations_v120",
+        true
+      ],
+      [
+        "autotax_mst_renewal_allocations_v120_user_id_fkey",
+        "autotax_mst_renewal_allocations_v120",
+        true
+      ],
+      [
+        "autotax_pdf_retrieval_jobs_v118_xml_id_fkey",
+        "autotax_pdf_retrieval_jobs_v118",
+        true
+      ],
+      [
+        "autotax_xml_column_presets_v129_user_id_fkey",
+        "autotax_xml_column_presets_v129",
+        true
+      ],
+      [
+        "autotax_xml_contributions_v118_user_id_fkey",
+        "autotax_xml_contributions_v118",
+        true
+      ],
+      [
+        "autotax_tendoo_coupon_redemptions_v127_entitlement_id_fkey",
+        "autotax_tendoo_coupon_redemptions_v127",
+        true
+      ],
+      [
+        "autotax_free_invoice_monthly_v120_user_id_fkey",
+        "autotax_free_invoice_monthly_v120",
+        true
+      ],
+      [
+        "autotax_sepay_receipts_v200_order_id_fkey",
+        "autotax_sepay_receipts_v200",
+        true
+      ],
+      [
+        "autotax_tendoo_admin_access_v126_updated_by_fkey",
+        "autotax_tendoo_admin_access_v126",
+        true
+      ],
+      [
+        "autotax_tendoo_entitlements_v125_user_id_fkey",
+        "autotax_tendoo_entitlements_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_entitlements_v125_package_code_fkey",
+        "autotax_tendoo_entitlements_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_mutations_v125_user_id_fkey",
+        "autotax_tendoo_mutations_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_feature_grants_v125_user_id_fkey",
+        "autotax_tendoo_feature_grants_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_feature_grants_v125_granted_by_fkey",
+        "autotax_tendoo_feature_grants_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_store_bindings_v125_user_id_fkey",
+        "autotax_tendoo_store_bindings_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_store_bindings_v125_verified_by_fkey",
+        "autotax_tendoo_store_bindings_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_completed_invoices_v125_mutation_id_fkey",
+        "autotax_tendoo_completed_invoices_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_resource_locks_v125_mutation_id_fkey",
+        "autotax_tendoo_resource_locks_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_orders_v125_user_id_fkey",
+        "autotax_tendoo_orders_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_orders_v125_package_code_fkey",
+        "autotax_tendoo_orders_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_payment_events_v125_order_id_fkey",
+        "autotax_tendoo_payment_events_v125",
+        true
+      ],
+      [
+        "tendoo125_paid_order_fk",
+        "autotax_tendoo_entitlements_v125",
+        true
+      ],
+      [
+        "autotax_tendoo_admin_access_v126_user_id_fkey",
+        "autotax_tendoo_admin_access_v126",
+        true
+      ],
+      [
+        "autotax_tendoo_coupon_redemptions_v127_user_id_fkey",
+        "autotax_tendoo_coupon_redemptions_v127",
+        true
+      ],
+      [
+        "autotax_tendoo_coupon_redemptions_v127_coupon_code_fkey",
+        "autotax_tendoo_coupon_redemptions_v127",
+        true
+      ],
+      [
+        "autotax_tracuu_free_v1_user_id_fkey",
+        "autotax_tracuu_free_v1",
+        true
+      ],
+      [
+        "autotax_share_groups_v1_owner_id_fkey",
+        "autotax_share_groups_v1",
+        true
+      ],
+      [
+        "autotax_share_members_v1_group_id_fkey",
+        "autotax_share_members_v1",
+        true
+      ],
+      [
+        "autotax_share_members_v1_user_id_fkey",
+        "autotax_share_members_v1",
+        true
+      ],
+      [
+        "autotax_tendoo_identity_v1_user_id_fkey",
+        "autotax_tendoo_identity_v1",
+        true
+      ]
+    ],
+    "cron": [
+      [
+        "autotax-feedback-replies-expire-7d",
+        "0 */2 * * *",
+        true
+      ],
+      [
+        "autotax-cancel-expired-qr-10m",
+        "* * * * *",
+        true
+      ],
+      [
+        "autotax-chat-retention-v1",
+        "0 1 * * *",
+        true
+      ]
+    ],
+    "version": "17.11",
+    "policies": [
+      {
+        "cmd": "SELECT",
+        "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR ( SELECT addon_is_admin() AS addon_is_admin))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_mst_assignments",
+        "permissive": "PERMISSIVE",
+        "policyname": "addon_mst_assignments_read",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR ( SELECT addon_is_admin() AS addon_is_admin))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_package_lots",
+        "permissive": "PERMISSIVE",
+        "policyname": "addon_lots_read",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR addon_is_admin())",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_profiles",
+        "permissive": "PERMISSIVE",
+        "policyname": "profile self or admin",
+        "schemaname": "public",
+        "with_check": null
+      }
+    ],
+    "functions": [
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "args": "p_msts text[]",
+        "name": "addon_set_allowed_msts_v115",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.addon_set_allowed_msts_v115(p_msts text[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); chosen text[]; cap int; count_saved int; trial_only boolean; rec record;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n -- Whitelist management is independent of the active lookup mode.\n if p_msts is null then p_msts:=array[]::text[]; end if;\n if cardinality(p_msts)>10000 then raise exception 'too_many_msts'; end if;\n select coalesce(array_agg(distinct v order by v),array[]::text[]) into chosen\n from unnest(p_msts) t(v);\n if exists(select 1 from unnest(chosen) t(v) where v !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$')\n then raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n select coalesce(sum(quantity),0)::int into cap from public.addon_package_lots\n where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n if cardinality(chosen)>cap then raise exception 'mst_capacity_reached'; end if;\n select count(*) into count_saved from public.addon_mst_assignments\n where user_id=u and mst=any(chosen);\n if count_saved<>cardinality(chosen) then raise exception 'mst_profile_not_saved'; end if;\n select not exists(select 1 from public.addon_package_lots\n  where user_id=u and family='mst' and grant_kind<>'trial'\n   and (expires_at is null or expires_at>now())) into trial_only;\n if trial_only then\n  for rec in select v from unnest(chosen) t(v) order by v loop\n   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));\n   if exists(select 1 from public.addon_trial_mst_registry\n    where mst=rec.v and first_user_id<>u) then\n    raise exception 'trial_mst_already_used';\n   end if;\n   insert into public.addon_trial_mst_registry(mst,first_user_id)\n   values(rec.v,u) on conflict(mst) do nothing;\n  end loop;\n end if;\n update public.addon_mst_assignments set mst_allowed=(mst=any(chosen))\n where user_id=u and mst_allowed is distinct from (mst=any(chosen));\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_allowed_list_set_v115',jsonb_build_object(\n  'msts',to_jsonb(chosen),'capacity',cap,'count',cardinality(chosen)));\n return jsonb_build_object('success',true,'msts',to_jsonb(chosen),\n  'count',cardinality(chosen),'capacity',cap);\nend\n$function$\n",
+        "definition_md5": "79064d854be853014410909be15e10ca"
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "args": "p_mst text",
+        "name": "addon_start_mst_trial",
+        "owner": "postgres",
+        "definition_md5": "ce083ae5f91abe09ba152c33ea3720b9"
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "args": "p_mst text, p_grant boolean",
+        "name": "autotax_mst_consent_decide_v128",
+        "owner": "postgres",
+        "definition_md5": "fd05b5018fb98cb405320f762ad9d1e8"
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "args": "p_mst text, p_grant boolean",
+        "name": "autotax_mst_permission_set_v129",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.autotax_mst_permission_set_v129(p_mst text, p_grant boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid(); m text:=p_mst; chosen text[]; result jsonb;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m is null or m !~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$' or p_grant is null then raise exception 'invalid_mst_or_choice'; end if;\n perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent-mst:'||u::text||':'||m,0));\n perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,0));\n if not exists(select 1 from public.addon_mst_assignments where user_id=u and mst=m) then raise exception 'mst_profile_not_saved'; end if;\n if public.autotax_share_authorized_v1(m) then raise exception 'shared_mst_readonly'; end if;\n if p_grant then\n  if not exists(select 1 from public.addon_mst_assignments where user_id=u and mst=m and mst_allowed) then\n   select coalesce(array_agg(a.mst order by a.mst),array[]::text[]) into chosen from public.addon_mst_assignments a where a.user_id=u and a.mst_allowed;\n   result:=public.addon_set_allowed_msts_v115(chosen||array[m]);\n   if (result->>'success')::boolean is distinct from true then raise exception 'mst_grant_failed'; end if;\n  end if;\n else\n  update public.addon_mst_assignments set mst_allowed=false where user_id=u and mst=m and mst_allowed;\n end if;\n insert into public.autotax_mst_consent_v128(user_id,mst,choice) values(u,m,p_grant)\n on conflict(user_id,mst) do update set choice=excluded.choice,decided_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_permission_set_v129',jsonb_build_object('mst',m,'allowed',p_grant));\n return jsonb_build_object('success',true,'mst',m,'allowed',p_grant);\nend $function$\n",
+        "definition_md5": "2e5b67e500b3ff1135f96f3fed07e068"
+      }
+    ],
+    "read_only": "on"
+  }
+}
