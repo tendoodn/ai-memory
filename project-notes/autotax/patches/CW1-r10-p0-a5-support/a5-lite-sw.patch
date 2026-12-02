@@ -1,0 +1,15 @@
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index bcddac5ab42f5d92caf06f40f535f8bddefc7686..7d575a154a2f0979e7f2c4c4000cfcab14c232ea 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -4 +4 @@
+-const STATIC_CACHE='autotax-lite-static-v301-auth-mst-p0';
++const STATIC_CACHE='autotax-lite-static-v301-auth-mst-p0-allowlist1';
+@@ -48,0 +49 @@ const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0','/web
++const STATIC_URLS=new Set(STATIC_ASSETS.map(item=>new URL(item,self.location.origin).href));
+@@ -82 +83 @@ self.addEventListener('fetch',event=>{
+- if(!/\.(?:js|css|svg|png|ico|ttf|webmanifest)$/.test(url.pathname))return;
++ if(!STATIC_URLS.has(url.href))return;
+@@ -86 +87 @@ self.addEventListener('fetch',event=>{
+-  if(hit&&url.searchParams.has('v')&&STATIC_ASSETS.some(item=>new URL(item,self.location.origin).href===url.href))return hit;
++  if(hit&&url.searchParams.has('v'))return hit;

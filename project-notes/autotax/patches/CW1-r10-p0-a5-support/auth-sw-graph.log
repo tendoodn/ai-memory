@@ -1,0 +1,13 @@
+{"root":"../paired-web","key":"root","allowlist":65,"missingAtSource":["/icons/pwa-icon-192-v17.png","/icons/pwa-icon-512-v17.png","/icons/pwa-maskable-512-v17.png"]}
+{"root":"../paired-web","key":"lite","allowlist":58,"missingAtSource":["/icons/pwa-icon-192-v17.png","/icons/pwa-icon-512-v17.png","/icons/pwa-maskable-512-v17.png"]}
+{"root":"../paired-web","route":"/","key":"root","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","authGaps":["/autotax-contract.js?v=1.3.0.1","/account-flow.js?v=20261125-r125"]}
+{"root":"../paired-web","route":"/lite/","key":"lite","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","authGaps":["/autotax-contract.js?v=1.3.0.1"]}
+{"root":"../paired-web","route":"/login/","key":"root","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","authGaps":["/account-flow.js?v=20261107pass8"]}
+{"root":"../paired-web","route":"/signin/","key":"root","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","authGaps":["/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25","/account-flow.js?v=20261125-r125"]}
+{"root":"sw-review","key":"root","allowlist":65,"missingAtSource":["/icons/pwa-icon-192-v17.png","/icons/pwa-icon-512-v17.png","/icons/pwa-maskable-512-v17.png"]}
+{"root":"sw-review","key":"lite","allowlist":58,"missingAtSource":["/icons/pwa-icon-192-v17.png","/icons/pwa-icon-512-v17.png","/icons/pwa-maskable-512-v17.png"]}
+{"root":"sw-review","route":"/","key":"root","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","authGaps":["/autotax-contract.js?v=1.3.0.1","/account-flow.js?v=20261125-r125"]}
+{"root":"sw-review","route":"/lite/","key":"lite","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","authGaps":["/autotax-contract.js?v=1.3.0.1"]}
+{"root":"sw-review","route":"/login/","key":"root","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","authGaps":["/account-flow.js?v=20261107pass8"]}
+{"root":"sw-review","route":"/signin/","key":"root","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","authGaps":["/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25","/account-flow.js?v=20261125-r125"]}
+PASS: exact page bridge URL exists in the applicable SW allowlist for all four entrypoints

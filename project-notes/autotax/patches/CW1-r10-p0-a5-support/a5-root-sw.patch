@@ -1,0 +1,14 @@
+diff --git a/docs/sw.js b/docs/sw.js
+index bcca715637c71d35adffe791a72c2899b61ef162..c138be4b42aac0bb1f36edf8650491b5792eca49 100644
+--- a/docs/sw.js
++++ b/docs/sw.js
+@@ -1 +1 @@
+-const CACHE='autotax-root-static-v309-auth-mst-p0';
++const CACHE='autotax-root-static-v309-auth-mst-p0-allowlist1';
+@@ -2,0 +3 @@ const STATIC=['/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0','/web/accoun
++const STATIC_URLS=new Set(STATIC.map(item=>new URL(item,self.location.origin).href));
+@@ -10,2 +11,2 @@ self.addEventListener('fetch',event=>{
+- if(!STATIC.some(item=>new URL(item,self.location.origin).pathname===url.pathname))return;
+- event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);if(hit&&url.searchParams.has('v')&&STATIC.some(item=>new URL(item,self.location.origin).href===url.href))return hit;try{const fresh=await fetch(req,{cache:'no-cache'});if(fresh.ok)void cache.put(req,fresh.clone());return fresh.ok?fresh:(hit||fresh)}catch{return hit||Response.error()}})());
++ if(!STATIC_URLS.has(url.href))return;
++ event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);if(hit&&url.searchParams.has('v'))return hit;try{const fresh=await fetch(req,{cache:'no-cache'});if(fresh.ok)event.waitUntil(cache.put(req,fresh.clone()).catch(()=>{}));return fresh.ok?fresh:(hit||fresh)}catch{return hit||Response.error()}})());

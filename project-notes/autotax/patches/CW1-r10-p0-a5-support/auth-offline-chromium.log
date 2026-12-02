@@ -1,0 +1,6 @@
+156.0.8078.79
+{"version":"base","scope":"/","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","contract":"/autotax-contract.js?v=1.3.0.1","warm":[200,200],"offline":[200,0],"offlineNavigation":503}
+{"version":"base","scope":"/lite/","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","contract":"/autotax-contract.js?v=1.3.0.1","warm":[200,200],"offline":[200,200],"offlineNavigation":503}
+{"version":"proposed","scope":"/","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","contract":"/autotax-contract.js?v=1.3.0.1","warm":[200,200],"offline":[200,0],"offlineNavigation":503}
+{"version":"proposed","scope":"/lite/","bridge":"/auth-extension-bridge.js?v=20261130-w1-auth-mst-p0","contract":"/autotax-contract.js?v=1.3.0.1","warm":[200,200],"offline":[200,0],"offlineNavigation":503}
+PASS targeted browser observations; Lite warm Auth contract asset differs with exact allowlist

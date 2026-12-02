@@ -1,0 +1,10 @@
+✔ actual worker and relay report a legacy stale logout as unconfirmed (22.995356ms)
+✔ canonical logout retains authority across worker restart while ACK is pending (45.166191ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 404.8465
