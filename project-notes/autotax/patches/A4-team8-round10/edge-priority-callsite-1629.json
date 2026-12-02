@@ -1,0 +1,233 @@
+{
+  "scope": "priority deployed Edge code callsite scan, not complete; provider bundle hash not independently recomputed; no env values, no source bodies; dynamic routing and fetch need manual review",
+  "results": [
+    {
+      "project": "vzunqerkttcctnxzmfot",
+      "slug": "autotax-admin-delete-account",
+      "version": 1,
+      "bundle_sha256": "75d256c4cfd348a87b8e3d11477a7c6f5ae11352742d31008de900a763c603a9",
+      "verify_jwt": true,
+      "files": [
+        {
+          "name": "index.ts",
+          "chars": 3836,
+          "static_rpc": [
+            {
+              "line": 30,
+              "name": "addon_is_admin"
+            }
+          ],
+          "static_rest": [],
+          "static_tables": [
+            {
+              "line": 40,
+              "name": "addon_admins",
+              "nearby_mutation": false
+            },
+            {
+              "line": 48,
+              "name": "addon_audit_logs",
+              "nearby_mutation": true
+            }
+          ],
+          "auth_admin_delete": [
+            46
+          ],
+          "env_names": [
+            "SUPABASE_URL",
+            "SUPABASE_ANON_KEY",
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "AUTOTAX_ADMIN_DELETE_ENABLED"
+          ],
+          "rpc_mentions": 1,
+          "from_mentions": 2,
+          "fetch_mentions": 0
+        }
+      ]
+    },
+    {
+      "project": "vzunqerkttcctnxzmfot",
+      "slug": "autotax-web-gateway",
+      "version": 2,
+      "bundle_sha256": "7d8bb6689fffd7b0e84f9a018708a221be5b142bebed826e15f5b4182fb0aad8",
+      "verify_jwt": true,
+      "files": [
+        {
+          "name": "index.ts",
+          "chars": 11620,
+          "static_rpc": [],
+          "static_rest": [
+            {
+              "line": 172,
+              "name": "addon_verify_session_mst_v33",
+              "rpc": true
+            },
+            {
+              "line": 180,
+              "name": "autotax_tracuu_verify_v1",
+              "rpc": true
+            },
+            {
+              "line": 199,
+              "name": "autotax_tracuu_record_lookup_v2",
+              "rpc": true
+            }
+          ],
+          "static_tables": [],
+          "auth_admin_delete": [],
+          "env_names": [
+            "SUPABASE_URL",
+            "SUPABASE_ANON_KEY"
+          ],
+          "rpc_mentions": 0,
+          "from_mentions": 0,
+          "fetch_mentions": 1
+        }
+      ]
+    },
+    {
+      "project": "vzunqerkttcctnxzmfot",
+      "slug": "autotax-sepay-v200",
+      "version": 1,
+      "bundle_sha256": "b79d2d56154d9763bd8ab1f3c0d0bdfe76b7d40e1cf259ce5870a5df1b820497",
+      "verify_jwt": false,
+      "files": [
+        {
+          "name": "index.ts",
+          "chars": 5870,
+          "static_rpc": [],
+          "static_rest": [
+            {
+              "line": 42,
+              "name": "rpc",
+              "rpc": false
+            }
+          ],
+          "static_tables": [],
+          "auth_admin_delete": [],
+          "env_names": [
+            "SUPABASE_URL",
+            "SUPABASE_SERVICE_ROLE_KEY"
+          ],
+          "rpc_mentions": 0,
+          "from_mentions": 2,
+          "fetch_mentions": 1
+        }
+      ]
+    },
+    {
+      "project": "lggtdlxztweyyzdcjkbg",
+      "slug": "autotax-admin-delete-account",
+      "version": 2,
+      "bundle_sha256": "23650cc2a425479e19cdaf198fbe53a108ab60b13696d36f5e380e48934d6472",
+      "verify_jwt": true,
+      "files": [
+        {
+          "name": "index.ts",
+          "chars": 4605,
+          "static_rpc": [
+            {
+              "line": 29,
+              "name": "addon_is_admin"
+            }
+          ],
+          "static_rest": [],
+          "static_tables": [
+            {
+              "line": 43,
+              "name": "addon_admins",
+              "nearby_mutation": false
+            },
+            {
+              "line": 51,
+              "name": "addon_orders",
+              "nearby_mutation": false
+            },
+            {
+              "line": 60,
+              "name": "addon_audit_logs",
+              "nearby_mutation": true
+            }
+          ],
+          "auth_admin_delete": [
+            58
+          ],
+          "env_names": [
+            "SUPABASE_URL",
+            "SUPABASE_ANON_KEY",
+            "SUPABASE_SERVICE_ROLE_KEY"
+          ],
+          "rpc_mentions": 1,
+          "from_mentions": 3,
+          "fetch_mentions": 0
+        }
+      ]
+    },
+    {
+      "project": "lggtdlxztweyyzdcjkbg",
+      "slug": "autotax-web-gateway",
+      "version": 7,
+      "bundle_sha256": "c37f4e4b87297dd1f5bdef2c8c4148d6b9fdbc57a58fb8490bd4ec9b68626a52",
+      "verify_jwt": true,
+      "files": [
+        {
+          "name": "index.ts",
+          "chars": 16834,
+          "static_rpc": [],
+          "static_rest": [
+            {
+              "line": 193,
+              "name": "addon_verify_session_mst_v33",
+              "rpc": true
+            },
+            {
+              "line": 201,
+              "name": "autotax_tracuu_verify_v1",
+              "rpc": true
+            },
+            {
+              "line": 213,
+              "name": "autotax_free_invoice_quota_v120",
+              "rpc": true
+            },
+            {
+              "line": 225,
+              "name": "autotax_tracuu_record_lookup_v2",
+              "rpc": true
+            }
+          ],
+          "static_tables": [],
+          "auth_admin_delete": [],
+          "env_names": [
+            "SUPABASE_URL",
+            "SUPABASE_ANON_KEY"
+          ],
+          "rpc_mentions": 0,
+          "from_mentions": 0,
+          "fetch_mentions": 1
+        }
+      ]
+    },
+    {
+      "project": "lggtdlxztweyyzdcjkbg",
+      "slug": "autotax-sepay-v200",
+      "version": 4,
+      "bundle_sha256": "42ef244332813b281ed029d968940cc847c8c7dfbfaababb659362e980a6f886",
+      "verify_jwt": false,
+      "files": [
+        {
+          "name": "index.ts",
+          "chars": 390,
+          "static_rpc": [],
+          "static_rest": [],
+          "static_tables": [],
+          "auth_admin_delete": [],
+          "env_names": [],
+          "rpc_mentions": 0,
+          "from_mentions": 0,
+          "fetch_mentions": 0
+        }
+      ]
+    }
+  ]
+}
