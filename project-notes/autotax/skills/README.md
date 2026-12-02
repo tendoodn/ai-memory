@@ -21,3 +21,6 @@ Read AGENTS/CHECKPOINT/ACTIVE-TEAM, PE roadmap @431086bf3033ce193f6b86b58a51b2f3
 
 ## Upgrade from v1.0
 The existing install.py enumerates all custom folders and keeps the same pinned seven upstream sources. Run the same installer from a verified v2.0 checkout in the existing Codex workspace; unchanged old folders are ALREADY_PRESENT, new six are INSTALLED if successful; different existing content is BLOCKED and never overwritten. With --custom-only the seven official skills are not attempted, report them separately. No native ChatGPT Skill registration is implied. Agents follow AGENTS.md routing and record receipt. Do not create a new Codex task.
+
+## Centralized recovery — latest owner override
+A1–A7 and CW1 do not write a separate recovery prompt each routine report. Keep compact durable REPORT A8 state/evidence and actual relevant skill refs/read status. A8 maintains central recovery and generates role-specific prompt when Owner reports interruption. Reload relevant skill instructions in replacement chat; Codex reuse matching installed files or install missing approved skills only if permitted. See [A8 central recovery policy](../automation/A8-CENTRAL-RECOVERY-R10-20261202.md) and latest AGENTS.md. No native install claim, no new task or schedule.
