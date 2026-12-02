@@ -1,0 +1,336 @@
+{
+  "source": "hddv supabase/migrations/20261128100000_r138_fk_indexes.sql @485f5380020d711b4a4b1b9ababd24e907cad73f blob40151c7bc6454fe5fa24c8036f613c0fe037edfe",
+  "query": "BEGIN READ ONLY;\nWITH wanted(s,t,c) AS (VALUES\n('autotax_private','chat_messages_v1','recipient'),\n('autotax_private','sepay_one_time_trial_v204','user_id'),\n('public','autotax_tendoo_admin_access_v126','updated_by'),\n('public','autotax_tendoo_completed_invoices_v125','mutation_id'),\n('public','autotax_tendoo_coupon_redemptions_v127','coupon_code'),\n('public','autotax_tendoo_entitlements_v125','package_code'),\n('public','autotax_tendoo_feature_grants_v125','granted_by'),\n('public','autotax_tendoo_orders_v125','package_code'),\n('public','autotax_tendoo_store_bindings_v125','verified_by')\n), resolved AS (SELECT w.*,to_regclass(format('%I.%I',s,t)) rel,to_regclass(format('%I.%I',s,t||'_'||c||'_idx')) ix FROM wanted w)\nSELECT jsonb_build_object('read_only',current_setting('transaction_read_only'),'indexes',(SELECT jsonb_agg(jsonb_build_object('schema',r.s,'table',r.t,'column',r.c,'table_exists',r.rel IS NOT NULL,'index',r.ix::text,'definition',pg_get_indexdef(r.ix),'valid',i.indisvalid,'ready',i.indisready,'live',i.indislive,'partial',i.indpred IS NOT NULL,'leading_column',a.attname,'table_match',i.indrelid=r.rel,'fk_constraints',(SELECT jsonb_agg(k.conname) FROM pg_constraint k JOIN pg_attribute ka ON ka.attrelid=k.conrelid AND ka.attnum=ANY(k.conkey) WHERE k.contype='f' AND k.conrelid=r.rel AND ka.attname=r.c)) ORDER BY r.s,r.t) FROM resolved r LEFT JOIN pg_index i ON i.indexrelid=r.ix LEFT JOIN pg_attribute a ON a.attrelid=i.indrelid AND a.attnum=i.indkey[0])) AS meta;\nROLLBACK;",
+  "projects": {
+    "vzunqerkttcctnxzmfot": {
+      "indexes": [
+        {
+          "live": true,
+          "index": "autotax_private.chat_messages_v1_recipient_idx",
+          "ready": true,
+          "table": "chat_messages_v1",
+          "valid": true,
+          "column": "recipient",
+          "schema": "autotax_private",
+          "partial": false,
+          "definition": "CREATE INDEX chat_messages_v1_recipient_idx ON autotax_private.chat_messages_v1 USING btree (recipient)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "chat_messages_v1_recipient_fkey"
+          ],
+          "leading_column": "recipient",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": null,
+          "index": null,
+          "ready": null,
+          "table": "sepay_one_time_trial_v204",
+          "valid": null,
+          "column": "user_id",
+          "schema": "autotax_private",
+          "partial": false,
+          "definition": null,
+          "table_match": null,
+          "table_exists": false,
+          "fk_constraints": null,
+          "leading_column": null,
+          "status": "ABSENT_TABLE"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_admin_access_v126_updated_by_idx",
+          "ready": true,
+          "table": "autotax_tendoo_admin_access_v126",
+          "valid": true,
+          "column": "updated_by",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_admin_access_v126_updated_by_idx ON public.autotax_tendoo_admin_access_v126 USING btree (updated_by)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_admin_access_v126_updated_by_fkey"
+          ],
+          "leading_column": "updated_by",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_completed_invoices_v125_mutation_id_idx",
+          "ready": true,
+          "table": "autotax_tendoo_completed_invoices_v125",
+          "valid": true,
+          "column": "mutation_id",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_completed_invoices_v125_mutation_id_idx ON public.autotax_tendoo_completed_invoices_v125 USING btree (mutation_id)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_completed_invoices_v125_mutation_id_fkey"
+          ],
+          "leading_column": "mutation_id",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": null,
+          "index": null,
+          "ready": null,
+          "table": "autotax_tendoo_coupon_redemptions_v127",
+          "valid": null,
+          "column": "coupon_code",
+          "schema": "public",
+          "partial": false,
+          "definition": null,
+          "table_match": null,
+          "table_exists": false,
+          "fk_constraints": null,
+          "leading_column": null,
+          "status": "ABSENT_TABLE"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_entitlements_v125_package_code_idx",
+          "ready": true,
+          "table": "autotax_tendoo_entitlements_v125",
+          "valid": true,
+          "column": "package_code",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_entitlements_v125_package_code_idx ON public.autotax_tendoo_entitlements_v125 USING btree (package_code)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_entitlements_v125_package_code_fkey"
+          ],
+          "leading_column": "package_code",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_feature_grants_v125_granted_by_idx",
+          "ready": true,
+          "table": "autotax_tendoo_feature_grants_v125",
+          "valid": true,
+          "column": "granted_by",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_feature_grants_v125_granted_by_idx ON public.autotax_tendoo_feature_grants_v125 USING btree (granted_by)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_feature_grants_v125_granted_by_fkey"
+          ],
+          "leading_column": "granted_by",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_orders_v125_package_code_idx",
+          "ready": true,
+          "table": "autotax_tendoo_orders_v125",
+          "valid": true,
+          "column": "package_code",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_orders_v125_package_code_idx ON public.autotax_tendoo_orders_v125 USING btree (package_code)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_orders_v125_package_code_fkey"
+          ],
+          "leading_column": "package_code",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_store_bindings_v125_verified_by_idx",
+          "ready": true,
+          "table": "autotax_tendoo_store_bindings_v125",
+          "valid": true,
+          "column": "verified_by",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_store_bindings_v125_verified_by_idx ON public.autotax_tendoo_store_bindings_v125 USING btree (verified_by)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_store_bindings_v125_verified_by_fkey"
+          ],
+          "leading_column": "verified_by",
+          "status": "INDEX_MATCH"
+        }
+      ],
+      "read_only": "on"
+    },
+    "lggtdlxztweyyzdcjkbg": {
+      "indexes": [
+        {
+          "live": true,
+          "index": "autotax_private.chat_messages_v1_recipient_idx",
+          "ready": true,
+          "table": "chat_messages_v1",
+          "valid": true,
+          "column": "recipient",
+          "schema": "autotax_private",
+          "partial": false,
+          "definition": "CREATE INDEX chat_messages_v1_recipient_idx ON autotax_private.chat_messages_v1 USING btree (recipient)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "chat_messages_v1_recipient_fkey"
+          ],
+          "leading_column": "recipient",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_private.sepay_one_time_trial_v204_user_id_idx",
+          "ready": true,
+          "table": "sepay_one_time_trial_v204",
+          "valid": true,
+          "column": "user_id",
+          "schema": "autotax_private",
+          "partial": false,
+          "definition": "CREATE INDEX sepay_one_time_trial_v204_user_id_idx ON autotax_private.sepay_one_time_trial_v204 USING btree (user_id)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "sepay_one_time_trial_v204_user_id_fkey"
+          ],
+          "leading_column": "user_id",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_admin_access_v126_updated_by_idx",
+          "ready": true,
+          "table": "autotax_tendoo_admin_access_v126",
+          "valid": true,
+          "column": "updated_by",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_admin_access_v126_updated_by_idx ON public.autotax_tendoo_admin_access_v126 USING btree (updated_by)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_admin_access_v126_updated_by_fkey"
+          ],
+          "leading_column": "updated_by",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_completed_invoices_v125_mutation_id_idx",
+          "ready": true,
+          "table": "autotax_tendoo_completed_invoices_v125",
+          "valid": true,
+          "column": "mutation_id",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_completed_invoices_v125_mutation_id_idx ON public.autotax_tendoo_completed_invoices_v125 USING btree (mutation_id)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_completed_invoices_v125_mutation_id_fkey"
+          ],
+          "leading_column": "mutation_id",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_coupon_redemptions_v127_coupon_code_idx",
+          "ready": true,
+          "table": "autotax_tendoo_coupon_redemptions_v127",
+          "valid": true,
+          "column": "coupon_code",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_coupon_redemptions_v127_coupon_code_idx ON public.autotax_tendoo_coupon_redemptions_v127 USING btree (coupon_code)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_coupon_redemptions_v127_coupon_code_fkey"
+          ],
+          "leading_column": "coupon_code",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_entitlements_v125_package_code_idx",
+          "ready": true,
+          "table": "autotax_tendoo_entitlements_v125",
+          "valid": true,
+          "column": "package_code",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_entitlements_v125_package_code_idx ON public.autotax_tendoo_entitlements_v125 USING btree (package_code)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_entitlements_v125_package_code_fkey"
+          ],
+          "leading_column": "package_code",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_feature_grants_v125_granted_by_idx",
+          "ready": true,
+          "table": "autotax_tendoo_feature_grants_v125",
+          "valid": true,
+          "column": "granted_by",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_feature_grants_v125_granted_by_idx ON public.autotax_tendoo_feature_grants_v125 USING btree (granted_by)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_feature_grants_v125_granted_by_fkey"
+          ],
+          "leading_column": "granted_by",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_orders_v125_package_code_idx",
+          "ready": true,
+          "table": "autotax_tendoo_orders_v125",
+          "valid": true,
+          "column": "package_code",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_orders_v125_package_code_idx ON public.autotax_tendoo_orders_v125 USING btree (package_code)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_orders_v125_package_code_fkey"
+          ],
+          "leading_column": "package_code",
+          "status": "INDEX_MATCH"
+        },
+        {
+          "live": true,
+          "index": "autotax_tendoo_store_bindings_v125_verified_by_idx",
+          "ready": true,
+          "table": "autotax_tendoo_store_bindings_v125",
+          "valid": true,
+          "column": "verified_by",
+          "schema": "public",
+          "partial": false,
+          "definition": "CREATE INDEX autotax_tendoo_store_bindings_v125_verified_by_idx ON public.autotax_tendoo_store_bindings_v125 USING btree (verified_by)",
+          "table_match": true,
+          "table_exists": true,
+          "fk_constraints": [
+            "autotax_tendoo_store_bindings_v125_verified_by_fkey"
+          ],
+          "leading_column": "verified_by",
+          "status": "INDEX_MATCH"
+        }
+      ],
+      "read_only": "on"
+    }
+  }
+}
