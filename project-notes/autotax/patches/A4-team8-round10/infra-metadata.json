@@ -1,0 +1,401 @@
+{
+  "cloudflare": {
+    "pages": [
+      {
+        "name": "tracuuhoadon",
+        "canonical_sha": "485f5380020d711b4a4b1b9ababd24e907cad73f",
+        "canonical_id": "087acd34-bf0f-4e59-b05d-3df6d2f28295"
+      },
+      {
+        "name": "autotax-xml-staging",
+        "canonical_sha": "976ff2f3ae3cf69c0f475900863747d4f20df366",
+        "canonical_id": "566ba2f6-ea91-47d3-8473-878404c680e6"
+      }
+    ],
+    "workers": {
+      "autotax-xml-grants-production": {
+        "bindings": [
+          {
+            "name": "CLOUD_ENVIRONMENT",
+            "type": "plain_text",
+            "flag": "production"
+          },
+          {
+            "name": "CLOUD_GRANTS_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_PAID_XML_ORDERS",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_PERSONAL_PROVISIONING",
+            "type": "plain_text"
+          },
+          {
+            "name": "INDEX",
+            "type": "d1",
+            "id": "7db035a8-c628-4219-b7b5-0602c2ee448a"
+          },
+          {
+            "name": "SUPABASE_PUBLISHABLE_KEY",
+            "type": "plain_text"
+          }
+        ]
+      },
+      "autotax-xml-grants-staging": {
+        "bindings": [
+          {
+            "name": "CLOUD_GRANTS_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_PAID_XML_ORDERS",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_PERSONAL_PROVISIONING",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_SHARED_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_SHARED_WRITE_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_XML_ELIGIBILITY_STAGING",
+            "type": "plain_text"
+          },
+          {
+            "name": "INDEX",
+            "type": "d1",
+            "id": "99ca8474-369d-46b5-95d3-91cdb46cc4d1"
+          },
+          {
+            "name": "SUPABASE_PUBLISHABLE_KEY",
+            "type": "secret_text"
+          }
+        ]
+      },
+      "autotax-xml-sync-production": {
+        "bindings": [
+          {
+            "name": "CLOUD_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_ENVIRONMENT",
+            "type": "plain_text",
+            "flag": "production"
+          },
+          {
+            "name": "CLOUD_GRANTS",
+            "type": "service",
+            "service": "autotax-xml-grants-production",
+            "environment": "production"
+          },
+          {
+            "name": "CLOUD_PURGE_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_XML_CATALOG_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_XML_META_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "INDEX",
+            "type": "d1",
+            "id": "7db035a8-c628-4219-b7b5-0602c2ee448a"
+          },
+          {
+            "name": "XML_BUCKET",
+            "type": "r2_bucket",
+            "bucket_name": "autotax-xml-production"
+          },
+          {
+            "name": "XML_VALIDATOR",
+            "type": "service",
+            "service": "autotax-xml-validator-production",
+            "environment": "production"
+          }
+        ]
+      },
+      "autotax-xml-sync-staging": {
+        "bindings": [
+          {
+            "name": "CLOUD_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_GRANTS",
+            "type": "service",
+            "service": "autotax-xml-grants-staging",
+            "environment": "production"
+          },
+          {
+            "name": "CLOUD_PURGE_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_XML_CATALOG_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_XML_ELIGIBILITY_STAGING",
+            "type": "plain_text"
+          },
+          {
+            "name": "CLOUD_XML_META_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "INDEX",
+            "type": "d1",
+            "id": "99ca8474-369d-46b5-95d3-91cdb46cc4d1"
+          },
+          {
+            "name": "XML_BUCKET",
+            "type": "r2_bucket",
+            "bucket_name": "autotax-xml-staging"
+          },
+          {
+            "name": "XML_VALIDATOR",
+            "type": "service",
+            "service": "autotax-xml-validator-staging",
+            "environment": "production"
+          }
+        ]
+      },
+      "autotax-xml-validator-production": {
+        "bindings": [
+          {
+            "name": "CLOUD_ENVIRONMENT",
+            "type": "plain_text",
+            "flag": "production"
+          },
+          {
+            "name": "XML_VALIDATOR_ENABLED",
+            "type": "plain_text"
+          }
+        ]
+      },
+      "autotax-xml-validator-staging": {
+        "bindings": [
+          {
+            "name": "XML_VALIDATOR_ENABLED",
+            "type": "plain_text"
+          }
+        ]
+      },
+      "autotax-xml-maintenance-staging": {
+        "bindings": [
+          {
+            "name": "CLOUD_MAINTENANCE_ENABLED",
+            "type": "plain_text"
+          },
+          {
+            "name": "INDEX",
+            "type": "d1",
+            "id": "99ca8474-369d-46b5-95d3-91cdb46cc4d1"
+          },
+          {
+            "name": "XML_BUCKET",
+            "type": "r2_bucket",
+            "bucket_name": "autotax-xml-staging"
+          }
+        ]
+      }
+    },
+    "quota": {
+      "7db035a8-c628-4219-b7b5-0602c2ee448a": [
+        {
+          "success": true,
+          "results": [
+            {
+              "account_cap_bytes": 1000000000
+            }
+          ]
+        }
+      ],
+      "99ca8474-369d-46b5-95d3-91cdb46cc4d1": [
+        {
+          "success": true,
+          "results": [
+            {
+              "account_cap_bytes": 1000000000
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "vzunqerkttcctnxzmfot": {
+    "edge_functions": [
+      {
+        "slug": "autotax-sepay-v200",
+        "name": "autotax-sepay-v200",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-admin-delete-account",
+        "name": "autotax-admin-delete-account",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-checkout-v200",
+        "name": "autotax-checkout-v200",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-tendoo-status",
+        "name": "autotax-tendoo-status",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-username-login",
+        "name": "autotax-username-login",
+        "version": 2,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-mst-lookup",
+        "name": "autotax-mst-lookup",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-web-gateway",
+        "name": "autotax-web-gateway",
+        "version": 2,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-admin-password-reset",
+        "name": "autotax-admin-password-reset",
+        "version": 2,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-demo-gateway",
+        "name": "autotax-demo-gateway",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-tendoo-checkout-v126",
+        "name": "autotax-tendoo-checkout-v126",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      }
+    ]
+  },
+  "lggtdlxztweyyzdcjkbg": {
+    "edge_functions": [
+      {
+        "slug": "autotax-sepay-v203",
+        "name": "autotax-sepay-v203",
+        "version": 2,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-tendoo-status",
+        "name": "autotax-tendoo-status",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-web-gateway",
+        "name": "autotax-web-gateway",
+        "version": 7,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-demo-gateway",
+        "name": "autotax-demo-gateway",
+        "version": 2,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-tendoo-checkout-v126",
+        "name": "autotax-tendoo-checkout-v126",
+        "version": 8,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-admin-delete-account",
+        "name": "autotax-admin-delete-account",
+        "version": 2,
+        "status": "ACTIVE",
+        "verify_jwt": true
+      },
+      {
+        "slug": "autotax-admin-password-reset",
+        "name": "autotax-admin-password-reset",
+        "version": 7,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-mst-lookup",
+        "name": "autotax-mst-lookup",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-sepay-v200",
+        "name": "autotax-sepay-v200",
+        "version": 4,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-admin-email-v118",
+        "name": "autotax-admin-email-v118",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-checkout-v200",
+        "name": "autotax-checkout-v200",
+        "version": 5,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      },
+      {
+        "slug": "autotax-username-login",
+        "name": "autotax-username-login",
+        "version": 1,
+        "status": "ACTIVE",
+        "verify_jwt": false
+      }
+    ]
+  }
+}
