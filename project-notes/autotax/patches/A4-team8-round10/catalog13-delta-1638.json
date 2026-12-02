@@ -1,0 +1,1412 @@
+{
+  "query": "BEGIN READ ONLY;\nWITH f AS (SELECT p.oid,n.nspname,p.proname,p.prosrc,p.proacl,p.prosecdef,p.proconfig,pg_get_userbyid(p.proowner) owner,md5(pg_get_functiondef(p.oid)) hash,pg_get_function_identity_arguments(p.oid) args FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE p.prokind='f' AND n.nspname NOT IN ('pg_catalog','information_schema') AND p.proname IN ('autotax_tracuu_access_v1','autotax_mst_permission_set_v129','autotax_admin_grant_selected_msts_v127','autotax_tendoo_checkout_v127','addon_claim_trial','autotax_vault_replace_v2','autotax_sepay_credit_v200','addon_start_dual_trial','autotax_tendoo_checkout_v126','autotax_claim_invoice_quota_v118','addon_admin_hide_package_history_v32','autotax_create_package_order_v123a','addon_start_mst_trial')),\nr AS (SELECT c.oid,c.relname,n.nspname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','autotax_cloud_private','auth') AND c.relkind IN ('r','p')),\ng AS (SELECT p.oid,n.nspname,p.proname,p.prosrc FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE p.prokind='f' AND n.nspname IN ('public','autotax_cloud_private'))\nSELECT jsonb_build_object('read_only',current_setting('transaction_read_only'),'functions', (SELECT jsonb_agg(jsonb_build_object('name',f.proname,'schema',f.nspname,'args',f.args,'md5',f.hash,'owner',f.owner,'acl',f.proacl,'definer',f.prosecdef,'config',f.proconfig,'relations',(SELECT jsonb_agg(r.nspname||'.'||r.relname ORDER BY r.relname) FROM r WHERE f.prosrc ~* ('\\m'||r.relname||'\\M')),'out_calls',(SELECT jsonb_agg(g.oid::regprocedure::text ORDER BY g.oid::regprocedure::text) FROM g WHERE f.oid<>g.oid AND f.prosrc ~* ('\\m'||g.proname||'\\s*\\(')),'in_calls',(SELECT jsonb_agg(g.oid::regprocedure::text ORDER BY g.oid::regprocedure::text) FROM g WHERE f.oid<>g.oid AND g.prosrc ~* ('\\m'||f.proname||'\\s*\\(')),'write_lock_lines',(SELECT jsonb_agg(jsonb_build_array(i,CASE WHEN l ~* 'secret|password|token|api.?key|https?://' THEN '[redacted]' ELSE substring(l,1,350) END) ORDER BY i) FROM regexp_split_to_table(f.prosrc,E'\\n') WITH ORDINALITY AS lines(l,i) WHERE l ~* '\\m(insert|update|delete|merge|truncate|execute)\\M|pg_advisory|for (no key )?update|lock table'),'dynamic',f.prosrc ~* '\\mexecute\\M') ORDER BY f.proname,f.args) FROM f)) AS meta;\nROLLBACK;",
+  "names": [
+    "autotax_tracuu_access_v1",
+    "autotax_mst_permission_set_v129",
+    "autotax_admin_grant_selected_msts_v127",
+    "autotax_tendoo_checkout_v127",
+    "addon_claim_trial",
+    "autotax_vault_replace_v2",
+    "autotax_sepay_credit_v200",
+    "addon_start_dual_trial",
+    "autotax_tendoo_checkout_v126",
+    "autotax_claim_invoice_quota_v118",
+    "addon_admin_hide_package_history_v32",
+    "autotax_create_package_order_v123a",
+    "addon_start_mst_trial"
+  ],
+  "projects": {
+    "vzunqerkttcctnxzmfot": {
+      "functions": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "e874ff2f911925c09fae19fa1ae809d4",
+          "args": "p_event_type text, p_event_id text, p_legacy boolean, p_reason text",
+          "name": "addon_admin_hide_package_history_v32",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": [
+            "addon_is_admin()"
+          ],
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_hidden_package_history",
+            "public.addon_orders",
+            "public.addon_package_lots",
+            "public.addon_package_revocations"
+          ],
+          "write_lock_lines": [
+            [
+              36,
+              "   from public.addon_orders o where o.id=v_order_id for update;"
+            ],
+            [
+              44,
+              "   limit 1 for update;"
+            ],
+            [
+              71,
+              "  for update;"
+            ],
+            [
+              81,
+              "    for update;"
+            ],
+            [
+              85,
+              " insert into public.addon_hidden_package_history("
+            ],
+            [
+              91,
+              " insert into public.addon_audit_logs("
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "389ad41d33f7e3758648dce100e3d2a7",
+          "args": "",
+          "name": "addon_claim_trial",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_subscriptions",
+            "public.addon_trial_claims",
+            "auth.users"
+          ],
+          "write_lock_lines": [
+            [
+              19,
+              "  insert into public.addon_trial_claims(user_id,email_normalized)\r"
+            ],
+            [
+              24,
+              "  insert into public.addon_subscriptions\r"
+            ],
+            [
+              28,
+              "  insert into public.addon_audit_logs\r"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "652c2bb968db650cf4bfdd663b5856c2",
+          "args": "",
+          "name": "addon_start_dual_trial",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.addon_package_revocations",
+            "public.addon_trial_email_registry",
+            "public.addon_usage_modes",
+            "auth.users"
+          ],
+          "write_lock_lines": [
+            [
+              7,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              8,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              17,
+              " insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);"
+            ],
+            [
+              18,
+              " insert into public.addon_package_lots"
+            ],
+            [
+              22,
+              " insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')"
+            ],
+            [
+              23,
+              " on conflict(user_id) do update set mode='invoice',updated_at=now();"
+            ],
+            [
+              24,
+              " insert into public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "94a34712936f5867b4f1ccbb040669ed",
+          "args": "p_mst text",
+          "name": "addon_start_mst_trial",
+          "owner": "postgres",
+          "config": [
+            "search_path=public, auth"
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_mst_assignments",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.addon_package_revocations",
+            "public.addon_trial_email_registry",
+            "public.addon_trial_mst_registry",
+            "public.addon_usage_modes",
+            "auth.users"
+          ],
+          "write_lock_lines": [
+            [
+              11,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ],
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              26,
+              " insert into public.addon_trial_email_registry(email_normalized,first_user_id)"
+            ],
+            [
+              28,
+              " insert into public.addon_trial_mst_registry(mst,first_user_id) values(m,u);"
+            ],
+            [
+              29,
+              " insert into public.addon_package_lots"
+            ],
+            [
+              32,
+              " insert into public.addon_mst_assignments(user_id,mst) values(u,m);"
+            ],
+            [
+              33,
+              " insert into public.addon_usage_modes(user_id,mode) values(u,'mst')"
+            ],
+            [
+              34,
+              " on conflict(user_id) do update set mode='mst',updated_at=now();"
+            ],
+            [
+              35,
+              " insert into public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "0d78b4c9a28d770bb21ef1ad9d4e4c5f",
+          "args": "p_items jsonb",
+          "name": "autotax_claim_invoice_quota_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "addon_claim_invoice_quota(jsonb)",
+            "addon_record_invoice_download(jsonb)"
+          ],
+          "out_calls": [
+            "autotax_personal_claim_invoice_quota_v119(jsonb)",
+            "autotax_share_authorized_v1(text)"
+          ],
+          "relations": [
+            "public.addon_invoice_seen_v117",
+            "public.addon_package_lots"
+          ],
+          "write_lock_lines": [
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,774219));"
+            ],
+            [
+              28,
+              "   insert into public.addon_invoice_seen_v117(user_id,mst,form_code,series,invoice_number,first_mode)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "e24f4a2b3abaa7c6815f644b9b229bec",
+          "args": "p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text",
+          "name": "autotax_create_package_order_v123a",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "autotax_create_package_order_v200(text,text,uuid,text)"
+          ],
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_orders",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.autotax_combo_catalog_v118",
+            "public.autotax_combo_lot_links_v118",
+            "public.autotax_discount_coupons_v119"
+          ],
+          "write_lock_lines": [
+            [
+              34,
+              "  select * into v_coupon from public.autotax_discount_coupons_v119 c where c.code=v_code for update;"
+            ],
+            [
+              49,
+              "  select * into v_old from public.addon_orders o where o.id=p_replace_order_id and o.user_id=v_user for update;"
+            ],
+            [
+              52,
+              "  update public.addon_orders set status='cancelled' where id=p_replace_order_id;"
+            ],
+            [
+              60,
+              " insert into public.addon_orders(user_id,package_code,package_quantity_snapshot,package_validity_days_snapshot,"
+            ],
+            [
+              72,
+              "  insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,order_id,grant_kind)"
+            ],
+            [
+              74,
+              "  insert into public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "fa1c2773c0aef2f698a9ac21fd0ea4e3",
+          "args": "p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text",
+          "name": "autotax_sepay_credit_v200",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "autotax_sepay_credit_dispatch_v126(text,text,bigint,text,text)"
+          ],
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_mst_assignments",
+            "public.addon_orders",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.addon_payment_events",
+            "public.autotax_sepay_receipts_v200",
+            "autotax_cloud_private.checkout_scope",
+            "autotax_cloud_private.paid_entitlements"
+          ],
+          "write_lock_lines": [
+            [
+              26,
+              " WHERE provider_event_id=v_event_id FOR UPDATE;"
+            ],
+            [
+              44,
+              " WHERE payment_reference=v_ref FOR UPDATE;"
+            ],
+            [
+              87,
+              " INSERT INTO public.autotax_sepay_receipts_v200("
+            ],
+            [
+              95,
+              "   WHERE provider_event_id=v_event_id FOR UPDATE;"
+            ],
+            [
+              105,
+              "  INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ],
+            [
+              113,
+              " UPDATE public.addon_orders SET status='paid',paid_at=pg_catalog.now()"
+            ],
+            [
+              124,
+              "  INSERT INTO autotax_cloud_private.paid_entitlements(user_id,mst,expires_at,version)"
+            ],
+            [
+              126,
+              "  ON CONFLICT (user_id,mst) DO UPDATE SET"
+            ],
+            [
+              131,
+              "  INSERT INTO public.addon_package_lots("
+            ],
+            [
+              137,
+              " INSERT INTO public.addon_payment_events("
+            ],
+            [
+              143,
+              " INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "f71c5674bd53dd8f7a55fdf53f059787",
+          "args": "p_mst text",
+          "name": "autotax_tendoo_checkout_v126",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": null,
+          "relations": [
+            "public.addon_mst_assignments",
+            "public.addon_usage_modes",
+            "public.autotax_tendoo_orders_v125",
+            "public.autotax_tendoo_plans_v125"
+          ],
+          "write_lock_lines": [
+            [
+              40,
+              " INSERT INTO public.autotax_tendoo_orders_v125("
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "83c576bfc15f2c43ef6b21eb0b9104c0",
+          "args": "",
+          "name": "autotax_tracuu_access_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "autotax_tracuu_record_lookup_v2(text)",
+            "autotax_tracuu_verify_v1(text)"
+          ],
+          "out_calls": [
+            "autotax_my_entitlements_v118()"
+          ],
+          "relations": [
+            "public.addon_package_lots",
+            "public.autotax_tracuu_free_v1"
+          ],
+          "write_lock_lines": null
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "6a8395aa90fb51abec901668806fad65",
+          "args": "p_expected jsonb, p_rows jsonb, p_rotate boolean",
+          "name": "autotax_vault_replace_v2",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": [
+            "autotax_share_authorized_v1(text)",
+            "autotax_vault_snapshot_v2()"
+          ],
+          "relations": [
+            "public.addon_mst_assignments",
+            "public.addon_mst_password_v118",
+            "public.addon_profiles"
+          ],
+          "write_lock_lines": [
+            [
+              6,
+              " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mst-vault:'||u::text,0));"
+            ],
+            [
+              24,
+              " update public.addon_profiles set mst_vault_epoch=next_e where user_id=u;"
+            ],
+            [
+              25,
+              "[redacted]"
+            ],
+            [
+              27,
+              "[redacted]"
+            ],
+            [
+              29,
+              "  on conflict(user_id,mst) do update set iv=excluded.iv,ciphertext=excluded.ciphertext,identity_iv=excluded.identity_iv,identity_ciphertext=excluded.identity_ciphertext,key_version=excluded.key_version,updated_at=excluded.updated_at;"
+            ]
+          ]
+        }
+      ],
+      "read_only": "on"
+    },
+    "lggtdlxztweyyzdcjkbg": {
+      "functions": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "6808ec72a5d389f7d92775f17c6cbc3a",
+          "args": "p_event_type text, p_event_id text, p_legacy boolean, p_reason text",
+          "name": "addon_admin_hide_package_history_v32",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": [
+            "addon_is_admin()"
+          ],
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_hidden_package_history",
+            "public.addon_orders",
+            "public.addon_package_lots",
+            "public.addon_package_revocations"
+          ],
+          "write_lock_lines": [
+            [
+              30,
+              "   from public.addon_orders o where o.id=v_order_id for update;"
+            ],
+            [
+              38,
+              "   limit 1 for update;"
+            ],
+            [
+              65,
+              "  for update;"
+            ],
+            [
+              75,
+              "    for update;"
+            ],
+            [
+              79,
+              " insert into public.addon_hidden_package_history("
+            ],
+            [
+              85,
+              " insert into public.addon_audit_logs("
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "ca7129151b3e737bf36d5285f2c926f5",
+          "args": "",
+          "name": "addon_claim_trial",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_package_lots",
+            "public.addon_subscriptions",
+            "public.addon_trial_claims",
+            "public.addon_trial_email_registry",
+            "auth.users"
+          ],
+          "write_lock_lines": [
+            [
+              19,
+              "  perform pg_advisory_xact_lock(hashtextextended('trial-email:'||v_email,20));"
+            ],
+            [
+              20,
+              "  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));"
+            ],
+            [
+              22,
+              "  insert into public.addon_trial_claims(user_id,email_normalized)\r"
+            ],
+            [
+              27,
+              "  insert into public.addon_subscriptions\r"
+            ],
+            [
+              31,
+              "  insert into public.addon_audit_logs\r"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "f0640cc09f925b029db396c40719de6e",
+          "args": "",
+          "name": "addon_start_dual_trial",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.addon_package_revocations",
+            "public.addon_trial_claims",
+            "public.addon_trial_email_registry",
+            "public.addon_usage_modes",
+            "auth.users"
+          ],
+          "write_lock_lines": [
+            [
+              7,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              8,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              17,
+              " insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);"
+            ],
+            [
+              18,
+              " insert into public.addon_package_lots"
+            ],
+            [
+              22,
+              " insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')"
+            ],
+            [
+              23,
+              " on conflict(user_id) do update set mode='invoice',updated_at=now();"
+            ],
+            [
+              24,
+              " insert into public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "ce083ae5f91abe09ba152c33ea3720b9",
+          "args": "p_mst text",
+          "name": "addon_start_mst_trial",
+          "owner": "postgres",
+          "config": [
+            "search_path=public, auth"
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_mst_assignments",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.addon_package_revocations",
+            "public.addon_trial_claims",
+            "public.addon_trial_email_registry",
+            "public.addon_trial_mst_registry",
+            "public.addon_usage_modes",
+            "auth.users"
+          ],
+          "write_lock_lines": [
+            [
+              11,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));"
+            ],
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));"
+            ],
+            [
+              13,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,0));"
+            ],
+            [
+              26,
+              " insert into public.addon_trial_email_registry(email_normalized,first_user_id)"
+            ],
+            [
+              28,
+              " insert into public.addon_trial_mst_registry(mst,first_user_id) values(m,u);"
+            ],
+            [
+              29,
+              " insert into public.addon_package_lots"
+            ],
+            [
+              32,
+              " insert into public.addon_mst_assignments(user_id,mst) values(u,m);"
+            ],
+            [
+              33,
+              " insert into public.addon_usage_modes(user_id,mode) values(u,'mst')"
+            ],
+            [
+              34,
+              " on conflict(user_id) do update set mode='mst',updated_at=now();"
+            ],
+            [
+              35,
+              " insert into public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "577f1f4bce5beb7d3ef375189f987b04",
+          "args": "p_user_id uuid, p_package_code text, p_msts text[]",
+          "name": "autotax_admin_grant_selected_msts_v127",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": [
+            "addon_admin_grant_package_v32(uuid,text)",
+            "addon_is_admin()"
+          ],
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_mst_assignments",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.autotax_tendoo_entitlements_v125",
+            "public.autotax_tendoo_plans_v125",
+            "auth.users"
+          ],
+          "write_lock_lines": [
+            [
+              26,
+              " PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text,0));"
+            ],
+            [
+              41,
+              "  INSERT INTO public.autotax_tendoo_entitlements_v125("
+            ],
+            [
+              45,
+              "  INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ],
+            [
+              68,
+              "  UPDATE public.addon_mst_assignments SET mst_allowed=TRUE"
+            ],
+            [
+              71,
+              " INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "md5": "c8e2f416ada97011ca3ec5b37e45dade",
+          "args": "p_items jsonb",
+          "name": "autotax_claim_invoice_quota_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "addon_claim_invoice_quota(jsonb)",
+            "addon_record_invoice_download(jsonb)"
+          ],
+          "out_calls": [
+            "autotax_personal_claim_invoice_quota_v119(jsonb)",
+            "autotax_share_authorized_v1(text)"
+          ],
+          "relations": [
+            "public.addon_invoice_seen_v117",
+            "public.addon_package_lots",
+            "public.autotax_tracuu_free_v1"
+          ],
+          "write_lock_lines": [
+            [
+              12,
+              " perform pg_advisory_xact_lock(hashtextextended(u::text,774219));"
+            ],
+            [
+              28,
+              "   insert into public.addon_invoice_seen_v117(user_id,mst,form_code,series,invoice_number,first_mode)"
+            ],
+            [
+              61,
+              "  update public.autotax_tracuu_free_v1 set last_paid_mst=v_mst,last_paid_lookup_at=now() where user_id=u;"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "b41b57407855c819f65475a66feecec7",
+          "args": "p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text",
+          "name": "autotax_create_package_order_v123a",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "autotax_admin_prepare_one_time_sepay_trial_v204()",
+            "autotax_create_package_order_v200(text,text,uuid,text)"
+          ],
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_orders",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.autotax_combo_catalog_v118",
+            "public.autotax_combo_lot_links_v118",
+            "public.autotax_discount_coupons_v119",
+            "public.autotax_tendoo_coupon_redemptions_v127",
+            "public.autotax_tendoo_orders_v125"
+          ],
+          "write_lock_lines": [
+            [
+              34,
+              "  select * into v_coupon from public.autotax_discount_coupons_v119 c where c.code=v_code for update;"
+            ],
+            [
+              54,
+              "  select * into v_old from public.addon_orders o where o.id=p_replace_order_id and o.user_id=v_user for update;"
+            ],
+            [
+              57,
+              "  update public.addon_orders set status='cancelled' where id=p_replace_order_id;"
+            ],
+            [
+              65,
+              " insert into public.addon_orders(user_id,package_code,package_quantity_snapshot,package_validity_days_snapshot,"
+            ],
+            [
+              77,
+              "  insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,order_id,grant_kind)"
+            ],
+            [
+              79,
+              "  insert into public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+          "args": "p_mst text, p_grant boolean",
+          "name": "autotax_mst_permission_set_v129",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": [
+            "addon_set_allowed_msts_v115(text[])",
+            "autotax_share_authorized_v1(text)"
+          ],
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_mst_assignments",
+            "public.autotax_mst_consent_v128"
+          ],
+          "write_lock_lines": [
+            [
+              6,
+              " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent-mst:'||u::text||':'||m,0));"
+            ],
+            [
+              7,
+              " perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,0));"
+            ],
+            [
+              17,
+              "  update public.addon_mst_assignments set mst_allowed=false where user_id=u and mst=m and mst_allowed;"
+            ],
+            [
+              19,
+              " insert into public.autotax_mst_consent_v128(user_id,mst,choice) values(u,m,p_grant)"
+            ],
+            [
+              20,
+              " on conflict(user_id,mst) do update set choice=excluded.choice,decided_at=now();"
+            ],
+            [
+              21,
+              " insert into public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "35685222d09e53bca3227995a0bb95fa",
+          "args": "p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text",
+          "name": "autotax_sepay_credit_v200",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "autotax_sepay_credit_dispatch_v126(text,text,bigint,text,text)"
+          ],
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_mst_assignments",
+            "public.addon_orders",
+            "public.addon_package_catalog",
+            "public.addon_package_lots",
+            "public.addon_payment_events",
+            "public.autotax_sepay_receipts_v200",
+            "autotax_cloud_private.checkout_scope",
+            "autotax_cloud_private.paid_entitlements",
+            "auth.users"
+          ],
+          "write_lock_lines": [
+            [
+              26,
+              " WHERE provider_event_id=v_event_id FOR UPDATE;"
+            ],
+            [
+              44,
+              " WHERE payment_reference=v_ref FOR UPDATE;"
+            ],
+            [
+              90,
+              " INSERT INTO public.autotax_sepay_receipts_v200("
+            ],
+            [
+              98,
+              "   WHERE provider_event_id=v_event_id FOR UPDATE;"
+            ],
+            [
+              108,
+              "  INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ],
+            [
+              116,
+              " UPDATE public.addon_orders SET status='paid',paid_at=pg_catalog.now()"
+            ],
+            [
+              127,
+              "  INSERT INTO autotax_cloud_private.paid_entitlements(user_id,mst,expires_at,version)"
+            ],
+            [
+              129,
+              "  ON CONFLICT (user_id,mst) DO UPDATE SET"
+            ],
+            [
+              133,
+              "  UPDATE auth.users AS u SET raw_app_meta_data=pg_catalog.jsonb_set("
+            ],
+            [
+              142,
+              "  INSERT INTO public.addon_package_lots("
+            ],
+            [
+              148,
+              " INSERT INTO public.addon_payment_events("
+            ],
+            [
+              154,
+              " INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "13281401312c9d972ad2fc7185c9a966",
+          "args": "p_mst text",
+          "name": "autotax_tendoo_checkout_v126",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": null,
+          "out_calls": [
+            "autotax_tendoo_checkout_v127(text,text,uuid)"
+          ],
+          "relations": [
+            "public.addon_mst_assignments",
+            "public.addon_usage_modes",
+            "public.autotax_tendoo_orders_v125",
+            "public.autotax_tendoo_plans_v125"
+          ],
+          "write_lock_lines": [
+            [
+              54,
+              " INSERT INTO public.autotax_tendoo_orders_v125("
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "cd1849f2a98acde5fe8c8f5edbf4c517",
+          "args": "p_mst text, p_coupon_code text, p_replace_order_id uuid",
+          "name": "autotax_tendoo_checkout_v127",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "autotax_tendoo_checkout_v126(text)"
+          ],
+          "out_calls": null,
+          "relations": [
+            "public.addon_audit_logs",
+            "public.addon_mst_assignments",
+            "public.addon_orders",
+            "public.addon_usage_modes",
+            "public.autotax_discount_coupons_v119",
+            "public.autotax_tendoo_coupon_redemptions_v127",
+            "public.autotax_tendoo_entitlements_v125",
+            "public.autotax_tendoo_orders_v125",
+            "public.autotax_tendoo_plans_v125"
+          ],
+          "write_lock_lines": [
+            [
+              19,
+              " PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_uid::text||':'||p_mst,0));"
+            ],
+            [
+              29,
+              "   WHERE code=v_code FOR UPDATE;"
+            ],
+            [
+              53,
+              "   WHERE id=p_replace_order_id AND user_id=v_uid AND mst=p_mst FOR UPDATE;"
+            ],
+            [
+              56,
+              "  UPDATE public.autotax_tendoo_orders_v125 SET status='cancelled' WHERE id=v_old.id;"
+            ],
+            [
+              59,
+              "  INSERT INTO public.autotax_tendoo_coupon_redemptions_v127("
+            ],
+            [
+              69,
+              "  INSERT INTO public.autotax_tendoo_entitlements_v125("
+            ],
+            [
+              73,
+              "  UPDATE public.autotax_tendoo_coupon_redemptions_v127 SET entitlement_id=v_grant"
+            ],
+            [
+              75,
+              "  INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)"
+            ],
+            [
+              99,
+              " INSERT INTO public.autotax_tendoo_orders_v125("
+            ]
+          ]
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "md5": "57cb763214ab5b163b54b3e6aabd350a",
+          "args": "",
+          "name": "autotax_tracuu_access_v1",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definer": true,
+          "dynamic": false,
+          "in_calls": [
+            "autotax_free_invoice_quota_v120(text,jsonb,boolean)",
+            "autotax_tracuu_record_lookup_v2(text)",
+            "autotax_tracuu_verify_v1(text)"
+          ],
+          "out_calls": [
+            "addon_is_admin()",
+            "autotax_my_entitlements_v118()"
+          ],
+          "relations": [
+            "public.addon_package_lots",
+            "public.autotax_free_invoice_monthly_v120",
+            "public.autotax_tracuu_free_v1"
+          ],
+          "write_lock_lines": [
+            [
+              10,
+              "    insert into public.autotax_tracuu_free_v1(user_id) values(v_user) on conflict(user_id) do nothing;"
+            ],
+            [
+              28,
+              "    update public.autotax_tracuu_free_v1 set bound_mst=last_paid_mst where user_id=v_user;"
+            ]
+          ]
+        }
+      ],
+      "read_only": "on"
+    }
+  },
+  "comparison": [
+    {
+      "name": "autotax_tracuu_access_v1",
+      "stage": [
+        [
+          "public",
+          "",
+          "83c576bfc15f2c43ef6b21eb0b9104c0"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "",
+          "57cb763214ab5b163b54b3e6aabd350a"
+        ]
+      ],
+      "status": "DIFF"
+    },
+    {
+      "name": "autotax_mst_permission_set_v129",
+      "stage": [],
+      "prod": [
+        [
+          "public",
+          "p_mst text, p_grant boolean",
+          "2e5b67e500b3ff1135f96f3fed07e068"
+        ]
+      ],
+      "status": "ABSENT_STAGE"
+    },
+    {
+      "name": "autotax_admin_grant_selected_msts_v127",
+      "stage": [],
+      "prod": [
+        [
+          "public",
+          "p_user_id uuid, p_package_code text, p_msts text[]",
+          "577f1f4bce5beb7d3ef375189f987b04"
+        ]
+      ],
+      "status": "ABSENT_STAGE"
+    },
+    {
+      "name": "autotax_tendoo_checkout_v127",
+      "stage": [],
+      "prod": [
+        [
+          "public",
+          "p_mst text, p_coupon_code text, p_replace_order_id uuid",
+          "cd1849f2a98acde5fe8c8f5edbf4c517"
+        ]
+      ],
+      "status": "ABSENT_STAGE"
+    },
+    {
+      "name": "addon_claim_trial",
+      "stage": [
+        [
+          "public",
+          "",
+          "389ad41d33f7e3758648dce100e3d2a7"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "",
+          "ca7129151b3e737bf36d5285f2c926f5"
+        ]
+      ],
+      "status": "DIFF"
+    },
+    {
+      "name": "autotax_vault_replace_v2",
+      "stage": [
+        [
+          "public",
+          "p_expected jsonb, p_rows jsonb, p_rotate boolean",
+          "6a8395aa90fb51abec901668806fad65"
+        ]
+      ],
+      "prod": [],
+      "status": "ABSENT_PROD"
+    },
+    {
+      "name": "autotax_sepay_credit_v200",
+      "stage": [
+        [
+          "public",
+          "p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text",
+          "fa1c2773c0aef2f698a9ac21fd0ea4e3"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text",
+          "35685222d09e53bca3227995a0bb95fa"
+        ]
+      ],
+      "status": "DIFF"
+    },
+    {
+      "name": "addon_start_dual_trial",
+      "stage": [
+        [
+          "public",
+          "",
+          "652c2bb968db650cf4bfdd663b5856c2"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "",
+          "f0640cc09f925b029db396c40719de6e"
+        ]
+      ],
+      "status": "DIFF"
+    },
+    {
+      "name": "autotax_tendoo_checkout_v126",
+      "stage": [
+        [
+          "public",
+          "p_mst text",
+          "f71c5674bd53dd8f7a55fdf53f059787"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "p_mst text",
+          "13281401312c9d972ad2fc7185c9a966"
+        ]
+      ],
+      "status": "DIFF"
+    },
+    {
+      "name": "autotax_claim_invoice_quota_v118",
+      "stage": [
+        [
+          "public",
+          "p_items jsonb",
+          "0d78b4c9a28d770bb21ef1ad9d4e4c5f"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "p_items jsonb",
+          "c8e2f416ada97011ca3ec5b37e45dade"
+        ]
+      ],
+      "status": "DIFF"
+    },
+    {
+      "name": "addon_admin_hide_package_history_v32",
+      "stage": [
+        [
+          "public",
+          "p_event_type text, p_event_id text, p_legacy boolean, p_reason text",
+          "e874ff2f911925c09fae19fa1ae809d4"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "p_event_type text, p_event_id text, p_legacy boolean, p_reason text",
+          "6808ec72a5d389f7d92775f17c6cbc3a"
+        ]
+      ],
+      "status": "DIFF"
+    },
+    {
+      "name": "autotax_create_package_order_v123a",
+      "stage": [
+        [
+          "public",
+          "p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text",
+          "e24f4a2b3abaa7c6815f644b9b229bec"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text",
+          "b41b57407855c819f65475a66feecec7"
+        ]
+      ],
+      "status": "DIFF"
+    },
+    {
+      "name": "addon_start_mst_trial",
+      "stage": [
+        [
+          "public",
+          "p_mst text",
+          "94a34712936f5867b4f1ccbb040669ed"
+        ]
+      ],
+      "prod": [
+        [
+          "public",
+          "p_mst text",
+          "ce083ae5f91abe09ba152c33ea3720b9"
+        ]
+      ],
+      "status": "DIFF"
+    }
+  ]
+}
