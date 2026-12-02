@@ -1,0 +1,114 @@
+diff --git a/web-auth-sync.js b/web-auth-sync.js
+index 9a745ad..0585ce2 100644
+--- a/web-auth-sync.js
++++ b/web-auth-sync.js
+@@ -96,16 +96,22 @@ function p0SendAck(result,msg){
+ }
+ async function publishAuthority(){
+  if(!contextAlive())return;
+- try{const state=await readState();
+-  window.postMessage({source:EXT_SOURCE,type:'p0-authority',authority:state.authority},origin);
++ try{const state=await readCurrentState();
++  if(state)window.postMessage({source:EXT_SOURCE,type:'p0-authority',authority:state.authority},origin);
+  }catch{}
+ }
+ // Reloading/updating an unpacked Add-on invalidates old content-script
+ // contexts until the tab is refreshed. This is NOT a logout signal.
+ const contextAlive=()=>{try{return !!chrome.runtime?.id}catch{return false}};
++let authGeneration=0;
++async function readCurrentState(){
++ const generation=authGeneration;
++ const state=await readState();
++ return contextAlive()&&generation===authGeneration?state:null;
++}
+ async function publish(){
+  if(!contextAlive())return;
+- try{send(await readState())}catch(error){
++ try{const state=await readCurrentState();if(state)send(state)}catch(error){
+   if(!contextAlive()||/Extension context invalidated/i.test(String(error)))return;
+   console.warn('AutoTax Web sync read unavailable:',String(error?.message||error).slice(0,140));
+  }
+@@ -208,14 +214,14 @@ window.addEventListener('message',event=>{
+   const userId=String(msg.userId||'');
+   if(!requestId||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+   void (async()=>{
+-   const before=await readState(),q=before.authority;
++   const before=await readCurrentState(),q=before?.authority;
+    let password='',p0Epoch=typeof msg.p0Epoch==='string'?msg.p0Epoch:'';
+-   if(before.state==='signed_in'&&q?.ownerId===userId&&!q.invalid&&
++   if(before?.state==='signed_in'&&q?.ownerId===userId&&!q.invalid&&
+       (q.active?p0Epoch===q.epoch:!p0Epoch||p0Epoch===q.epoch)){
+     p0Epoch=q.epoch;
+     const result=await chrome.runtime.sendMessage({type:'autotax-web-read-addon-mst-password',mst,userId,p0Epoch:q.epoch});
+-    const after=await readState();
+-    if(result?.ok&&result.mst===mst&&after.state==='signed_in'&&after.authority?.ownerId===userId&&after.authority.epoch===q.epoch&&!after.authority.invalid)
++    const after=await readCurrentState();
++    if(result?.ok&&result.mst===mst&&after?.state==='signed_in'&&after.authority?.ownerId===userId&&after.authority.epoch===q.epoch&&!after.authority.invalid)
+      password=String(result.password||'').slice(0,256);
+    }
+    window.postMessage({source:EXT_SOURCE,type:'mst-password-response',requestId,mst,password,p0Epoch},origin);
+@@ -228,8 +234,8 @@ window.addEventListener('message',event=>{
+   void (async()=>{
+    const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
+    if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+-   const state=await readState();
+-   if(state.state!=='signed_in'||state.session?.user?.id!==userId)return;
++   const state=await readCurrentState();
++   if(state?.state!=='signed_in'||state.session?.user?.id!==userId)return;
+    await chrome.runtime.sendMessage({type:'autotax-web-cache-owned-mst-password',userId,mst,reason:'credential-updated',p0Epoch:msg.p0Epoch});
+   })().catch(error=>console.warn('AutoTax: Web MST password sync retry:',error.message));
+   return;
+@@ -239,30 +245,41 @@ window.addEventListener('message',event=>{
+   // Old page can receive a terminal upgrade response, never a selection
+   // commit or credential transfer. No active/recent MST crosses surfaces.
+   if(msg.p0)void (async()=>{
+-   const state=await readState();
+-   p0SendAck({status:'upgrade_required',authority:state.authority},msg);
++   const state=await readCurrentState();
++   if(state)p0SendAck({status:'upgrade_required',authority:state.authority},msg);
+   })().catch(()=>{});
+   return;
+  }
+  if(msg.type!=='push')return;
++ const legacyLogout=!msg.p0&&msg.state==='signed_out'&&msg.explicitLogout===true&&
++  typeof msg.requestId==='string'&&/^[0-9a-f-]{36}$/i.test(msg.requestId);
++ const answerLegacyLogout=ok=>{
++  if(legacyLogout&&contextAlive())window.postMessage({
++   source:EXT_SOURCE,type:'auth-ack',requestId:msg.requestId,ok},origin);
++ };
+  void (async()=>{
+   const incomingAt=Number(msg.syncedAt)||Date.now();
+   const next=msg.state==='signed_in'?cleanSession(msg.session):null;
+   if(msg.state==='signed_in'&&!next)return;
+   const result=await chrome.runtime.sendMessage({type:'autotax-auth-commit-v12',state:msg.state,session:next,syncedAt:incomingAt,explicitLogin:msg.explicitLogin===true,explicitLogout:msg.explicitLogout===true,intent:msg.intent,userId:msg.userId,p0:msg.p0});
+-  if(msg.p0)p0SendAck(result,msg);
+-  if(!result?.ok)return;
+-  // Keep ACKs for explicit logout, but do not echo an identical push.
+-  if(!msg.p0&&!result.unchanged&&!result.staleObservation)await publish();
+-  if(!msg.p0&&msg.state==='signed_out'&&msg.explicitLogout&&
+-     typeof msg.requestId==='string'&&/^[0-9a-f-]{36}$/i.test(msg.requestId))
+-   window.postMessage({source:EXT_SOURCE,type:'auth-ack',
+-     requestId:msg.requestId,ok:true},origin);
+- })().catch(()=>{});
++  if(!contextAlive())return;
++  if(msg.p0){p0SendAck(result,msg);return;}
++  if(legacyLogout){
++   const committed=result?.ok===true&&(result.applied===true||result.unchanged===true);
++   const state=committed?await readCurrentState():null;
++   const confirmed=state?.state==='signed_out'&&state.explicitLogout===true&&!state.authority?.active;
++   if(confirmed&&result.applied===true)send(state);
++   answerLegacyLogout(confirmed);
++   return;
++  }
++  if(result?.ok&&!result.unchanged&&!result.staleObservation)await publish();
++ })().catch(()=>answerLegacyLogout(false));
+ });
+ chrome.storage.onChanged.addListener((changes,area)=>{
+  if(area!=='local')return;
+- if(changes[STORE]||changes[SYNC]||changes[MANUAL_SIGNOUT])void publish();
++ const sessionChanged=changes[STORE]||changes[SYNC]||changes[MANUAL_SIGNOUT];
++ if(sessionChanged||changes[P0_AUTHORITY])authGeneration++;
++ if(sessionChanged)void publish();
+  else if(changes[P0_AUTHORITY])void publishAuthority();
+ });
+ // Re-injection from the native explicit action re-announces the *current*
