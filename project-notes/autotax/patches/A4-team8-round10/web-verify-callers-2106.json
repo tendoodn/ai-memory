@@ -1,0 +1,108 @@
+{
+  "ref": "485f5380020d711b4a4b1b9ababd24e907cad73f",
+  "scope": "pinned main source, not candidate or deployed Edge equivalence; literal callsite audit only",
+  "results": [
+    {
+      "path": "docs/web/web.js",
+      "blob": "3a5e3a767bd31e9f360c34d2351dbf88d7aee1ce",
+      "sites": [
+        {
+          "line": 7,
+          "text": "const GATEWAY=SUPABASE+'/functions/v1/autotax-web-gateway';"
+        },
+        {
+          "line": 140,
+          "text": "const authorizedRows=free?await claimRows(record.rows,mst):record.rows;"
+        },
+        {
+          "line": 740,
+          "text": "if(!isTracuuOnly()&&!sharedAllowedMsts.includes(mst))await ensureFirstTimeMstConsent(mst);"
+        },
+        {
+          "line": 784,
+          "text": "async function ensurePermission(mst){"
+        },
+        {
+          "line": 786,
+          "text": "const {data,error}=await client.rpc('autotax_verify_session_mst_v118',{p_mst:mst});"
+        },
+        {
+          "line": 799,
+          "text": "async function claimRows(all,mst){"
+        },
+        {
+          "line": 807,
+          "text": "const {data,error}=await client.rpc('autotax_free_invoice_quota_v120',{p_mst:mst,p_keys:keys,p_claim:true});"
+        },
+        {
+          "line": 835,
+          "text": "const {data,error}=await client.rpc('autotax_claim_invoice_quota_v118',{p_items:items});"
+        },
+        {
+          "line": 868,
+          "text": "async function ensureFirstTimeMstConsent(mst){"
+        },
+        {
+          "line": 917,
+          "text": "?true:await ensureFirstTimeMstConsent(mst);"
+        },
+        {
+          "line": 922,
+          "text": "await ensurePermission(mst);"
+        },
+        {
+          "line": 964,
+          "text": "const accepted=await claimRows(result.rows,mst);"
+        },
+        {
+          "line": 1845,
+          "text": "await ensurePermission(scope.mst);check();"
+        },
+        {
+          "line": 1846,
+          "text": "const allowed=await claimRows([target],scope.mst);check();"
+        },
+        {
+          "line": 1882,
+          "text": "await ensurePermission(mst);"
+        }
+      ]
+    },
+    {
+      "path": "docs/web/hddt-api.js",
+      "blob": "2f3fd77803183f5a7f2ea4e604302aa63c46235c",
+      "sites": [
+        {
+          "line": 260,
+          "text": "async function getSessionInfo() {"
+        }
+      ]
+    },
+    {
+      "path": "supabase/functions/autotax-web-gateway/index.ts",
+      "blob": "a416a2a43a55ca3d95ad55305fe59f3d1ff29e52",
+      "sites": [
+        {
+          "line": 184,
+          "text": "const entitlement=await upstream(supaUrl+'/rest/v1/rpc/addon_verify_session_mst_v33',{"
+        },
+        {
+          "line": 192,
+          "text": "const free=await upstream(supaUrl+'/rest/v1/rpc/autotax_tracuu_verify_v1',{"
+        },
+        {
+          "line": 204,
+          "text": "[redacted]"
+        },
+        {
+          "line": 216,
+          "text": "const commit=await upstream(supaUrl+'/rest/v1/rpc/autotax_tracuu_record_lookup_v2',{"
+        },
+        {
+          "line": 237,
+          "text": "console.warn('[autotax-web-gateway]',stage,status);"
+        }
+      ]
+    }
+  ]
+}
