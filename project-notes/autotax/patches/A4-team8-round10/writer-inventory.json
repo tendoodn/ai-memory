@@ -1,0 +1,1459 @@
+{
+  "query": "SELECT jsonb_build_object('candidates',(SELECT jsonb_agg(jsonb_build_object('schema',n.nspname,'name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'md5',md5(pg_get_functiondef(p.oid)),'definer',p.prosecdef,'acl',p.proacl,'lock_terms',p.prosrc ~* 'for (no key )?update|pg_advisory|lock table')) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','autotax_cloud_private') AND p.prokind='f' AND p.prosrc ~* 'addon_mst_assignments|addon_package_lots|autotax_mst_consent_v128' AND p.prosrc ~* '(insert|update|delete|merge|truncate)'),'triggers',(SELECT jsonb_agg(jsonb_build_array(c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid))) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid WHERE NOT t.tgisinternal AND c.relnamespace='public'::regnamespace AND c.relname IN ('addon_mst_assignments','addon_profiles','addon_package_lots','addon_orders','addon_trial_claims','autotax_mst_consent_v128')),'acl',(SELECT jsonb_agg(jsonb_build_array(relname,relacl)) FROM pg_class WHERE oid IN ('public.addon_mst_assignments'::regclass,'public.addon_profiles'::regclass,'public.addon_package_lots'::regclass)),'default_acl',(SELECT jsonb_agg(jsonb_build_array(pg_get_userbyid(defaclrole),defaclnamespace::regnamespace::text,defaclobjtype,defaclacl)) FROM pg_default_acl WHERE defaclnamespace IN (0,'public'::regnamespace))) AS meta;",
+  "scope": "lexical candidates only, not complete writer graph; no business rows",
+  "vzunqerkttcctnxzmfot": {
+    "acl": [
+      [
+        "addon_mst_assignments",
+        [
+          "postgres=arwdDxtm/postgres",
+          "authenticated=r/postgres",
+          "service_role=arwdDxt/postgres"
+        ]
+      ],
+      [
+        "addon_package_lots",
+        [
+          "postgres=arwdDxtm/postgres",
+          "authenticated=r/postgres",
+          "service_role=arwdDxt/postgres"
+        ]
+      ],
+      [
+        "addon_profiles",
+        [
+          "postgres=arwdDxtm/postgres",
+          "authenticated=r/postgres",
+          "service_role=arwdDxt/postgres"
+        ]
+      ]
+    ],
+    "triggers": [
+      [
+        "addon_mst_assignments",
+        "autotax_cloud_mst_grace",
+        "O",
+        "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()"
+      ],
+      [
+        "addon_orders",
+        "autotax_combo_snapshot_order_v118",
+        "O",
+        "CREATE TRIGGER autotax_combo_snapshot_order_v118 BEFORE INSERT ON public.addon_orders FOR EACH ROW EXECUTE FUNCTION autotax_combo_snapshot_order_v118()"
+      ],
+      [
+        "addon_orders",
+        "autotax_order_cancelled_at_v136_trg",
+        "O",
+        "CREATE TRIGGER autotax_order_cancelled_at_v136_trg BEFORE INSERT OR UPDATE OF status ON public.addon_orders FOR EACH ROW EXECUTE FUNCTION autotax_order_cancelled_at_v136()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_apply_package_validity_v118",
+        "O",
+        "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_combo_companion_lot_v118",
+        "O",
+        "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_combo_suspend_companion_v118",
+        "O",
+        "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "zz_autotax_allocate_mst_renewal_v120",
+        "O",
+        "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()"
+      ]
+    ],
+    "candidates": [
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "70cf1cf1f9e4e963f7354f688474e3f1",
+        "args": "",
+        "name": "addon_list_my_mst_assignments",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "a6e5f53bbf1ba261d37e38f2c8fe91be",
+        "args": "p_mst text",
+        "name": "addon_add_mst_profile_v33",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "11f27f92620f004f0d85ceb3cf98fca1",
+        "args": "p_mst text, p_display_name text",
+        "name": "addon_confirm_gdt_mst_name",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "15d588d27c76871e0c1bf5c860ef3b9d",
+        "args": "p_lot_id uuid, p_action text, p_reason text",
+        "name": "addon_admin_adjust_package_lot_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "248be7596dee2af307119f1507111b18",
+        "args": "p_order_id uuid, p_reason text",
+        "name": "addon_admin_compensate_failed_order_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "914a72037a318f54b7d04cf3797f7ed2",
+        "args": "p_code text",
+        "name": "addon_admin_delete_custom_package",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ca4a72c90cd429336f28ed200a556195",
+        "args": "p_user_id uuid, p_package_code text",
+        "name": "addon_admin_grant_package_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "e874ff2f911925c09fae19fa1ae809d4",
+        "args": "p_event_type text, p_event_id text, p_legacy boolean, p_reason text",
+        "name": "addon_admin_hide_package_history_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "2ad829e59c4887dc2592aa7e3d417d87",
+        "args": "p_user_id uuid",
+        "name": "addon_admin_list_mst_assignments",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "faacfd981248ed86d45e2fe3231a3853",
+        "args": "p_search text",
+        "name": "addon_admin_list_users_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "d1f49c96c90edce59f70bebe2e9676e4",
+        "args": "p_user_id uuid, p_mst text, p_display_name text",
+        "name": "addon_admin_set_mst_profile_name",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "2d14312e599484c405db48e7ac420403",
+        "args": "p_payment_reference text, p_provider_event_id text, p_amount bigint, p_payload jsonb",
+        "name": "addon_process_sepay_payment",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "e6276132bb6ba8e7a0ce67243f44c70b",
+        "args": "p_code text",
+        "name": "addon_redeem_package_unlock",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+        "args": "p_mst text",
+        "name": "addon_register_gdt_signin_v115",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "5276aa288d2c3e6bb3729b4703addeda",
+        "args": "p_mst text, p_confirm boolean",
+        "name": "addon_remove_mst_profile_v113",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "c5b93ea3327a23fe7c3a1233ea9e3d9e",
+        "args": "p_mst text",
+        "name": "addon_remove_mst_profile_v33",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "79064d854be853014410909be15e10ca",
+        "args": "p_msts text[]",
+        "name": "addon_set_allowed_msts_v115",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "216a3ec20089af4a7c3dca0ea6c233c5",
+        "args": "p_mst text, p_display_name text",
+        "name": "addon_set_mst_profile_name",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b58c30344ba91556f526eef2cd61abe1",
+        "args": "p_mode text",
+        "name": "addon_set_usage_mode",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "652c2bb968db650cf4bfdd663b5856c2",
+        "args": "",
+        "name": "addon_start_dual_trial",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "94a34712936f5867b4f1ccbb040669ed",
+        "args": "p_mst text",
+        "name": "addon_start_mst_trial",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "18b23c5815d7c15d80d72227ef59c669",
+        "args": "p_mst text, p_user_id uuid",
+        "name": "addon_unlink_mst",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "0835b98f284d573c6e71f9eace7c4834",
+        "args": "p_order_id uuid, p_reason text",
+        "name": "autotax_admin_compensate_failed_order_v118",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "091688214df02b0955346bcab81183af",
+        "args": "p_user_id uuid, p_mst text, p_enabled boolean, p_expires_at timestamp with time zone",
+        "name": "autotax_admin_set_tendoo_mst_v126",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "0ac117aa032044907588c0ac943633b1",
+        "args": "",
+        "name": "autotax_allocate_mst_renewal_v120",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "a575be71eb4a24e57ed4296696e76e1d",
+        "args": "",
+        "name": "autotax_combo_companion_lot_v118",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ad8dbb798dfb8f41b808da556fd92ab7",
+        "args": "",
+        "name": "autotax_combo_suspend_companion_v118",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "e24f4a2b3abaa7c6815f644b9b229bec",
+        "args": "p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text",
+        "name": "autotax_create_package_order_v123a",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+        "args": "p_mst text, p_grant boolean",
+        "name": "autotax_mst_consent_decide_v128",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "0f720024178df24ab740ce425f12acc3",
+        "args": "p_mst text",
+        "name": "addon_mark_mst_password_updated",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "03c85a4de494fc642f79a71889d19467",
+        "args": "p_items jsonb",
+        "name": "autotax_personal_claim_invoice_quota_v119",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "1df932e78bcbbb7e1ab4ccccea6cda45",
+        "args": "",
+        "name": "autotax_personal_entitlements_v119",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "dfb36a269061988b5955613c111d6c84",
+        "args": "p_order_id uuid, p_mode text",
+        "name": "autotax_set_mst_purchase_mode_v120",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "f71c5674bd53dd8f7a55fdf53f059787",
+        "args": "p_mst text",
+        "name": "autotax_tendoo_checkout_v126",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b9af067f7ee14830163ce59b65e0fbcb",
+        "args": "",
+        "name": "autotax_cancel_expired_qr_orders_v12412",
+        "schema": "public",
+        "definer": false,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "0d78b4c9a28d770bb21ef1ad9d4e4c5f",
+        "args": "p_items jsonb",
+        "name": "autotax_claim_invoice_quota_v118",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "177043a1bb4b6df39c778cf80e3ef433",
+        "args": "p_group uuid, p_mst text, p_password text",
+        "name": "autotax_share_password_write_v1",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "fa321e63af1d157937eede774665a8a2",
+        "args": "p_group uuid, p_user uuid, p_msts text[]",
+        "name": "autotax_share_set_msts_v1",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "=X/postgres",
+          "postgres=X/postgres",
+          "anon=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b16b8756d459269e5832b79f8322891f",
+        "args": "p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean",
+        "name": "autotax_admin_hard_delete_v211",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "89f383d4d94d5f03c4df395a8f9de403",
+        "args": "p_package_code text, p_coupon_code text, p_replace_order_id uuid",
+        "name": "autotax_create_package_order_v119",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "fa1c2773c0aef2f698a9ac21fd0ea4e3",
+        "args": "p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text",
+        "name": "autotax_sepay_credit_v200",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres"
+        ],
+        "md5": "2e2a5eb9a449b59ad8e3258f60104c23",
+        "args": "p_limit integer",
+        "name": "autotax_cloud_due_purges_v1",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b078caa46889d868185858bc0a72d83c",
+        "args": "p_limit integer",
+        "name": "autotax_cloud_claim_purges_v2",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "6a8395aa90fb51abec901668806fad65",
+        "args": "p_expected jsonb, p_rows jsonb, p_rotate boolean",
+        "name": "autotax_vault_replace_v2",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      }
+    ],
+    "default_acl": [
+      [
+        "postgres",
+        "public",
+        "r",
+        [
+          "postgres=arwdDxtm/postgres",
+          "anon=arwdDxtm/postgres",
+          "authenticated=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ]
+      ],
+      [
+        "postgres",
+        "public",
+        "f",
+        [
+          "postgres=X/postgres",
+          "anon=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ]
+      ],
+      [
+        "postgres",
+        "public",
+        "S",
+        [
+          "postgres=rwU/postgres",
+          "anon=rwU/postgres",
+          "authenticated=rwU/postgres",
+          "service_role=rwU/postgres"
+        ]
+      ],
+      [
+        "supabase_admin",
+        "public",
+        "S",
+        [
+          "postgres=rwU/supabase_admin",
+          "anon=rwU/supabase_admin",
+          "authenticated=rwU/supabase_admin",
+          "service_role=rwU/supabase_admin"
+        ]
+      ],
+      [
+        "supabase_admin",
+        "public",
+        "r",
+        [
+          "postgres=arwdDxtm/supabase_admin",
+          "anon=arwdDxtm/supabase_admin",
+          "authenticated=arwdDxtm/supabase_admin",
+          "service_role=arwdDxtm/supabase_admin"
+        ]
+      ],
+      [
+        "supabase_admin",
+        "public",
+        "f",
+        [
+          "postgres=X/supabase_admin",
+          "anon=X/supabase_admin",
+          "authenticated=X/supabase_admin",
+          "service_role=X/supabase_admin"
+        ]
+      ]
+    ]
+  },
+  "lggtdlxztweyyzdcjkbg": {
+    "acl": [
+      [
+        "addon_mst_assignments",
+        [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=r/postgres"
+        ]
+      ],
+      [
+        "addon_package_lots",
+        [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=r/postgres"
+        ]
+      ],
+      [
+        "addon_profiles",
+        [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=r/postgres"
+        ]
+      ]
+    ],
+    "triggers": [
+      [
+        "addon_mst_assignments",
+        "autotax_cloud_mst_grace",
+        "O",
+        "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()"
+      ],
+      [
+        "addon_orders",
+        "autotax_combo_snapshot_order_v118",
+        "O",
+        "CREATE TRIGGER autotax_combo_snapshot_order_v118 BEFORE INSERT ON public.addon_orders FOR EACH ROW EXECUTE FUNCTION autotax_combo_snapshot_order_v118()"
+      ],
+      [
+        "addon_orders",
+        "autotax_order_cancelled_at_v136_trg",
+        "O",
+        "CREATE TRIGGER autotax_order_cancelled_at_v136_trg BEFORE INSERT OR UPDATE OF status ON public.addon_orders FOR EACH ROW EXECUTE FUNCTION autotax_order_cancelled_at_v136()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_apply_package_validity_v118",
+        "O",
+        "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_combo_companion_lot_v118",
+        "O",
+        "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "autotax_combo_suspend_companion_v118",
+        "O",
+        "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()"
+      ],
+      [
+        "addon_package_lots",
+        "zz_autotax_allocate_mst_renewal_v120",
+        "O",
+        "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()"
+      ]
+    ],
+    "candidates": [
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "35685222d09e53bca3227995a0bb95fa",
+        "args": "p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text",
+        "name": "autotax_sepay_credit_v200",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "2d14312e599484c405db48e7ac420403",
+        "args": "p_payment_reference text, p_provider_event_id text, p_amount bigint, p_payload jsonb",
+        "name": "addon_process_sepay_payment",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "57cb763214ab5b163b54b3e6aabd350a",
+        "args": "",
+        "name": "autotax_tracuu_access_v1",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "f0640cc09f925b029db396c40719de6e",
+        "args": "",
+        "name": "addon_start_dual_trial",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "15d588d27c76871e0c1bf5c860ef3b9d",
+        "args": "p_lot_id uuid, p_action text, p_reason text",
+        "name": "addon_admin_adjust_package_lot_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "248be7596dee2af307119f1507111b18",
+        "args": "p_order_id uuid, p_reason text",
+        "name": "addon_admin_compensate_failed_order_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "a6e5f53bbf1ba261d37e38f2c8fe91be",
+        "args": "p_mst text",
+        "name": "addon_add_mst_profile_v33",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "914a72037a318f54b7d04cf3797f7ed2",
+        "args": "p_code text",
+        "name": "addon_admin_delete_custom_package",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "ca4a72c90cd429336f28ed200a556195",
+        "args": "p_user_id uuid, p_package_code text",
+        "name": "addon_admin_grant_package_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "2ad829e59c4887dc2592aa7e3d417d87",
+        "args": "p_user_id uuid",
+        "name": "addon_admin_list_mst_assignments",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "faacfd981248ed86d45e2fe3231a3853",
+        "args": "p_search text",
+        "name": "addon_admin_list_users_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "d1f49c96c90edce59f70bebe2e9676e4",
+        "args": "p_user_id uuid, p_mst text, p_display_name text",
+        "name": "addon_admin_set_mst_profile_name",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "11f27f92620f004f0d85ceb3cf98fca1",
+        "args": "p_mst text, p_display_name text",
+        "name": "addon_confirm_gdt_mst_name",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+        "args": "p_mst text",
+        "name": "addon_register_gdt_signin_v115",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "5276aa288d2c3e6bb3729b4703addeda",
+        "args": "p_mst text, p_confirm boolean",
+        "name": "addon_remove_mst_profile_v113",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "c5b93ea3327a23fe7c3a1233ea9e3d9e",
+        "args": "p_mst text",
+        "name": "addon_remove_mst_profile_v33",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "79064d854be853014410909be15e10ca",
+        "args": "p_msts text[]",
+        "name": "addon_set_allowed_msts_v115",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "216a3ec20089af4a7c3dca0ea6c233c5",
+        "args": "p_mst text, p_display_name text",
+        "name": "addon_set_mst_profile_name",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "b58c30344ba91556f526eef2cd61abe1",
+        "args": "p_mode text",
+        "name": "addon_set_usage_mode",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "18b23c5815d7c15d80d72227ef59c669",
+        "args": "p_mst text, p_user_id uuid",
+        "name": "addon_unlink_mst",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+        "args": "p_mst text, p_grant boolean",
+        "name": "autotax_mst_consent_decide_v128",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "03c85a4de494fc642f79a71889d19467",
+        "args": "p_items jsonb",
+        "name": "autotax_personal_claim_invoice_quota_v119",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "1df932e78bcbbb7e1ab4ccccea6cda45",
+        "args": "",
+        "name": "autotax_personal_entitlements_v119",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "0ac117aa032044907588c0ac943633b1",
+        "args": "",
+        "name": "autotax_allocate_mst_renewal_v120",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "a575be71eb4a24e57ed4296696e76e1d",
+        "args": "",
+        "name": "autotax_combo_companion_lot_v118",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ad8dbb798dfb8f41b808da556fd92ab7",
+        "args": "",
+        "name": "autotax_combo_suspend_companion_v118",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres"
+        ],
+        "md5": "2e2a5eb9a449b59ad8e3258f60104c23",
+        "args": "p_limit integer",
+        "name": "autotax_cloud_due_purges_v1",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "091688214df02b0955346bcab81183af",
+        "args": "p_user_id uuid, p_mst text, p_enabled boolean, p_expires_at timestamp with time zone",
+        "name": "autotax_admin_set_tendoo_mst_v126",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b078caa46889d868185858bc0a72d83c",
+        "args": "p_limit integer",
+        "name": "autotax_cloud_claim_purges_v2",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "13281401312c9d972ad2fc7185c9a966",
+        "args": "p_mst text",
+        "name": "autotax_tendoo_checkout_v126",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "c8e2f416ada97011ca3ec5b37e45dade",
+        "args": "p_items jsonb",
+        "name": "autotax_claim_invoice_quota_v118",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "70cf1cf1f9e4e963f7354f688474e3f1",
+        "args": "",
+        "name": "addon_list_my_mst_assignments",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "0f720024178df24ab740ce425f12acc3",
+        "args": "p_mst text",
+        "name": "addon_mark_mst_password_updated",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+        "args": "p_mst text, p_grant boolean",
+        "name": "autotax_mst_permission_set_v129",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "89f383d4d94d5f03c4df395a8f9de403",
+        "args": "p_package_code text, p_coupon_code text, p_replace_order_id uuid",
+        "name": "autotax_create_package_order_v119",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "6808ec72a5d389f7d92775f17c6cbc3a",
+        "args": "p_event_type text, p_event_id text, p_legacy boolean, p_reason text",
+        "name": "addon_admin_hide_package_history_v32",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "0835b98f284d573c6e71f9eace7c4834",
+        "args": "p_order_id uuid, p_reason text",
+        "name": "autotax_admin_compensate_failed_order_v118",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b16b8756d459269e5832b79f8322891f",
+        "args": "p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean",
+        "name": "autotax_admin_hard_delete_v211",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "e6276132bb6ba8e7a0ce67243f44c70b",
+        "args": "p_code text",
+        "name": "addon_redeem_package_unlock",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "577f1f4bce5beb7d3ef375189f987b04",
+        "args": "p_user_id uuid, p_package_code text, p_msts text[]",
+        "name": "autotax_admin_grant_selected_msts_v127",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "cd1849f2a98acde5fe8c8f5edbf4c517",
+        "args": "p_mst text, p_coupon_code text, p_replace_order_id uuid",
+        "name": "autotax_tendoo_checkout_v127",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b9af067f7ee14830163ce59b65e0fbcb",
+        "args": "",
+        "name": "autotax_cancel_expired_qr_orders_v12412",
+        "schema": "public",
+        "definer": false,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "b41b57407855c819f65475a66feecec7",
+        "args": "p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text",
+        "name": "autotax_create_package_order_v123a",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "177043a1bb4b6df39c778cf80e3ef433",
+        "args": "p_group uuid, p_mst text, p_password text",
+        "name": "autotax_share_password_write_v1",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "fa321e63af1d157937eede774665a8a2",
+        "args": "p_group uuid, p_user uuid, p_msts text[]",
+        "name": "autotax_share_set_msts_v1",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": false
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "ca7129151b3e737bf36d5285f2c926f5",
+        "args": "",
+        "name": "addon_claim_trial",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "md5": "ce083ae5f91abe09ba152c33ea3720b9",
+        "args": "p_mst text",
+        "name": "addon_start_mst_trial",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      },
+      {
+        "acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "md5": "dfb36a269061988b5955613c111d6c84",
+        "args": "p_order_id uuid, p_mode text",
+        "name": "autotax_set_mst_purchase_mode_v120",
+        "schema": "public",
+        "definer": true,
+        "lock_terms": true
+      }
+    ],
+    "default_acl": [
+      [
+        "postgres",
+        "public",
+        "r",
+        [
+          "postgres=arwdDxtm/postgres",
+          "anon=arwdDxtm/postgres",
+          "authenticated=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ]
+      ],
+      [
+        "postgres",
+        "public",
+        "f",
+        [
+          "postgres=X/postgres",
+          "anon=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ]
+      ],
+      [
+        "postgres",
+        "public",
+        "S",
+        [
+          "postgres=rwU/postgres",
+          "anon=rwU/postgres",
+          "authenticated=rwU/postgres",
+          "service_role=rwU/postgres"
+        ]
+      ],
+      [
+        "supabase_admin",
+        "public",
+        "S",
+        [
+          "postgres=rwU/supabase_admin",
+          "anon=rwU/supabase_admin",
+          "authenticated=rwU/supabase_admin",
+          "service_role=rwU/supabase_admin"
+        ]
+      ],
+      [
+        "supabase_admin",
+        "public",
+        "r",
+        [
+          "postgres=arwdDxtm/supabase_admin",
+          "anon=arwdDxtm/supabase_admin",
+          "authenticated=arwdDxtm/supabase_admin",
+          "service_role=arwdDxtm/supabase_admin"
+        ]
+      ],
+      [
+        "supabase_admin",
+        "public",
+        "f",
+        [
+          "postgres=X/supabase_admin",
+          "anon=X/supabase_admin",
+          "authenticated=X/supabase_admin",
+          "service_role=X/supabase_admin"
+        ]
+      ]
+    ]
+  }
+}
