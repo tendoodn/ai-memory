@@ -1,0 +1,782 @@
+@@ -214,7 +214,7 @@ assert(avatarCss.includes('border:1.5px solid #fa4663!important') &&
+ assert(avatarCss.includes('@keyframes atSidebarOriginalLedTravel') &&
+  avatarCss.includes('#atSidebarThemeToggle') &&
+  avatarCss.includes('#atSettingsExtensionDownload'),
+- 'Missing theme LED or borderless Extension settings action');
++ 'Missing shared LED or borderless Extension settings action');
+ for(const token of ['#webProfileDialog','#paymentArea']){
+  assert(contrastCss.includes(token),'R31 contrast rule missing: '+token);
+ }
+@@ -406,22 +406,16 @@ for(const page of ['index.html','lite/index.html']){
+  code.includes('id="autotax-pdf-toolbar-shared-v131"'),
+  'R47 PDF centered stylesheet or legacy fullscreen rules incorrect: '+page);
+ }
+-// R53: retain the approved light/dark button and reuse its exact
+-// keyframes, 1.5px border, conic alpha stops and clockwise 3.8s animation.
++// Owner-approved animated theme switch replaces the former gold theme LED.
++// Keep the existing red logout/export LED geometry and animation unchanged.
+ const referenceLED=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
+-const referenceStart=referenceLED.indexOf('/* R52: restore the original reference LED');
+-const referenceEnd=referenceLED.indexOf('/* Keep original R25 hover speed',referenceStart);
+-assert(referenceStart>=0&&referenceEnd>referenceStart,
+- 'Original light/dark reference block was removed');
+-const reference=referenceLED.slice(referenceStart,referenceEnd);
+-for(const token of ['@property --at-original-led-angle',
+- 'atSidebarOriginalLedTravel','padding:1.5px!important',
+- 'rgba(234,179,8,.13) 0deg','rgba(234,179,8,.25) 230deg',
+- 'rgba(234,179,8,1) 326deg','rgba(234,179,8,.24) 360deg',
+- 'animation:atSidebarOriginalLedTravel 3.8s linear infinite']){
+- assert(reference.includes(token),'Original LED changed: '+token);
++for(const token of ['@property --at-original-led-angle','atSidebarOriginalLedTravel',
++ 'animation:u447-drift 7s','animation:u447-tw 2.4s','rotate(200deg)']){
++ assert(referenceLED.includes(token),'Theme switch or shared LED contract missing: '+token);
+ }
+-const copied=referenceLED.slice(referenceLED.indexOf('/* R53: COPY'));
++const copiedStart=referenceLED.indexOf('/* Retain existing logout and export LED effects. */');
++assert(copiedStart>=0,'Missing retained logout/export LED block');
++const copied=referenceLED.slice(copiedStart);
+ for(const token of ['#atSideLogout',
+  '#exportAllZip','#exportExcel','#exportXml','#exportHtml',
+  'rgba(var(--at-copied-led-rgb),.13) 0deg',
+@@ -435,10 +429,10 @@ for(const token of ['#atSideLogout',
+ // Only CSS selectors that actually style an LED may override the reference.
+ // Strip comments first: R56 documentation mentions #atSidebarThemeToggle
+ // without targeting or changing that button.
+-const copiedLedSelectors=[...copied.replace(/\/\*[\s\S]*?\*\//g,'')
++const copiedLedSelectors=[...referenceLED.replace(/\/\*[\s\S]*?\*\//g,'')
+  .matchAll(/([^{}]+)::after\s*\{/g)].map(match=>match[1]);
+ assert(!copiedLedSelectors.some(selector=>selector.includes('#atSidebarThemeToggle')),
+- 'Cloned LED must never override original light/dark button');
++ 'No LED selector may target the approved animated theme switch');
+ for(const page of ['index.html','lite/index.html']){
+  const html=readFileSync(join(OUTPUT,page),'utf8');
+  assert(!html.includes('led-orbit-r52.js')&&html.includes(
+@@ -747,7 +741,8 @@ assert(railCss.includes('z-index:2147480002!important') &&
+  railCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
+  railCss.includes('#atSettingsExtensionDownload') &&
+  railCss.includes('border:0!important') &&
+- railCss.includes('rgba(234,179,8,1)'),
++ railCss.includes('--at-copied-led-rgb:239,68,68') &&
++ railCss.includes('rgba(var(--at-copied-led-rgb),1) 326deg'),
+  'Collapsed rail must retain logout LED and Settings auto-hide without obsolete download button');
+ const r40Shell=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
+ assert(r40Shell.includes("type==='settings-profile'") &&
+@@ -837,7 +837,7 @@ test('Supplemental plans and Tendoo share a card factory and one grid',()=>{
+ 
+ test('QA12 Web current MST edit and explicit per-profile permission',()=>{
+  const js=read('web/query-controls-v1.js');const hover=read('web/interactive-hover-v1.css');
+- for(const html of [root,lite]){assert.match(html,/id="atManageMst"[^>]*>Quản lý MST<\/button><button[^>]*id="atEditCurrentMst"[^>]*>Sửa<\/button>/);assert.match(html,/interactive-hover-v1\.css\?v=20261129-date-label/);assert.doesNotMatch(html,/id="autotax-global-button-hover-v121"/)}
++ for(const html of [root,lite]){assert.match(html,/id="atManageMst"[^>]*>Quản lý MST<\/button><button[^>]*id="atEditCurrentMst"[^>]*>Sửa<\/button>/);assert.ok(html.includes(releaseAsset('interactive-hover-v1.css')));assert.doesNotMatch(html,/id="autotax-global-button-hover-v121"/)}
+  assert.match(js,/atEditCurrentMst'\)\.disabled=!owner\(\)\|\|!p\|\|borrowed\(p\)/);
+  assert.match(js,/rpc\('autotax_mst_permission_set_v129',\{p_mst:mst,p_grant:grant\}\)/);assert.match(hover,/::picker\(select\)/);new Function(js);
+ });
+@@ -868,3 +868,17 @@ test('Workspace recovery keeps auth gate closed and avoids PWA update reload',()
+ test('Login vault cannot block workspace forever; session restore remains SDK authenticated',()=>{for(const p of ['signin/signin-auth-v1.js','signin/r28/signin-auth-v1.js']){const js=read(p);assert.match(js,/Promise\.race\(/);assert.match(js,/setTimeout\(resolve,4000\)/);assert.match(js,/deferRekey:true/);assert.match(js,/restoreSavedSession/);new Function(js);}const vault=read('mst-sync.js');assert.match(vault,/if\(deferRekey\)return \{unlocked:true,needsRekey:true\}/);const web=read('web/web.js');assert.match(web,/Only authoritative profile snapshots/);for(const worker of [sw,liteSw])assert.match(worker,/if\(hit&&url.searchParams.has\('v'\)/);});
+ 
+ test('Owner Excel 46 column template and stable widths under custom order',()=>{const win={};new Function('window',read('web/report.js'))(win);const R=win.Report;assert.deepEqual(R.detailDefaultColumns().map(x=>x.id),[0,1,2,3,4,5,6,7,8,9,10,13,14,19,20,21,31,32,33,34,35,36,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61]);assert.equal(R.detailHeaders()[5],'Ngày ký');assert.equal(R.detailHeaders()[38],'ĐVT');const make=()=>[{name:'Chi tiết mua vào',columns:R.detailHeaders().map(header=>({header})),rows:[R.detailHeaders().map((_,i)=>i)]}];const a=make();R.projectDetailColumns(a,null);assert.deepEqual(a[0].columns.map(c=>c.width),[15.42578125,12.7109375,15.7109375,15,15,18,37.5703125,15,15,7.140625,15,15,17.140625,15,15,17.140625,20,16.5703125,15,15,15,68.85546875,10,15,15,19,14,14.5703125,9.5703125,20.140625,14.85546875,18.140625,26.42578125,15,19,14,15.42578125,18,17.7109375,18.28515625,29.140625,34,14.42578125,12,17.42578125,21.7109375]);const b=make();R.projectDetailColumns(b,[{id:36,name:'Hàng hóa'}],{full:true});assert.equal(b[0].columns.length,62);assert.equal(b[0].columns[0].width,68.85546875);assert.equal(b[0].rows[0][0],36);assert.match(root,/Mặc định \(46\)/);assert.match(read('web/invoice-ledger-v1.css'),/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);});
++
++
++test('Owner-approved floating calendar and compact switch use one shared release revision',()=>{
++ for(const html of [root,lite]){
++  assert.equal((html.match(/popover="manual"/g)||[]).length,2);
++  assert.match(html,/id="atRangeFromPopup"/);assert.match(html,/id="atRangeToPopup"/);
++  assert.doesNotMatch(html,/type="date" id="atRange(?:From|To)"/);
++  assert.match(html,/id="atSidebarThemeToggle"[^>]*role="switch"/);
++ }
++ for(const html of [root,lite,sw,liteSw])for(const asset of ['query-controls-v1.js','query-controls-v1.css','theme-browser-v13.js','ui-v15.css','theme-unified-v12.css','sidebar-avatar-v24.css','interactive-hover-v1.css','r138-layout-v1.css'])assert.ok(html.includes(releaseAsset(asset)),asset+' stale');
++ const query=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css'),sidebar=read('web/sidebar-avatar-v24.css');
++ assert.doesNotMatch(query,/showPicker/);assert.match(query,/moveSel\(!inView\(prev\)\)/);assert.ok(css.includes('transform .5s cubic-bezier(.3,1.45,.5,1)'));
++ assert.ok(sidebar.includes('animation:u447-drift 7s'));assert.ok(sidebar.includes('animation:u447-tw 2.4s'));assert.ok(sidebar.includes('rotate(200deg)'));assert.doesNotMatch(sidebar,/#atSidebarThemeToggle::after/);
++});
+@@ -2,7 +2,7 @@
+ <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route">
+ <head>
+ <script src="/auth-start-v19.js?v=20261129-session-fast"></script>
+-<script src="/theme-browser-v13.js?v=20261124-inbox-r95"></script>
++<script src="/theme-browser-v13.js?v=20261202-calendar-theme1"></script>
+ <script src="/autotax-contract.js?v=1.3.0.1"></script>
+ <meta name="application-version" content="1.3.0.1">
+ <script src="/mobile-rules-v126.js?v=20261121-pdf-pinch22"></script>
+@@ -225,10 +225,10 @@
+ <link rel="stylesheet" href="./web/ui-clean-v10.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
+ <link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261128-qa11-settings">
+-<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261124-query-clean-v2">
++<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261202-calendar-theme1">
+ <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
+ <script defer src="/brand-browser-v13.js?v=20261128-restore-theme"></script>
+-<link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
++<link rel="stylesheet" href="/ui-v15.css?v=20261202-calendar-theme1">
+ <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
+ <link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3">
+ <link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261125-r120a">
+@@ -240,13 +240,13 @@
+ <script defer src="/assets/content-protection-v1.js?v=20261125-r119a"></script>
+ <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
+-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix">
++<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261202-calendar-theme1">
+ <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
+ <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
+ <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
+-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261129-excel46">
++<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261202-calendar-theme1">
+ <link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261129-excel46">
+-<link rel="stylesheet" href="/web/interactive-hover-v1.css?v=20261129-date-label">
++<link rel="stylesheet" href="/web/interactive-hover-v1.css?v=20261202-calendar-theme1">
+ </head>
+ <body class="autotax-web-main at-autotax-hover">
+ <div id="atLiquidGlass" aria-hidden="true"></div>
+@@ -301,7 +301,14 @@
+ 
+   <button type="button" id="atRailExtensionDownload" class="at-rail-action" data-at-go="settings-extension" title="Tải Extension" aria-label="Tải Extension"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+ 
+-    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle" title="Chế độ sáng/tối">Chế độ tối</button></div>
++    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" class="u447-b" id="atSidebarThemeToggle" data-at-theme-toggle title="Chế độ sáng/tối" role="switch" aria-checked="false" aria-label="Chế độ tối"><span class="u447-scene" aria-hidden="true">
++    <span class="u447-sky"></span>
++    <span class="u447-ngt"></span>
++    <svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true"><path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z"/><path d="M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z"/><path d="M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z"/><path d="M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/><circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/><circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/></svg>
++    <span class="u447-halo"><i></i><i></i><i></i></span>
++    <svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true"><g fill="#CFE7FF"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g><g fill="#FFFFFF"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g></svg>
++    <span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>
++  </span></button></div>
+   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
+   <div class="at-side-footer">AutoTax - Không gian làm việc</div>
+   
+@@ -475,7 +482,21 @@ <h2 id="atMstEditTitle">Sửa hồ sơ MST</h2>
+       </form>
+     </dialog>
+     <dialog id="atMstDelete" class="at-query-dialog at-query-small" aria-labelledby="atMstDeleteTitle"><h2 id="atMstDeleteTitle">Xóa MST</h2><p id="atDeleteQuestion"></p><p id="atDeleteStatus" role="status"></p><div class="at-query-actions"><button type="button" id="atDeleteAgree" class="at-query-red">Đồng ý</button><button type="button" data-at-close="atMstDelete">Hủy</button></div></dialog>
+-    <dialog id="atRangeDialog" class="at-query-dialog at-query-range" aria-label="Chọn khoảng thời gian"><div class="at-range-head"><h2>Khoảng thời gian</h2><button type="button" id="atRangeApply" title="Mở ngay hóa đơn đã lưu trên máy/Cloud cho kỳ này">Chọn</button><button type="button" data-at-close="atRangeDialog">Đóng</button><div class="at-range-inputs"><input type="date" id="atRangeFrom" aria-label="Từ ngày"><input type="date" id="atRangeTo" aria-label="Đến ngày"></div></div><div id="atRangePresets"></div><p id="atRangeStatus" role="status"></p></dialog>
++    <dialog id="atRangeDialog" class="at-query-dialog at-query-range" aria-label="Chọn khoảng thời gian"><div class="at-range-head"><h2>Khoảng thời gian</h2><button type="button" id="atRangeApply" title="Mở ngay hóa đơn đã lưu trên máy/Cloud cho kỳ này">Chọn</button><button type="button" data-at-close="atRangeDialog">Đóng</button><div class="at-range-inputs"><div class="at-date-field"><input type="hidden" id="atRangeFrom"><button type="button" class="at-date-trigger" aria-expanded="false" aria-controls="atRangeFromPopup"><span>Từ ngày</span><strong>Chọn ngày</strong></button><div class="at-calendar-pop" id="atRangeFromPopup" popover="manual" hidden><div class="ux u431">
++  <div class="u431-c">
++    <div class="u431-hd"><b aria-live="polite"></b><button type="button" class="u431-nav" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><button type="button" class="u431-nav" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
++    <div class="u431-wk" aria-hidden="true"></div>
++    <div class="u431-gw"><i class="u431-sel" aria-hidden="true"></i><div class="u431-g" role="grid" aria-label="Dates"></div></div>
++  </div>
++  <p class="u431-live" role="status"></p>
++</div></div></div><div class="at-date-field"><input type="hidden" id="atRangeTo"><button type="button" class="at-date-trigger" aria-expanded="false" aria-controls="atRangeToPopup"><span>Đến ngày</span><strong>Chọn ngày</strong></button><div class="at-calendar-pop" id="atRangeToPopup" popover="manual" hidden><div class="ux u431">
++  <div class="u431-c">
++    <div class="u431-hd"><b aria-live="polite"></b><button type="button" class="u431-nav" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><button type="button" class="u431-nav" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
++    <div class="u431-wk" aria-hidden="true"></div>
++    <div class="u431-gw"><i class="u431-sel" aria-hidden="true"></i><div class="u431-g" role="grid" aria-label="Dates"></div></div>
++  </div>
++  <p class="u431-live" role="status"></p>
++</div></div></div></div></div><div id="atRangePresets"></div><p id="atRangeStatus" role="status"></p></dialog>
+ 
+     
+   </section>
+@@ -782,7 +803,7 @@ <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. N
+ <script src="./member-cache-reset-v122.js?v=1127cache"></script>
+ <script src="/profile-credential.js?v=20261126-r131"></script>
+ <script src="/web/mst-quick-excel-v1.js?v=20261128-r138"></script>
+-<script src="/web/query-controls-v1.js?v=20261129-cloudsummary"></script>
++<script src="/web/query-controls-v1.js?v=20261202-calendar-theme1"></script>
+ <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
+ <script src="./web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+ <script src="./web/web.js?v=20261129-excel46"></script>
+@@ -807,5 +828,5 @@ <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. N
+ 
+  
+  <script src="/web/sidebar-avatar-v24.js?v=20261128-qa11-settings"></script>
+-<link rel="stylesheet" href="/web/r138-layout-v1.css?v=20261128-sidebar-packages">
++<link rel="stylesheet" href="/web/r138-layout-v1.css?v=20261202-calendar-theme1">
+ </body></html>
+\ No newline at end of file
+@@ -2,7 +2,7 @@
+ <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route at-lite-workspace-theme">
+ <head>
+ <script src="/auth-start-v19.js?v=20261129-session-fast"></script>
+-<script src="/theme-browser-v13.js?v=20261124-inbox-r95"></script>
++<script src="/theme-browser-v13.js?v=20261202-calendar-theme1"></script>
+ <script src="/autotax-contract.js?v=1.3.0.1"></script>
+ <meta name="application-version" content="1.3.0.1">
+ <script src="/mobile-rules-v126.js?v=20261121-pdf-pinch22"></script>
+@@ -295,10 +295,10 @@
+ <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
+ <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261128-qa11-settings">
+-<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261124-query-clean-v2">
++<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261202-calendar-theme1">
+ <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
+ <script defer src="/brand-browser-v13.js?v=20261128-restore-theme"></script>
+-<link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
++<link rel="stylesheet" href="/ui-v15.css?v=20261202-calendar-theme1">
+ <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
+ <link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3">
+ <link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261125-r120a">
+@@ -310,12 +310,12 @@
+ <script defer src="/assets/content-protection-v1.js?v=20261125-r119a"></script>
+ <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
+-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix">
++<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261202-calendar-theme1">
+ <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
+ <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
+ <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
+-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261129-excel46">
+-<link rel="stylesheet" href="/web/interactive-hover-v1.css?v=20261129-date-label">
++<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261202-calendar-theme1">
++<link rel="stylesheet" href="/web/interactive-hover-v1.css?v=20261202-calendar-theme1">
+ </head>
+ <body class="at-lite-page at-autotax-hover">
+ <div id="atLiquidGlass" aria-hidden="true"></div>
+@@ -385,7 +385,14 @@
+ 
+   <button type="button" id="atRailExtensionDownload" class="at-rail-action" data-at-go="settings-extension" title="Tải Extension" aria-label="Tải Extension"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+ 
+-    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle" title="Chế độ sáng/tối">Chế độ tối</button></div>
++    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" class="u447-b" id="atSidebarThemeToggle" data-at-theme-toggle title="Chế độ sáng/tối" role="switch" aria-checked="false" aria-label="Chế độ tối"><span class="u447-scene" aria-hidden="true">
++    <span class="u447-sky"></span>
++    <span class="u447-ngt"></span>
++    <svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true"><path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z"/><path d="M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z"/><path d="M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z"/><path d="M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/><circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/><circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/></svg>
++    <span class="u447-halo"><i></i><i></i><i></i></span>
++    <svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true"><g fill="#CFE7FF"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g><g fill="#FFFFFF"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g></svg>
++    <span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>
++  </span></button></div>
+   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
+   <div class="at-side-footer">AutoTax - Không gian làm việc</div>
+   
+@@ -548,7 +555,21 @@ <h2 id="atMstEditTitle">Sửa hồ sơ MST</h2>
+       </form>
+     </dialog>
+     <dialog id="atMstDelete" class="at-query-dialog at-query-small" aria-labelledby="atMstDeleteTitle"><h2 id="atMstDeleteTitle">Xóa MST</h2><p id="atDeleteQuestion"></p><p id="atDeleteStatus" role="status"></p><div class="at-query-actions"><button type="button" id="atDeleteAgree" class="at-query-red">Đồng ý</button><button type="button" data-at-close="atMstDelete">Hủy</button></div></dialog>
+-    <dialog id="atRangeDialog" class="at-query-dialog at-query-range" aria-label="Chọn khoảng thời gian"><div class="at-range-head"><h2>Khoảng thời gian</h2><button type="button" id="atRangeApply" title="Mở ngay hóa đơn đã lưu trên máy/Cloud cho kỳ này">Chọn</button><button type="button" data-at-close="atRangeDialog">Đóng</button><div class="at-range-inputs"><input type="date" id="atRangeFrom" aria-label="Từ ngày"><input type="date" id="atRangeTo" aria-label="Đến ngày"></div></div><div id="atRangePresets"></div><p id="atRangeStatus" role="status"></p></dialog>
++    <dialog id="atRangeDialog" class="at-query-dialog at-query-range" aria-label="Chọn khoảng thời gian"><div class="at-range-head"><h2>Khoảng thời gian</h2><button type="button" id="atRangeApply" title="Mở ngay hóa đơn đã lưu trên máy/Cloud cho kỳ này">Chọn</button><button type="button" data-at-close="atRangeDialog">Đóng</button><div class="at-range-inputs"><div class="at-date-field"><input type="hidden" id="atRangeFrom"><button type="button" class="at-date-trigger" aria-expanded="false" aria-controls="atRangeFromPopup"><span>Từ ngày</span><strong>Chọn ngày</strong></button><div class="at-calendar-pop" id="atRangeFromPopup" popover="manual" hidden><div class="ux u431">
++  <div class="u431-c">
++    <div class="u431-hd"><b aria-live="polite"></b><button type="button" class="u431-nav" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><button type="button" class="u431-nav" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
++    <div class="u431-wk" aria-hidden="true"></div>
++    <div class="u431-gw"><i class="u431-sel" aria-hidden="true"></i><div class="u431-g" role="grid" aria-label="Dates"></div></div>
++  </div>
++  <p class="u431-live" role="status"></p>
++</div></div></div><div class="at-date-field"><input type="hidden" id="atRangeTo"><button type="button" class="at-date-trigger" aria-expanded="false" aria-controls="atRangeToPopup"><span>Đến ngày</span><strong>Chọn ngày</strong></button><div class="at-calendar-pop" id="atRangeToPopup" popover="manual" hidden><div class="ux u431">
++  <div class="u431-c">
++    <div class="u431-hd"><b aria-live="polite"></b><button type="button" class="u431-nav" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><button type="button" class="u431-nav" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
++    <div class="u431-wk" aria-hidden="true"></div>
++    <div class="u431-gw"><i class="u431-sel" aria-hidden="true"></i><div class="u431-g" role="grid" aria-label="Dates"></div></div>
++  </div>
++  <p class="u431-live" role="status"></p>
++</div></div></div></div></div><div id="atRangePresets"></div><p id="atRangeStatus" role="status"></p></dialog>
+ 
+   </section>
+   <section id="results" class="result-card" hidden>
+@@ -795,7 +816,7 @@ <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. N
+ <script src="../web/invoice-cache-v120.js?v=20261128-qa13-enrich"></script>
+ <script src="../member-cache-reset-v122.js?v=1127cache"></script>
+ <script src="/profile-credential.js?v=20261126-r131"></script>
+-<script src="/web/query-controls-v1.js?v=20261129-cloudsummary"></script>
++<script src="/web/query-controls-v1.js?v=20261202-calendar-theme1"></script>
+ <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
+ <script src="../web/pdf-stack-v1.js?v=20261201-pdfnotice2"></script>
+ <script src="../web/lazy-modules-v130.js?v=20261129-excel-parentchild1"></script>
+@@ -820,5 +841,5 @@ <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. N
+ 
+  
+  <script src="/web/sidebar-avatar-v24.js?v=20261128-qa11-settings"></script>
+-<link rel="stylesheet" href="/web/r138-layout-v1.css?v=20261128-sidebar-packages">
++<link rel="stylesheet" href="/web/r138-layout-v1.css?v=20261202-calendar-theme1">
+ </body></html>
+\ No newline at end of file
+@@ -1,8 +1,8 @@
+ /* AutoTax Lite PWA static accelerator v1.2.4.
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+-const STATIC_CACHE='autotax-lite-static-v301-pdfnotice2';
+-const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261129-session-fast','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
++const STATIC_CACHE='autotax-lite-static-v302-calendar-theme1';
++const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261129-session-fast','/web/interactive-hover-v1.css?v=20261202-calendar-theme1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261202-calendar-theme1','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261202-calendar-theme1','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
+  '/auth-start-v19.js?v=20261129-session-fast',
+@@ -23,11 +23,11 @@ const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261129-session-fast','/web/i
+ 
+  '/web/vault.js?v=20261126-r130',
+  '/web/invoice-cache-v120.js?v=20261128-qa13-enrich',
+- '/web/query-controls-v1.js?v=20261129-cloudsummary',
+- '/ui-v15.css?v=20261124-inbox-r95',
++ '/web/query-controls-v1.js?v=20261202-calendar-theme1',
++ '/ui-v15.css?v=20261202-calendar-theme1',
+  '/mobile-rules-v126.js?v=20261121-v1301',
+- '/web/theme-unified-v12.css?v=20261124-query-clean-v2',
+- '/theme-browser-v13.js?v=20261124-inbox-r95',
++ '/web/theme-unified-v12.css?v=20261202-calendar-theme1',
++ '/theme-browser-v13.js?v=20261202-calendar-theme1',
+  '/brand-browser-v13.js?v=20261128-restore-theme',
+  '/assets/autotax-logo-browser-light-v14.png',
+  '/assets/autotax-logo-browser-dark-v14.png',
+@@ -42,7 +42,7 @@ const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261129-session-fast','/web/i
+  
+  
+  '/lite/lite.js?v=20261127-range-choose',
+- '/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261128-sidebar-packages',
++ '/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261202-calendar-theme1',
+  '/favicon.svg?v=12441',
+  '/apple-touch-icon.png?v=12441'
+ ];
+@@ -1,5 +1,5 @@
+-const CACHE='autotax-root-static-v309-pdfnotice2';
+-const STATIC=['/auth-extension-bridge.js?v=20261129-session-fast','/web/account-modal.js?v=20261129-session-fast','/web/interactive-hover-v1.css?v=20261129-date-label','/mst-sync.js?v=20261129-session-fast','/web/hddt-api.js?v=20261129-pdf-receipt1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261128-sidebar-packages','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261128-r138','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261124-query-clean-v2','/web/invoice-cache-v120.js?v=20261128-qa13-enrich','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261129-session-fast','/signin/signin-auth-v1.js?v=20261129-session-fast','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/signin/r28/signin-auth-v1.js?v=20261129-session-fast','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261124-inbox-r95','/ui-v15.css?v=20261124-inbox-r95','/mobile-rules-v126.js?v=20261121-pdf-pinch22','/web/premium-shell-v2.js?v=20261128-sidebar-edge-fix','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261124-pricing-r102','/web/sidebar-pricing-v14.css?v=20261124-pricing-r102','/web/mobile-fit-v20.css?v=20261125-r120a','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
++const CACHE='autotax-root-static-v310-calendar-theme1';
++const STATIC=['/auth-extension-bridge.js?v=20261129-session-fast','/web/account-modal.js?v=20261129-session-fast','/web/interactive-hover-v1.css?v=20261202-calendar-theme1','/mst-sync.js?v=20261129-session-fast','/web/hddt-api.js?v=20261129-pdf-receipt1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261202-calendar-theme1','/web/query-controls-v1.css?v=20261202-calendar-theme1','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261128-r138','/web/query-controls-v1.js?v=20261202-calendar-theme1','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261202-calendar-theme1','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261202-calendar-theme1','/web/invoice-cache-v120.js?v=20261128-qa13-enrich','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261129-session-fast','/signin/signin-auth-v1.js?v=20261129-session-fast','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/signin/r28/signin-auth-v1.js?v=20261129-session-fast','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261202-calendar-theme1','/ui-v15.css?v=20261202-calendar-theme1','/mobile-rules-v126.js?v=20261121-pdf-pinch22','/web/premium-shell-v2.js?v=20261128-sidebar-edge-fix','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261124-pricing-r102','/web/sidebar-pricing-v14.css?v=20261124-pricing-r102','/web/mobile-fit-v20.css?v=20261125-r120a','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
+ self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(STATIC.map(u=>c.add(u)))))});
+ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('autotax-root-static-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+ const offlinePage=()=>new Response('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoTax</title><body style="font:16px system-ui;padding:32px;background:#f5f7fa;color:#19232d"><h2>AutoTax</h2><p>Đang khôi phục kết nối. Dữ liệu trên thiết bị vẫn được giữ nguyên.</p><button onclick="location.reload()">Thử lại</button></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+@@ -28,9 +28,13 @@
+   if(meta)meta.content=current==='light'?'#f3f5f7':'#101114';
+   if(before!==current)window.dispatchEvent(new CustomEvent('autotax-theme-change',{detail:{theme:current}}));
+   document.querySelectorAll('[data-at-theme-toggle]').forEach(btn=>{
+-   btn.textContent=current==='light'?'Chế độ tối':'Chế độ sáng';
+-   btn.setAttribute('aria-label','Chuyển sang '+(current==='light'?'chế độ tối':'chế độ sáng'));
+-   btn.setAttribute('aria-pressed',String(current==='dark'));
++   if(btn.matches('.u447-b[role="switch"]')){
++    btn.setAttribute('aria-checked',String(current==='dark'));btn.setAttribute('aria-label','Chế độ tối');btn.removeAttribute('aria-pressed');
++   }else{
++    btn.textContent=current==='light'?'Chế độ tối':'Chế độ sáng';
++    btn.setAttribute('aria-label','Chuyển sang '+(current==='light'?'chế độ tối':'chế độ sáng'));
++    btn.setAttribute('aria-pressed',String(current==='dark'));
++   }
+    btn.dataset.atThemeState=current;
+   });
+   return current;
+@@ -26,14 +26,6 @@
+ .at-signin-framed #webLoginDialog .autotax-identity-hint [data-at-theme-toggle]{
+  margin-left:auto;flex:0 0 auto;min-height:32px
+ }
+-html.at-workspace-route #atSidebar .at-side-theme-control{margin:6px 4px;display:flex;justify-content:center}
+-html.at-workspace-route #atSidebar .at-side-theme-control [data-at-theme-toggle]{width:100%;min-height:40px}
+-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-theme-control [data-at-theme-toggle]{
+- font-size:0!important;padding:8px 0;width:38px
+-}
+-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-theme-control [data-at-theme-toggle]::before{
+- content:"◐";font-size:21px;line-height:1
+-}
+ html.at-workspace-route #atPricingPanel #atFeeTitle{
+  font-family:Inter,Arial,"Segoe UI",sans-serif!important;
+  font-size:17px!important;line-height:1.4!important;
+@@ -8,10 +8,11 @@
+ :where(html[data-at-theme="dark"] body.at-autotax-hover,#at-mini-menu[data-at-theme="dark"],#at-mini-pdf[data-at-theme="dark"]){--at-menu-hover-bg:var(--at-query-bg,var(--at-bg,#1f2229))}
+ :where(body.at-autotax-hover) :is(.at-ledger-menu,.at-ledger-choice-pop,.at-side-submenu) :is(button,label,a,.at-ledger-choice),:where(#at-mini-menu) label{border-radius:var(--at-hover-radius)!important}
+ @media (hover:hover) and (pointer:fine){
+- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),summary:not(#stockExport>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice,#at-mini-menu label){
++ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):not(:where(.u431 button,#atSidebarThemeToggle)),summary:not(#stockExport>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice,#at-mini-menu label){
+   transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease,border-color .16s ease!important;
+  }
+- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),summary:not(#stockExport>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice):not([aria-disabled="true"]):not(:has(input:disabled)):hover,
++ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):not(:where(.u431 button,#atSidebarThemeToggle)),summary:not(#stockExport>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice):not([aria-disabled="true"]):not(:has(input:disabled)):hover,
++ html.at-workspace-route body.at-autotax-hover #atSidebar .at-side-bottom #atSidebarThemeToggle:not(:disabled):not(:active):hover,
+  #at-mini-menu label:not(:has(input:disabled)):hover{
+   transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important;outline-offset:0!important;filter:brightness(1.04);
+  }
+@@ -26,7 +27,7 @@
+  }
+  body.at-autotax-hover #resultPageNav :is(#resultPagePrev,#resultPageNext,#clearLocalInvoiceHistory):not(:disabled):hover{position:relative;z-index:2;background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important;filter:none!important}
+  body.at-autotax-hover #atSidebar .at-side-nav :is(button:not(:disabled),summary,a):hover{position:relative;z-index:501!important;transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important}
+- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button,summary,a,label):not(#stockExport>summary):active:not(:disabled){transform:translateY(0)!important;box-shadow:none!important}
++ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:where(.u431 button,#atSidebarThemeToggle)),summary,a,label):not(#stockExport>summary):active:not(:disabled){transform:translateY(0)!important;box-shadow:none!important}
+  body.at-autotax-hover #searchBtn:hover:not(:disabled){background:#16a34a!important;border-color:#22c55e!important;color:#fff!important;filter:none!important}
+ }
+ @supports (appearance:base-select){
+@@ -79,7 +79,46 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
+ .at-range-head #atRangeApply{grid-area:apply}
+ .at-range-head [data-at-close="atRangeDialog"]{grid-area:close}
+ .at-range-inputs{grid-area:dates;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+-.at-range-inputs input{min-width:0;width:100%;box-sizing:border-box}
++#atRangeDialog .at-calendar-pop{position:fixed;inset:auto;margin:0;border:0;padding:0;background:transparent;overflow:visible;width:min(292px,calc(100vw - 16px));max-height:calc(100dvh - 16px);color:var(--at-query-ink);font:inherit;--ux-surface:var(--at-query-bg);--ux-surface-2:var(--at-query-input);--ux-surface-3:var(--at-query-hover);--ux-ink:var(--at-query-ink);--ux-ink-2:var(--at-query-muted);--ux-ink-3:var(--at-query-muted);--ux-line-2:var(--at-query-line);--ux-accent:var(--at-query-red);--ux-accent-ink:#fff;--ux-shadow-strong:rgba(16,24,40,.30);--ux-ease:cubic-bezier(.2,.8,.2,1)}
++:root[data-at-theme="dark"] #atRangeDialog .at-calendar-pop{color-scheme:dark;--ux-shadow-strong:rgba(0,0,0,.72)}
++:root[data-at-theme="light"] #atRangeDialog .at-calendar-pop{color-scheme:light}
++#atRangeDialog .at-calendar-pop[hidden],#atRangeDialog .at-date-field>input[type=hidden]{display:none!important}
++#atRangeDialog .at-date-field{min-width:0}
++#atRangeDialog .at-date-trigger{width:100%;min-width:0!important;text-align:left;white-space:nowrap;display:block;padding:6px 9px;font-variant-numeric:tabular-nums}
++#atRangeDialog .at-date-trigger span{display:block;font-size:11px;color:var(--at-query-muted)}
++#atRangeDialog .at-date-trigger strong{display:block;font-size:14px;font-weight:700}
++#atRangeDialog .at-date-trigger[aria-expanded="true"]{border-color:var(--at-query-red)}
++#atRangeDialog .at-calendar-pop .u431,#atRangeDialog .at-calendar-pop .u431 *{box-sizing:border-box}
++@media(prefers-reduced-motion:reduce){#atRangeDialog .at-calendar-pop .u431 *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
++#atRangeDialog .at-calendar-pop .u431{position:relative;width:100%;height:auto;display:grid;place-items:center}
++#atRangeDialog .at-calendar-pop .u431-c{width:292px;max-width:100%;padding:12px 12px 10px;border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
++#atRangeDialog .at-calendar-pop .u431-hd{display:flex;align-items:center;height:32px;padding:0 2px 0 8px}
++#atRangeDialog .at-calendar-pop .u431-hd b{flex:1;font-size:15px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
++#atRangeDialog .at-calendar-pop .u431-nav{width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:9px;display:grid;place-items:center;background:none;color:var(--ux-ink-2);transform:scale(var(--k,1));transition:background-color .15s,color .15s,opacity .15s,transform .4s cubic-bezier(.34,1.7,.5,1)}
++#atRangeDialog .at-calendar-pop .u431-nav:hover:not(:disabled){background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));color:var(--ux-ink)}
++#atRangeDialog .at-calendar-pop .u431-nav:active:not(:disabled){--k:.86;transition:transform .1s var(--ux-ease)}
++#atRangeDialog .at-calendar-pop .u431-nav:disabled{opacity:.25;cursor:default}
++#atRangeDialog .at-calendar-pop .u431-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
++#atRangeDialog .at-calendar-pop .u431-wk,#atRangeDialog .at-calendar-pop .u431-g{display:grid;grid-template-columns:repeat(7,1fr)}
++#atRangeDialog .at-calendar-pop .u431-wk{margin-top:4px}
++#atRangeDialog .at-calendar-pop .u431-wk span{height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ux-ink-3)}
++#atRangeDialog .at-calendar-pop .u431-gw{position:relative;overflow:hidden}
++#atRangeDialog .at-calendar-pop .u431-g{position:relative;grid-template-rows:repeat(6,32px)}
++#atRangeDialog .at-calendar-pop .u431-g.is-l{animation:u431-l .42s cubic-bezier(.25,1,.4,1)}
++#atRangeDialog .at-calendar-pop .u431-g.is-r{animation:u431-r .42s cubic-bezier(.25,1,.4,1)}
++@keyframes u431-l{from{opacity:0;transform:translateX(44px)}}
++@keyframes u431-r{from{opacity:0;transform:translateX(-44px)}}
++#atRangeDialog .at-calendar-pop .u431-sel{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--ux-accent);box-shadow:0 6px 14px -6px var(--ux-accent);transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,0));transition:transform .5s cubic-bezier(.3,1.45,.5,1);pointer-events:none}
++#atRangeDialog .at-calendar-pop .u431-sel.is-jump{transition:none}
++#atRangeDialog .at-calendar-pop .u431-d{position:relative;z-index:1;justify-self:center;width:32px!important;height:32px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%;background:none;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--ux-ink);transition:color .2s var(--ux-ease),background-color .15s}
++#atRangeDialog .at-calendar-pop .u431-d:hover:not(:disabled):not([aria-selected="true"]){background:color-mix(in srgb,var(--ux-ink) 7%,transparent)}
++#atRangeDialog .at-calendar-pop .u431-d:disabled{color:var(--ux-ink-3);opacity:.5;cursor:default}
++#atRangeDialog .at-calendar-pop .u431-d[aria-selected="true"]{color:var(--ux-accent-ink);font-weight:700;transition:color .2s var(--ux-ease) .12s}
++#atRangeDialog .at-calendar-pop .u431-d[aria-current="date"]{font-weight:700;color:var(--ux-accent)}
++#atRangeDialog .at-calendar-pop .u431-d[aria-current="date"]::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor}
++#atRangeDialog .at-calendar-pop .u431-d[aria-current="date"][aria-selected="true"]{color:var(--ux-accent-ink)}
++#atRangeDialog .at-calendar-pop .u431 .u431-d:focus-visible,#atRangeDialog .at-calendar-pop .u431 .u431-nav:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
++#atRangeDialog .at-calendar-pop .u431-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .at-range-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+ .at-range-row:nth-child(odd){background:var(--at-query-alt)}
+ .at-range-row button{border:0;background:transparent;white-space:normal;border-radius:0;padding:10px 4px;min-height:44px}
+@@ -96,7 +135,7 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
+  .at-range-head{grid-template-areas:"title apply close" "dates dates dates";gap:8px 5px}
+  #atRangeDialog .at-range-head h2{font-size:16px}
+  #atRangeDialog .at-range-head button{font-size:13px!important;padding:6px 8px!important;min-width:0!important;margin:0!important}
+- #atRangeDialog .at-range-inputs input{font-size:14px!important;padding:8px 5px!important;min-width:0!important;width:100%!important}
++ #atRangeDialog .at-range-inputs .at-date-trigger{font-size:14px!important;padding:8px 5px!important;min-width:0!important;width:100%!important}
+  .at-range-row button{font-size:12px;padding:8px 2px}
+  .at-query-dialog{padding:14px!important}
+  #atMstEdit{padding:10px!important}
+@@ -309,6 +309,114 @@ function rangeRows(now){
+  [['Quý này',quarter(q)],['Quý trước',interval(dt(y,(q-1)*3,1),dt(y,q*3,0))],['6 tháng đầu năm',cap(dt(y,0,1),dt(y,6,0))],['6 tháng cuối năm',cap(dt(y,6,1),dt(y,12,0))]]
+  ];
+ }
++// Owner-approved u431 renderer; both independent floating dates use this single implementation.
++function calendarDate(y,m,d){const x=new Date(0);x.setFullYear(y,m,d);x.setHours(0,0,0,0);return x}
++function calendarISO(d){return String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
++function parseCalendarDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return null;const [y,m,d]=v.split('-').map(Number);if(y<1)return null;const x=calendarDate(y,m-1,d);return calendarISO(x)===v?x:null}
++function rangeDateValue(v){return parseCalendarDate(v)?v:''}
++function createRangeCalendar(root,onPick) {
++  var q = function (s) { return root.querySelector(s); };
++  var hdT = q('.u431-hd b'), navs = root.querySelectorAll('.u431-nav'), wk = q('.u431-wk'), grid = q('.u431-g'), selEl = q('.u431-sel'), live = q('.u431-live');
++  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
++  var T = { head: '{M} {y}', aria: '{W}, {M} {d}, {y}', today: ', today' };
++  var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
++  var WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
++  var WDF = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
++  var now = new Date(), today = calendarDate(now.getFullYear(),now.getMonth(),now.getDate());
++  var first = calendarDate(1,0,1), last = calendarDate(9999,11,31);
++  var sel = null, view = calendarDate(today.getFullYear(),today.getMonth(),1);
++  wk.innerHTML = WD.map(function (w) { return '<span>' + w + '</span>'; }).join('');
++  function key(d) { return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); }
++  function fill(t, d) { return t.replace('{y}', d.getFullYear()).replace('{M}', MON[d.getMonth()]).replace('{d}', d.getDate()).replace('{W}', WDF[d.getDay()]); }
++  function btn(day) { return grid.querySelector('[data-day="' + day + '"]'); }
++  function inView(d) { return !!d && d.getFullYear() === view.getFullYear() && d.getMonth() === view.getMonth(); }
++  function moveSel(jump) {
++    var b = inView(sel) ? btn(sel.getDate()) : null;
++    selEl.classList.toggle('is-jump', !!jump);
++    if (b) { selEl.style.setProperty('--sx', b.offsetLeft + 'px'); selEl.style.setProperty('--sy', b.offsetTop + 'px'); }
++    selEl.style.setProperty('--ss', b ? 1 : 0);
++    if (jump) { void selEl.offsetWidth; selEl.classList.remove('is-jump'); }
++  }
++  function render(dir) {
++    var y = view.getFullYear(), m = view.getMonth(), off = calendarDate(y, m, 1).getDay(), n = calendarDate(y, m + 1, 0).getDate(), html = '';
++    for (var i = 0; i < 42; i++) {
++      var day = i - off + 1;
++      if (day < 1 || day > n) { html += '<span role="gridcell"></span>'; continue; }
++      var d = calendarDate(y, m, day), isT = key(d) === key(today), ok = key(d) >= key(first) && key(d) <= key(last), isS = !!sel && key(d) === key(sel);
++      html += '<button type="button" role="gridcell" class="u431-d" data-day="' + day + '" tabindex="-1" aria-selected="' + isS + '"' + (isT ? ' aria-current="date"' : '') + ' aria-label="' + fill(T.aria, d) + (isT ? T.today : '') + '"' + (ok ? '' : ' disabled') + '>' + day + '</button>';
++    }
++    grid.innerHTML = html;
++    var focusDay = inView(sel) ? sel.getDate() : (inView(today) ? today.getDate() : 1), fb = btn(focusDay);
++    if (fb && !fb.disabled) fb.tabIndex = 0; else { var en = grid.querySelector('.u431-d:not(:disabled)'); if (en) en.tabIndex = 0; }
++    hdT.textContent = fill(T.head, view);
++    navs[0].disabled = key(view) <= key(first);
++    navs[1].disabled = view.getFullYear() * 12 + m >= last.getFullYear() * 12 + last.getMonth();
++    grid.classList.remove('is-l', 'is-r');
++    if (dir && !rm) { void grid.offsetWidth; grid.classList.add(dir > 0 ? 'is-l' : 'is-r'); }
++    moveSel(true);
++  }
++  function pick(d, focus) {
++    var prev = sel;
++    sel = d;
++    Array.prototype.forEach.call(grid.querySelectorAll('.u431-d'), function (b) { var on = +b.dataset.day === d.getDate(); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
++    moveSel(!inView(prev));
++    if (!rm && typeof selEl.animate==='function') { selEl.animate([{ borderRadius: '50%', filter: 'brightness(1.15)' }, { borderRadius: '50%', filter: 'none' }], { duration: 400 }); }
++    live.textContent = fill(T.aria, d);
++    onPick(calendarISO(d));
++    if (focus) btn(d.getDate()).focus({ preventScroll: true });
++  }
++  function shift(n) {
++    var nv = calendarDate(view.getFullYear(), view.getMonth() + n, 1);
++    if (key(nv) < key(first) || key(nv) > key(last)) return false;
++    view = nv; render(n); return true;
++  }
++  navs[0].addEventListener('click', function () { shift(-1); });
++  navs[1].addEventListener('click', function () { shift(1); });
++  grid.addEventListener('click', function (e) { var b = e.target.closest('.u431-d'); if (b && !b.disabled) pick(calendarDate(view.getFullYear(), view.getMonth(), +b.dataset.day), false); });
++  grid.addEventListener('keydown', function (e) {
++    var b = e.target.closest('.u431-d');
++    if (!b) return;
++    var cur = calendarDate(view.getFullYear(), view.getMonth(), +b.dataset.day), nd = null;
++    var mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
++    if (mv) nd = calendarDate(cur.getFullYear(), cur.getMonth(), cur.getDate() + mv);
++    else if (e.key === 'PageDown' || e.key === 'PageUp') nd = calendarDate(cur.getFullYear(), cur.getMonth() + (e.key === 'PageDown' ? 1 : -1), Math.min(cur.getDate(), 28));
++    else return;
++    e.preventDefault(); e.stopPropagation();
++    if (key(nd) < key(first)) nd = new Date(first);
++    if (key(nd) > key(last)) nd = new Date(last);
++    var dir = (nd.getFullYear() * 12 + nd.getMonth()) - (view.getFullYear() * 12 + view.getMonth());
++    if (dir) { view = calendarDate(nd.getFullYear(), nd.getMonth(), 1); render(dir); }
++    pick(nd, true);
++  });
++  return {open(value) {
++    sel=parseCalendarDate(value);
++    var d=sel||today;
++    view=calendarDate(d.getFullYear(),d.getMonth(),1);
++    render(0);
++  }};
++}
++
++let rangeCalendars=[];
++function initRangeCalendars(){
++ const dialog=$('atRangeDialog');if(!dialog)return;
++ rangeCalendars=['atRangeFrom','atRangeTo'].map(id=>{
++  const input=$(id),field=input.parentElement,trigger=field.querySelector('.at-date-trigger'),popup=$(id+'Popup');
++  const supported=typeof popup.showPopover==='function';if(!supported)popup.removeAttribute('popover');
++  const update=()=>{trigger.querySelector('strong').textContent=input.value?vn(input.value):'Chọn ngày'};
++  const calendar=createRangeCalendar(popup.querySelector('.u431'),value=>{input.value=value;update();input.dispatchEvent(new Event('change',{bubbles:true}))});
++  const entry={field,trigger,popup,input,update,open:false};
++  entry.position=()=>{if(!entry.open)return;const r=trigger.getBoundingClientRect(),w=popup.offsetWidth,h=popup.offsetHeight;popup.style.left=Math.min(Math.max(8,r.left),Math.max(8,innerWidth-w-8))+'px';popup.style.top=Math.max(8,Math.min(r.bottom+4+h<=innerHeight?r.bottom+4:r.top-h-4,innerHeight-h-8))+'px'};
++  entry.hide=()=>{if(!entry.open)return;entry.open=false;if(supported&&popup.matches(':popover-open'))popup.hidePopover();popup.hidden=true;trigger.setAttribute('aria-expanded','false')};
++  entry.show=()=>{rangeCalendars.forEach(e=>e.hide());popup.hidden=false;try{if(supported)popup.showPopover()}catch{popup.hidden=true;return}entry.open=true;trigger.setAttribute('aria-expanded','true');calendar.open(input.value);entry.position()};
++  trigger.addEventListener('click',()=>entry.open?entry.hide():entry.show());
++  return entry;
++ });
++ document.addEventListener('pointerdown',e=>{for(const x of rangeCalendars)if(x.open&&!x.field.contains(e.target))x.hide()});
++ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const x=rangeCalendars.find(v=>v.open);if(x){e.preventDefault();e.stopPropagation();x.hide();x.trigger.focus()}},true);
++ dialog.addEventListener('close',()=>rangeCalendars.forEach(x=>x.hide()));
++ const position=()=>rangeCalendars.forEach(x=>x.position());
++ window.addEventListener('resize',position,{passive:true});document.addEventListener('scroll',position,{passive:true,capture:true});
++}
+ let rangePurpose='search';
+ function setRange(a,b,search=false){
+  if(!a||!b||a>b){status('atRangeStatus','Khoảng ngày chưa hợp lệ.');return}
+@@ -322,7 +430,8 @@ function openRange(purpose='search'){
+  const display=rangePurpose==='display',range=display?window.AutoTaxInvoiceLedger?.getDisplayDate():null;
+  $('atRangeDialog').querySelector('h2').textContent=display?'Lọc ngày hiển thị':'Khoảng thời gian';
+  $('atRangeApply').textContent=display?'Áp dụng':'Chọn';
+- $('atRangeFrom').value=range?.from||iso($('fromDate').value);$('atRangeTo').value=range?.to||iso($('toDate').value);
++ $('atRangeFrom').value=rangeDateValue(range?.from||iso($('fromDate').value));$('atRangeTo').value=rangeDateValue(range?.to||iso($('toDate').value));
++ rangeCalendars.forEach(x=>{x.hide();x.update()});
+  status('atRangeStatus','');const target=$('atRangePresets');target.replaceChildren();
+  for(const entries of rangeRows(new Date())){
+   const row=document.createElement('div');row.className='at-range-row';
+@@ -492,11 +601,7 @@ function init(){
+  $('atLedgerDateRange')?.addEventListener('click',()=>openRange('display'));
+  // "Chọn" opens saved invoices (device/Cloud) for the period at once; "Tra cứu" is the live Tax search.
+  $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,false));
+- // Owner 28/11: clicking anywhere in a date box opens the calendar (no typing needed).
+- for(const id of ['atRangeFrom','atRangeTo']){
+-  const input=$(id);if(!input)continue;
+-  input.addEventListener('click',()=>{try{input.showPicker?.()}catch{}});
+- }
++ initRangeCalendars();
+  document.addEventListener('autotax-query-profiles',refresh);
+  document.addEventListener('autotax-cloud-status',()=>{if($('atMstList').open)renderList()});
+  document.addEventListener('autotax-tier-change',refresh);
+@@ -8,15 +8,15 @@
+ /* R138 gói 3: the rotating LED borders repaint a conic-gradient every frame.
+    Keep colour, 1.5px thickness and the 3.8s cycle, but only run while the
+    control is hovered or keyboard-focused; reduced motion never runs them. */
+-html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle)::after,
++html.at-workspace-route:root body #atSidebar #atSideLogout::after,
+ html.at-workspace-route:root body #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
+  animation-play-state:paused!important;
+ }
+-html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle):is(:hover,:focus-visible)::after,
++html.at-workspace-route:root body #atSidebar #atSideLogout:is(:hover,:focus-visible)::after,
+ html.at-workspace-route:root body #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):is(:hover,:focus-visible)::after{
+  animation-play-state:running!important;
+ }
+ @media (prefers-reduced-motion:reduce){
+- html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle)::after,
++ html.at-workspace-route:root body #atSidebar #atSideLogout::after,
+  html.at-workspace-route:root body #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{animation:none!important}
+ }
+@@ -121,21 +121,10 @@ html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-nav det
+   display:none!important;
+ }
+ 
+-html.at-workspace-route #atSidebar .at-side-bottom #atSidebarThemeToggle{
+-  display:flex!important;position:relative!important;inset:auto!important;
+-  justify-content:center!important;align-items:center!important;gap:5px!important;
+-  width:100%!important;height:36px!important;min-width:0!important;min-height:36px!important;
+-  margin:0!important;padding:6px 4px!important;border-radius:9px!important;
+-  border:1px solid var(--at-border)!important;
+-  background:var(--at-raised)!important;color:var(--at-ink)!important;
+-  font:700 10px/1.15 Inter,Arial,sans-serif!important;text-align:center;
+-  text-decoration:none!important;box-shadow:none!important;
+-  white-space:nowrap!important;cursor:pointer;
+-}
+-html.at-workspace-route #atSidebar .at-side-bottom .at-side-theme-control{
+-  margin:0!important;padding:0!important;min-width:0;width:100%;
+-  border:0!important;background:transparent!important;
+-}
++html.at-workspace-route #atSidebar .at-side-bottom .at-side-theme-control{margin:0!important;padding:0!important;min-width:0;width:100%;border:0!important;background:transparent!important;display:flex!important;justify-content:center!important;align-items:center!important;height:38px}
++html.at-workspace-route #atSidebar .at-side-bottom #atSidebarThemeToggle{position:relative!important;inset:auto!important;box-sizing:border-box!important;display:block!important;width:min(90.38px,100%)!important;height:38px!important;min-width:0!important;min-height:38px!important;margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;background:transparent!important;overflow:hidden!important;isolation:isolate;cursor:pointer;transition:transform .45s cubic-bezier(.34,1.45,.64,1);--u447-scale:.5135135135;--ux-spring:cubic-bezier(.34,1.45,.64,1);--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-accent:var(--at-query-red,#e60026)}
++html.at-workspace-route #atSidebar .at-side-bottom #atSidebarThemeToggle:active{transform:scale(.97)!important}
++html.at-workspace-route #atSidebar .at-side-bottom #atSidebarThemeToggle:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+ 
+ html.at-workspace-route #atSidebar #atSettingsSection:not([open]) > .at-side-submenu{
+  display:none!important;
+@@ -187,7 +176,7 @@ html.at-workspace-route #atSidebar .at-side-bottom .at-rail-action{display:none!
+   padding:4px 0 8px!important;width:100%!important;
+  }
+  html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom
+- :is(#atSideLogout,#atSidebarThemeToggle,#atRailExtensionDownload){
++ :is(#atSideLogout,#atRailExtensionDownload){
+   display:flex!important;position:relative!important;align-items:center!important;
+   justify-content:center!important;box-sizing:border-box!important;
+   width:28px!important;max-width:100%!important;min-width:0!important;
+@@ -202,9 +191,6 @@ html.at-workspace-route #atSidebar .at-side-bottom .at-rail-action{display:none!
+   display:grid!important;place-items:center!important;font-size:18px!important;
+   line-height:1!important;color:var(--at-ink)!important;
+  }
+- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSidebarThemeToggle::before{
+-  content:"◐";font-size:21px;line-height:1;
+- }
+  html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-copy{display:none!important}
+ }
+ /* Buttons keep their resting palette on hover, including the selected red
+@@ -241,45 +227,15 @@ html.at-workspace-route:not(.autotax-auth-gated) body
+  }
+ }
+ 
+-/* R52: restore the original reference LED on the light/dark theme switch.
+-   Exactly the historical 3.8s conic fade and thin ring. Its ::before icon
+-   in the collapsed rail is untouched; SVG is never mounted here. */
++/* Shared LED angle and keyframes: logout/export only. */
+ @property --at-original-led-angle{
+  syntax:"<angle>";inherits:false;initial-value:0deg;
+ }
+ @keyframes atSidebarOriginalLedTravel{
+  from{--at-original-led-angle:0deg}
+  to{--at-original-led-angle:360deg}
+ }
+-html.at-workspace-route #atSidebar #atSidebarThemeToggle::after{
+- content:""!important;display:block!important;
+- position:absolute!important;inset:0!important;
+- box-sizing:border-box!important;border-radius:inherit!important;
+- padding:1.5px!important;z-index:3!important;
+- pointer-events:none!important;opacity:1!important;
+- background:conic-gradient(from var(--at-original-led-angle),
+-  rgba(234,179,8,.13) 0deg,
+-  rgba(234,179,8,.25) 230deg,
+-  rgba(234,179,8,1) 326deg,
+-  rgba(234,179,8,.24) 360deg)!important;
+- -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
+- -webkit-mask-composite:xor!important;
+- mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
+- mask-composite:exclude!important;
+- animation:atSidebarOriginalLedTravel 3.8s linear infinite!important;
+- transform:none!important;
+-}
+-
+-/* Keep original R25 hover speed on the reference; old R48/R50 hover
+-   shortcuts must not accelerate this button to 1.5s. */
+-html.at-workspace-route #atSidebar #atSidebarThemeToggle:hover::after{
+- animation-duration:2.6s!important;
+- filter:drop-shadow(0 0 3px rgba(234,179,8,.7))!important;
+-}
+-
+-/* R53: COPY the original light/dark button's conic fade, mask, thin
+-   rounded border and 3.8-second clockwise rotation to every other LED.
+-   The reference selector above is never edited or overridden. */
++/* Retain existing logout and export LED effects. */
+ html.at-workspace-route #atSidebar :is(
+  #atSideLogout),
+ html.at-workspace-route body #results .exports :is(
+@@ -317,14 +273,13 @@ html.at-workspace-route body #results .exports :is(
+  filter:drop-shadow(0 0 3px rgba(var(--at-copied-led-rgb),.7))!important;
+ }
+ 
+-/* Existing LED borders and theme animation stay unchanged. Every migrated
+-   control lifts one pixel without switching to white/raised hover fill. */
++/* Preserve existing logout hover. */
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+- :is(#atSideLogout,#atSidebarThemeToggle){
++ #atSideLogout{
+  transition:transform .18s ease,background-color .18s ease,border-color .18s ease!important;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+- :is(#atSideLogout,#atSidebarThemeToggle):hover{
++ #atSideLogout:hover{
+  transform:translateY(-1px)!important;filter:none!important;
+ }
+ 
+@@ -354,9 +309,10 @@ html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu [hidden]{
+ 
+ html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar .at-side-bottom{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important;align-items:center!important}
+ html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar .at-side-bottom .at-side-theme-control{grid-column:1;grid-row:1;min-width:0}
+-html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar #atSideLogout{grid-column:2;grid-row:1;box-sizing:border-box;width:100%!important;max-width:100%!important;min-height:38px!important;height:38px!important;min-width:0!important;padding:6px 5px!important;gap:4px!important;justify-content:center!important;white-space:nowrap!important}
++html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar #atSideLogout{grid-column:2;grid-row:1;box-sizing:border-box;width:100%!important;max-width:100%!important;min-height:38px!important;height:38px!important;min-width:0!important;padding:6px 5px!important;gap:4px!important;justify-content:center!important;white-space:nowrap!important;border-radius:999px!important}
+ html.at-workspace-route[data-at-sidebar="expanded"] #atSidebar .at-side-footer{grid-column:1/-1}
+-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom .at-side-theme-control{display:block!important;width:100%;flex:0 0 auto}
++html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom .at-side-theme-control{width:100%;flex:0 0 auto;height:32px}
++html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom #atSideLogout{border-radius:999px!important}
+ 
+ /* Single plain account-settings entry, no old CTA border or glow. */
+ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsExtensionDownload{border:0!important;border-radius:10px!important;background:transparent!important;animation:none!important}
+@@ -365,6 +321,40 @@ html.at-workspace-route #atSidebar #atSettingsExtensionDownload::after{content:n
+ 
+ @media(min-width:901px){
+  html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom #atRailExtensionDownload{display:flex!important;align-items:center;justify-content:center;width:28px!important;height:32px!important;min-height:32px!important;padding:0!important;border:1px solid var(--at-border)!important;border-radius:8px!important;background:var(--at-raised)!important;color:var(--at-ink)!important}
+- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom #atSidebarThemeToggle{width:28px!important;max-width:28px!important;height:32px!important;min-height:32px!important;padding:0!important;margin:0 auto!important;font-size:0!important;gap:0!important}
++ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom #atSidebarThemeToggle{width:28px!important;max-width:28px!important;height:32px!important;min-height:32px!important;--u447-scale:.1590909091}
+ }
+ html.at-workspace-route #atSidebar .at-side-nav::-webkit-scrollbar{display:none}
++
++/* Owner-approved u447 artwork: original motion, scaled scene. */
++.u447-scene{position:absolute;left:50%;top:50%;width:176px;height:74px;transform:translate(-50%,-50%) scale(var(--u447-scale));padding:0;border:0;border-radius:37px;overflow:hidden;isolation:isolate;background:#4FA8F7;box-shadow:inset 0 3px 7px rgba(0,0,0,.28),inset 0 -1px 2px rgba(255,255,255,.25),0 0 0 1px rgba(0,0,0,.06),0 10px 24px -14px rgba(20,40,90,.55);transition:transform .45s var(--ux-spring)}
++.u447-scene>*{position:absolute;pointer-events:none}
++.u447-sky{inset:0;background:linear-gradient(180deg,#3E97EC,#86C8FF);transition:opacity .6s}
++.u447-ngt{inset:0;opacity:0;background:linear-gradient(180deg,#151840,#2C3170);transition:opacity .6s}
++.u447-halo{left:6px;top:6px;width:62px;height:62px;transition:transform .75s var(--ux-spring)}
++.u447-halo i{position:absolute;left:50%;top:50%;border-radius:50%;background:rgba(255,255,255,.12);transform:translate(-50%,-50%)}
++.u447-halo i:nth-child(1){width:96px;height:96px}
++.u447-halo i:nth-child(2){width:132px;height:132px;background:rgba(255,255,255,.09)}
++.u447-halo i:nth-child(3){width:170px;height:170px;background:rgba(255,255,255,.06)}
++.u447-cl{right:-14px;bottom:-16px;width:136px;height:68px;transition:transform .6s var(--ux-ease) .05s}
++.u447-cl g{animation:u447-drift 7s ease-in-out infinite alternate}
++.u447-cl g+g{animation-duration:5.5s}
++@keyframes u447-drift{to{transform:translateX(-5px)}}
++.u447-sr{left:16px;top:8px;width:90px;height:58px;opacity:0;transform:translateY(-36px);transition:transform .6s var(--ux-ease),opacity .4s}
++.u447-sr path,.u447-sr circle{fill:#FFFFFF;transform-box:fill-box;transform-origin:center;animation:u447-tw 2.4s ease-in-out infinite}
++.u447-sr :nth-child(2n){animation-delay:-.8s}
++.u447-sr :nth-child(3n){animation-delay:-1.6s}
++@keyframes u447-tw{50%{opacity:.45;transform:scale(.7)}}
++.u447-th{left:6px;top:6px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE27A,#FFC21F 60%,#F2A900);box-shadow:0 4px 8px rgba(0,0,0,.28),inset -3px -4px 6px rgba(190,110,0,.35),inset 3px 3px 5px rgba(255,255,255,.45);transition:transform .75s var(--ux-spring)}
++.u447-th::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F4F3FA,#D6D3E6 65%,#B9B5CF);box-shadow:inset -3px -4px 6px rgba(70,64,110,.35),inset 3px 3px 5px rgba(255,255,255,.6);opacity:0;transition:opacity .45s .1s}
++.u447-th svg{position:absolute;inset:0;width:62px;height:62px}
++.u447-th circle{fill:#A9A4C4;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(0);transition:opacity .3s,transform .5s var(--ux-spring)}
++.u447-th circle:nth-child(2){transition-delay:.06s}
++.u447-th circle:nth-child(3){transition-delay:.12s}
++.u447-b[aria-checked="true"] .u447-ngt{opacity:1}
++.u447-b[aria-checked="true"] .u447-halo{transform:translateX(102px)}
++.u447-b[aria-checked="true"] .u447-th{transform:translateX(102px) rotate(200deg)}
++.u447-b[aria-checked="true"] .u447-th::before{opacity:1}
++.u447-b[aria-checked="true"] .u447-th circle{opacity:1;transform:none;transition-delay:.25s}
++.u447-b[aria-checked="true"] .u447-cl{transform:translateY(56px);transition-delay:0s}
++.u447-b[aria-checked="true"] .u447-sr{opacity:1;transform:none;transition-delay:.15s}
++@media(prefers-reduced-motion:reduce){#atSidebarThemeToggle,#atSidebarThemeToggle *,#atSidebarThemeToggle *::before{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+@@ -315,23 +315,3 @@ html[data-at-theme] #invoicePdfCanvasPages canvas{
+  max-width:100%!important;margin:0 auto 6px!important;
+  background:#fff!important;border:0!important;
+ }
+-/* The theme button is now the final full-width action below downloads. */
+-html.at-workspace-route #atSidebar .at-side-theme-bottom{
+- width:100%!important;margin:5px 0 0!important;padding:0!important;
+- flex:0 0 auto!important;display:flex!important;
+-}
+-html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
+- box-sizing:border-box!important;width:100%!important;min-height:40px!important;
+- padding:9px 13px!important;border-radius:10px!important;
+- background:var(--at-raised)!important;
+- border:1px solid var(--at-border)!important;
+- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+- font:700 13px/1.3 system-ui,sans-serif!important;
+- cursor:pointer!important;
+-}
+-@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+- html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
+-  font-size:12px!important;min-height:42px!important
+- }
+- /* R48 mobile PDF geometry is defined only in pdf-viewer-center. */
+-}
