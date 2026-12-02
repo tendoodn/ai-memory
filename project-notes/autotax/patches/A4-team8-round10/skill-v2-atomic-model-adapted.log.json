@@ -1,0 +1,54 @@
+{
+  "runtime": "Code Mode V8 isolate; adapted pure in-memory serial model",
+  "raw": "94060da04359b6b8b575d2001bcc23ce483a12bb: 2 PASS/9 FAIL structuredClone missing",
+  "adaptation": "JSON clone for JSON-only test results, no assertion changes",
+  "tests": [
+    {
+      "name": "RED4 model: stale grant after revoke rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "RED11 model: concurrent snapshot conflict and explicit reconfirm",
+      "status": "PASS"
+    },
+    {
+      "name": "capacity race cannot exceed cap",
+      "status": "PASS"
+    },
+    {
+      "name": "lost ACK replay after later revision does not reapply",
+      "status": "PASS"
+    },
+    {
+      "name": "id reuse with different payload fails",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical order normalizes exact retries",
+      "status": "PASS"
+    },
+    {
+      "name": "owner switch and epoch reject",
+      "status": "PASS"
+    },
+    {
+      "name": "ABA revision never reused",
+      "status": "PASS"
+    },
+    {
+      "name": "overlapping delta rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "no-op stays same revision and retry stable",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal conflict cannot later change outcome on same ID",
+      "status": "PASS"
+    }
+  ],
+  "pass": 11,
+  "fail": 0,
+  "limitations": "not PG, product, browser, or concurrent transactions"
+}
