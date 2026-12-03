@@ -1,0 +1,30 @@
+controls-before.tap:# tests 29
+controls-before.tap:# pass 18
+controls-before.tap:# fail 11
+controls-after.tap:# tests 29
+controls-after.tap:# pass 29
+controls-after.tap:# fail 0
+caller-before.tap:# tests 28
+caller-before.tap:# pass 16
+caller-before.tap:# fail 12
+caller-after.tap:# tests 28
+caller-after.tap:# pass 28
+caller-after.tap:# fail 0
+raw-after.tap:# tests 154
+raw-after.tap:# pass 139
+raw-after.tap:# fail 15
+not ok 53 - R121a trial is automatic and old activation block/listener is removed
+not ok 88 - primeInvoiceXml falls back to local XML for unavailable Cloud while preserving denial and integrity checks
+not ok 89 - loadDetails restores verified Cloud XML without calling Tax
+not ok 90 - loadDetails calls Tax and uploads raw XML after a confirmed Cloud miss
+not ok 91 - loadDetails preserves production Tax lookup only for a verified never-enrolled MST
+not ok 95 - loadDetails uses the scoped local cache and leaves the ungated Web path available
+not ok 96 - loadDetails honors Cloud priority only for the account that selected it
+not ok 97 - loadDetails falls back to local XML for unavailable Cloud while preserving denial and integrity checks
+not ok 100 - background XML sync and detail view share one Cloud miss, Tax fetch and upload
+not ok 101 - a shared failed Cloud lookup can be retried without contacting Tax
+not ok 109 - production rollout: one Cloud package covers every personal MST granted for use
+not ok 111 - foreground Cloud read passes server ordering to the cache and uses the kept XML
+not ok 141 - primeInvoiceXml Tax-first: a failing Cloud falls back to Tax and saves XML on the device
+not ok 143 - loadDetails Tax-first: a failing Cloud falls back to Tax and saves XML on the device
+not ok 4 - cloudflare/pages/user-storage-ui-cache.test.mjs
