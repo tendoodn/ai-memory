@@ -1,0 +1,9 @@
+# SESSION RECOVERY · P0 sau bàn giao A8
+
+Đọc REPORT A8/BEFORE ở evidence commit phiên này và ACTIVE-TEAM `8d9137e65328a7b5131360d3facbe754894590dc`. A8 Leader, A3 VETO. P0 ONLY · LOCAL BUILD ONLY · NO GITHUB ACTIONS · TEST-NO-GO. Không bỏ khóa renderer, V13, manifest key/ID, OpenCV hoặc route bảo vệ.
+
+1. Handoff ZIP `6809503cb4192798c674171f96961f76dfd7f7a1b446cde5c03c63203d9d8d88` và inner 4/4 đã kiểm tại `/workspace/cw1-p0-r11/inputs/handoff`. Baseline Web562 ZIP exact tree `e321ca35378550a0cab27b96f6f7a2d3560ce47f`, Add-on ZIP tree `0d3d06c156119c0e44bbbca97df39b928cf3ad93`. Giữ DRAFT2 ngoài đường apply. Chọn đúng DELTA06, A4 cumulative và A6 incremental trên `c9b865fc…`.
+2. A3 đọc tree Web `9635077109e9f5fd4a05f4a99aafc77e9439b84d`, Add-on `1cac153c5cfc3c2eefb245423ac474efea22c458` trong hai lab checkout. Nếu dựng lại từ các preimage hợp nhất, dùng đúng hai patch CW1 có hash trong REPORT, đúng một lần. Web staging dist ở `lab/web/.cloudflare-pages-dist`. Giữ R28 exact pin với OCR4 đúng hash.
+3. Rollback tương thích dùng hai SW từ patch riêng trên graph tree `4e1985d9096811092149cfcf208b7c37cf070a59` và byte assets graph cũ. Test Chromium hai tab cho thấy update/rollback tương thích pass; test poison phải tiếp tục từ chối byte bị đổi. Nếu phải dùng worker rollback nguyên bản, ghi gate khác vì worker đó xóa cache tương thích.
+4. Tái xác minh raw suite 141/154 và tạch 18 fixture, 41 Tendoo mock, 8 relay/2 pair VM, 4 workbook giả, 2 PDF.zip giả, Chrome PWA. Dùng công cụ QA cho phép ở Add-on; nếu bị chặn, giữ BLOCKED. Cần A3 độc lập trước khi chốt.
+5. A8/A4 rà điều khoản quota v118 không có seller. Patch hiện fail closed trước first RPC ở lô mơ hồ. Chỉ kiểm thay đổi hợp đồng ở phạm vi staging đã duyệt; không ghi SQL hay giao dịch thật. Giữ final-total-only và không tự resend giao dịch bất định.
