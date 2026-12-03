@@ -1,0 +1,9 @@
+BASELINE 485f5380020d711b4a4b1b9ababd24e907cad73f de9acfd4a319cf100dc1e7a53ef6811dba9d049b
+CANDIDATE 57d1e0b823f9068306b32c57e37a25713b27ebfa 309919ad775bd1eed3ed76252b6b1e28e3d3da05
+PREIMAGE docs/auth-extension-bridge.js 29cb0a53a72828d17bd883c4a13d435f3ddcb0de
+POSTIMAGE docs/auth-extension-bridge.js 951bf7feaacf40901cf584f32752edd6f1746496
+PREIMAGE docs/customer.js b338cfb73b1e2c9ca890297203b2bdf4d6919210
+POSTIMAGE docs/customer.js eecee7a7c68ccb89ebb69fce73fb1deca88a08d3
+PREIMAGE docs/tendoo365-checkout-v126.js 7e3c1a78616be6a3873eaac6eda8cd6f67f0f0fc
+POSTIMAGE docs/tendoo365-checkout-v126.js ff9eb85531eed2adf4892bb1c945ed77dff75037
+PASS exact forward tree and rollback tree

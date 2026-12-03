@@ -1,0 +1,375 @@
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index 29cb0a53a72828d17bd883c4a13d435f3ddcb0de..951bf7feaacf40901cf584f32752edd6f1746496 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -12,6 +12,7 @@ const EXT_SOURCE=CONTRACT?.auth.addonSource||'autotax-extension-auth-v1';
+ const WEB_AT=CONTRACT?.auth.webAtKey||'autotax_auth_web_sync_at_v1';
+ const EXT_LOGOUT_SEEN=CONTRACT?.auth.logoutSeenKey||'autotax_ext_logout_seen_v12415';
+ const WEB_LOGOUT_FENCE=CONTRACT?.auth.webLogoutFenceKey||'autotax_web_logout_fence_v12415';
++const LOGIN_BOUNDARY='autotax_auth_explicit_login_v1';
+ const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
+ if(!client)return;
+ let applying=false,resolved=false,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
+@@ -34,12 +35,83 @@ const setLogoutFence=(on,at=0)=>{
+   }else localStorage.removeItem(WEB_LOGOUT_FENCE);
+  }catch{}
+ };
++// Keep user-confirmed login ordering separate from passive token/MST sync time.
++let localLoginBoundary={at:0,id:''};
++const loginBoundary=()=>{
++ try{return JSON.parse(localStorage.getItem(LOGIN_BOUNDARY))||localLoginBoundary}
++ catch{return localLoginBoundary}
++};
++function recordLogin(at){
++ localLoginBoundary={at,id:crypto.randomUUID()};
++ try{localStorage.setItem(LOGIN_BOUNDARY,JSON.stringify(localLoginBoundary))}catch{}
++}
++const authEpoch=()=>JSON.stringify([loginBoundary().id,logoutFenced(),seenExtensionLogout()]);
++const sessionId=session=>{
++ try{
++  const part=session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
++  const {session_id:id}=JSON.parse(atob(part));
++  return typeof id==='string'&&id?id:null;
++ }catch{return null}
++};
++// The pinned Auth SDK (2.76.1) owns the storage lock, session write and auth
++// events. Public refreshSession() acquires that lock a second time; read and
++// rotate once inside the original lock so a queued caller cannot rotate a
++// different session or replay a rotated token. Check again before persisting:
++// password sign-in can write session storage while the request is in flight.
++async function storedSession(auth){
++ try{return JSON.parse(await auth.storage.getItem(auth.storageKey))}
++ catch{return null}
++}
++function captureSession(session){
++ const id=validSession(session)?sessionId(session):null;
++ return id&&!logoutFenced()?{owner:session.user.id,id,epoch:authEpoch(),token:session.access_token}:null;
++}
++const isRecoverableRejection=error=>{
++ const code=String(error?.code||'').toLowerCase();
++ const message=String(error?.message||'');
++ if(error?.status===403||/^(?:session_not_found|session_expired|user_not_found|user_banned|refresh_token_not_found|refresh_token_already_used|invalid_refresh_token|insufficient_aal|permission_denied|42501)$/.test(code)||
++    /revok|refresh.token|forbidden|permission.denied|session.not.found/i.test(message))return false;
++ return error?.status===401||/jwt expired/i.test(message);
++};
++const matchesSession=(attempt,session)=>!!attempt&&attempt.epoch===authEpoch()&&!logoutFenced()&&
++ validSession(session)&&session.user.id===attempt.owner&&sessionId(session)===attempt.id;
++const isCurrentSession=async(target,attempt)=>matchesSession(attempt,await storedSession(target.auth));
++async function recoverSession(target,attempt,rejection){
++ if(rejection&&!isRecoverableRejection(rejection))return null;
++ const auth=target?.auth;
++ if(!attempt||!auth?._acquireLock||!auth?._refreshAccessToken)return null;
++ await auth.initializePromise;
++ if(!await isCurrentSession(target,attempt))return null;
++ return auth._acquireLock(-1,async()=>{
++  const current=await storedSession(auth);
++  if(!matchesSession(attempt,current))return null;
++  if(current.access_token!==attempt.token)return current;
++  const {data,error}=await auth._refreshAccessToken(current.refresh_token);
++  const stored=await storedSession(auth);
++  if(!matchesSession(attempt,stored)||stored.access_token!==current.access_token||
++     stored.refresh_token!==current.refresh_token)return null;
++  if(error){
++   if(error.name!=='AuthRetryableFetchError')await auth._removeSession();
++   return null;
++  }
++  const renewed=data?.session;
++  if(!matchesSession(attempt,renewed))return null;
++  await auth._saveSession(renewed);
++  await auth._notifyAllSubscribers('TOKEN_REFRESHED',renewed);
++  return matchesSession(attempt,renewed)&&renewed.access_token!==attempt.token?renewed:null;
++ });
++}
++window.AutoTaxAuthRecovery=Object.freeze({
++ capture:captureSession,isCurrent:isCurrentSession,recover:recoverSession
++});
+ window.AutoTaxAuthBridgeExplicitLogin=session=>{
+  if(!validSession(session))return;
+  // The Web login form confirmed real credentials, not a focus/refresh event.
++ const at=Date.now();
++ recordLogin(at);
+  setLogoutFence(false);
+  lastObservedToken=session.access_token;
+- pushState('signed_in',session,Date.now(),true);
++ pushState('signed_in',session,at,true);
+ };
+ const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
+ window.AutoTaxAuthBridgeExplicitLogout=()=>{
+@@ -73,24 +145,40 @@ function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explici
+ }
+ async function applyExtensionState(msg){
+  const extAt=Number(msg.syncedAt)||0;
+- const {data:{session:current}}=await client.auth.getSession();
+- // Explicit user login takes precedence over an extension state arriving
+- // during the password verification request.
+- if(window.__autotaxLoginBusy){finish();return}
+- // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
+- // Apply it once, across every Web tab, even if webAt was artificially newer.
++ const epoch=authEpoch();
+  const authoritativeLogout=msg.state==='signed_out'&&msg.explicitLogout===true&&
+   ['extension','web'].includes(msg.authSource);
+- if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
+-  setLogoutFence(true,extAt);
+-  setWebAt(Math.max(extAt,webAt()));
+-  lastObservedToken='';
+-  applying=true;
+-  try{
+-   if(current)await client.auth.signOut({scope:'local'});
+-  }finally{applying=false}
++ if(authoritativeLogout){
++  // Legacy Add-on messages do not carry a session ID. Use the original
++  // logout action time, not the timestamp of its repeated storage snapshot.
++  const logoutAt=Number(msg.logoutAt)||extAt;
++  const isNew=()=>Number.isFinite(logoutAt)&&logoutAt>seenExtensionLogout()&&
++   logoutAt>loginBoundary().at&&!window.__autotaxLoginBusy&&epoch===authEpoch();
++  if(isNew()){
++   const auth=client.auth;
++   await auth.initializePromise;
++   await auth._acquireLock(-1,async()=>{
++    const current=await storedSession(auth);
++    if(!isNew())return;
++    setLogoutFence(true,logoutAt);
++    setWebAt(Math.max(extAt,webAt()));
++    lastObservedToken='';
++    if(!validSession(current))return;
++    const logoutEpoch=authEpoch();
++    applying=true;
++    try{
++     const {error}=await auth.admin.signOut(current.access_token,'local');
++     if(error&&![401,403,404].includes(error.status))return;
++     const stored=await storedSession(auth);
++     if(logoutEpoch===authEpoch()&&stored?.access_token===current.access_token&&
++        stored.refresh_token===current.refresh_token)await auth._removeSession();
++    }finally{applying=false}
++   });
++  }
+   finish();return;
+  }
++ const {data:{session:current}}=await client.auth.getSession();
++ if(window.__autotaxLoginBusy||epoch!==authEpoch()){finish();return}
+  // A passive or uninitialized Add-on snapshot must never sign the Web out.
+  // Only a deliberate user logout from the Add-on is authoritative here.
+  if(msg.state==='unknown'||(msg.state==='signed_out'&&
+@@ -107,7 +195,7 @@ async function applyExtensionState(msg){
+  // account. A silent token refresh is not a user account switch.
+  if(msg.state==='signed_in'&&msg.authSource==='extension'&&
+     msg.explicitLogin===true&&validSession(msg.session)){
+-  setLogoutFence(false);
++  if(extAt<=Math.max(loginBoundary().at,seenExtensionLogout())){finish();return}
+   applying=true;
+   try{
+    if(!current||current.user.id!==msg.session.user.id||
+@@ -118,6 +206,8 @@ async function applyExtensionState(msg){
+     if(error)throw error;
+    }
+   }finally{applying=false}
++  recordLogin(extAt);
++  setLogoutFence(false);
+   lastObservedToken=msg.session.access_token;
+   setWebAt(Math.max(extAt,webAt()));
+   finish();return;
+@@ -143,16 +233,6 @@ async function applyExtensionState(msg){
+    }finally{applying=false}
+   }
+   setWebAt(Math.max(extAt,webAt()));
+- }else if(msg.state==='signed_out'){
+-  // Passive Add-on snapshots must not terminate a live Web session.
+-  if(msg.explicitLogout!==true){finish();return}
+-  // Only explicit user logout can revoke the Web session.
+-  if(extAt<=webAt()){finish();return}
+-  if(current){
+-   applying=true;
+-   try{await client.auth.signOut({scope:'local'})}finally{applying=false}
+-  }
+-  setWebAt(Math.max(extAt,webAt()));
+  }
+  finish();
+ }
+@@ -209,7 +289,9 @@ window.addEventListener('message',event=>{
+  });
+ });
+ client.auth.onAuthStateChange((event,session)=>{
++ const epoch=authEpoch();
+  setTimeout(()=>{
++  if(epoch!==authEpoch())return;
+   if(event==='INITIAL_SESSION'){lastObservedToken=session?.access_token||'';return}
+   if(applying)return;
+   if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session){
+diff --git a/docs/customer.js b/docs/customer.js
+index b338cfb73b1e2c9ca890297203b2bdf4d6919210..eecee7a7c68ccb89ebb69fce73fb1deca88a08d3 100644
+--- a/docs/customer.js
++++ b/docs/customer.js
+@@ -94,15 +94,22 @@ function prettyError(error){
+  return known[code]||known[msg]||accountFlow.message(error);
+ }
+ const isAuthSessionError=error=>/Auth session missing|JWT expired|Invalid Refresh Token|refresh token not found/i.test(String(error?.message||error||''));
+-async function rpc(name,args={}){
+- let {data,error}=await client.rpc(name,args);
+- if(error&&isAuthSessionError(error)){
+-  // Check the browser session first; retry a protected RPC only once.
+-  const current=await client.auth.getSession();
+-  if(current.error||!current.data?.session)throw Error('Phiên đăng nhập AutoTax đã hết hạn. Vui lòng đăng nhập lại.');
+-  const refreshed=await client.auth.refreshSession();
+-  if(refreshed.error||!refreshed.data?.session)throw Error('Phiên đăng nhập AutoTax đã hết hạn. Vui lòng đăng nhập lại.');
+-  ({data,error}=await client.rpc(name,args));
++async function rpc(name,args={},session){
++ if(!session){
++  const auth=await client.auth.getSession();
++  if(auth.error)throw auth.error;
++  session=auth.data?.session;
++ }
++ const recovery=window.AutoTaxAuthRecovery;
++ const attempted=recovery?.capture(session);
++ const send=token=>{
++  const request=client.rpc(name,args);
++  return token?request.setHeader('Authorization','Bearer '+token):request;
++ };
++ let {data,error}=await send(session?.access_token);
++ if(error&&/jwt expired/i.test(String(error.message||''))){
++  const recovered=await recovery?.recover(client,attempted,error);
++  if(recovered)({data,error}=await send(recovered.access_token));
+  }
+  if(error)throw error;
+  return data;
+@@ -192,21 +199,23 @@ async function refresh(){
+   if(signedIn&&session.user?.email){try{localStorage.setItem('autotax_recent_email',session.user.email)}catch{}}
+   // Start entitlement lookup while Supabase verifies the user identity.
+   // Nothing protected is rendered until getUser() has verified the session.
++  const recovery=window.AutoTaxAuthRecovery;
++  const attempted=recovery?.capture(session);
+   const entitlementPending=signedIn?
+-   rpc("autotax_my_entitlements_v118").then(data=>({data}),error=>({error})):
++   rpc("autotax_my_entitlements_v118",{},session).then(data=>({data}),error=>({error})):
+    Promise.resolve(null);
+   let {data:userResult,error:userError}=signedIn?
+-   await client.auth.getUser():{data:{user:null},error:null};
+-  if(userError&&isAuthSessionError(userError)){
+-   // Recover once if the token changed while the account page was opening.
+-   const renewed=await client.auth.refreshSession();
+-   if(!renewed.error&&renewed.data?.session)
+-    ({data:userResult,error:userError}=await client.auth.getUser());
++   await client.auth.getUser(session.access_token):{data:{user:null},error:null};
++  if(userError){
++   const renewed=await recovery?.recover(client,attempted,userError);
++   if(renewed)({data:userResult,error:userError}=await client.auth.getUser(renewed.access_token));
+   }
+   if(userError)throw userError;
+   if(!signedIn){location.replace('/');return;}
+   if(!userResult?.user)throw Error('Chưa xác minh được tài khoản. Vui lòng thử lại.');
+-  if(userResult.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi trong lúc đồng bộ. Vui lòng tải lại thông tin.');
++  if(userResult.user.id!==session.user.id||
++     (recovery&&!await recovery.isCurrent(client,attempted)))
++   throw Error('Tài khoản đã thay đổi trong lúc đồng bộ. Vui lòng tải lại thông tin.');
+   const forceChange=!!(userResult?.user||session?.user)?.app_metadata?.autotax_force_password_change;
+   $('dashboard').classList.toggle('autotax-force-password',forceChange);
+   preparePackageView(session.user.id);
+@@ -228,6 +237,7 @@ async function refresh(){
+   // switch in addon_usage_modes. Calling set_usage_mode and re-fetching here
+   // added two sequential network round trips on EVERY login or account refresh.
+   const entitlement=await entitlementPending;
++  if(recovery&&!await recovery.isCurrent(client,attempted))return;
+   if(entitlement?.error)throw entitlement.error;
+   const license=entitlement.data;
+   const modeChoice=accountFlow.quotaModes(license);
+@@ -505,8 +515,14 @@ async function finishPaidOrder(order){
+    const cloud=await rpc('autotax_cloud_paid_snapshot_v1',{p_mst:order.cloudMst});
+    const parentApp=window.parent.WebInvoiceApp;
+    if(cloud?.mst===order.cloudMst&&parentApp?.getAccount?.()?.id===order.userId){
+-    const refreshed=await parentApp.getClient().auth.refreshSession();
+-    if(!refreshed.error)await parentApp.refreshAccount();
++    const parentClient=parentApp.getClient();
++    const parentAuth=await parentClient.auth.getSession();
++    const parentSession=parentAuth.data?.session;
++    if(!parentAuth.error&&parentSession?.user?.id===order.userId){
++     const recovery=window.AutoTaxAuthRecovery;
++     const renewed=await recovery?.recover(parentClient,recovery.capture(parentSession));
++     if(renewed)await parentApp.refreshAccount();
++    }
+    }
+    balancesText=cloud?.mst===order.cloudMst&&Number.isSafeInteger(cloud.expiresAt)?
+     'Cloud XML cho tài khoản (mọi MST đã cấp quyền) · Hạn đến '+vnDate(new Date(cloud.expiresAt).toISOString()):
+@@ -707,14 +723,11 @@ async function buy(packageCode,button,options={}){
+    package_code:packageCode,coupon_code:options.coupon||null,
+    replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null
+   };
+-  const requestCheckout=async(forceRefresh=false)=>{
+-   let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+-   if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
+-    auth=await client.auth.refreshSession();
+-   if(auth.error||!auth.data?.session?.access_token)
++  const requestCheckout=async session=>{
++   if(!session?.access_token||requestEpoch!==paymentRequestEpoch)
+     throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
+    const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
+-    method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+auth.data.session.access_token,"Content-Type":"application/json"},
++    method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
+     body:JSON.stringify(checkoutPayload),cache:"no-store"
+    });
+    return {response,result:await response.json().catch(()=>({}))};
+@@ -727,8 +740,20 @@ async function buy(packageCode,button,options={}){
+     throw Error('Tài khoản hoặc MST đã thay đổi. Hãy chọn lại gói Cloud.');
+    checkout={response:{ok:true,status:200},result:cloudCheckoutResponse(data,packageCode,cloudMst)};
+   }else{
+-   checkout=await requestCheckout();
+-   if(checkout.response.status===401)checkout=await requestCheckout(true);
++   const recovery=window.AutoTaxAuthRecovery;
++   const auth=await client.auth.getSession();
++   if(auth.error)throw auth.error;
++   const session=auth.data?.session;
++   const attempted=recovery?.capture(session);
++   if(recovery&&!await recovery.isCurrent(client,attempted))
++    throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
++   checkout=await requestCheckout(session);
++   if(checkout.response.status===401&&requestEpoch===paymentRequestEpoch){
++    const renewed=await recovery?.recover(client,attempted,{
++     status:401,code:checkout.result?.code||checkout.result?.error,message:checkout.result?.message||checkout.result?.error
++    });
++    if(renewed&&await recovery.isCurrent(client,attempted))checkout=await requestCheckout(renewed);
++   }
+   }
+   const {response,result}=checkout;
+   if(response.status===401)throw Error("Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.");
+diff --git a/docs/tendoo365-checkout-v126.js b/docs/tendoo365-checkout-v126.js
+index 7e3c1a78616be6a3873eaac6eda8cd6f67f0f0fc..ff9eb85531eed2adf4892bb1c945ed77dff75037 100644
+--- a/docs/tendoo365-checkout-v126.js
++++ b/docs/tendoo365-checkout-v126.js
+@@ -135,12 +135,8 @@ async function checkout(mst,coupon){
+   if(plan.active!==true)throw Error('Gói đang tạm đóng; không tạo đơn, không chuyển tiền.');
+   // Supply the actual session access token, not the SDK default apikey.
+   const body={mst,...(coupon?{coupon_code:coupon}:{})};
+-  const sendCheckout=async(forceRefresh=false)=>{
+-    let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+-    if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
+-      auth=await client.auth.refreshSession();
+-    const session=auth.data?.session;
+-    if(auth.error||!session?.user?.id||!session?.access_token)
++  const sendCheckout=async session=>{
++    if(!isCurrent()||!session?.user?.id||!session?.access_token)
+       throw Error('Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.');
+     const endpoint=String(client.supabaseUrl||'https://lggtdlxztweyyzdcjkbg.supabase.co')
+       .replace(/\/$/,'')+'/functions/v1/autotax-tendoo-checkout-v126';
+@@ -152,10 +148,22 @@ async function checkout(mst,coupon){
+     });
+     return {response,data:await response.json().catch(()=>({}))};
+   };
+-  let reply=await sendCheckout();
++  const recovery=window.AutoTaxAuthRecovery;
++  const auth=await client.auth.getSession();
++  if(auth.error)throw auth.error;
++  const session=auth.data?.session;
++  const attempted=recovery?.capture(session);
++  if(recovery&&!await recovery.isCurrent(client,attempted))
++   throw Error('Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.');
++  let reply=await sendCheckout(session);
+   if(!isCurrent())return;
+   // HTTP 401 means no order was created; never retry other failure codes.
+-  if(reply.response.status===401)reply=await sendCheckout(true);
++  if(reply.response.status===401){
++   const renewed=await recovery?.recover(client,attempted,{
++    status:401,code:reply.data?.code||reply.data?.error,message:reply.data?.message||reply.data?.error
++   });
++   if(renewed&&await recovery.isCurrent(client,attempted))reply=await sendCheckout(renewed);
++  }
+   if(!isCurrent())return;
+   const {response,data}=reply;
+   if(response.status===401)throw Error('Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.');
