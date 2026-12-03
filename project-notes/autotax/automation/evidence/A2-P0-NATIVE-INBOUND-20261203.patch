@@ -1,0 +1,99 @@
+--- a/tendoo-ai-native-inbound.js
++++ b/tendoo-ai-native-inbound.js
+@@ -5,12 +5,32 @@
+ (()=>{'use strict';
+ const origin='https://apiv3.tendoo.vn/warehouse/v2/purchase-orders/inbound/';
+ const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+-const seen=new Map();
++const seen=new Map(),TTL=120000,LIMIT=256;
++const sellerOrigin='https://seller-v3.tendoo.vn';
++const eligibleStates=new Set(['ORDER_READY','AWAITING_CONFIRMATION','COMPLETE_UNVERIFIED','DRAFT_SAVED']);
++function eligible(job,entry){
++ return !!job&&eligibleStates.has(job.state)&&job.tabId===entry.tabId&&job.poId===entry.poId&&
++  !!job.userId&&!!job.mst&&!!job.invoiceKey&&!!job.ticketId&&!!job.storeId&&!!job.businessId&&!!job.poCode&&
++  !['PENDING','SENT','UNCERTAIN'].includes(job.apiAttempt?.state);
++}
++async function capture(entry){
++ const authority=await tendooWorkerAuthority();
++ if(!authority)return null;
++ const jobs=await globalThis.AutoTaxAiJournal.read();
++ const candidates=Object.entries(jobs).filter(([,job])=>job.tabId===entry.tabId&&job.poId===entry.poId);
++ if(candidates.length!==1)return null;
++ const [jobKey,job]=candidates[0];
++ if(!eligible(job,entry)||job.userId!==authority.ownerId)return null;
++ if(!sameTendooWorkerAuthority(authority,await tendooWorkerAuthority()))return null;
++ const fields=['userId','mst','invoiceKey','ticketId','storeId','businessId','tabId','state','updatedAt','checkedAt',
++  'poId','poCode','createNhAttempt','apiAttempt','intent','nativeInboundAt','nativeInboundObservationId'];
++ return {authority,jobKey,job:Object.fromEntries(fields.map(key=>[key,job[key]]))};
++}
+ function before(d){
+  try{
+-  if(d.method!=='PUT'||!Number.isInteger(d.tabId)||d.tabId<0||!d.url.startsWith(origin))return;
++  if(d.method!=='PUT'||d.initiator!==sellerOrigin||!Number.isInteger(d.tabId)||d.tabId<0||!d.url.startsWith(origin))return;
+   const id=new URL(d.url).pathname.split('/').pop();
+-  if(!uuid.test(id))return;
++  if(!uuid.test(id)||d.url!==origin+id)return;
+   const parts=d.requestBody?.raw||[];
+   const total=parts.reduce((n,p)=>n+(p.bytes?.byteLength||0),0);
+   if(!total||total>512*1024)return;
+@@ -21,32 +41,39 @@
+   const isDraft=body.order_status==='processing'&&body.payment_status==='un_paid';
+   const isImport=body.order_status==='completed'&&body.payment_status==='paid';
+   if(!isDraft&&!isImport)return;
+-  seen.set(d.requestId,{tabId:d.tabId,poId:id,intent:isImport?'IMPORT':'DRAFT',at:Date.now()});
++  const now=Date.now();
++  for(const [key,value] of seen)if(now-value.at>TTL)seen.delete(key);
++  if(seen.has(d.requestId)||seen.size>=LIMIT)return;
++  const entry={tabId:d.tabId,poId:id,intent:isImport?'IMPORT':'DRAFT',at:now,documentId:d.documentId||'',observationId:crypto.randomUUID()};
++  // Start authority and journal capture at request observation, never on HTTP completion.
++  entry.binding=capture(entry).catch(()=>null);
++  seen.set(d.requestId,entry);
+   // Do not keep any phone, supplier, invoice, payment or product information.
+  }catch{} // A changed Tendoo schema must not block the actual first-party action.
+ }
+ async function completed(d){
+  const entry=seen.get(d.requestId);if(!entry)return;seen.delete(d.requestId);
+- if(d.statusCode!==200||Date.now()-entry.at>2*60*1000)return;
+- const storageKey='autotax_ai_ticket_jobs_v1';
+- const all=(await chrome.storage.local.get(storageKey))[storageKey]||{};
+- const candidates=Object.entries(all).filter(([,j])=>j.tabId===entry.tabId&&j.poId===entry.poId&&
+-  !['CANCELLED','CANCEL_PENDING','CANCEL_UNVERIFIED','IMPORTED'].includes(j.state));
+- if(candidates.length!==1)return;
+- const [jobKey,job]=candidates[0];
+- const currentUser=(await chrome.storage.local.get('autotax_license_session_v1'))
+-  .autotax_license_session_v1?.user?.id;
+- if(!currentUser||currentUser!==job.userId)return;
+- // Record the actual successful native PUT, not a button label / a DOM event.
+- const {applied}=await globalThis.AutoTaxAiJournal.update(jobKey,current=>
+-  current?.userId===currentUser&&current.poId===entry.poId&&current.tabId===entry.tabId&&
+-  !['CANCEL_PENDING','CANCEL_UNVERIFIED','CANCELLED','IMPORTED'].includes(current.state)?{
+-   ...current,intent:entry.intent,state:'AWAITING_CONFIRMATION',nativeInboundAt:Date.now(),updatedAt:Date.now()
+-  }:null);
+- if(!applied)return;
+- // Verify server-read detail; never treat network HTTP 200 itself as completion.
+- await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-order-verify',
+-  jobKey,userId:job.userId,mst:job.mst},
++ if(d.statusCode!==200||d.method!=='PUT'||d.initiator!==sellerOrigin||d.tabId!==entry.tabId||
++    d.url!==origin+entry.poId||(d.documentId||'')!==entry.documentId||Date.now()-entry.at>TTL)return;
++ const binding=await entry.binding;
++ if(!binding||Date.now()-entry.at>TTL)return;
++ const {authority,jobKey,job}=binding;
++ // Serialize Auth -> journal; CAS uses the request-start snapshot, not completion-time identity.
++ const result=await withTendooWorkerAuthority(authority,()=>globalThis.AutoTaxAiJournal.update(jobKey,current=>
++  Date.now()-entry.at<=TTL&&eligible(current,entry)&&sameTendooJournalVersion(current,job)&&
++  current.intent===job.intent&&current.nativeInboundAt===job.nativeInboundAt&&
++  current.nativeInboundObservationId===job.nativeInboundObservationId?{
++   ...current,intent:entry.intent,state:'AWAITING_CONFIRMATION',nativeInboundAt:Date.now(),nativeInboundObservationId:entry.observationId,updatedAt:Date.now()
++  }:null));
++ if(!result?.applied||!sameTendooWorkerAuthority(authority,await tendooWorkerAuthority()))return;
++ // A6 must consume the expected epoch and journal snapshot through final readback CAS.
++ // Quiet verification prevents the old direct verifier from navigating an unrelated tab.
++ // HTTP 200 is never a final ACK; no retry or request replay is introduced here.
++ await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-order-verify',quiet:true,
++  jobKey,userId:job.userId,mst:job.mst,expectedAuthEpoch:authority.epoch,
++  expectedNativeObservation:{ticketId:job.ticketId,poId:job.poId,poCode:job.poCode,
++   storeId:job.storeId,businessId:job.businessId,invoiceKey:job.invoiceKey,tabId:job.tabId,
++   nativeInboundAt:result.job.nativeInboundAt,nativeInboundObservationId:entry.observationId}},
+   {url:chrome.runtime.getURL('index.html')}).catch(()=>{});
+ }
+ chrome.webRequest.onBeforeRequest.addListener(before,{urls:[origin+'*']},['requestBody']);
