@@ -1,0 +1,20 @@
+--- browser-qa-headful-probe.py
++++ browser-qa-gui-tab-probe.py
+@@ -32 +32 @@
+-            data=f'<!doctype html><html data-at-view="settings"><body><div id="atAccountPanel"><iframe id="app" src="/{route[8:]}"></iframe></div></body></html>'.encode();kind='text/html'
++            data=f'<!doctype html><html data-at-view="settings"><body><a id="foreground-link" href="/foreground" target="_blank">Open foreground tab</a><div id="atAccountPanel"><iframe id="app" src="/{route[8:]}"></iframe></div></body></html>'.encode();kind='text/html'
+@@ -62,2 +62,4 @@
+-            other = context.new_page()
+-            other.goto(origin+'/foreground',timeout=8000)
++            with context.expect_page(timeout=8000) as opened:
++                page.locator('#foreground-link').click(timeout=8000)
++            other = opened.value
++            other.wait_for_load_state('domcontentloaded',timeout=8000)
+@@ -64,0 +67,7 @@
++            control_cdp = browser.new_browser_cdp_session()
++            targets = control_cdp.send('Target.getTargets')['targetInfos']
++            pages = {entry['url']: entry['targetId'] for entry in targets if entry['type'] == 'page'}
++            result['visibility_probe']['window_ids'] = {
++                label: control_cdp.send('Browser.getWindowForTarget',{'targetId':pages[tab.url]})['windowId']
++                for label,tab in [('app',page),('control',other)]
++            }

@@ -1,0 +1,5 @@
+--- browser-qa-headless-cw1.py
++++ browser-qa-headful-probe.py
+@@ -49 +49 @@
+-        options={'headless':True,'ignore_default_args':['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-back-forward-cache']};
++        options={'headless':False,'ignore_default_args':['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-back-forward-cache']};
