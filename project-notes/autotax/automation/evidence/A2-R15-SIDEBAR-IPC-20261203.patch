@@ -1,0 +1,37 @@
+--- a/docs/web/sidebar-avatar-v24.js
++++ b/docs/web/sidebar-avatar-v24.js
+@@ -84,11 +84,23 @@
+  // Invitation membership alone never grants access to this menu.
+  const shareEntry=document.querySelector('#atSettingsSection [data-at-go="settings-share"]');
+  let shareGateSequence=0,knownUser='';
+- const refreshShareEntry=async()=>{
++ // Only coalesce synchronous display triggers. Reserve the sequence now,
++ // so an older pending response cannot update the menu after a new trigger.
++ let shareRefreshQueued=false,shareRefreshPending=null;
++ const refreshShareEntry=()=>{
+   if(!shareEntry)return;
+   const ticket=++shareGateSequence;
+   const client=window.AutoTaxSharedClient;
+-  if(!client)return;
++  shareRefreshPending=client?{ticket,client}:null;
++  if(!client||shareRefreshQueued)return;
++  shareRefreshQueued=true;
++  queueMicrotask(()=>{
++   shareRefreshQueued=false;
++   const pending=shareRefreshPending;shareRefreshPending=null;
++   if(pending&&pending.ticket===shareGateSequence)void readShareEntry(pending.ticket,pending.client);
++  });
++ };
++ const readShareEntry=async(ticket,client)=>{
+   try{
+    const {data:{session}}=await client.auth.getSession();
+    if(ticket!==shareGateSequence)return;
+@@ -112,7 +124,7 @@
+  document.addEventListener('autotax-tier-change',()=>{if(window.AutoTaxTier?.free_only===true&&shareEntry)shareEntry.hidden=false;else void refreshShareEntry()});
+  window.AutoTaxSharedClient?.auth?.onAuthStateChange(event=>{
+   if(event==='SIGNED_OUT'){
+-   shareGateSequence++;knownUser='';
++   shareGateSequence++;shareRefreshPending=null;knownUser='';
+    if(shareEntry)shareEntry.hidden=true;
+   }else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+    void refreshShareEntry();
