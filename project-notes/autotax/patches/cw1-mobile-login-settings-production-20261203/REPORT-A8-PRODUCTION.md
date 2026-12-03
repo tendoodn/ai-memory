@@ -1,0 +1,7 @@
+# REPORT A8 — Web/Lite/PWA production
+
+Owner yêu cầu đưa bản sửa đã qua xác minh lên production trong phiên và ghi thành luật agent. Nguồn `tendoodn/hddv@1be138b8ace16f0a167e1e8a2806e6091ad72ca4`, tree `a587ba1552e34b09d75381c24be04c2ece7d6d59`, fast-forward từ `822edbff556e087c6ff143fbfd4d34e6404ad102`. Cloudflare Pages project `tracuuhoadon` có canonical production `81b48caf-af6f-4f70-ba36-00e19ba223e8`, hoàn thành 19:27:05 ICT ngày 03/12/2026. Điểm phục hồi trước triển khai `bc3b046f-6919-42d7-8916-cb0333a7ed18`.
+
+Build local khớp profile production đã cấu hình và SHA256 của bản kiểm thử. Gate build.test.mjs 79/79. Chromium local với provider giả lập 12/12, hồi quy Auth 6/6 và relay giả lập 3/3 tại evidence `d82304c98a6e1320fcdac1d2c0b39737856628e4`. Live HTTP 200 đủ 14 URL, 10 tài nguyên JS/service worker trùng byte với bản local và 4 HTML có đúng tham chiếu phát hành. Chromium kiểm tra khách trên desktop và Pixel 7 giả lập, nút Đăng nhập hiển thị và bấm được 2/2. Phiên có credential thật và PWA/điện thoại vật lý NOT_RUN trong phiên.
+
+Luật mới nằm trong `tendoodn/ai-memory@656f21fb49c70e288d638e7725260ac0bd2dbd64`, tệp `project-notes/autotax/AGENTS.md`, blob `84b72a5234e22d89fee392d1b42323cbbf671643`. Phạm vi AutoTax Web/Lite/PWA, triển khai ngay bản đã xác minh, dùng đúng production và kiểm tra live. Không gọi GitHub Actions. Không đổi DNS, Functions, SQL, dữ liệu hoặc PDF.

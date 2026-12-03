@@ -1,0 +1,16 @@
+{"path": "/sw.js", "status": 200, "match": true, "sha256": "fa7e153bf51b171eb62d382cf06029201270803b690229c31e57bc4358f3c940"}
+{"path": "/lite/sw.js", "status": 200, "match": true, "sha256": "52d4a5ed2fba718b6cbe190d7b465126bf74abff0996dc647e9c05ca67582646"}
+{"path": "/auth-start-v19.js?v=20261203-login-settings2", "status": 200, "match": true, "sha256": "3385aa5e59e3288d604466f9c67d72836925cbb1783ec51336ad2ec74abcc400"}
+{"path": "/auth-extension-bridge.js?v=20261203-login-settings2", "status": 200, "match": true, "sha256": "ac3e6460c445b048efb7b859b665373809591a0624133b0ace7d291b01a80310"}
+{"path": "/signin/signin-auth-v1.js?v=20261203-login-settings2", "status": 200, "match": true, "sha256": "accb807c1ec8b1e38ea4a16cf33ed3f5a0618c986716a3b0a09b6175af88fcb0"}
+{"path": "/web/sidebar-avatar-v24.js?v=20261203-login-settings2", "status": 200, "match": true, "sha256": "9ef96273a6cfa9da17150f8a8ec5906442c9a1fc41ee00f7df91c005b7f6b1ee"}
+{"path": "/web/web.js?v=20261203-login-settings2", "status": 200, "match": true, "sha256": "862a99504360d7efaff387e1df6678ff5e40c4d0f1cc9ca0962ae88eedc7de47"}
+{"path": "/mst-share-v1.js?v=20261203-login-settings2", "status": 200, "match": true, "sha256": "740172a0e79d980307b486270f2d3398baf7bc9ca03eb5a535f8d9968706b6d8"}
+{"path": "/web/web.js?v=cloud-xml-de3dce2931a0", "status": 200, "match": true, "sha256": "862a99504360d7efaff387e1df6678ff5e40c4d0f1cc9ca0962ae88eedc7de47"}
+{"path": "/web/premium-shell-v2.js?v=20261203-settings-ui2", "status": 200, "match": true, "sha256": "6f106f7944c70af992c12e947acb55ffbe461c306d0bdd929566678ff6a37734"}
+{"path": "/", "status": 200, "match": true, "sha256": "1291a50ea0304fdbcb05d43cd4c5f3633ff8e1d8131803ad5988451b64fd04ec"}
+{"path": "/lite/", "status": 200, "match": true, "sha256": "6d9e2b642ac84fb76813f781e756d7603ce25b5c4a1df9b96e0ade05ff5e44e4"}
+{"path": "/signin/", "status": 200, "match": true, "sha256": "f499a456646583acb9a505b8aeb8bb801c6daaece2cb21448211a7098a730a76"}
+{"path": "/web/account-embedded", "status": 200, "match": true, "sha256": "293cfb8af1341d1cd959cb222771e550181322a95404347c9e34557bfc1d0f19"}
+{"device": "Desktop Chrome", "guest_login_button": "PASS", "credentials_used": false}
+{"device": "Pixel 7 emulation", "guest_login_button": "PASS", "credentials_used": false}
