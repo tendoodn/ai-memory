@@ -1,0 +1,41 @@
+OFFLINE: IPv4/IPv6 socket denied; seccomp inherited
+TAP version 13
+# Subtest: Web catalog leaves retired rows out and keeps ordinary and Tendoo cards
+ok 1 - Web catalog leaves retired rows out and keeps ordinary and Tendoo cards
+  ---
+  duration_ms: 4.111884
+  type: 'test'
+  ...
+# Subtest: Web combo matches an active card by code even with retired rows and a separate Tendoo card
+ok 2 - Web combo matches an active card by code even with retired rows and a separate Tendoo card
+  ---
+  duration_ms: 23.422825
+  type: 'test'
+  ...
+# Subtest: Web checkout never opens a retired order and still sends an ordinary checkout
+ok 3 - Web checkout never opens a retired order and still sends an ordinary checkout
+  ---
+  duration_ms: 2.029205
+  type: 'test'
+  ...
+# Subtest: Add-on QR, coupon replacement, paid polling and zero-value activation use the original mock contract
+ok 4 - Add-on QR, coupon replacement, paid polling and zero-value activation use the original mock contract
+  ---
+  duration_ms: 4.910589
+  type: 'test'
+  ...
+# Subtest: Add-on local SKU retains persistence, scope isolation and verified Tendoo append
+ok 5 - Add-on local SKU retains persistence, scope isolation and verified Tendoo append
+  ---
+  duration_ms: 3.428841
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 50.95432

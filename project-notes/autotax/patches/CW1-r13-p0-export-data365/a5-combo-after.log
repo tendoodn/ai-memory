@@ -1,0 +1,71 @@
+OFFLINE: IPv4/IPv6 socket denied; seccomp inherited
+{
+  "source": {
+    "customer": "5175cdf71bf94f1adf06aff15e20a2f763860f614a5bc40f6279ce09f7bb5d17",
+    "combo": "80796a82e3caafd439e23a1b9c1308ed4e56d9c4e8c61ebc3fa3e547c6f583e0",
+    "slice": "c8566201e90d8b85cefffdbee773b26775b1279982b9d7fa2f28d2a5be46972b"
+  },
+  "mode": "adapted VM, actual source slice + full decorator; mock RPC, no network",
+  "cases": [
+    {
+      "name": "single additional combo",
+      "expected": [
+        "COMBO_A"
+      ],
+      "decorated": [
+        "COMBO_A"
+      ],
+      "data365Visible": false,
+      "rendered": [
+        "COMBO_A"
+      ],
+      "pass": true
+    },
+    {
+      "name": "legacy DATA365 returned alongside active combo",
+      "expected": [
+        "COMBO_A"
+      ],
+      "decorated": [
+        "COMBO_A"
+      ],
+      "data365Visible": false,
+      "rendered": [
+        "COMBO_A"
+      ],
+      "pass": true
+    },
+    {
+      "name": "standard MST and invoice order",
+      "expected": [
+        "MST1"
+      ],
+      "decorated": [
+        "MST1"
+      ],
+      "data365Visible": false,
+      "rendered": [
+        "MST1",
+        "T100"
+      ],
+      "pass": true
+    },
+    {
+      "name": "separate Tendoo card before additional combo",
+      "expected": [
+        "COMBO_A"
+      ],
+      "decorated": [
+        "COMBO_A"
+      ],
+      "data365Visible": false,
+      "rendered": [
+        "TENDOO365",
+        "COMBO_A"
+      ],
+      "pass": true
+    }
+  ],
+  "pass": 4,
+  "fail": 0
+}

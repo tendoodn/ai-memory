@@ -1,0 +1,8 @@
+{"kind":"normal","result":"PASS","seen":{"writes":1,"closes":1,"sends":0,"accepted":true}}
+{"kind":"before-logout","result":"PASS","seen":{"writes":0,"closes":0,"sends":0,"accepted":false}}
+{"kind":"before-cancel","result":"PASS","seen":{"writes":0,"closes":0,"sends":0,"accepted":false}}
+{"kind":"permission","result":"PASS","seen":{"writes":0,"closes":0,"sends":0,"accepted":false}}
+{"kind":"handle","result":"PASS","seen":{"writes":0,"closes":0,"sends":0,"accepted":false}}
+{"kind":"data-url","result":"PASS","seen":{"writes":0,"closes":0,"sends":0,"accepted":false}}
+{"kind":"cancel-restart","result":"PASS","seen":{"writes":0,"closes":0,"sends":0,"accepted":false}}
+TOTAL 7/7 PASS; exact sink with mocked local browser APIs, no real writes

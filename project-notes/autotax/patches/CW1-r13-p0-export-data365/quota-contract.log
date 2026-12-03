@@ -1,0 +1,4 @@
+OFFLINE: IPv4/IPv6 socket denied; seccomp inherited
+PASS same seller duplicate uses one paid mock item
+PASS Free mock keys retain both seller identities
+{"test":"two sellers with same form, series and invoice number, paid mock","expectedRows":2,"actualRows":1,"itemsPaid":1,"sellerInPaidPayload":false}

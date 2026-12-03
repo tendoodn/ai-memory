@@ -1,0 +1,3 @@
+Real Chromium 156.0.8078.79
+{"scope":"/","observedAssertions":28,"tabs":2,"contractWarmOffline":200,"offlineNavigation":503,"invoiceUrlsAfterUpdate":[200,200],"invoiceUrlsAfterRollback":[200,200],"synthXmlReread":"PASS after both directions","productCompatibility":"PASS with staged compatible rollback worker, SHA256 verified per scope; poison scenario false"}
+{"scope":"/lite/","observedAssertions":28,"tabs":2,"contractWarmOffline":200,"offlineNavigation":503,"invoiceUrlsAfterUpdate":[200,200],"invoiceUrlsAfterRollback":[200,200],"synthXmlReread":"PASS after both directions","productCompatibility":"PASS with staged compatible rollback worker, SHA256 verified per scope; poison scenario false"}
