@@ -1,0 +1,30 @@
+--- a/docs/web/chat-friends-v1.js
++++ b/docs/web/chat-friends-v1.js
+@@ -137,6 +137,25 @@
+  document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='inbox')void refresh(true);});
+  window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==window.parent)return;if(event.data?.type==='autotax:feedback-refresh'){if(event.data.focus)showSupport(true);void refresh(true);}});
+  api.auth.onAuthStateChange((_event,s)=>{resetOwner(s?.user?.id||'');if(s)queueMicrotask(()=>void refresh());});
+- document.addEventListener('visibilitychange',()=>{if(active())void refresh();});
+- const poll=async()=>{await refresh();setTimeout(poll,10000);};void poll();
++ // Suspend only the periodic wake-up while the document is hidden.
++ // Explicit refreshes, auth events and all server authorization stay unchanged.
++ let pollTimer=null,polling=false;
++ function schedulePoll(){
++  if(document.visibilityState!=='visible'||pollTimer!==null||polling)return;
++  pollTimer=setTimeout(()=>{pollTimer=null;void poll()},10000);
++ }
++ async function poll(){
++  if(polling||document.visibilityState!=='visible')return;
++  polling=true;
++  try{await refresh()}finally{polling=false;schedulePoll()}
++ }
++ document.addEventListener('visibilitychange',()=>{
++  if(document.visibilityState!=='visible'){
++   if(pollTimer!==null)clearTimeout(pollTimer);
++   pollTimer=null;return;
++  }
++  if(active())void refresh();
++  schedulePoll();
++ });
++ void poll();
+ })();
