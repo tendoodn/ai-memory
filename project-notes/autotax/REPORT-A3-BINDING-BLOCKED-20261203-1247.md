@@ -1,0 +1,2 @@
+# A3 — binding verification BLOCKED
+2026-12-03. Automation get for Owner-designated A3 task returned NOT_FOUND (404 Action not found). Actual conversation binding and invocation receipt cannot be verified. Prompt is not proof. Per Owner lock, no technical QA executed, no scheduled receipt, no metadata changes. New PASS/FAIL: none; browser and candidate QA NOT_RUN this turn. Prior evidence remains unchanged, A3 VETO / TEST-NO-GO. Next action: retry read-only binding verification when service is available. No new task, no routing change.
