@@ -1,0 +1,14 @@
+Chromium 156.0.8078.79 source /workspace/cw1-auth-hotfix/qa/sidebar-latency/before-dist
+FAIL share-with-slow-entitlements / mobile=False TimeoutError Locator.wait_for: Timeout 3000ms exceeded.
+FAIL share-with-slow-assignments / mobile=False TimeoutError Locator.wait_for: Timeout 4000ms exceeded.
+FAIL catalog / mobile=False AssertionError catalog fetched plans even though the fixed price list was selected
+FAIL share-with-slow-entitlements / mobile=True TimeoutError Locator.wait_for: Timeout 3000ms exceeded.
+FAIL share-with-slow-assignments / mobile=True TimeoutError Locator.wait_for: Timeout 4000ms exceeded.
+FAIL catalog / mobile=True AssertionError catalog fetched plans even though the fixed price list was selected
+FAIL share-with-slow-entitlements /lite/ mobile=False TimeoutError Locator.wait_for: Timeout 3000ms exceeded.
+FAIL share-with-slow-assignments /lite/ mobile=False TimeoutError Locator.wait_for: Timeout 4000ms exceeded.
+FAIL catalog /lite/ mobile=False AssertionError catalog fetched plans even though the fixed price list was selected
+FAIL share-with-slow-entitlements /lite/ mobile=True TimeoutError Locator.wait_for: Timeout 3000ms exceeded.
+FAIL share-with-slow-assignments /lite/ mobile=True TimeoutError Locator.wait_for: Timeout 4000ms exceeded.
+FAIL catalog /lite/ mobile=True AssertionError catalog fetched plans even though the fixed price list was selected
+TOTAL 0/12 PASS

@@ -1,0 +1,2621 @@
+TAP version 13
+# Subtest: Support inbox loads only when active, retains identical DOM, forces reload and fences owner change
+ok 1 - Support inbox loads only when active, retains identical DOM, forces reload and fences owner change
+  ---
+  duration_ms: 36.83661
+  type: 'test'
+  ...
+# Subtest: Cloud catalog coalesces requests, refreshes after bounded TTL, and discards stale scope
+ok 2 - Cloud catalog coalesces requests, refreshes after bounded TTL, and discards stale scope
+  ---
+  duration_ms: 3.494947
+  type: 'test'
+  ...
+# Subtest: Account UI: burst of refresh events coalesces and tier notifications retain group buttons
+ok 3 - Account UI: burst of refresh events coalesces and tier notifications retain group buttons
+  ---
+  duration_ms: 21.868594
+  type: 'test'
+  ...
+# Subtest: APK version 1.2.30.1 is recognized, legacy APK data scope retained
+ok 4 - APK version 1.2.30.1 is recognized, legacy APK data scope retained
+  ---
+  duration_ms: 44.844541
+  type: 'test'
+  ...
+# Subtest: PWA and browser are not misclassified as APK
+ok 5 - PWA and browser are not misclassified as APK
+  ---
+  duration_ms: 6.173755
+  type: 'test'
+  ...
+# Subtest: Cloudflare production publish does not await manual QA
+ok 6 - Cloudflare production publish does not await manual QA
+  ---
+  duration_ms: 8.637043
+  type: 'test'
+  ...
+# Subtest: Web/Lite/PWA share exact current CSS and JavaScript revisions
+ok 7 - Web/Lite/PWA share exact current CSS and JavaScript revisions
+  ---
+  duration_ms: 4.074663
+  type: 'test'
+  ...
+# Subtest: single QR popup and mobile edge chevron are the only active controls
+ok 8 - single QR popup and mobile edge chevron are the only active controls
+  ---
+  duration_ms: 0.654698
+  type: 'test'
+  ...
+# Subtest: mandatory password flow and QR fallback use current canonical modules
+ok 9 - mandatory password flow and QR fallback use current canonical modules
+  ---
+  duration_ms: 4.137779
+  type: 'test'
+  ...
+# Subtest: R86 mobile uses original square while desktop owns one chevron handler
+ok 10 - R86 mobile uses original square while desktop owns one chevron handler
+  ---
+  duration_ms: 1.960848
+  type: 'test'
+  ...
+# Subtest: R86 marquee uses direct negative pixel transforms rather than unsupported multiplication
+ok 11 - R86 marquee uses direct negative pixel transforms rather than unsupported multiplication
+  ---
+  duration_ms: 0.563113
+  type: 'test'
+  ...
+# Subtest: R86 entitlement gate does not hide sharing menu on each focus/token refresh
+ok 12 - R86 entitlement gate does not hide sharing menu on each focus/token refresh
+  ---
+  duration_ms: 8.10332
+  type: 'test'
+  ...
+# Subtest: collapsed rail keeps the active chevron, not deleted horizontal bar
+ok 13 - collapsed rail keeps the active chevron, not deleted horizontal bar
+  ---
+  duration_ms: 0.646979
+  type: 'test'
+  ...
+# Subtest: PWA service workers have new cache revisions and no duplicate entries
+ok 14 - PWA service workers have new cache revisions and no duplicate entries
+  ---
+  duration_ms: 1.351097
+  type: 'test'
+  ...
+# Subtest: all package checkout scripts use one QR dialog and one template
+ok 15 - all package checkout scripts use one QR dialog and one template
+  ---
+  duration_ms: 1.051446
+  type: 'test'
+  ...
+# Subtest: admin controls stay wired to confirmed account deletion and package administration
+ok 16 - admin controls stay wired to confirmed account deletion and package administration
+  ---
+  duration_ms: 3.131925
+  type: 'test'
+  ...
+# Subtest: Settings has one borderless Extension entry after Guide, no retired controls
+ok 17 - Settings has one borderless Extension entry after Guide, no retired controls
+  ---
+  duration_ms: 6.485629
+  type: 'test'
+  ...
+# Subtest: Sidebar uses one raised hover layer and keeps original LED
+ok 18 - Sidebar uses one raised hover layer and keeps original LED
+  ---
+  duration_ms: 0.403726
+  type: 'test'
+  ...
+# Subtest: Sidebar geometry retains single text-only Extension entry and original controls
+ok 19 - Sidebar geometry retains single text-only Extension entry and original controls
+  ---
+  duration_ms: 7.839747
+  type: 'test'
+  ...
+# Subtest: Greeting retains original size with no appended override
+ok 20 - Greeting retains original size with no appended override
+  ---
+  duration_ms: 1.447601
+  type: 'test'
+  ...
+# Subtest: R85a one chevron only, no retired inner hamburger
+ok 21 - R85a one chevron only, no retired inner hamburger
+  ---
+  duration_ms: 38.371496
+  type: 'test'
+  ...
+# Subtest: R87 share panel survives transient auth and retains clickable group buttons
+ok 22 - R87 share panel survives transient auth and retains clickable group buttons
+  ---
+  duration_ms: 43.044244
+  type: 'test'
+  ...
+# Subtest: R87 mobile drawer only resets on breakpoint transitions
+ok 23 - R87 mobile drawer only resets on breakpoint transitions
+  ---
+  duration_ms: 0.713284
+  type: 'test'
+  ...
+# Subtest: R89 physically removes legacy group CSS while keeping new sharing controls usable
+ok 24 - R89 physically removes legacy group CSS while keeping new sharing controls usable
+  ---
+  duration_ms: 2.010424
+  type: 'test'
+  ...
+# Subtest: R90 compact rail preserves direct actions and one scroll surface
+ok 25 - R90 compact rail preserves direct actions and one scroll surface
+  ---
+  duration_ms: 0.522075
+  type: 'test'
+  ...
+# Subtest: R91 independent shared MST profiles remain read-only and do not consume personal capacity
+ok 26 - R91 independent shared MST profiles remain read-only and do not consume personal capacity
+  ---
+  duration_ms: 5.09292
+  type: 'test'
+  ...
+# Subtest: R91 quota example 5 personal + 5 fixed shared, deduplicated
+ok 27 - R91 quota example 5 personal + 5 fixed shared, deduplicated
+  ---
+  duration_ms: 63.279391
+  type: 'test'
+  ...
+# Subtest: Excel and MST release versions follow checked-in root; no retired sheet selector
+ok 28 - Excel and MST release versions follow checked-in root; no retired sheet selector
+  ---
+  duration_ms: 0.908546
+  type: 'test'
+  ...
+# Subtest: R92 old account MST management removed and replaced with one parent popup
+ok 29 - R92 old account MST management removed and replaced with one parent popup
+  ---
+  duration_ms: 13.826074
+  type: 'test'
+  ...
+# Subtest: Mobile date header and MST action strip preserve the requested layout
+ok 30 - Mobile date header and MST action strip preserve the requested layout
+  ---
+  duration_ms: 0.646528
+  type: 'test'
+  ...
+# Subtest: Full ledger replaces old table while preserving pagination and Lite
+ok 31 - Full ledger replaces old table while preserving pagination and Lite
+  ---
+  duration_ms: 6.06923
+  type: 'test'
+  ...
+# Subtest: Ledger assets are full-only and root PWA version matches
+ok 32 - Ledger assets are full-only and root PWA version matches
+  ---
+  duration_ms: 0.453933
+  type: 'test'
+  ...
+# Subtest: R93 one sidebar mode selector and no retired account toolbar
+ok 33 - R93 one sidebar mode selector and no retired account toolbar
+  ---
+  duration_ms: 4.695612
+  type: 'test'
+  ...
+# Subtest: Ledger numeric operators, single invoice tasks and 62 full / 46 default column configuration
+ok 34 - Ledger numeric operators, single invoice tasks and 62 full / 46 default column configuration
+  ---
+  duration_ms: 17.285919
+  type: 'test'
+  ...
+# Subtest: XML fault tag distinguishes unavailable original from unknown or non-applicable
+ok 35 - XML fault tag distinguishes unavailable original from unknown or non-applicable
+  ---
+  duration_ms: 1.578836
+  type: 'test'
+  ...
+# Subtest: R94 account share stylesheet honors base URL; feedback and quote-only catalog
+ok 36 - R94 account share stylesheet honors base URL; feedback and quote-only catalog
+  ---
+  duration_ms: 41.854756
+  type: 'test'
+  ...
+# Subtest: Ledger v3 menu order, import guard, full-screen dialogs and mobile close chevron
+ok 37 - Ledger v3 menu order, import guard, full-screen dialogs and mobile close chevron
+  ---
+  duration_ms: 5.456358
+  type: 'test'
+  ...
+# Subtest: R97 messages use account workspace, no retired inbox modal
+ok 38 - R97 messages use account workspace, no retired inbox modal
+  ---
+  duration_ms: 2.191065
+  type: 'test'
+  ...
+# Subtest: R96 viewport geometry cancels desktop body zoom and anchors the real row button
+ok 39 - R96 viewport geometry cancels desktop body zoom and anchors the real row button
+  ---
+  duration_ms: 5.181229
+  type: 'test'
+  ...
+# Subtest: PDF and Excel share the exact viewport rule and 5px margins
+ok 40 - PDF and Excel share the exact viewport rule and 5px margins
+  ---
+  duration_ms: 0.721889
+  type: 'test'
+  ...
+# Subtest: R99 friends use authenticated username RPC and separate inline conversation
+ok 41 - R99 friends use authenticated username RPC and separate inline conversation
+  ---
+  duration_ms: 7.2202
+  type: 'test'
+  ...
+# Subtest: Greeting and MST marquee animate between measured bounds; fixed password toggles
+ok 42 - Greeting and MST marquee animate between measured bounds; fixed password toggles
+  ---
+  duration_ms: 0.664287
+  type: 'test'
+  ...
+# Subtest: R101 chat display names and avatars keep username as peer identity
+ok 43 - R101 chat display names and avatars keep username as peer identity
+  ---
+  duration_ms: 1.045349
+  type: 'test'
+  ...
+# Subtest: R102 quote plans are a dedicated category and Viettel CA uses a local image
+ok 44 - R102 quote plans are a dedicated category and Viettel CA uses a local image
+  ---
+  duration_ms: 1.252949
+  type: 'test'
+  ...
+# Subtest: R103 invoice range uses calendar dates and resync bypasses XML cache
+ok 45 - R103 invoice range uses calendar dates and resync bypasses XML cache
+  ---
+  duration_ms: 26.488738
+  type: 'test'
+  ...
+# Subtest: R104 typed filters, date comparison, bulk classification and desktop PDF width
+ok 46 - R104 typed filters, date comparison, bulk classification and desktop PDF width
+  ---
+  duration_ms: 1.322175
+  type: 'test'
+  ...
+# Subtest: R105 scan console follows the explicit AutoTax theme and has one geometry source
+ok 47 - R105 scan console follows the explicit AutoTax theme and has one geometry source
+  ---
+  duration_ms: 4.972753
+  type: 'test'
+  ...
+# Subtest: R106 action placement and small filter text
+ok 48 - R106 action placement and small filter text
+  ---
+  duration_ms: 1.289425
+  type: 'test'
+  ...
+# Subtest: R107 mobile toolbar, sidebar footer and guide
+ok 49 - R107 mobile toolbar, sidebar footer and guide
+  ---
+  duration_ms: 1.051845
+  type: 'test'
+  ...
+# Subtest: R117c all three illustrated guides live inside settings
+ok 50 - R117c all three illustrated guides live inside settings
+  ---
+  duration_ms: 0.265577
+  type: 'test'
+  ...
+# Subtest: R117d only explicit resync bypasses XML cache and preserves date controls
+ok 51 - R117d only explicit resync bypasses XML cache and preserves date controls
+  ---
+  duration_ms: 3.496417
+  type: 'test'
+  ...
+# Subtest: R118c free web navigation is not redirected; paid exports and PDF controls remain gated
+ok 52 - R118c free web navigation is not redirected; paid exports and PDF controls remain gated
+  ---
+  duration_ms: 2.995541
+  type: 'test'
+  ...
+# Subtest: R118d paid actions require a verified tier for the current account and embedded premium controls use parent policy
+ok 53 - R118d paid actions require a verified tier for the current account and embedded premium controls use parent policy
+  ---
+  duration_ms: 0.914903
+  type: 'test'
+  ...
+# Subtest: R118d paid-tier identity check rejects Free, unknown, and switched accounts
+ok 54 - R118d paid-tier identity check rejects Free, unknown, and switched accounts
+  ---
+  duration_ms: 38.621275
+  type: 'test'
+  ...
+# Subtest: R120a hidden account iframe cannot reserve height above guide on mobile
+ok 55 - R120a hidden account iframe cannot reserve height above guide on mobile
+  ---
+  duration_ms: 0.339201
+  type: 'test'
+  ...
+# Subtest: R120b monthly Free quota filters server results and revalidates cached rows
+ok 56 - R120b monthly Free quota filters server results and revalidates cached rows
+  ---
+  duration_ms: 1.56292
+  type: 'test'
+  ...
+# Subtest: OTP signup/recovery use the existing Auth provider and versioned asset
+ok 57 - OTP signup/recovery use the existing Auth provider and versioned asset
+  ---
+  duration_ms: 5.652515
+  type: 'test'
+  ...
+# Subtest: R121a trial is automatic and old activation block/listener is removed
+ok 58 - R121a trial is automatic and old activation block/listener is removed
+  ---
+  duration_ms: 1.58976
+  type: 'test'
+  ...
+# Subtest: OTP is the existing fourth auth swipe screen, not a route redirect
+ok 59 - OTP is the existing fourth auth swipe screen, not a route redirect
+  ---
+  duration_ms: 7.720824
+  type: 'test'
+  ...
+# Subtest: R123 auth field borders fit without moving the form or pinned heading
+ok 60 - R123 auth field borders fit without moving the form or pinned heading
+  ---
+  duration_ms: 9.061669
+  type: 'test'
+  ...
+# Subtest: R123 display date uses existing date dialog without starting a search
+ok 61 - R123 display date uses existing date dialog without starting a search
+  ---
+  duration_ms: 1.315253
+  type: 'test'
+  ...
+# Subtest: Ordinary search skips valid cached XML before requesting source details
+ok 62 - Ordinary search skips valid cached XML before requesting source details
+  ---
+  duration_ms: 3.826684
+  type: 'test'
+  ...
+# Subtest: R124 unverified login offers OTP resend and provider-specific mail popup
+ok 63 - R124 unverified login offers OTP resend and provider-specific mail popup
+  ---
+  duration_ms: 14.052695
+  type: 'test'
+  ...
+# Subtest: R124 ledger choice popovers follow their column and retain exclusive square date selection
+ok 64 - R124 ledger choice popovers follow their column and retain exclusive square date selection
+  ---
+  duration_ms: 0.61554
+  type: 'test'
+  ...
+# Subtest: R125 Gmail-only new signup, Gmail popup and neutral account copy
+ok 65 - R125 Gmail-only new signup, Gmail popup and neutral account copy
+  ---
+  duration_ms: 5.113598
+  type: 'test'
+  ...
+# Subtest: R126 invoice kind and Excel scope
+ok 66 - R126 invoice kind and Excel scope
+  ---
+  duration_ms: 51.986494
+  type: 'test'
+  ...
+# Subtest: R128 retains Excel sheet checkboxes and direct expense/full actions
+ok 67 - R128 retains Excel sheet checkboxes and direct expense/full actions
+  ---
+  duration_ms: 8.344414
+  type: 'test'
+  ...
+# Subtest: R129 invoice kind is opt-in and remains before symbol
+ok 68 - R129 invoice kind is opt-in and remains before symbol
+  ---
+  duration_ms: 0.426766
+  type: 'test'
+  ...
+# Subtest: R131 shared vault uses AutoTax account password and isolates tax inputs
+ok 69 - R131 shared vault uses AutoTax account password and isolates tax inputs
+  ---
+  duration_ms: 15.494364
+  type: 'test'
+  ...
+# Subtest: R132 Cloud status never claims unverified data; R131 vault recovery remains intact
+ok 70 - R132 Cloud status never claims unverified data; R131 vault recovery remains intact
+  ---
+  duration_ms: 5.597615
+  type: 'test'
+  ...
+# Subtest: QA11 retired device controls removed; PDF wheel scroll and touch zoom; explicit bulk selection
+ok 71 - QA11 retired device controls removed; PDF wheel scroll and touch zoom; explicit bulk selection
+  ---
+  duration_ms: 11.337799
+  type: 'test'
+  ...
+# Subtest: R136 one selected MST native scroll controller, with no CSS animation dependency
+ok 72 - R136 one selected MST native scroll controller, with no CSS animation dependency
+  ---
+  duration_ms: 6.384004
+  type: 'test'
+  ...
+# Subtest: R137 quick MST creation is full Web only, with a bounded template and insert-only credential handling
+ok 73 - R137 quick MST creation is full Web only, with a bounded template and insert-only credential handling
+  ---
+  duration_ms: 8.15521
+  type: 'test'
+  ...
+# Subtest: mobile scenes 03 and 04 use natural height; fixed zoom compensation is desktop only
+ok 74 - mobile scenes 03 and 04 use natural height; fixed zoom compensation is desktop only
+  ---
+  duration_ms: 38.779259
+  type: 'test'
+  ...
+# Subtest: Ledger dark selector applies to the root; light/dark wordmarks are restored
+ok 75 - Ledger dark selector applies to the root; light/dark wordmarks are restored
+  ---
+  duration_ms: 0.940359
+  type: 'test'
+  ...
+# Subtest: Supplemental plans and Tendoo share a card factory and one grid
+ok 76 - Supplemental plans and Tendoo share a card factory and one grid
+  ---
+  duration_ms: 8.862799
+  type: 'test'
+  ...
+# Subtest: QA12 Web current MST edit and explicit per-profile permission
+ok 77 - QA12 Web current MST edit and explicit per-profile permission
+  ---
+  duration_ms: 1.396302
+  type: 'test'
+  ...
+# Subtest: Raised hover covers menu rows, summaries, select and pagination
+ok 78 - Raised hover covers menu rows, summaries, select and pagination
+  ---
+  duration_ms: 0.49039
+  type: 'test'
+  ...
+# Subtest: MST Cloud row does not expose expiry date; usage remains read only
+ok 79 - MST Cloud row does not expose expiry date; usage remains read only
+  ---
+  duration_ms: 1.176394
+  type: 'test'
+  ...
+# Subtest: Cloud usage summary has one entry point, expiry and no per-MST popup rows
+ok 80 - Cloud usage summary has one entry point, expiry and no per-MST popup rows
+  ---
+  duration_ms: 24.348426
+  type: 'test'
+  ...
+# Subtest: Pagination hover preserves theme and excludes stock summary and keeps date button hover
+ok 81 - Pagination hover preserves theme and excludes stock summary and keeps date button hover
+  ---
+  duration_ms: 0.666767
+  type: 'test'
+  ...
+# Subtest: Workspace uses normal sign-in without recovery overlay and avoids PWA update reload
+ok 82 - Workspace uses normal sign-in without recovery overlay and avoids PWA update reload
+  ---
+  duration_ms: 8.417046
+  type: 'test'
+  ...
+# Subtest: Sign-in navigates directly after verification and restoration still checks the SDK session
+ok 83 - Sign-in navigates directly after verification and restoration still checks the SDK session
+  ---
+  duration_ms: 7.50409
+  type: 'test'
+  ...
+# Subtest: Owner Excel 46 column template and stable widths under custom order
+ok 84 - Owner Excel 46 column template and stable widths under custom order
+  ---
+  duration_ms: 53.726224
+  type: 'test'
+  ...
+# Subtest: sidebar current route is separate from expanded menu
+ok 85 - sidebar current route is separate from expanded menu
+  ---
+  duration_ms: 4.957684
+  type: 'test'
+  ...
+# Subtest: three embedded settings routes exist without welcome strip
+not ok 86 - three embedded settings routes exist without welcome strip
+  ---
+  duration_ms: 18.537598
+  type: 'test'
+  location: '/workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/navigation-pricing-v14.test.mjs:23:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(html.includes('data-at-go="'+route+'"'))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/navigation-pricing-v14.test.mjs:25:83)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: pricing startup fee card, invoice groups, and no redundant service link
+ok 87 - pricing startup fee card, invoice groups, and no redundant service link
+  ---
+  duration_ms: 0.563148
+  type: 'test'
+  ...
+# Subtest: Lite opens full version
+not ok 88 - Lite opens full version
+  ---
+  duration_ms: 3.052536
+  type: 'test'
+  location: '/workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/navigation-pricing-v14.test.mjs:47:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /id="webLiteHeader" href="\/" title="Mở bản đầy đủ AutoTax"/. Input:
+    
+    '<!doctype html>\n' +
+      '<html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route at-lite-workspace-theme">\n' +
+      '<head>\n' +
+      '<script src="/auth-start-v19.js?v=20261203-login-settings2"></script>\n' +
+      '<script src="/theme-browser-v13.js?v=20261124-inbox-r95"></script>\n' +
+      '<script src="/autotax-contract.js?v=1.3.0.1"></script>\n' +
+      '<meta name="application-version" content="1.3.0.1">\n' +
+      '<script src="/mobile-rules-v126.js?v=20261203-auth-simple6"></script>\n' +
+      '<meta charset="utf-8">\n' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+      '<script id="autotax-lite-standalone-zoom-lock">\n' +
+      "(()=>{'use strict';\n" +
+      " const standalone=window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true;\n" +
+      ' if(!standalone)return;\n' +
+      ` const viewport=document.querySelector('meta[name="viewport"]');\n` +
+      " if(viewport)viewport.setAttribute('content','width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');\n" +
+      " document.documentElement.classList.add('autotax-lite-no-pinch');\n" +
+      ' const block=e=>{\n' +
+      '  const multi=!!e.touches&&e.touches.length>1;\n' +
+      "  const gesture=e.type.startsWith('gesture');\n" +
+      '  if(!multi&&!gesture)return;\n' +
+      "  if(e.target?.closest?.('#invoicePdfCanvasPages'))return;\n" +
+      '  if(e.cancelable)e.preventDefault();\n' +
+      ' };\n' +
+      " document.addEventListener('touchmove',block,{passive:false});\n" +
+      " document.addEventListener('gesturestart',block,{passive:false});\n" +
+      " document.addEventListener('gesturechange',block,{passive:false});\n" +
+      " document.addEventListener('gestureend',block,{passive:false});\n" +
+      '})();\n' +
+      '</script>\n' +
+      '<style id="autotax-lite-standalone-zoom-style">html.autotax-lite-no-pinch,html.autotax-lite-no-pinch body{touch-action:pan-x pan-y;-webkit-text-size-adjust:99%!important;text-size-adjust:99%!important}html.autotax-lite-no-pinch #liteHome{display:inline-flex!important}\n' +
+      '</style>\n' +
+      '<meta name="theme-color" content="#09090b">\n' +
+      '<meta name="apple-mobile-web-app-capable" content="yes">\n' +
+      '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n' +
+      '<meta name="apple-mobile-web-app-title" content="AutoTax">\n' +
+      '<meta name="referrer" content="no-referrer">\n' +
+      '<style>.autotax-identity-hint{font-size:12px;line-height:1.5;color:#d1d5db;margin:8px 0 12px}.autotax-identity-hint strong{color:inherit}.autotax-identity-hint a{color:#fb7185;font-weight:700}</style>\n' +
+      '<link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>\n' +
+      '<link rel="preconnect" href="https://hoadondientu.gdt.gov.vn" crossorigin>\n' +
+      '<link rel="dns-prefetch" href="//hoadondientu.gdt.gov.vn">\n' +
+      '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n' +
+      '<link rel="icon" type="image/x-icon" href="../favicon.ico?v=12417">\n' +
+      '<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261121logo4">\n' +
+      '<link rel="apple-touch-icon" sizes="192x192" href="/icons/pwa-icon-192-v17.png">\n' +
+      '<title>AutoTax Lite – Tra cứu hóa đơn nhanh trên điện thoại, xem PDF</title>\n' +
+      '<link rel="canonical" href="https://tracuuhoadon.top/lite/">\n' +
+      '<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">\n' +
+      '<meta name="author" content="AutoTax">\n' +
+      '<meta property="og:type" content="website">\n' +
+      '<meta property="og:site_name" content="AutoTax">\n' +
+      '<meta name="twitter:card" content="summary_large_image">\n' +
+      '<meta property="og:locale" content="vi_VN">\n' +
+      '<meta name="twitter:title" content="AutoTax Lite – Tra cứu hóa đơn nhanh trên điện thoại, xem PDF">\n' +
+      '<meta name="twitter:description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">\n' +
+      '<meta property="og:locale:alternate" content="en_US">\n' +
+      '<meta property="og:title" content="AutoTax Lite – Tra cứu hóa đơn nhanh trên điện thoại, xem PDF">\n' +
+      '<meta property="og:description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">\n' +
+      '<meta property="og:url" content="https://tracuuhoadon.top/lite/">\n' +
+      '<meta property="og:image" content="https://tracuuhoadon.top/apple-touch-icon.png">\n' +
+      '<meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">\n' +
+      '<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/lite/?panel=plans"}}</script>\n' +
+      '<meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">\n' +
+      '<link rel="preload" href="../web/hddt-api.js?v=20261129-pdf-receipt1" as="script">\n' +
+      '<link rel="preload" href="../web/vault.js?v=20261126-r130" as="script">\n' +
+      '<link rel="preload" href="../web/invoice-cache-v120.js?v=20261128-qa13-enrich" as="script">\n' +
+      '<link rel="preload" href="../web/web.js?v=20261203-sidebar1" as="script">\n' +
+      '<link rel="preload" href="../lite/lite.js?v=20261127-range-choose" as="script">\n' +
+      '<link rel="stylesheet" href="../web/web.css?v=20261130-mst-ui1">\n' +
+      '<link rel="preconnect" href="https://img.vietqr.io">\n' +
+      '<link rel="dns-prefetch" href="//img.vietqr.io">\n' +
+      '<style>\n' +
+      '.toplinks .autotax-extension-cta{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:#60a5fa!important;border:1px solid #2563eb!important;border-radius:9px!important;padding:7px 9px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;box-shadow:0 0 0 0 rgba(59,130,246,.15);text-decoration:none!important;animation:autotaxBlueRing 2s ease-in-out infinite}@keyframes autotaxBlueRing{0%,72%,100%{transform:translateX(0) rotate(0);border-color:#27cf72;box-shadow:0 0 0 1px #0f5531}76%{transform:translateX(-2px) rotate(-1deg)}80%{transform:translateX(2px) rotate(1deg)}84%{transform:translateX(-1px) rotate(-.5deg)}88%{transform:translateX(1px) rotate(.5deg)}92%{transform:translateX(0) rotate(0);border-color:#7cf0aa;box-shadow:0 0 0 4px rgba(39,207,114,.12)}}@media(prefers-reduced-motion:reduce){.toplinks .autotax-extension-cta{animation:none!important}}\n' +
+      '.toplinks .autotax-extension-cta:focus-visible{outline:3px solid #e0153c;outline-offset:4px}\n' +
+      '@media(max-width:640px){.toplinks .autotax-extension-cta{padding:6px 8px!important;font-size:11px!important}}\n' +
+      '</style>\n' +
+      '<style id="autotax-lite-pwa-launch-style">\n' +
+      '#autotaxPwaLaunch{display:none}\n' +
+      'html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#09090b;color:#fff;text-align:center;padding:24px;box-sizing:border-box}\n' +
+      '#autotaxPwaLaunch img{width:96px;height:96px;border-radius:22px;display:block}\n' +
+      '#autotaxPwaLaunch strong{font:850 34px/1.05 system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:.2px}\n' +
+      '#autotaxPwaLaunch span{font:700 19px/1.25 system-ui,-apple-system,Segoe UI,sans-serif;color:#dbeafe}\n' +
+      '#autotaxPwaLaunch.autotax-launch-hide{opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}\n' +
+      '</style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><script>window.AutoTaxLite=true;</script>\n' +
+      '<link rel="stylesheet" href="../lite/lite.css?v=20261124-r117b">\n' +
+      '<style id="autotax-pdf-preview-mobile-v120">\n' +
+      '#invoicePdfPreviewDialog{background:#101a28;color:#f8fafc;border:1px solid #53657b;border-radius:12px;overflow:hidden}\n' +
+      '#invoicePdfPreviewDialog::backdrop{background:#030712c9}\n' +
+      '#invoicePdfPreviewDialog .invoice-pdf-toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #53657b;padding:0 0 9px;margin:0 0 10px}\n' +
+      '#invoicePdfPreviewDialog .invoice-pdf-toolbar h2{margin:0;color:#f8fafc;font-size:clamp(14px,3.8vw,18px)}\n' +
+      '#invoicePdfPreviewDialog .invoice-pdf-toolbar button{min-height:36px;padding:7px 12px;background:#246452;color:white;border:1px solid #55be94;border-radius:8px}\n' +
+      '#invoicePdfPreviewDialog .invoice-pdf-toolbar button:disabled{opacity:.5}\n' +
+      '#invoicePdfPreviewMeta{font-size:12px;color:#f9c8ad;margin:0 0 8px}\n' +
+      '#invoicePdfPreviewStatus{font-size:12px;color:#b7dcfb;margin:5px 0 10px}\n' +
+      '#invoicePdfCanvasPages{height:min(78dvh,850px);max-height:calc(96dvh - 125px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:4px;background:#354051;border-radius:8px}\n' +
+      '#invoicePdfCanvasPages canvas{display:block;max-width:100%;height:auto;margin:0 auto 10px;background:#fff;box-shadow:0 2px 8px #0003}\n' +
+      '#invoicePdfPreviewFrame{display:block;width:100%;height:min(78dvh,850px);border:0;background:#fff}\n' +
+      '#invoicePdfCanvasPages[hidden],#invoicePdfPreviewFrame[hidden]{display:none!important}\n' +
+      '@media(max-width:640px){#invoicePdfCanvasPages{padding:2px}#invoicePdfPreviewDialog .invoice-pdf-toolbar{gap:5px}#invoicePdfPreviewDialog .invoice-pdf-toolbar button{font-size:12px;padding:6px 8px}}\n' +
+      '/* R47: PDF dialog geometry consolidated in /web/pdf-viewer-center-r45.css. */\n' +
+      '#invoicePdfPreviewDialog .invoice-pdf-toolbar,#invoicePdfPreviewMeta,#invoicePdfPreviewStatus{flex:0 0 auto!important}\n' +
+      '#invoicePdfCanvasPages,#invoicePdfPreviewFrame{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;border-radius:0!important}\n' +
+      '#invoicePdfCanvasPages{overflow:auto!important;touch-action:pan-x pan-y!important;overscroll-behavior:contain!important}\n' +
+      '#closeInvoicePdfPreview{width:auto!important;min-width:64px!important;padding:7px 12px!important;font-size:12px!important;white-space:nowrap!important}\n' +
+      '</style>\n' +
+      '<link rel="manifest" href="/lite/manifest.we'... 69721 more characters
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    <!doctype html>
+    <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route at-lite-workspace-theme">
+    <head>
+    <script src="/auth-start-v19.js?v=20261203-login-settings2"></script>
+    <script src="/theme-browser-v13.js?v=20261124-inbox-r95"></script>
+    <script src="/autotax-contract.js?v=1.3.0.1"></script>
+    <meta name="application-version" content="1.3.0.1">
+    <script src="/mobile-rules-v126.js?v=20261203-auth-simple6"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <script id="autotax-lite-standalone-zoom-lock">
+    (()=>{'use strict';
+     const standalone=window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true;
+     if(!standalone)return;
+     const viewport=document.querySelector('meta[name="viewport"]');
+     if(viewport)viewport.setAttribute('content','width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+     document.documentElement.classList.add('autotax-lite-no-pinch');
+     const block=e=>{
+      const multi=!!e.touches&&e.touches.length>1;
+      const gesture=e.type.startsWith('gesture');
+      if(!multi&&!gesture)return;
+      if(e.target?.closest?.('#invoicePdfCanvasPages'))return;
+      if(e.cancelable)e.preventDefault();
+     };
+     document.addEventListener('touchmove',block,{passive:false});
+     document.addEventListener('gesturestart',block,{passive:false});
+     document.addEventListener('gesturechange',block,{passive:false});
+     document.addEventListener('gestureend',block,{passive:false});
+    })();
+    </script>
+    <style id="autotax-lite-standalone-zoom-style">html.autotax-lite-no-pinch,html.autotax-lite-no-pinch body{touch-action:pan-x pan-y;-webkit-text-size-adjust:99%!important;text-size-adjust:99%!important}html.autotax-lite-no-pinch #liteHome{display:inline-flex!important}
+    </style>
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AutoTax">
+    <meta name="referrer" content="no-referrer">
+    <style>.autotax-identity-hint{font-size:12px;line-height:1.5;color:#d1d5db;margin:8px 0 12px}.autotax-identity-hint strong{color:inherit}.autotax-identity-hint a{color:#fb7185;font-weight:700}</style>
+    <link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://hoadondientu.gdt.gov.vn" crossorigin>
+    <link rel="dns-prefetch" href="//hoadondientu.gdt.gov.vn">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="icon" type="image/x-icon" href="../favicon.ico?v=12417">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261121logo4">
+    <link rel="apple-touch-icon" sizes="192x192" href="/icons/pwa-icon-192-v17.png">
+    <title>AutoTax Lite – Tra cứu hóa đơn nhanh trên điện thoại, xem PDF</title>
+    <link rel="canonical" href="https://tracuuhoadon.top/lite/">
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+    <meta name="author" content="AutoTax">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AutoTax">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:locale" content="vi_VN">
+    <meta name="twitter:title" content="AutoTax Lite – Tra cứu hóa đơn nhanh trên điện thoại, xem PDF">
+    <meta name="twitter:description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:title" content="AutoTax Lite – Tra cứu hóa đơn nhanh trên điện thoại, xem PDF">
+    <meta property="og:description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
+    <meta property="og:url" content="https://tracuuhoadon.top/lite/">
+    <meta property="og:image" content="https://tracuuhoadon.top/apple-touch-icon.png">
+    <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/lite/?panel=plans"}}</script>
+    <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
+    <link rel="preload" href="../web/hddt-api.js?v=20261129-pdf-receipt1" as="script">
+    <link rel="preload" href="../web/vault.js?v=20261126-r130" as="script">
+    <link rel="preload" href="../web/invoice-cache-v120.js?v=20261128-qa13-enrich" as="script">
+    <link rel="preload" href="../web/web.js?v=20261203-sidebar1" as="script">
+    <link rel="preload" href="../lite/lite.js?v=20261127-range-choose" as="script">
+    <link rel="stylesheet" href="../web/web.css?v=20261130-mst-ui1">
+    <link rel="preconnect" href="https://img.vietqr.io">
+    <link rel="dns-prefetch" href="//img.vietqr.io">
+    <style>
+    .toplinks .autotax-extension-cta{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:#60a5fa!important;border:1px solid #2563eb!important;border-radius:9px!important;padding:7px 9px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;box-shadow:0 0 0 0 rgba(59,130,246,.15);text-decoration:none!important;animation:autotaxBlueRing 2s ease-in-out infinite}@keyframes autotaxBlueRing{0%,72%,100%{transform:translateX(0) rotate(0);border-color:#27cf72;box-shadow:0 0 0 1px #0f5531}76%{transform:translateX(-2px) rotate(-1deg)}80%{transform:translateX(2px) rotate(1deg)}84%{transform:translateX(-1px) rotate(-.5deg)}88%{transform:translateX(1px) rotate(.5deg)}92%{transform:translateX(0) rotate(0);border-color:#7cf0aa;box-shadow:0 0 0 4px rgba(39,207,114,.12)}}@media(prefers-reduced-motion:reduce){.toplinks .autotax-extension-cta{animation:none!important}}
+    .toplinks .autotax-extension-cta:focus-visible{outline:3px solid #e0153c;outline-offset:4px}
+    @media(max-width:640px){.toplinks .autotax-extension-cta{padding:6px 8px!important;font-size:11px!important}}
+    </style>
+    <style id="autotax-lite-pwa-launch-style">
+    #autotaxPwaLaunch{display:none}
+    html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#09090b;color:#fff;text-align:center;padding:24px;box-sizing:border-box}
+    #autotaxPwaLaunch img{width:96px;height:96px;border-radius:22px;display:block}
+    #autotaxPwaLaunch strong{font:850 34px/1.05 system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:.2px}
+    #autotaxPwaLaunch span{font:700 19px/1.25 system-ui,-apple-system,Segoe UI,sans-serif;color:#dbeafe}
+    #autotaxPwaLaunch.autotax-launch-hide{opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
+    </style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><script>window.AutoTaxLite=true;</script>
+    <link rel="stylesheet" href="../lite/lite.css?v=20261124-r117b">
+    <style id="autotax-pdf-preview-mobile-v120">
+    #invoicePdfPreviewDialog{background:#101a28;color:#f8fafc;border:1px solid #53657b;border-radius:12px;overflow:hidden}
+    #invoicePdfPreviewDialog::backdrop{background:#030712c9}
+    #invoicePdfPreviewDialog .invoice-pdf-toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #53657b;padding:0 0 9px;margin:0 0 10px}
+    #invoicePdfPreviewDialog .invoice-pdf-toolbar h2{margin:0;color:#f8fafc;font-size:clamp(14px,3.8vw,18px)}
+    #invoicePdfPreviewDialog .invoice-pdf-toolbar button{min-height:36px;padding:7px 12px;background:#246452;color:white;border:1px solid #55be94;border-radius:8px}
+    #invoicePdfPreviewDialog .invoice-pdf-toolbar button:disabled{opacity:.5}
+    #invoicePdfPreviewMeta{font-size:12px;color:#f9c8ad;margin:0 0 8px}
+    #invoicePdfPreviewStatus{font-size:12px;color:#b7dcfb;margin:5px 0 10px}
+    #invoicePdfCanvasPages{height:min(78dvh,850px);max-height:calc(96dvh - 125px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:4px;background:#354051;border-radius:8px}
+    #invoicePdfCanvasPages canvas{display:block;max-width:100%;height:auto;margin:0 auto 10px;background:#fff;box-shadow:0 2px 8px #0003}
+    #invoicePdfPreviewFrame{display:block;width:100%;height:min(78dvh,850px);border:0;background:#fff}
+    #invoicePdfCanvasPages[hidden],#invoicePdfPreviewFrame[hidden]{display:none!important}
+    @media(max-width:640px){#invoicePdfCanvasPages{padding:2px}#invoicePdfPreviewDialog .invoice-pdf-toolbar{gap:5px}#invoicePdfPreviewDialog .invoice-pdf-toolbar button{font-size:12px;padding:6px 8px}}
+    /* R47: PDF dialog geometry consolidated in /web/pdf-viewer-center-r45.css. */
+    #invoicePdfPreviewDialog .invoice-pdf-toolbar,#invoicePdfPreviewMeta,#invoicePdfPreviewStatus{flex:0 0 auto!important}
+    #invoicePdfCanvasPages,#invoicePdfPreviewFrame{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;border-radius:0!important}
+    #invoicePdfCanvasPages{overflow:auto!important;touch-action:pan-x pan-y!important;overscroll-behavior:contain!important}
+    #closeInvoicePdfPreview{width:auto!important;min-width:64px!important;padding:7px 12px!important;font-size:12px!important;white-space:nowrap!important}
+    </style>
+    <link rel="manifest" href="/lite/manifest.webmanifest?v=20261123-splash-r41">
+    <script defer src="/pwa-install-v120.js?v=20261129-pwa-resume"></script>
+    <script defer src="/app-runtime-v123.js?v=20261128-r138c"></script>
+    
+    <style id="autotax-v121-auth-gate">
+    html.autotax-auth-gated .search-card{display:none!important}
+    html.autotax-auth-gated body{min-height:100dvh}
+    html.autotax-auth-gated #webLoginDialog{display:block!important;position:relative!important;inset:auto!important;transform:none!important;margin:16px auto 24px!important;max-width:620px!important;width:calc(100% - 24px)!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important}
+    html.autotax-auth-gated #webLoginDialog::backdrop{display:none!important}
+    html.autotax-auth-gated #webLoginDialog [data-web-close]{display:none!important}
+    </style><style id="autotax-brand-scale-v121">
+    .topbar a.logo,.brand{display:inline-flex!important;align-items:center!important;gap:8px;font-size:1.5em!important;font-weight:850!important;line-height:1.15!important;white-space:nowrap}
+    .topbar a.logo img,.brand img{width:51px!important;height:51px!important;object-fit:contain;flex:none}
+    .topbar a.logo span,.brand span{font-size:25%!important;line-height:1.3!important;font-weight:750!important;letter-spacing:.01em}
+    @media(max-width:480px){.topbar a.logo,.brand{gap:5px}.topbar a.logo img,.brand img{width:44px!important;height:44px!important}}
+    </style><style id="autotax-brand-final-v121">
+    body .topbar a.logo,body header .brand{display:inline-flex!important;align-items:center!important;gap:8px!important;font-size:30px!important;font-weight:900!important;line-height:1.12!important;letter-spacing:.01em!important;white-space:nowrap}
+    body .topbar a.logo img,body header .brand img{width:64px!important;height:64px!important;max-width:none!important;max-height:none!important;object-fit:contain!important;flex:none}
+    body .topbar a.logo span,body header .brand span{font-size:7.5px!important;line-height:1.2!important;font-weight:800!important;letter-spacing:0!important}
+    @media(max-width:600px){body .topbar a.logo,body header .brand{font-size:24px!important;gap:5px!important}body .topbar a.logo img,body header .brand img{width:54px!important;height:54px!important}body .topbar a.logo span,body header .brand span{font-size:6px!important}}
+    </style><style id="autotax-brand-adjust-v121">
+    body .topbar a.logo img,body header .brand img{width:43px!important;height:43px!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
+    body .topbar a.logo span,body header .brand span{font-size:50%!important;line-height:1.15!important;font-weight:800!important}
+    @media(max-width:600px){body .topbar a.logo img,body header .brand img{width:36px!important;height:36px!important}}
+    </style><style id="autotax-login-layout-v121">
+    html.autotax-auth-gated #webLoginDialog{display:block!important;position:static!important;inset:auto!important;transform:none!important;margin:18px 0 24px!important;width:100%!important;max-width:none!important;max-height:none!important;box-sizing:border-box!important;overflow:visible!important}
+    html.autotax-auth-gated #webLoginDialog #webLoginForm{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+    html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+    html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a{min-width:0!important;width:100%!important;box-sizing:border-box!important;display:flex;align-items:center;justify-content:center;text-align:center}
+    @media(max-width:650px){html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    </style><!-- Retired framed support-button styles removed in layout21. --><style id="autotax-export-left-mobile-grid-v121">
+    .export-toolbar .exports{
+      width:auto!important;
+      display:flex!important;
+      flex-wrap:wrap!important;
+      justify-content:flex-start!important;
+      align-items:center!important;
+      gap:8px!important;
+      margin-left:0!important;
+      margin-right:auto!important;
+    }
+    @media(max-width:650px){
+      .export-toolbar .exports{
+        display:grid!important;
+        grid-template-columns:repeat(3,minmax(0,1fr))!important;
+        gap:7px!important;
+        width:100%!important;
+      }
+      .export-toolbar .exports>button,
+      .export-toolbar .exports>a{
+        width:100%!important;
+        min-width:0!important;
+        max-width:none!important;
+        padding:8px 5px!important;
+        font-size:11px!important;
+        line-height:1.2!important;
+        white-space:normal!important;
+        text-align:center!important;
+      }
+    }
+    </style><style id="autotax-login-red-v121">
+    #webLoginSubmit{
+      background:#d52e4e!important;
+      border:0!important;
+      border-radius:12px!important;
+      color:#fff!important;
+      font-weight:800!important;
+    }
+    #webLoginSubmit:hover{background:#b91f3d!important;border-color:transparent!important}
+    #webLoginSubmit:focus-visible{outline:3px solid #ff9cad!important;outline-offset:2px}
+    </style><style id="autotax-login-actions-hover-v121">
+    #webLoginDialog .autotax-login-actions-grid>button,
+    #webLoginDialog .autotax-login-actions-grid>a{
+     transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease,border-color .16s ease,filter .16s ease!important;
+    }
+    #webLoginDialog .autotax-login-actions-grid>button:hover,
+    #webLoginDialog .autotax-login-actions-grid>a:hover{
+     transform:translateY(-2px)!important;
+     box-shadow:0 6px 14px rgba(0,0,0,.18)!important;
+     filter:brightness(1.08);
+    }
+    #webLoginDialog #webLoginSubmit:hover{
+     background:#b91f3d!important;
+     border-color:transparent!important;
+     filter:none;
+    }
+    #webLoginDialog .autotax-login-actions-grid>button:active,
+    #webLoginDialog .autotax-login-actions-grid>a:active{
+     transform:translateY(0)!important;
+     box-shadow:none!important;
+    }
+    </style><style id="autotax-login-round-v121c">
+    #webLoginDialog .autotax-login-actions-grid>button,
+    #webLoginDialog .autotax-login-actions-grid>a{
+      border-radius:14px!important;
+      overflow:hidden!important;
+    }
+    #webLoginDialog #webLoginSubmit{
+      border-radius:14px!important;
+    }
+    </style>
+    
+    <style id="autotax-pdf-toolbar-shared-v131">
+    /* Shared Web/Lite/PWA PDF viewer toolbar: one row, no text overflow. */
+    @media(max-width:640px){
+     #invoicePdfPreviewDialog .invoice-pdf-actions{
+       display:grid!important;
+       grid-template-columns:minmax(0,1.65fr) minmax(54px,.72fr) minmax(60px,.88fr) minmax(48px,.62fr)!important;
+       align-items:center!important;
+       gap:3px!important;
+       width:100%!important;
+       max-width:100%!important;
+       min-width:0!important;
+       overflow:hidden!important;
+     }
+     #invoicePdfPreviewDialog .invoice-pdf-zoom{
+       display:grid!important;
+       grid-template-columns:30px 36px 30px minmax(48px,1fr)!important;
+       gap:2px!important;
+       width:100%!important;
+       min-width:0!important;
+       max-width:100%!important;
+     }
+     #invoicePdfPreviewDialog .invoice-pdf-actions button,
+     #invoicePdfPreviewDialog .invoice-pdf-zoom button{
+       width:100%!important;
+       min-width:0!important;
+       max-width:100%!important;
+       min-height:31px!important;
+       padding:4px 3px!important;
+       font-size:clamp(8px,2.25vw,10px)!important;
+       line-height:1.05!important;
+       white-space:nowrap!important;
+       overflow:hidden!important;
+       text-overflow:clip!important;
+       box-sizing:border-box!important;
+     }
+     #invoicePdfZoomValue{
+       min-width:0!important;
+       width:100%!important;
+       text-align:center!important;
+       font-size:clamp(8px,2.1vw,10px)!important;
+       white-space:nowrap!important;
+     }
+     #invoicePdfZoomReset,
+     #downloadInvoicePdfPreview,
+     #quickCaptureInvoicePdf,
+     #closeInvoicePdfPreview{
+       margin:0!important;
+     }
+    }
+    </style>
+    <style id="autotax-polish-v124f">
+    #webLoginDialog .autotax-login-actions-grid > #webLoginToSignup,
+    #webLoginDialog .autotax-login-actions-grid > #webLoginToForgot,
+    #webLoginDialog .autotax-login-actions-grid > a.web-dialog-button,
+    html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dialog-button{
+      appearance:none!important;display:flex!important;align-items:center!important;justify-content:center!important;
+      min-height:48px!important;padding:10px 12px!important;
+      color:#fff!important;background:#656974!important;border:0!important;
+      border-radius:14px!important;box-shadow:none!important;
+      font:inherit!important;font-weight:800!important;line-height:1.3!important;
+      text-align:center!important;text-decoration:none!important;
+    }
+    #webLoginDialog .autotax-login-actions-grid > #webLoginToSignup:hover,
+    #webLoginDialog .autotax-login-actions-grid > #webLoginToForgot:hover,
+    #webLoginDialog .autotax-login-actions-grid > a.web-dialog-button:hover,
+    html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dialog-button:hover{
+     background:#797e89!important;border-color:transparent!important;
+    }
+    </style>
+    <link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261128-qa11-settings">
+    
+    <style id="autotax-integrated-wordmark-v12418">
+    body .topbar a.logo,body header a.brand{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0;white-space:nowrap!important}
+    body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(145px,18vw,200px)!important;height:auto!important;max-height:46px!important;min-width:0!important;max-width:none!important;object-fit:contain!important;object-position:left center!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;background:transparent!important;flex:none}
+    body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-height:1.2!important;white-space:nowrap!important}
+    @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
+    </style>
+    <link rel="stylesheet" href="../web/login-redesign-v1.css?v=20261120-layoutv2">
+    <link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261129-pager-hover">
+    <link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261125-r124">
+    <link rel="stylesheet" href="../web/premium-auth-v2.css?v=20261120-layoutv2">
+    <link rel="stylesheet" href="../web/premium-fixes-v3.css?v=20261123-cssr34">
+    <link rel="stylesheet" href="../web/visual-hotfix-v4.css?v=20261124-query-clean-v2">
+    <style id="at-protected-route-v19">
+     html.at-workspace-route.autotax-auth-gated body>main.wrap{display:none!important}
+     html.at-workspace-route.autotax-auth-gated body>.autotax-public-footer{display:none!important}
+     </style>
+    <link rel="stylesheet" href="../web/workspace-refine-v6.css?v=20261123-cssr35">
+    <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261124-query-clean-v2">
+    <link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
+    <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261128-qa11-settings">
+    <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261203-settings-ui1">
+    <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261203-sidebar1">
+    <script defer src="/brand-browser-v13.js?v=20261128-restore-theme"></script>
+    <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
+    <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
+    <link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3">
+    <link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261125-r120a">
+    <meta name="autotax-ui-build" content="20261121-ux132">
+    
+    <!-- AutoTax R25: route-wide browser interaction guard and responsive type. -->
+    <link rel="stylesheet" href="/web/cta-led-mobile-r25.css?v=20261123-clean-r33">
+    <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
+    <script defer src="/assets/content-protection-v1.js?v=20261203-auth-simple6"></script>
+    <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
+    <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
+    <link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2">
+    <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
+    <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
+    <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
+    <link rel="stylesheet" href="/web/query-controls-v1.css?v=20261129-excel46">
+    <link rel="stylesheet" href="/web/interactive-hover-v1.css?v=20261129-date-label">
+    </head>
+    <body class="at-lite-page at-autotax-hover">
+    <div id="atLiquidGlass" aria-hidden="true"></div>
+    
+    <style>
+    #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
+    #autotaxZaloDock.collapsed{transform:translateX(calc(100% - 47px))}
+    #autotaxZaloDock>a{background:#0564dc;border:1px solid #c0e7ff;color:white;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 2px 14px #0002}
+    #autotaxZaloSlide{background:#0564dc;color:#fff;border:1px solid #fff6;border-radius:12px;padding:9px;cursor:pointer;min-width:47px}
+    @media(max-width:600px),(max-width:1100px) and (pointer:coarse){#autotaxZaloDock{top:max(4px,env(safe-area-inset-top,0px));right:2px}}
+    @media(max-width:600px),(max-width:1100px) and (pointer:coarse){#autotaxZaloDock{gap:3px!important}#autotaxZaloDock.collapsed{transform:translateX(calc(100% - 24px))!important}#autotaxZaloDock>a{padding:5px 6px!important;font-size:7px!important;border-radius:6px!important}#autotaxZaloSlide{min-width:24px!important;padding:4px!important;font-size:8px!important;line-height:1.2!important;border-radius:6px!important}}
+    </style>
+    <div id="autotaxZaloDock" class="collapsed">
+     <button type="button" id="autotaxZaloSlide" aria-expanded="false" aria-label="Trượt mở liên hệ Zalo">Zalo ◀</button>
+     <a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer">Nhắn Zalo 0393906086</a>
+     <a href="tel:0386888079">Gọi 0386.888.079</a>
+    </div>
+    <script>
+    document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+     const dock=document.getElementById('autotaxZaloDock'),open=dock.classList.toggle('collapsed')===false;
+     this.setAttribute('aria-expanded',String(open));this.textContent=open?'Zalo ▶':'Zalo ◀';
+    });
+    </script>
+    <div id="autotaxPwaLaunch" aria-hidden="true">
+     <img src="/favicon.svg?v=20261121logo4" alt="">
+     <strong>AutoTax</strong>
+     <span>Tra cứu nhanh HĐĐT</span>
+    </div>
+    <script>
+    (()=>{const el=document.getElementById('autotaxPwaLaunch');if(!el)return;
+     const standalone=document.documentElement.classList.contains('autotax-lite-no-pinch');
+     if(!standalone){el.remove();return}
+     const hide=()=>{if(!el.isConnected)return;el.classList.add('autotax-launch-hide');setTimeout(()=>el.remove(),220)};
+     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(hide,120),{once:true});
+     else setTimeout(hide,120);
+     setTimeout(hide,1200);
+    })();
+    </script>
+     <button type="button" id="atSidebarEdgeToggle" class="at-side-edge-toggle" aria-label="Thu gọn sidebar AutoTax" title="Thu gọn"><span aria-hidden="true"></span></button>
+     <button type="button" id="atSidebarTrigger" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
+    <main class="wrap">
+    <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
+     <div class="at-side-head"><div class="at-side-identity"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div></div><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-controls="atSidebar" aria-label="Mở hoặc thu gọn thanh bên" title="Mở hoặc thu gọn thanh bên"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v14.png?v=20261123-avatar-r28" width="28" height="28" alt=""></button></div>
+     <div id="modeSection" class="at-side-usage" hidden><label for="usageMode" class="at-side-usage-label">Chế độ sử dụng</label><select id="usageMode" disabled aria-label="Chế độ sử dụng"><option value="mst">Chỉ sử dụng MST</option><option value="invoice">Chỉ sử dụng số tờ</option></select></div>
+    
+     <nav class="at-side-nav" aria-label="Điều hướng công việc">
+      <button type="button" data-at-go="overview" title="Tra cứu"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">TRA CỨU</span></button>
+      <details id="atInvoiceSection" name="at-sidebar-section" hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
+       <button type="button" data-at-go="purchase" title="Mua vào"><span class="at-side-copy">Mua vào</span></button>
+       <button type="button" data-at-go="sold" title="Bán ra"><span class="at-side-copy">Bán ra</span></button>
+      </div></details>
+      <details id="atCatalogSection" name="at-sidebar-section"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
+       <button type="button" data-at-go="utils" title="Tiện ích"><span class="at-side-copy">Tiện ích</span></button>
+       <button type="button" data-at-go="pricing" title="Báo giá"><span class="at-side-copy">Báo giá</span></button>
+       
+      </div></details>
+      <details id="atSettingsSection" name="at-sidebar-section" class="at-side-section--settings" open><summary title="Thiết lập tài khoản"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập tài khoản</span></summary><div class="at-side-submenu">
+        <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin"><span class="at-side-copy">Cập nhật thông tin</span></button>
+        <button type="button" data-at-go="settings-account" title="Mua gói sử dụng"><span class="at-side-copy">Mua gói sử dụng</span></button>
+        <button type="button" data-at-go="settings-share" title="Chia sẻ MST" hidden><span class="at-side-copy">Chia sẻ MST</span></button>
+        <button type="button" data-at-go="settings-inbox" title="Tin nhắn"><span class="at-side-copy">Tin nhắn</span></button>
+        <button type="button" data-at-go="settings-guide" title="Hướng dẫn"><span class="at-side-copy">Hướng dẫn</span></button>
+        <button type="button" id="atSettingsExtensionDownload" data-at-go="settings-extension" title="Tải Extension Chrome"><span class="at-side-copy">Tải Extension</span></button>
+       </div></details>
+     </nav>
+     <div class="at-side-bottom" aria-label="Ứng dụng và tài khoản">
+    
+      <button type="button" id="atRailExtensionDownload" class="at-rail-action" data-at-go="settings-extension" title="Tải Extension" aria-label="Tải Extension"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+    
+        <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle" title="Chế độ sáng/tối">Chế độ tối</button></div>
+      <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
+      <div class="at-side-footer">AutoTax - Không gian làm việc</div>
+      
+     </div>
+    </aside>
+    <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
+    
+     <script src="/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle"></script>
+    <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
+     <div class="at-account-head"><a class="at-panel-heading-logo" aria-label="AutoTax Lite"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v14.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v14.png" alt=""></a><h2 id="atAccountPanelTitle">Mua gói sử dụng</h2></div>
+     <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>
+     <section id="atGuideCard" class="at-guide-card" hidden aria-label="Hướng dẫn sử dụng AutoTax">
+      <article><h3>HD 1 · Tạo, quản lý, cấp quyền và xóa hồ sơ MST</h3>
+       <ol><li>Vào <strong>Tra cứu → Quản lý MST → Thêm MST</strong>. Nhập mã số thuế, tên người nộp thuế và mật khẩu đăng nhập cổng hóa đơn điện tử (không phải mật khẩu AutoTax).</li>
+       <li>Nếu đã mua gói MST và còn suất sử dụng, tích <strong>Cấp quyền sử dụng gói MST</strong>, sau đó lưu. Kiểm tra trạng thái đã cấp quyền trong danh sách hồ sơ.</li>
+       <li>Chọn <strong>Dùng MST này</strong> hoặc chọn hồ sơ tại ô Hồ sơ MST để tra cứu. Muốn cập nhật tên, mật khẩu hoặc quyền, mở Quản lý MST, bấm <strong>Sửa</strong> và lưu. Bỏ tích cấp quyền nếu cần thu hồi quyền và hệ thống cho phép.</li>
+       <li>Để xóa, chọn đúng hồ sơ và bấm <strong>Xóa MST</strong> hoặc Xóa trong danh sách, đọc thông báo rồi xác nhận. Hồ sơ được nhóm chia sẻ không thể sửa hoặc xóa như hồ sơ cá nhân.</li></ol><figure class="at-guide-figure"><svg viewBox="0 0 640 106" role="img" aria-label="Quản lý hồ sơ MST" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="106" rx="12" fill="#e9eff7"/><rect x="12" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="83" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">1</text><text x="83" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Quản lý MST</text><path d="M155 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="170" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="241" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">2</text><text x="241" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Thêm / Sửa</text><path d="M313 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="328" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="399" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">3</text><text x="399" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Cấp quyền</text><path d="M471 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="486" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="557" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">4</text><text x="557" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Dùng MST</text></svg><figcaption>Minh họa quản lý hồ sơ mst (dữ liệu mẫu).</figcaption></figure>
+      </article>
+      <article><h3>HD 2 · Tra cứu, tải file, tùy chọn cột Excel và đồng bộ lại hóa đơn lỗi</h3>
+       <ol><li>Chọn hồ sơ MST và loại hóa đơn: Mua vào, Bán ra hoặc Mua vào + Bán ra. Ví dụ: chọn từ <strong>01/11/2026 đến 15/11/2026</strong> tại ô Khoảng thời gian, bấm Tra cứu. Nhập CAPTCHA nếu được yêu cầu.</li>
+       <li>Kiểm tra danh sách kết quả. Tích chọn các hóa đơn cần tải hoặc để trống lựa chọn để tải theo phạm vi mặc định của hệ thống. Trên bản đầy đủ, dùng các nút Tải Excel chi tiết, Tải XML, Tải PDF, Tải HTML hoặc tải chung ZIP theo quyền sử dụng.</li>
+       <li>Để lọc cột Excel, trên bản đầy đủ mở bánh răng của bảng kết quả → <strong>Tùy chọn cột Excel</strong>. Tìm tên cột, chọn hoặc bỏ chọn các cột cần dùng, sắp xếp thứ tự theo nhu cầu, lưu cấu hình rồi tải Excel chi tiết. Trong Excel có thể dùng Data → Filter để lọc theo giá trị từng cột.</li>
+       <li>Khi hóa đơn thiếu XML hoặc dữ liệu lỗi, tích các hóa đơn cần cập nhật → <strong>Thêm hành động → Đồng bộ lại hóa đơn</strong>. Không chọn: đồng bộ toàn bộ danh sách; chọn một: theo ngày phát hành của hóa đơn đó; chọn nhiều: theo khoảng ngày phát hành từ sớm nhất đến muộn nhất. AutoTax đồng bộ XML về bộ nhớ cục bộ, giữ nguyên danh sách đã tra cứu. Khi hoàn tất, thử tải lại file.</li></ol><figure class="at-guide-figure"><svg viewBox="0 0 640 106" role="img" aria-label="Tra cứu và xuất hóa đơn" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="106" rx="12" fill="#e9eff7"/><rect x="12" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="83" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">1</text><text x="83" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Chọn MST + ngày</text><path d="M155 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="170" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="241" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">2</text><text x="241" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Tìm kiếm</text><path d="M313 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="328" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="399" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">3</text><text x="399" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Chọn cột / tải</text><path d="M471 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="486" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="557" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">4</text><text x="557" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Đồng bộ XML</text></svg><figcaption>Minh họa tra cứu và xuất hóa đơn (dữ liệu mẫu).</figcaption></figure>
+      </article>
+      <article><h3>HD 3 · Mua gói cước AutoTax</h3>
+       <ol><li>Đăng nhập → mở <strong>Thiết lập → Mua gói sử dụng</strong>. Kiểm tra số MST còn hiệu lực và số hóa đơn còn lại.</li>
+       <li>Chọn gói MST hoặc gói tờ theo nhu cầu; kiểm tra số lượng, thời hạn và giá hiển thị. Nếu mua thêm gói MST và hệ thống hỏi, chọn tăng số lượng dùng hoặc tăng thời gian dùng.</li>
+       <li>Chọn mua gói, kiểm tra số tiền và quét mã QR thanh toán. Chuyển đúng số tiền và nội dung được cung cấp, không tự sửa nội dung giao dịch.</li>
+       <li>Chờ hệ thống xác nhận thanh toán, kiểm tra lại hạn mức và thời hạn gói. Với gói MST, quay lại Quản lý MST để cấp quyền cho hồ sơ cần sử dụng. Nếu chưa cập nhật, kiểm tra trạng thái giao dịch trước khi thanh toán lại.</li></ol><figure class="at-guide-figure"><svg viewBox="0 0 640 106" role="img" aria-label="Mua gói sử dụng" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="106" rx="12" fill="#e9eff7"/><rect x="12" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="83" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">1</text><text x="83" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Chọn gói</text><path d="M155 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="170" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="241" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">2</text><text x="241" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Kiểm tra giá</text><path d="M313 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="328" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="399" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">3</text><text x="399" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Quét QR</text><path d="M471 53h13l-4 -4m4 4-4 4" fill="none" stroke="#c41033" stroke-width="2"/><rect x="486" y="26" width="142" height="54" rx="8" fill="#fff" stroke="#9aaec8"/><text x="557" y="47" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#223248">4</text><text x="557" y="64" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#223248">Xác nhận</text></svg><figcaption>Minh họa mua gói sử dụng (dữ liệu mẫu).</figcaption></figure>
+      </article>
+     </section>
+    </section>
+    <section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
+     <div class="at-pricing-head"><a class="at-panel-heading-logo" aria-label="AutoTax Lite"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v14.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v14.png" alt=""></a><h2>Báo giá dịch vụ &amp; thiết bị</h2></div>
+     <div class="at-pricing-body">
+       <section class="at-fee-card" aria-labelledby="atFeeTitle">
+        <div class="at-fee-content"><h3 id="atFeeTitle">Phí khởi tạo hồ sơ HĐĐT</h3><div class="at-fee-fields"><label for="atFeeKind">Đối tượng</label><select id="atFeeKind"><option value="hkd">Hộ kinh doanh (HKD)</option><option value="cty">Doanh nghiệp (CTY)</option></select><strong id="atFeePrice"></strong></div></div>
+        <button id="atFeeAdd" class="at-catalog-add" type="button">+ Thêm vào giỏ</button>
+       </section>
+       <div id="atPricingTabs" class="at-pricing-tabs" role="group" aria-label="Lọc nhóm sản phẩm"></div>
+      <div id="atInvoicePricingSubtabs" class="at-pricing-tabs at-pricing-subtabs" role="group" aria-label="Loại hóa đơn" hidden></div>
+       <div class="at-pricing-search"><input id="atPricingSearch" type="search" placeholder="Tìm sản phẩm, gói hóa đơn, thiết bị…" aria-label="Tìm sản phẩm báo giá"><span id="atPricingCount"></span></div>
+      <div id="atPricingCards" class="at-pricing-grid" aria-live="polite"></div>
+     </div>
+     <button id="atCartDock" type="button" aria-label="Mở giỏ hàng">Giỏ hàng <span id="atCartCount">0</span></button>
+     <dialog id="atCartDialog" aria-label="Giỏ hàng báo giá">
+      <div class="at-cart-top"><h2>Giỏ hàng báo giá</h2><button id="atCartClose" type="button" aria-label="Đóng giỏ hàng">✕</button></div>
+      <div id="atCartItems"></div><div class="at-cart-total"><span>Tổng tham khảo</span><span id="atCartTotal">0 đ</span></div>
+      <label for="atCartPhone">Số điện thoại nhận báo giá</label><input id="atCartPhone" type="tel" autocomplete="tel" placeholder="Nhập số điện thoại">
+      <div class="at-cart-actions"><button id="atCartCopy" type="button">Sao chép báo giá</button><button id="atCartAdmin" type="button">Gửi admin</button><a id="atCartZalo" href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer">Gửi Zalo</a><button id="atCartClear" type="button">Xóa giỏ</button></div><p id="atCartStatus" role="status" aria-live="polite"></p>
+     </dialog>
+    </section>
+      <div class="topbar"><a class="logo at-premium-brand" aria-label="AutoTax LITE"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img class="at-premium-wordmark" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">LITE</span></a>
+        
+    </div>
+      <header class="hero">
+        <h1><span class="at-hero-first">Tải Hóa Đơn Điện Tử</span> <span class="at-hero-second">Hàng Loạt</span></h1>
+        <p>Tra cứu hóa đơn → Chọn hồ sơ → Xuất Excel, XML và PDF nhà phát hành</p>
+    </header>
+    <dialog id="webLoginDialog" class="web-account-dialog" aria-labelledby="webLoginTitle">
+     <div class="at-login-shell">
+      <aside class="at-login-story" aria-label="Giới thiệu AutoTax">
+       <div class="at-login-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" width="180" height="42" alt="AutoTax"></picture><span class="at-login-tag">● Nền tảng hóa đơn</span></div>
+       <div class="at-login-story-copy">
+        <p class="at-login-story-eyebrow">Tối ưu công việc kế toán</p>
+        <h2>Mọi hóa đơn,<br><span>trong một nơi.</span></h2>
+        <p>Tra cứu, quản lý và xuất dữ liệu hóa đơn điện tử thuận tiện hơn trên cùng một không gian làm việc.</p>
+       </div>
+       <div class="at-invoice-art" aria-hidden="true"><span class="at-orbit"></span><div class="at-invoice-card"><strong>HÓA ĐƠN ĐIỆN TỬ</strong><span class="at-invoice-line"></span><span class="at-invoice-line"></span><span class="at-invoice-line"></span></div><span class="at-invoice-check">✓</span></div>
+       <div class="at-login-showcase" aria-hidden="true">
+        <div class="at-login-showcase-head"><span class="at-login-showcase-mark">▤</span><span class="at-login-showcase-title"><strong>Không gian làm việc AutoTax</strong><small>Các công cụ trong tầm tay</small></span></div>
+        <div class="at-login-feature-list">
+         <div class="at-login-feature"><span>↗</span> Tra cứu mua vào, bán ra <span>✓</span></div>
+         <div class="at-login-feature"><span>▧</span> Xuất Excel và XML <span>✓</span></div>
+         <div class="at-login-feature"><span>▤</span> Tải PDF hóa đơn <span>✓</span></div>
+         <div class="at-login-feature"><span>⌕</span> Quản lý nhiều mã số thuế <span>✓</span></div>
+        </div>
+       </div>
+       <div class="at-login-story-foot"><span>AutoTax · tracuuhoadon.top</span><span>Thiết kế cho công việc hằng ngày</span></div>
+      </aside>
+      <section class="at-login-form-panel" aria-label="Thông tin đăng nhập">
+       <div class="at-login-mobile-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="144" height="34"></picture><span>Tra cứu HĐĐT</span></div>
+       <form id="webLoginForm">
+        <p class="at-login-kicker">Tài khoản AutoTax</p>
+        <div class="web-dialog-head"><h2 id="webLoginTitle">Chào mừng quay lại!</h2><button type="button" data-web-close="webLoginDialog" aria-label="Đóng">✕</button></div>
+        <p class="at-login-subtitle">Đăng nhập để tiếp tục công việc của bạn.</p>
+        <div class="at-login-field"><label for="webLoginEmail">Tên đăng nhập hoặc email</label><input id="webLoginEmail" type="text" inputmode="email" autocomplete="username" placeholder="Username hoặc email đã đăng ký" required></div>
+        <div class="at-login-field at-login-field-password"><label for="webLoginPassword">Mật khẩu AutoTax</label><input id="webLoginPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu của bạn" required></div>
+        <p class="at-login-helper">Sử dụng mật khẩu riêng của AutoTax, không phải mật khẩu Gmail hay cổng Thuế.</p>
+        <p id="webLoginStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
+        <div class="autotax-login-actions-grid"><button id="webLoginSubmit" type="submit">Đăng nhập</button><button id="webLoginToSignup" type="button" class="outline">Tạo tài khoản</button><button id="webLoginToForgot" type="button" class="outline">Quên mật khẩu</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer" class="at-login-support-link">Liên hệ hỗ trợ đặt lại mật khẩu</a></div>
+        <button id="webLoginResend" type="button" class="outline" hidden style="margin-top:8px;width:100%">Gửi lại email xác minh</button>
+        <p class="autotax-identity-hint" role="note">Tài khoản của <strong>AutoTax · tracuuhoadon.top</strong>. Xem <a href="/chinh-sach-bao-mat/">chính sách bảo mật</a>.</p>
+       </form>
+      </section>
+     </div>
+    </dialog>
+      <section class="search-card" aria-label="Tra cứu hóa đơn điện tử">
+        <!-- Account controls are provided by the sidebar and embedded account panel. -->
+        <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
+     <dialog id="mstGrantConsentDialog" class="web-consent-dialog" aria-label="Cấp quyền MST"><h2>Cấp quyền MST</h2><p>Bạn có muốn cấp phép cho MST này sử dụng gói MST không ?</p><div class="web-consent-actions"><button type="button" id="mstGrantConsentYes">Có</button><button type="button" id="mstGrantConsentNo">Không</button></div></dialog>
+     <dialog id="mstPermissionRequiredDialog" class="web-consent-dialog" aria-labelledby="mstPermissionRequiredTitle" aria-describedby="mstPermissionRequiredText">
+      <h2 id="mstPermissionRequiredTitle">MST chưa được cấp quyền</h2>
+      <p id="mstPermissionRequiredText">Hồ sơ MST này chưa được cấp quyền sử dụng gói MST.</p>
+      <p class="muted">Bạn có thể thiết lập lại danh sách MST được phép sử dụng trong tài khoản AutoTax, nếu còn hạn mức MST hợp lệ.</p>
+      <div class="web-consent-actions">
+       <a id="mstPermissionManageLink" class="web-grant-cta" href="/lite/?panel=mst" target="_blank" rel="noopener noreferrer" title="Mở Thông tin tài khoản trong tab mới để cấp quyền MST, không mất phiên tra cứu">Cấp quyền MST</a>
+       <button id="mstPermissionRequiredClose" type="button" class="outline">Đóng</button>
+      </div>
+     </dialog>
+        <div id="gdtConnectionHelp" class="gdt-connection-help" role="status" hidden>
+          <strong>Máy chủ chưa lấy được CAPTCHA từ cổng Thuế</strong>
+          <p>Không có ảnh thì cũng không thể nhập mã xác nhận thủ công. Bạn có thể thử kết nối lại hoặc kiểm tra trực tiếp cổng Thuế. AutoTax không trừ lượt hóa đơn khi chưa tra cứu thành công.</p>
+          <div class="connection-actions">
+            <button id="retryConnectionBtn" class="outline" type="button">Thử qua máy chủ khác</button>
+            <a href="https://hoadondientu.gdt.gov.vn/" target="_blank" rel="noopener noreferrer" class="outline">Mở cổng Thuế ↗</a>
+          </div>
+        </div>
+        <form id="autotaxTaxCredentialSilo" autocomplete="off" hidden></form>
+        <form id="searchForm" autocomplete="off">
+          <div class="at-query-bar">
+            <div class="at-query-group"><label for="atSelectedMst">Hồ sơ MST</label><button type="button" id="atSelectedMst" class="at-query-control"><span id="atSelectedMstClip"><span id="atSelectedMstText">Chọn hồ sơ MST</span></span></button></div>
+            <div class="at-query-group"><label>Quản lý hồ sơ</label><div class="at-query-pair"><button type="button" id="atManageMst" class="at-query-control">Quản lý MST</button><button type="button" id="atEditCurrentMst" class="at-query-control" disabled>Sửa</button><button type="button" id="atDeleteMst" class="at-query-control">Xóa MST</button></div></div>
+            <div class="at-query-group"><label for="atQueryKind">Loại hóa đơn</label><select id="atQueryKind" class="at-query-control"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option><option value="both">Mua vào + Bán ra</option></select></div>
+            <div class="at-query-group"><label for="atQueryRange">Khoảng thời gian</label><button type="button" id="atQueryRange" class="at-query-control">Chọn khoảng ngày</button></div>
+            <div class="at-query-group at-query-submit"><button type="button" id="searchBtn" class="search-btn" title="Lấy danh sách mới từ cổng Thuế">Tra cứu</button></div>
+          </div>
+          <div hidden id="atQueryState">
+            <select id="mst" name="mst" tabindex="-1"><option value="">MST đã lưu</option></select>
+            <input id="mstFree" type="hidden"><input id="gdtPassword" type="hidden" autocomplete="off">
+            <input id="fromDate" name="fromDate" type="hidden"><input id="toDate" name="toDate" type="hidden">
+            <input type="checkbox" name="kind" value="purchase" checked><input type="checkbox" name="kind" value="sold">
+            <p id="gdtStatus"></p><p id="mstPickerNotice" role="status"></p><p id="captchaStatus" aria-live="polite"></p>
+          </div>
+          <div id="searchStatusBox" class="search-status-box"></div>
+          <div id="captchaBox" class="captcha-row" hidden>
+            <div class="captcha-info"><label for="captchaInput">Nhập CAPTCHA thủ công khi cần</label><span>Chỉ hiện khi AutoTax không nhận dạng được mã. Giữ nguyên chữ hoa/thường.</span></div>
+            <div class="captcha-image-box"><span>Ảnh CAPTCHA</span><img id="captchaImage" alt="Ảnh CAPTCHA từ cổng Thuế" width="172" height="56" hidden></div>
+            <div class="captcha-input-box"><label for="captchaInput">Nhập CAPTCHA</label><input id="captchaInput" type="text" inputmode="text" maxlength="20" placeholder="Nhập mã trên ảnh" autocomplete="off"><button id="reloadCaptcha" type="button" class="outline">Đổi mã ↻</button></div>
+          </div>
+          <p id="captchaConfidenceLite" class="captcha-status" role="status" aria-live="polite" hidden style="margin:8px 0 10px;font-size:12px;line-height:1.5"></p>
+          <div class="progress autotax-terminal" id="progress" aria-live="polite" hidden><div class="autotax-terminal-bar"><span class="autotax-terminal-dots" aria-hidden="true">● ● ●</span><strong>AutoTax / Download Console</strong><span class="spinner" id="downloadConsoleSpinner" aria-hidden="true"></span><span id="downloadConsoleActive" hidden>Đang tải…</span><span id="downloadConsoleDone" class="autotax-console-done" hidden>✓ Đã xong</span><button type="button" id="stopBtn">Dừng</button></div><div id="progressLog" class="autotax-terminal-log" role="log" aria-live="polite" aria-relevant="additions"><div id="progressText" class="autotax-terminal-line">Đang xử lý…</div></div></div>
+          </form>
+        <dialog id="atMstList" class="at-query-dialog" aria-labelledby="atMstListTitle">
+          <div class="at-query-dialog-head"><h2 id="atMstListTitle">Danh sách MST</h2><button type="button" data-at-close="atMstList">Đóng</button></div>
+          <div class="at-query-list-tools"><input type="search" id="atMstFilter" name="at-mst-filter-q" placeholder="Tìm nhanh MST hoặc tên" aria-label="Tìm nhanh MST hoặc tên" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly><button id="atMstAdd" type="button">Thêm MST</button></div>
+          <div id="atMstRows"></div><div class="at-query-pages"><button type="button" id="atMstPrev">Trước</button><span id="atMstPage"></span><button type="button" id="atMstNext">Sau</button></div>
+          <p id="atMstListStatus" role="status" aria-live="polite"></p>
+        </dialog>
+        <dialog id="atMstEdit" class="at-query-dialog at-query-small" aria-labelledby="atMstEditTitle">
+          <h2 id="atMstEditTitle">Sửa hồ sơ MST</h2>
+          <form id="atMstEditForm" autocomplete="off">
+            <div class="at-edit-field"><label for="atEditName">Tên người nộp thuế</label><input id="atEditName" type="text" maxlength="120" autocomplete="organization" placeholder="Tự cập nhật khi đăng nhập cổng Thuế"></div>
+            <div class="at-edit-field"><label for="atEditMst">Mã số thuế</label><input id="atEditMst" type="text" inputmode="numeric" maxlength="13" required></div>
+            <div class="at-edit-field"><label for="atEditPassword">Mật khẩu cổng hóa đơn điện tử</label><div class="at-edit-secret"><input id="atEditPassword" type="text" form="autotaxTaxCredentialSilo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="256" data-at-tax-secret="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" placeholder="Để trống nếu không đổi mật khẩu"><button type="button" id="atEditPasswordToggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div></div>
+            <div class="at-edit-field"><label for="atEditPasswordDate">Ngày nhập / sửa mật khẩu</label><input id="atEditPasswordDate" type="text" readonly aria-describedby="atEditPasswordHelp" placeholder="Tự cập nhật khi lưu mật khẩu"><small id="atEditPasswordHelp">Nhắc đổi mật khẩu sau 80 ngày. Không thay đổi ngày khi chỉ sửa tên NNT. Nếu cổng Thuế không cung cấp ngày đổi gần nhất, hệ thống tính từ ngày bạn lưu mật khẩu.</small></div>
+            <label class="at-query-grant"><input type="checkbox" id="atEditGrant"><span>Cấp quyền sử dụng gói MST và đồng bộ Cloud</span></label><small class="at-mst-cloud">Gói Cloud tính theo tài khoản, không giới hạn số MST: mọi MST được cấp quyền sử dụng đều được lưu và khôi phục XML. Nếu huỷ quyền hoặc xoá MST khỏi danh sách, dữ liệu Cloud của MST đó sẽ bị xoá sau 7 ngày kể từ lúc huỷ; cấp lại trong 7 ngày thì giữ nguyên.</small>
+            <div id="atMstVaultUnlock" class="at-edit-field" hidden><label for="atMstAccountSecret">Xác thực mật khẩu tài khoản AutoTax</label><input id="atMstAccountSecret" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-at-tax-secret="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Mật khẩu AutoTax, không phải mật khẩu MST"><small>Chỉ cần xác thực một lần trên thiết bị để mở kho mã hóa. Không đăng xuất.</small></div>
+            <p id="atMstEditStatus" role="status" aria-live="polite"></p><div class="at-query-actions"><button type="submit" id="atMstSave" class="at-query-red">Lưu hồ sơ</button><button type="button" data-at-close="atMstEdit">Hủy</button></div>
+          </form>
+        </dialog>
+        <dialog id="atMstDelete" class="at-query-dialog at-query-small" aria-labelledby="atMstDeleteTitle"><h2 id="atMstDeleteTitle">Xóa MST</h2><p id="atDeleteQuestion"></p><p id="atDeleteStatus" role="status"></p><div class="at-query-actions"><button type="button" id="atDeleteAgree" class="at-query-red">Đồng ý</button><button type="button" data-at-close="atMstDelete">Hủy</button></div></dialog>
+        <dialog id="atRangeDialog" class="at-query-dialog at-query-range" aria-label="Chọn khoảng thời gian"><div class="at-range-head"><h2>Khoảng thời gian</h2><button type="button" id="atRangeApply" title="Mở ngay hóa đơn đã lưu trên máy/Cloud cho kỳ này">Chọn</button><button type="button" data-at-close="atRangeDialog">Đóng</button><div class="at-range-inputs"><input type="date" id="atRangeFrom" aria-label="Từ ngày"><input type="date" id="atRangeTo" aria-label="Đến ngày"></div></div><div id="atRangePresets"></div><p id="atRangeStatus" role="status"></p></dialog>
+    
+      </section>
+      <section id="results" class="result-card" hidden>
+        <button type="button" id="exportXmlDiagnostic" class="outline" hidden>Tải nhật ký XML</button>
+        <div class="result-head"><div><h2>Kết quả tra cứu</h2><p id="resultSummary"></p></div></div>
+        <p id="localCacheRecoveryLine" aria-live="polite" role="status" hidden></p>
+    
+        <div class="invoice-stats" aria-label="Tổng hợp hóa đơn theo loại">
+          <div><span>Mua vào</span><strong id="purchaseTotal">0 ₫</strong></div>
+          <div><span>Tiền thuế</span><strong id="totalVat">0 ₫</strong></div>
+          <div><span>Bán ra</span><strong id="salesTotal">0 ₫</strong></div>
+          <div><span>Hệ số K (tham khảo)</span><strong id="kRatio">—</strong><small id="kRatioSource" class="k-ratio-source"></small></div>
+        </div>
+        <div class="export-toolbar">
+            <button id="changeOutputFolderWeb" type="button" class="outline">Đổi thư mục lưu tệp</button>
+            <div id="openingStockControl" class="opening-stock-control" hidden>
+                <button id="openingStockToggle" type="button" class="outline" aria-expanded="false">Nhập giá trị tồn kho đầu kỳ</button>
+                <label id="openingStockEditor" hidden for="openingStockInput">Giá trị tồn kho đầu kỳ (đồng)
+                  <input id="openingStockInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Để trống: tồn đầu kỳ = 1">
+                </label>
+                <label for="kIndustry">Nhóm ngành · ngưỡng K tham khảo
+                  <select id="kIndustry"><option value="commerce">Thương mại · cảnh báo K ≥ 2</option><option value="production">Sản xuất · cảnh báo K ≥ 4</option></select>
+                </label>
+                <small id="openingStockHint">Nhập giá trị tồn tại ngày đầu tiên của kỳ tra cứu.</small>
+              </div>
+          <div class="exports">
+             <button id="exportAllZip" type="button" title="Gói tổng hợp theo MST, chỉ tải một ZIP">Tải tất cả thành 1 ZIP</button>
+            <button id="exportExcel" type="button">Tải Excel</button>
+            <button id="exportXml" type="button">Tải XML</button>
+            <button id="exportHtml" type="button">Tải HTML</button>
+            
+            <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF dựng AutoTax. Không dùng PDF Cổng Thuế làm nguồn dự phòng.">Tải PDF</button>
+          </div>
+          <div class="export-inline-options">
+            <select id="visibleKind" aria-label="Chọn loại hóa đơn hiển thị"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select>
+            <button id="resyncInvoices" type="button">Đồng bộ lại hóa đơn</button>
+            <span id="selectionCount" class="selection-count">Đã tick 0/0 · sẽ xuất 0 hóa đơn</span>
+          </div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th><label class="row-select"><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị"><span>Chọn</span></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày phát hành">Ngày phát hành ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Thuế</th><th>Trạng thái</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+        <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
+          <label for="resultPageSize" class="result-page-size-label">Số tờ/trang
+            <select id="resultPageSize" aria-label="Số hóa đơn mỗi trang">
+              <option value="10" selected>10</option><option value="20">20</option><option value="30">30</option>
+            </select>
+          </label>
+          <button type="button" class="outline" id="resultPagePrev">‹ Trang trước</button>
+          <span id="resultPageInfo" aria-live="polite">Trang 1/1</span>
+          <button type="button" class="outline" id="resultPageNext">Trang tiếp ›</button>
+          <button type="button" class="outline" id="clearLocalInvoiceHistory" title="Xóa lịch sử và các tệp XML hóa đơn lưu cục bộ của MST hiện tại; không xóa quyền hoặc lượt sử dụng">Xóa lịch sử hóa đơn</button>
+        </nav>
+        <details id="stockExport" class="stock-export">
+          <summary>Xuất phiếu nhập kho (Tendoo / MISA)</summary>
+          <p>Chỉ áp dụng hóa đơn mua vào thuộc phạm vi xuất bên trên. Dữ liệu danh mục tải trên máy; biểu mẫu nhập kho dùng chung với AutoTax Extension.</p>
+          <div class="stock-grid">
+            <label>Nền tảng<select id="stockPlatform"><option value="tendoo">Tendoo</option><option value="misa">MISA eShop</option></select></label>
+            <div class="stock-sku-config">
+              <button id="stockSkuOpen" type="button" class="outline">Cập nhật file mẫu SKU / Mã hàng</button>
+            </div>
+            <label id="warehouseWrap" hidden>Mã kho MISA (*)<input id="stockWarehouse" placeholder="KHO01" maxlength="60"></label>
+            <label id="stockDocWrap" hidden>Số chứng từ MISA gần nhất (*)<input id="stockLastDoc" placeholder="NK0001" maxlength="50"></label>
+          </div>
+          <div class="stock-actions">
+            <button id="stockDownloadBtn" type="button">Tải phiếu nhập kho ZIP</button>
+            <button id="stockSingleBtn" type="button" class="outline" title="Tải từng phiếu nhập hàng Excel độc lập">Tải riêng từng phiếu</button>
+            <span id="stockStatus" role="status"></span>
+          </div>
+          <div class="stock-map-alert">
+            <button id="stockMapBtn" type="button" class="outline" hidden>Lệch SKU, bấm để liên kết sản phẩm hoặc tạo thêm</button>
+            <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
+          </div>
+        </details>
+      </section>
+      <dialog id="gdtLoginErrorDialog" class="invoice-detail-dialog" aria-labelledby="gdtLoginErrorTitle">
+        <div class="dialog-heading"><h2 id="gdtLoginErrorTitle">Mật khẩu cổng Thuế chưa chính xác</h2><button id="closeGdtLoginError" type="button" class="outline">Đóng</button></div>
+        <p id="gdtLoginErrorText">Cổng Thuế từ chối đăng nhập. Vui lòng nhập lại mật khẩu cho hồ sơ đang chọn.</p>
+      </dialog>
+      <dialog id="invoiceDetailDialog" class="invoice-detail-dialog" aria-labelledby="invoiceDetailTitle">
+        <div class="dialog-heading"><h2 id="invoiceDetailTitle">Chi tiết hóa đơn</h2><button id="closeInvoiceDetail" type="button" class="outline">Đóng</button></div>
+        <p id="invoiceDetailMeta"></p>
+        <div id="invoiceDetailStatus" class="muted"></div>
+        <div class="table-wrap"><table><thead><tr><th>STT</th><th>MST người bán</th><th>Tên người bán</th><th>Mã hàng hóa</th><th>Tên hàng hóa</th><th>Đơn vị tính</th><th>Số lượng</th><th>Thuế suất</th><th>Thành tiền chưa thuế</th><th>Thành tiền gồm thuế</th></tr></thead><tbody id="detailRows"></tbody><tfoot><tr><th colspan="9">Tổng tiền thuế</th><th id="detailTax">—</th></tr><tr><th colspan="9">Tổng tiền hóa đơn</th><th id="detailTotal">—</th></tr></tfoot></table></div>
+      </dialog>
+      <dialog id="issuerPdfDialog" class="stock-map-dialog" aria-labelledby="issuerPdfTitle">
+        <div class="dialog-heading"><h2 id="issuerPdfTitle">Tra PDF gốc từ nhà phát hành</h2><button type="button" class="outline" id="closeIssuerPdf">Đóng</button></div>
+        <p id="issuerPdfMeta">Đang kiểm tra dữ liệu XML/JSON hóa đơn…</p>
+        <div id="issuerPdfStatus" role="status" class="result-help"></div>
+        <div class="stock-grid">
+          <label>Đơn vị cung cấp hóa đơn <input id="issuerPdfName" readonly></label>
+          <label>Mã bảo mật / mã tra cứu <input id="issuerPdfCode" readonly placeholder="Chưa có trong XML"></label>
+        </div>
+        <div class="stock-actions">
+          <a id="issuerPdfLink" class="table-detail-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Mở trang tra cứu nhà phát hành ↗</a>
+          <button id="copyIssuerCode" type="button" class="outline">Sao chép mã tra cứu</button>
+          <button id="copyIssuerDetails" type="button" class="outline">Sao chép thông tin hóa đơn</button>
+          <button id="tryIssuerPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành, tiếp theo PDF nguồn Cổng Thuế, cuối cùng PDF dựng AutoTax nếu thiếu cả hai nguồn">Tải HĐ gốc</button>
+        </div>
+        <div id="issuerPdfHelp" class="result-help">Thông tin thao tác theo nhà phát hành sẽ xuất hiện tại đây.</div>
+        <div class="stock-grid">
+          <label for="issuerPdfFile">PDF đã tải từ cổng nhà phát hành
+            <input id="issuerPdfFile" type="file" accept=".pdf,application/pdf">
+          </label>
+          <div style="align-self:end"><button id="issuerPdfAttach" type="button" disabled>Gắn PDF vào hóa đơn đang chọn</button></div>
+        </div>
+        <p class="result-help">Tệp PDF gắn thủ công chỉ được giữ trong bộ nhớ tab hiện tại; không tải lên Supabase. Khi xuất PDF/ZIP, tệp này được phân loại là <strong>người dùng cung cấp — chưa xác minh nguồn và chữ ký số</strong>. Hãy đối chiếu số hóa đơn và người bán trước khi gắn tệp.</p>
+        <p class="result-help">Nếu nhà phát hành yêu cầu CAPTCHA hoặc xác thực phiên riêng, hãy thao tác trên trang tra cứu chính thức rồi tải PDF về máy. Không dùng bản thể hiện từ cổng Thuế thay cho tệp nhà phát hành.</p>
+        <p class="result-help">Mã tra cứu sẽ chỉ hiển thị khi có dữ liệu nguồn; không tự suy đoán từ số hóa đơn.</p>
+      </dialog>
+      <dialog id="invoiceAuditDialog" class="invoice-detail-dialog invoice-audit-dialog" aria-labelledby="invoiceAuditTitle">
+        <div class="dialog-heading"><h2 id="invoiceAuditTitle">Kiểm tra tính hợp lệ và rủi ro hóa đơn</h2><button id="closeInvoiceAudit" type="button" class="outline">Đóng</button></div>
+        <p id="invoiceAuditMeta"></p>
+        <div id="invoiceAuditStatus" role="status">Đang kiểm tra dữ liệu hóa đơn…</div>
+        <div id="invoiceAuditSummary" class="invoice-audit-summary"></div>
+        <div class="table-wrap"><table><thead><tr><th>Mức độ</th><th>Nội dung đối chiếu</th><th>Kết quả / Điểm cần rà soát</th></tr></thead><tbody id="invoiceAuditRows"></tbody></table></div>
+        <p class="result-help">Đây là đánh giá tự động dựa trên dữ liệu cổng Thuế và phép đối chiếu. Không thay thế xác minh hóa đơn, chữ ký số hoặc kết luận của cơ quan thuế.</p>
+      </dialog>
+      <dialog id="stockSkuDialog" class="stock-sku-dialog" aria-labelledby="stockSkuDialogTitle">
+        <div class="dialog-heading">
+          <h2 id="stockSkuDialogTitle">Cập nhật file mẫu SKU / Mã hàng</h2>
+          <button id="stockSkuCloseTop" type="button" class="outline" aria-label="Đóng">✕</button>
+        </div>
+        <p id="stockSkuState" class="stock-sku-state" role="status">Đang kiểm tra danh mục đã lưu…</p>
+        <p id="stockSkuSelected" class="stock-sku-selected" hidden></p>
+        <input id="stockCatalog" type="file" accept=".xlsx,.csv" hidden>
+        <div class="stock-sku-dialog-actions">
+          <button id="stockSkuChoose" type="button">Cập nhật file mới</button>
+          <button id="stockSkuSave" type="button">Lưu cấu hình</button>
+    
+    
+          <button id="stockSkuClose" type="button" class="outline">Đóng</button>
+        </div>
+        <p class="stock-sku-explainer">Danh mục SKU được lưu mã hóa trên thiết bị, theo tài khoản và MST. Không cần mua thêm gói để liên kết SKU.</p>
+        <p id="stockSkuFeedback" class="stock-sku-feedback" role="status" aria-live="polite" hidden></p>
+      </dialog>
+      <dialog id="skuMapDialog" class="stock-map-dialog" aria-labelledby="skuMapTitle">
+        <div class="dialog-heading sku-map-sticky-head"><h2 id="skuMapTitle">Liên kết lại mã hàng</h2><button type="button" id="closeSkuMap" class="outline" aria-label="Đóng popup liên kết mã hàng">Đóng ✕</button></div>
+        <p>Gõ tên hoặc SKU để chọn sản phẩm trong danh mục. Có thể bỏ qua sản phẩm chưa khớp; file sẽ ghi THIẾU MÃ.</p><input id="stockCatalogReplacement" type="file" accept=".xlsx,.csv" hidden>
+        <div id="skuMapList"></div>
+        <div class="stock-actions"><button id="saveSkuMap" type="button">Liên kết sản phẩm</button><button id="downloadMappedStock" type="button" class="outline">Lưu &amp; xuất ZIP</button><button id="downloadSingleMappedStock" type="button" class="outline">Tải từng tờ nhập hàng</button><button id="stockCatalogUpdate" type="button" style="background:#e60012;color:#fff;border:1px solid #b80010">Cập nhật lại file mẫu SKU</button><button id="stockCreateProductsDialogBtn" type="button" class="outline">Tải File Tạo Thêm Sản Phẩm</button></div>
+      </dialog>
+      <dialog id="invoiceQuotaDialog" class="autotax-quota-dialog" aria-labelledby="invoiceQuotaTitle">
+      <h2 id="invoiceQuotaTitle">Hạn mức tài khoản</h2>
+      <p>Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm</p>
+      <div class="autotax-quota-actions">
+       <a href="/lite/?panel=account" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn gói</a>
+       <button type="button" id="invoiceQuotaClose" class="autotax-quota-close">Đóng</button>
+      </div>
+     </dialog>
+    <dialog id="mstLimitDialog" class="autotax-quota-dialog" aria-labelledby="mstLimitTitle">
+      <h2 id="mstLimitTitle">Hạn mức tài khoản</h2>
+      <p>Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm</p>
+      <div class="autotax-quota-actions">
+       <a href="/lite/?panel=account" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn gói</a>
+       <button type="button" id="mstLimitClose" class="autotax-quota-close">Đóng</button>
+      </div>
+     </dialog>
+     <dialog id="mstPasswordReminder" class="stock-map-dialog">
+      <h2>Đến hạn nhắc đổi mật khẩu cổng Thuế</h2>
+      <p id="mstPasswordReminderText"></p>
+      <p><a href="https://hoadondientu.gdt.gov.vn/" target="_blank" rel="noopener noreferrer">Đổi mật khẩu trên cổng Thuế</a></p>
+      <button id="mstPasswordReminderClose" type="button">Để sau</button>
+     </dialog>
+     <dialog id="kWarningDialog" class="k-warning-dialog" aria-labelledby="kWarningTitle">
+        <h2 id="kWarningTitle">Cảnh báo rủi ro hệ số K</h2>
+        <p id="kWarningText"></p>
+        <label><input type="checkbox" id="disableKPopup"> Tắt popup cảnh báo hệ số K trên trình duyệt này</label>
+        <div class="stock-actions"><button id="closeKWarning" type="button">Đã hiểu</button></div>
+        <small>Hệ số K chỉ để tham khảo, không phải kết luận vi phạm thuế.</small>
+      </dialog>
+      <section class="autotax-guide" aria-labelledby="autotaxGuideTitle">
+        <h2 id="autotaxGuideTitle">Tra cứu hóa đơn điện tử mua vào và bán ra trên AutoTax</h2>
+        <p>AutoTax hỗ trợ tra cứu theo mã số thuế và khoảng thời gian, tổng hợp mua vào, bán ra, tiền thuế và xuất dữ liệu hóa đơn ra Excel, XML, HTML hoặc PDF dựng lại. Việc tải PDF gốc phụ thuộc dữ liệu và phương thức xác thực của nhà phát hành.</p>
+        <p>Chỉ sử dụng tài khoản cổng Thuế mà bạn có quyền truy cập. Gói MST yêu cầu hồ sơ được cấp quyền; gói số tờ áp dụng hạn mức riêng. <a href="/gioi-thieu/">Tìm hiểu AutoTax</a> và <a href="/lite/?panel=plans">xem các gói sử dụng</a>.</p>
+      </section>
+    </main>
+    <script>window.__autotaxRecoveryFromUrl=/type=recovery/.test(location.hash+location.search);</script>
+    
+    <!-- Account flows are accessible without leaving AutoTax Web. -->
+    
+    <dialog id="webSignupDialog" class="web-account-dialog at-signup-dialog" aria-labelledby="webSignupTitle">
+     <form id="webSignupForm">
+      <div class="web-dialog-head"><h2 id="webSignupTitle">Đăng ký AutoTax</h2><button type="button" data-web-close="webSignupDialog" aria-label="Đóng">✕</button></div>
+      <div class="at-signup-field"><label for="webSignupName">Tên người dùng *</label><input id="webSignupName" required type="text" minlength="2" maxlength="100" autocomplete="name" placeholder="Tên hiển thị"></div>
+      <div class="at-signup-field"><label for="webSignupUsername">Tên đăng nhập *</label><input id="webSignupUsername" type="text" required minlength="4" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Ví dụ: nguyenvana" pattern="[a-z][a-z0-9]{3,31}"></div>
+      <div class="at-signup-field at-signup-field--email"><label for="webSignupEmail">Địa chỉ email *</label><input id="webSignupEmail" required type="email" autocomplete="email" placeholder="ten@gmail.com"></div>
+      <div class="at-signup-field"><label for="webSignupPassword">Mật khẩu AutoTax *</label><input id="webSignupPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"></div>
+      <div class="at-signup-field"><label for="webSignupConfirm">Xác nhận mật khẩu *</label><input id="webSignupConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"></div>
+      <p class="autotax-identity-hint" role="note">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</p>
+      <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
+      <div class="web-dialog-actions"><button id="webSignupSubmit" type="submit">Tạo tài khoản</button><button type="button" data-web-close="webSignupDialog" class="outline">Quay lại</button></div>
+     </form>
+    </dialog>
+    <dialog id="webForgotDialog" class="web-account-dialog" aria-labelledby="webForgotTitle">
+     <form id="webForgotForm">
+      <div class="web-dialog-head"><h2 id="webForgotTitle">Quên mật khẩu</h2><button type="button" data-web-close="webForgotDialog" aria-label="Đóng">✕</button></div>
+      <label for="webForgotEmail">Email đã đăng ký (không dùng username)</label><input id="webForgotEmail" type="email" required autocomplete="email">
+      <p id="webForgotStatus" class="web-dialog-status" hidden role="status"></p>
+      <div class="web-dialog-actions"><button id="webForgotSubmit" type="submit">Gửi email reset</button><button type="button" data-web-close="webForgotDialog" class="outline">Đóng</button></div>
+     </form>
+    </dialog>
+    <dialog id="webResetSentDialog" class="web-account-dialog" aria-label="Kiểm tra email">
+     <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. Nếu email có tài khoản, liên kết đặt lại mật khẩu sẽ được gửi tới hộp thư (hãy kiểm tra cả thư mục Spam).</p>
+     <p>Thông báo tự đóng sau 10 giây.</p><button id="webResetSentClose" type="button">Đóng</button>
+    </dialog>
+    <dialog id="webNewPasswordDialog" class="web-account-dialog" aria-labelledby="webNewPasswordTitle">
+     <form id="webNewPasswordForm">
+      <div class="web-dialog-head"><h2 id="webNewPasswordTitle">Đặt mật khẩu mới</h2><button type="button" data-web-close="webNewPasswordDialog" aria-label="Đóng">✕</button></div>
+      <label for="webNewPassword">Mật khẩu mới</label><input id="webNewPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+      <label for="webNewPasswordConfirm">Nhập lại mật khẩu mới</label><input id="webNewPasswordConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+      <p id="webNewPasswordStatus" class="web-dialog-status" hidden role="status"></p>
+      <div class="web-dialog-actions"><button id="webNewPasswordSave" type="submit">Đổi mật khẩu</button><button type="button" data-web-close="webNewPasswordDialog" class="outline">Đóng</button></div>
+     </form>
+    </dialog>
+    <dialog id="webProfileDialog" class="web-account-dialog" aria-labelledby="webProfileTitle">
+     <form id="webProfileForm">
+      <div class="web-dialog-head"><h2 id="webProfileTitle">Cập nhật thông tin</h2><button type="button" data-web-close="webProfileDialog" aria-label="Đóng">✕</button></div>
+      <div class="web-profile-avatar"><img id="webProfileAvatar" src="/assets/autotax-favicon-browser-light-v14.png?v=20261123-avatar-r28" alt="Ảnh đại diện" width="54" height="54"><label for="webProfileAvatarFile">Thay ảnh đại diện</label><input id="webProfileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+      <label for="webProfileName">Tên người dùng</label><input id="webProfileName" type="text" required minlength="2" maxlength="100">
+      <label for="webProfileUsername">User đăng nhập (không thể thay đổi)</label><input id="webProfileUsername" type="text" readonly disabled aria-readonly="true" autocomplete="off" spellcheck="false" title="User đăng nhập cố định từ khi đăng ký">
+      <label for="webProfileEmail">Email đăng ký (không thay đổi)</label><input id="webProfileEmail" type="email" readonly>
+      <label for="webProfileOld">Mật khẩu cũ (để trống nếu không đổi)</label><input id="webProfileOld" type="password" autocomplete="current-password">
+      <label for="webProfileNew">Mật khẩu mới</label><input id="webProfileNew" type="password" minlength="8" autocomplete="new-password">
+      <p id="webProfileStatus" class="web-dialog-status" hidden role="status"></p>
+      <div class="web-dialog-actions"><button id="webProfileSave" type="submit">Lưu</button><button type="button" data-web-close="webProfileDialog" class="outline">Đóng</button></div>
+     </form>
+    </dialog>
+    
+    <script src="/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1"></script>
+    <script src="../auth-extension-bridge.js?v=20261203-login-settings2"></script>
+    <script src="../account-flow.js?v=20261125-r125"></script>
+    <script src="../web/account-modal.js?v=20261203-auth-simple6"></script>
+    <script src="../web/zip.js?v=20261118zip12"></script>
+    
+    
+    <script src="../web/issuer-portals.js?v=20261118registry9"></script>
+    <script src="../web/hddt-api.js?v=20261129-pdf-receipt1"></script>
+    
+    <script src="../web/tendoo-import.js?v=20261124-local-r75"></script>
+    <script src="../web/stock-cache.js?v=20261124-local-r75"></script>
+    <script src="../mst-sync.js?v=20261129-session-fast"></script>
+    
+    <script src="../web/vault.js?v=20261126-r130"></script>
+    <script src="../web/invoice-cache-v120.js?v=20261128-qa13-enrich"></script>
+    <script src="../member-cache-reset-v122.js?v=1127cache"></script>
+    <script src="/profile-credential.js?v=20261126-r131"></script>
+    <script src="/web/query-controls-v1.js?v=20261129-cloudsummary"></script>
+    <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
+    <script src="../web/pdf-stack-v1.js?v=20261201-pdfnotice2"></script>
+    <script src="../web/lazy-modules-v130.js?v=20261129-excel-parentchild1"></script>
+    <script src="../web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+    <script src="../web/web.js?v=20261203-sidebar1"></script>
+    
+    <script src="../web/web-results.js?v=20261128-qa13-enrich"></script>
+    <script src="../dialog-lock-v122.js?v=20261128-r138c"></script>
+    <script src="../password-toggle.js?v=20261128-r138"></script>
+    <script src="../lite/lite.js?v=20261127-range-choose"></script><script src="../release-notice-v128.js?v=20261111cost1"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
+     <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
+     <p id="invoicePdfPreviewMeta">Đây là bản dựng</p>
+     <p id="invoicePdfPreviewStatus" role="status" aria-live="polite">Đang chuẩn bị xem PDF…</p>
+     <div id="invoicePdfCanvasPages" aria-label="Các trang PDF được hiển thị dưới dạng ảnh" hidden></div>
+     <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
+    </dialog>
+    <script src="/site-footer-v124.js?v=20261121-ux23"></script>
+    <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
+    <script src="/web/premium-shell-v2.js?v=20261203-sidebar1"></script>
+    <script src="/web/pricing-native-v12.js?v=20261203-sidebar1"></script>
+    
+    
+     
+     <script src="/web/sidebar-avatar-v24.js?v=20261203-login-settings2"></script>
+    <link rel="stylesheet" href="/web/r138-layout-v1.css?v=20261128-sidebar-packages">
+    </body></html>
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/navigation-pricing-v14.test.mjs:48:9)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: standalone HĐĐT page restored to white/red Tendoo
+ok 89 - standalone HĐĐT page restored to white/red Tendoo
+  ---
+  duration_ms: 1.064911
+  type: 'test'
+  ...
+# Subtest: no business PDF or Supabase behavior changed in scope
+ok 90 - no business PDF or Supabase behavior changed in scope
+  ---
+  duration_ms: 36.654397
+  type: 'test'
+  ...
+# Subtest: 25 concurrent package-card refreshes share one SQL RPC; 30s UI TTL
+not ok 91 - 25 concurrent package-card refreshes share one SQL RPC; 30s UI TTL
+  ---
+  duration_ms: 14.638539
+  type: 'test'
+  location: '/workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:21:1'
+  failureType: 'testCodeFailure'
+  error: '$ is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    eval (eval at make (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:14:9), <anonymous>:30:25)
+    make (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:18:15)
+    TestContext.<anonymous> (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:25:14)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: Empty lists are valid, network errors never poison future refreshes
+not ok 92 - Empty lists are valid, network errors never poison future refreshes
+  ---
+  duration_ms: 1.023468
+  type: 'test'
+  location: '/workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: '$ is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    eval (eval at make (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:14:9), <anonymous>:30:25)
+    make (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:18:15)
+    TestContext.<anonymous> (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:49:14)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: Package catalog cache never caches personal rights or determines checkout pricing
+not ok 93 - Package catalog cache never caches personal rights or determines checkout pricing
+  ---
+  duration_ms: 1.360644
+  type: 'test'
+  location: '/workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:66:1'
+  failureType: 'testCodeFailure'
+  error: 'Personal DATA365 state must always use its separate account-scoped check'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    /* AutoTax V3.2 customer portal. Shares the same Supabase Auth + RPCs as the Chrome extension. */
+    "use strict";
+    // The workspace owns the session and the Add-on relay.
+    const client=window.AutoTaxSharedClient;
+    if(client)(()=>{
+    const AUTOTAX_RUNTIME_CONTRACT=window.AutoTaxContract;
+    const BASE=AUTOTAX_RUNTIME_CONTRACT?.supabase.url||"https://lggtdlxztweyyzdcjkbg.supabase.co";
+    const PUBLIC_KEY=AUTOTAX_RUNTIME_CONTRACT?.supabase.publishableKey||"sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn";
+    window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
+     const {data:{session}}=await client.auth.getSession();
+     return {userId:session?.user?.id,token:session?.access_token};
+    });
+    const $=id=>document.getElementById(id);
+    $("paymentArea").append($("paymentCheckoutLayout").content.cloneNode(true));
+    const vnDate=value=>value?new Date(value).toLocaleDateString("vi-VN"):"—";
+    const vnMoney=value=>Number(value||0).toLocaleString("vi-VN")+" đ";
+    const mstExpiryText=mst=>mst?.nearest_expiry?
+      ("MST cá nhân: "+Number(mst.expiring_quantity||0)+" MST hết hạn gần nhất vào "+vnDate(mst.nearest_expiry)+
+       " · Hạn xa nhất: "+vnDate(mst.farthest_expiry)):
+      "MST cá nhân: hiện chưa có gói MST còn hiệu lực.";
+    const DUP_EMAIL="Email đã tồn tại.";
+    const accountFlow=window.AutoTaxAccountFlow;
+    let state=null,ordersWatch=null,paymentCloseTimer=null,checking=false;
+    let paymentSuccessTimer=null,paymentSuccessTick=null;
+    function closePaymentSuccess(){if(paymentSuccessTimer)clearTimeout(paymentSuccessTimer);if(paymentSuccessTick)clearInterval(paymentSuccessTick);paymentSuccessTimer=null;paymentSuccessTick=null;const d=$('paymentSuccessDialog');if(d?.open)d.close();}
+    function showPaymentSuccess(){const d=$('paymentSuccessDialog');if(!d)return;closePaymentSuccess();d.showModal();const until=Date.now()+5000;const label=$('paymentSuccessAutoClose');const tick=()=>{if(label)label.textContent='Tự đóng sau '+Math.max(0,Math.ceil((until-Date.now())/1000))+' giây';};tick();paymentSuccessTick=setInterval(tick,500);paymentSuccessTimer=setTimeout(closePaymentSuccess,5000);}
+    
+    let lastQuotaSnapshot='',quotaProbeBusy=false;
+    // Compare only entitlement facts, never volatile auth refresh timestamps.
+    function entitlementSnapshot(license){
+     if(!license)return '';
+     const keys=['mode','usage_mode','active_mode','selected_mode','allowed',
+      'packages','can_reread_charged_invoices','share_profiles',// A leader can swap/revoke shared MST rights without changing quota totals.
+      // Entitlement snapshots must detect that permission change and refresh UI.
+      'trial_used','trial_expires_at','ever_had_package'];
+     return JSON.stringify(keys.map(key=>license[key]??null));
+    }
+    let adminRoleCheckedUser='',adminRoleCheckedAt=0,adminRoleRequest=0;
+    const EXTENSION_FOLDER_URL='https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF';
+    async function refreshExtensionDownloadLink(){
+     const a=$('extensionDownloadBtn');if(!a)return;
+     a.href=EXTENSION_FOLDER_URL;a.target='_blank';a.rel='noopener noreferrer';
+     a.removeAttribute('aria-disabled');a.textContent='Tải Extension Chrome';
+    }
+    function setAdminVisibility(show){
+     for(const id of ['adminLink','adminFooterLink']){
+      const el=$(id);if(el)el.hidden=!show;
+     }
+    }
+    async function refreshAdminVisibility(userId){
+     if(!userId){adminRoleCheckedUser='';adminRoleCheckedAt=0;++adminRoleRequest;setAdminVisibility(false);return}
+     if(adminRoleCheckedUser===userId&&Date.now()-adminRoleCheckedAt<60000)return;
+     setAdminVisibility(false);
+     const request=++adminRoleRequest;
+     adminRoleCheckedUser=userId;
+     try{
+      const {data,error}=await client.rpc('addon_is_admin');
+      if(request!==adminRoleRequest)return;
+      const {data:{session}}=await client.auth.getSession();
+      if(request!==adminRoleRequest||session?.user?.id!==userId)return;
+      setAdminVisibility(!error&&data===true);
+      adminRoleCheckedAt=Date.now();
+     }catch(error){if(request===adminRoleRequest){setAdminVisibility(false);adminRoleCheckedAt=0;console.warn('Không xác minh được quyền admin:',error.message)}}
+    }
+    let paymentCountdownTimer=null,paymentChannel=null,paymentOrder=null;
+    let paymentCreating=false,paymentRequestEpoch=0;
+    let paymentStatusPromise=null,postExpiryTimer=null;
+    const uniqueSharedMsts=license=>[...new Map((Array.isArray(license?.share_profiles)?license.share_profiles:[]).filter(p=>p.shared_readonly===true&&p.mst).map(p=>[String(p.mst),p])).values()];
+    const displayMstCapacity=license=>{
+     const own=Math.max(0,Number(license?.packages?.mst?.active_quantity)||0),shared=uniqueSharedMsts(license).length;
+     return {own,shared,total:own+shared,label:(own+shared).toLocaleString('vi-VN')+' MST'+(shared?' ('+own+' cá nhân + '+shared+' chia sẻ)':'')};
+    };
+    function showMessage(text,bad=false,target="accountMessage"){
+     const el=$(target);el.textContent=text;el.hidden=!text;el.classList.toggle("error",bad);
+    }
+    function isPendingV32Backend(error){
+     const message=String(error?.message||error||"");
+     return String(error?.code||"")==="PGRST202" ||
+       /could not find the function|schema cache|function .* does not exist/i.test(message);
+    }
+    function prettyError(error){
+     const code=String(error?.code||"");
+     const msg=String(error?.message||error||"Không xác định");
+     const known={
+      trial_email_already_used:"Email này đã sử dụng quyền dùng thử. Vui lòng mua gói để tiếp tục.",
+      trial_mst_already_used:"MST này đã từng dùng thử ở tài khoản khác. Bạn có thể mua gói để sử dụng.",
+      existing_package_account_not_eligible_for_trial:"Tài khoản này đã từng nhận gói, không thể đăng ký dùng thử.",
+      mst_capacity_reached:"Bạn đã hết hạn mức. Vui lòng chọn gói phù hợp",
+      mst_not_whitelisted:"MST này chưa được cấp quyền tra cứu bằng gói MST. Hãy tick chọn rồi bấm Cấp quyền ở danh sách hồ sơ.",
+      mst_profile_not_saved:"Có MST chưa được lưu trong hồ sơ. Vui lòng thêm hồ sơ trước khi cấp quyền.",
+      mst_unlink_requires_active_package:"Gói MST đã hết hạn, chỉ admin mới có quyền gỡ MST.",
+      trial_mst_not_reserved:"MST chưa được đăng ký dùng thử hợp lệ.",
+      invoice_mode_not_selected:"Vui lòng chọn chế độ sử dụng hóa đơn.",
+      invalid_mst:"MST phải có 10, 12 hoặc 13 chữ số (chi nhánh dạng 10-001)."
+     };
+     return known[code]||known[msg]||accountFlow.message(error);
+    }
+    const isAuthSessionError=error=>/Auth session missing|JWT expired|Invalid Refresh Token|refresh token not found/i.test(String(error?.message||error||''));
+    async function rpc(name,args={}){
+     let {data,error}=await client.rpc(name,args);
+     if(error&&isAuthSessionError(error)){
+      // Check the browser session first; retry a protected RPC only once.
+      const current=await client.auth.getSession();
+      if(current.error||!current.data?.session)throw Error('Phiên đăng nhập AutoTax đã hết hạn. Vui lòng đăng nhập lại.');
+      const refreshed=await client.auth.refreshSession();
+      if(refreshed.error||!refreshed.data?.session)throw Error('Phiên đăng nhập AutoTax đã hết hạn. Vui lòng đăng nhập lại.');
+      ({data,error}=await client.rpc(name,args));
+     }
+     if(error)throw error;
+     return data;
+    }
+    function addText(node,tag,value,className=""){
+     const element=document.createElement(tag);
+     element.textContent=value??"";
+     if(className)element.className=className;
+     node.append(element);
+     return element;
+    }
+    function setBusy(id,flag){$(id).disabled=!!flag}
+    function qrFallbackLink(image,url){
+     let link=image.nextElementSibling;
+     if(!link?.classList?.contains('at-qr-fallback')){
+      link=document.createElement('a');link.className='at-qr-fallback';
+      link.rel='noopener noreferrer';link.target='_blank';
+      link.textContent='Mở mã QR trong tab mới';
+      image.after(link);
+     }
+     try{
+      const parsed=new URL(url);
+      if(parsed.protocol!=='https:'||parsed.hostname!=='img.vietqr.io')throw Error('invalid_qr_host');
+      link.href=parsed.href;link.hidden=false;
+     }catch{link.removeAttribute('href');link.hidden=true}
+    }
+    function hideQrFallback(image){
+     const link=image.nextElementSibling;
+     if(link?.classList?.contains('at-qr-fallback'))link.hidden=true;
+    }
+    // One provider-independent QR image service for every AutoTax checkout.
+    async function saveQrImage(image,filename){
+     const src=image?.src;
+     if(!src||image.hidden)throw Error('Không có ảnh QR hợp lệ để tải.');
+     const url=new URL(src);
+     if(url.protocol!=='https:'||url.hostname!=='img.vietqr.io')
+      throw Error('Nguồn QR không hợp lệ.');
+     const res=await fetch(url.href,{mode:'cors',cache:'no-store'});
+     if(!res.ok)throw Error('Không tải được ảnh QR.');
+     const blob=await res.blob();
+     if(!blob.type.startsWith('image/'))throw Error('Máy chủ không trả ảnh.');
+     const objectUrl=URL.createObjectURL(blob);
+     try{
+      const link=document.createElement('a');link.href=objectUrl;link.download=filename;
+      document.body.append(link);link.click();link.remove();
+     }finally{setTimeout(()=>URL.revokeObjectURL(objectUrl),15000)}
+    }
+    window.AutoTaxSharedQr=Object.freeze({qrFallbackLink,hideQrFallback,saveQrImage});
+    function showPaymentActionStatus(message=""){
+     const status=$("paymentActionStatus");
+     status.textContent=message;status.hidden=!message;
+    }
+    function closePayment(){
+     const ownerPopup=$("paymentArea");
+     if(ownerPopup?.dataset.atCheckoutOwner==='tendoo365')
+      ownerPopup.dispatchEvent(new Event('autotax:close-shared-checkout'));
+     ++paymentRequestEpoch;
+     $("paymentQrLoading").hidden=true;
+     $("paymentCountdown").closest('[role="timer"]').hidden=true;
+     const qr=$("paymentQr");qr.onload=null;qr.onerror=null;qr.hidden=true;hideQrFallback(qr);
+     $("downloadPaymentQr").disabled=true;
+     $("checkPaymentBtn").disabled=true;
+     $("paymentCouponStatus").textContent="";
+     showPaymentActionStatus();
+     if(ordersWatch)clearInterval(ordersWatch);
+     if(paymentCloseTimer)clearTimeout(paymentCloseTimer);
+     if(paymentCountdownTimer)clearInterval(paymentCountdownTimer);
+     if(postExpiryTimer)clearTimeout(postExpiryTimer);
+     if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
+     ordersWatch=null;paymentCloseTimer=null;paymentCountdownTimer=null;postExpiryTimer=null;
+     paymentOrder=null;
+     const popup=$("paymentArea");
+     if(popup.open)popup.close();
+     popup.hidden=true;
+     delete popup.dataset.atCheckoutOwner;
+     $("paymentQr").removeAttribute("src");
+     $("paymentCouponCode").disabled=false;
+     $("applyPaymentCoupon").disabled=false;
+    }
+    async function refresh(){
+     if(checking)return;
+     checking=true;
+     const dashboard=$('dashboard'),waiting=$('accountSessionPending');
+     if(dashboard.hidden){
+      waiting.textContent='Đang tải thiết lập tài khoản…';
+      waiting.hidden=false;
+     }
+     try{
+      if(window.AutoTaxAuthBridgeReady)await window.AutoTaxAuthBridgeReady.catch(()=>{});
+      const initial=await client.auth.getSession();
+      if(initial.error)throw initial.error;
+      let session=initial.data.session;
+      if(!session)return;
+      // A refresh already completed in the workspace can replace the credential
+      // while this request is pending. Verify that newer credential at most once.
+      let proof;
+      for(let attempt=0;attempt<2;attempt++){
+       proof=await window.AutoTaxFreshLogin.verify(session);
+       const current=await client.auth.getSession();
+       if(current.error)throw current.error;
+       const latest=current.data.session;
+       if(latest?.user?.id!==session.user.id)return;
+       if(latest.access_token===session.access_token)break;
+       if(attempt===1)return;
+       session=latest;
+      }
+      const {data:userResult,error:userError}=proof;
+      if(userError)throw userError;
+      if(session.user.email){try{localStorage.setItem('autotax_recent_email',session.user.email)}catch{}}
+      if(!userResult?.user)throw Error('Chưa xác minh được tài khoản. Vui lòng thử lại.');
+      if(userResult.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi trong lúc đồng bộ. Vui lòng tải lại thông tin.');
+      const forceChange=!!(userResult?.user||session?.user)?.app_metadata?.autotax_force_password_change;
+      $('dashboard').classList.toggle('autotax-force-password',forceChange);
+      preparePackageView(session.user.id);
+      dashboard.hidden=false;waiting.hidden=true;
+      const forceDialog=$('forcedPasswordDialog');
+      if(forceChange){
+       $('passwordPanel').hidden=true;
+       if(!forceDialog.open){
+        $('forcedPasswordNew').value='';
+        $('forcedPasswordConfirm').value='';
+        $('forcedPasswordError').hidden=true;
+        forceDialog.showModal();
+       }
+      }else if(forceDialog.open)forceDialog.close();
+      void refreshAdminVisibility(session.user.id);
+      void refreshExtensionDownloadLink();
+      $("userEmail").textContent=session.user.email||"";
+      if(document.documentElement.dataset.atEmbeddedPanel!=='account')return;
+      // The server-side entitlements RPC already persists an automatic mode
+      // switch in addon_usage_modes. Calling set_usage_mode and re-fetching here
+      // added two sequential network round trips on EVERY login or account refresh.
+      const entitlement=await rpc("autotax_my_entitlements_v118");
+      const latest=await client.auth.getSession();
+      if(latest.error)throw latest.error;
+      if(latest.data.session?.user?.id!==session.user.id)return;
+      const license=entitlement;
+      const modeChoice=accountFlow.quotaModes(license);
+      const hasInvoice=Number(license.packages?.invoice?.purchased||0)>0||
+        modeChoice.invoiceUsable||!!license.can_reread_charged_invoices;
+      const hasMst=modeChoice.mstUsable;
+      const canInvoice=modeChoice.invoiceUsable;
+      const canMst=modeChoice.mstUsable;
+      state=license;
+      const invoice=license.packages?.invoice||{};
+      const mst=license.packages?.mst||{};
+      const shareProfiles=uniqueSharedMsts(license);
+      const invRemaining=Number(invoice.remaining||0);
+      const invTotal=Number(invoice.purchased||0);
+      const mstCapacity=Number(mst.active_quantity||0);
+      const selected=modeChoice.selected;
+      $("licenseTitle").textContent=selected==="invoice"&&invRemaining===0&&license.can_reread_charged_invoices?
+        "Hết lượt mới · được đọc lại hóa đơn cũ":license.allowed?"":
+        shareProfiles.length?"Đã nhận MST chia sẻ":"Chưa có gói hiệu lực";
+      $("licenseTitle").hidden=!!license.allowed&&!(selected==="invoice"&&invRemaining===0&&license.can_reread_charged_invoices);
+      $("invoiceBalance").textContent=invRemaining.toLocaleString("vi-VN")+" / "+invTotal.toLocaleString("vi-VN");
+      $("mstCapacity").textContent=displayMstCapacity(license).label;
+      $("mstExpiry").textContent=mstExpiryText(mst);
+      $("rereadNote").hidden=!license.can_reread_charged_invoices;
+      const modeCounts={invoice:Number(invoice.remaining||0),mst:Number(mst.active_quantity||0)+shareProfiles.length};
+      const spendableInvoice=modeCounts.invoice>0,spendableMst=modeCounts.mst>0;
+      const selectedCard=$(selected==='invoice'?'invoicePlanCard':'mstPlanCard');
+      const otherCard=$(selected==='invoice'?'mstPlanCard':'invoicePlanCard');
+      for(const card of [selectedCard,otherCard])card.classList.remove('is-selected-mode','is-other-mode');
+      selectedCard.classList.add('is-selected-mode');otherCard.classList.add('is-other-mode');
+      // Appearance only; entitlement totals remain server-authoritative.
+      $('invoicePlanCard').classList.toggle('is-exhausted',!spendableInvoice);
+      $('mstPlanCard').classList.toggle('is-exhausted',!spendableMst);
+      selectedCard.setAttribute('aria-current','true');otherCard.removeAttribute('aria-current');
+      const trialEnds=Date.parse(license.trial_expires_at||'');
+      $("trialStatus").textContent=Number.isFinite(trialEnds)&&trialEnds>Date.now()?"Dùng thử 7 ngày đã tự động kích hoạt · Hạn đến "+vnDate(license.trial_expires_at):"";
+      await loadUnifiedPackages(session.user.id);
+      lastQuotaSnapshot=entitlementSnapshot(license);
+      if($("accountMessage").textContent.includes("Chưa đồng bộ được dữ liệu Supabase V3.2"))showMessage("");
+     }catch(error){
+      const authProblem=isAuthSessionError(error)||
+        /Phiên đăng nhập AutoTax đã hết hạn/i.test(String(error?.message||''));
+      if(authProblem){
+       // A temporary RPC/JWT failure does not mean that the user signed out.
+       // Only redirect if Supabase can confirm the session really disappeared.
+       const current=await client.auth.getSession().catch(e=>({data:null,error:e}));
+       if(!current.error&&!current.data?.session)dashboard.hidden=true;
+       showMessage('Tạm thời chưa xác minh được phiên đăng nhập. Vui lòng thử lại sau hoặc đăng nhập lại nếu phiên đã hết hạn.',true);
+       return;
+      }
+      // Background/transient failures should not blank the existing dashboard.
+      if(!state){
+       $("packageList").replaceChildren(...packageSpecialCards());
+       failPackageView();
+      }
+      if(isPendingV32Backend(error)){
+       if(!state)$("licenseTitle").textContent="Đang chuyển đổi sang AutoTax V3.2";
+       showMessage("Hệ thống cấp phép V3.2 chưa được triển khai trên Supabase. Đăng nhập vẫn hoạt động, nhưng mua gói, dùng thử và kích hoạt mã sẽ chỉ mở sau khi quản trị cập nhật SQL.",true);
+      }else{
+       showMessage("Chưa đồng bộ được dữ liệu Supabase V3.2: "+prettyError(error),true);
+      }
+     }finally{
+      checking=false;
+      const waiting=$('accountSessionPending');
+      if(waiting){
+       waiting.hidden=!dashboard.hidden;
+       if(!waiting.hidden){
+        waiting.textContent='Chưa tải được thiết lập tài khoản. ';
+        const retry=addText(waiting,'button','Thử lại');
+        retry.type='button';retry.addEventListener('click',()=>void refresh(),{once:true});
+       }
+      }
+     }
+    }
+    const mstPackageCodes=new Set();
+    function chooseMstPurchaseMode(packageCode){
+     const dialog=$('mstPurchaseModeDialog');
+     const active=Number(state?.packages?.mst?.active_quantity||0);
+     const quantity=Number(mstPackageMeta.get(packageCode)?.quantity||0);
+     const days=Number(mstPackageMeta.get(packageCode)?.validity_days||365);
+     const combo=Boolean(mstPackageMeta.get(packageCode)?.is_combo);
+     const renew=Math.min(active,quantity),newSlots=Math.max(0,quantity-renew);
+     $('mstPurchaseModeDescription').textContent='Gói '+packageCode+' · '+quantity+' MST · '+days+' ngày.';
+     $('mstPurchaseModePreview').textContent=combo?
+       ('Đây là gói Combo kết hợp MST và lượt hóa đơn. Gói Combo giữ quy tắc tăng số lượng như cũ.'):
+       active>0?
+       ('Hiện có '+active+' MST cá nhân. Nếu tăng thời gian: tối đa '+renew+
+        ' MST đang dùng được gia hạn thêm '+days+' ngày từ ngày hết hạn cũ; '+
+        newSlots+' MST mới (nếu có) nhận '+days+' ngày từ lúc thanh toán.'):
+       ('Chưa có MST cá nhân còn hạn. Chọn Tăng số lượng dùng để thêm '+quantity+' MST.');
+     const duration=$('mstPurchaseDuration');
+     duration.disabled=active<1||combo;
+     duration.title=combo?'Gói Combo không áp dụng gia hạn MST theo thời gian':
+       active<1?'Chưa có MST đang còn hạn để gia hạn':'Ưu tiên cộng ngày cho MST hiện có';
+     return new Promise(resolve=>{
+      let settled=false;
+      const finish=mode=>{if(settled)return;settled=true;dialog.close();cleanup();resolve(mode)};
+      const onQty=()=>finish('capacity'),onDuration=()=>finish('duration'),onCancel=()=>finish(null),onClose=()=>finish(null);
+      const cleanup=()=>{
+       $('mstPurchaseQuantity').removeEventListener('click',onQty);
+       $('mstPurchaseDuration').removeEventListener('click',onDuration);
+       $('mstPurchaseCancel').removeEventListener('click',onCancel);
+       dialog.removeEventListener('cancel',onClose);
+       dialog.removeEventListener('close',onClose);
+      };
+      $('mstPurchaseQuantity').addEventListener('click',onQty);
+      duration.addEventListener('click',onDuration);
+      $('mstPurchaseCancel').addEventListener('click',onCancel);
+      dialog.addEventListener('cancel',onClose);
+      dialog.addEventListener('close',onClose);
+      dialog.showModal();
+     });
+    }
+    // Public package catalog: UI-only, short-lived and independent of account rights.
+    // Server-side order creation remains authoritative for price, availability,
+    // discounts and activation. Never use these cached rows to authorize a purchase.
+    const PACKAGE_CATALOG_UI_TTL_MS=30000;
+    let packageCatalogUiRows=null,packageCatalogUiPending=null,packageCatalogUiExpiresAt=0;
+    function clearPackageCatalogUiCache(){
+     packageCatalogUiRows=null;packageCatalogUiPending=null;packageCatalogUiExpiresAt=0;
+    }
+    async function packageCatalogForUi(){
+     if(packageCatalogUiPending)return packageCatalogUiPending;
+     if(Array.isArray(packageCatalogUiRows)&&Date.now()<packageCatalogUiExpiresAt)
+      return packageCatalogUiRows;
+     let pending;
+     pending=Promise.resolve().then(()=>rpc("addon_list_packages")).then(rows=>{
+      if(!Array.isArray(rows))throw Error('Danh sách gói không hợp lệ.');
+      if(packageCatalogUiPending===pending){
+       packageCatalogUiRows=rows;
+       packageCatalogUiExpiresAt=Date.now()+PACKAGE_CATALOG_UI_TTL_MS;
+       packageCatalogUiPending=null;
+      }
+      return rows;
+     }).catch(error=>{
+      if(packageCatalogUiPending===pending)clearPackageCatalogUiCache();
+      throw error;
+     });
+     packageCatalogUiPending=pending;
+     return pending;
+    }
+    // One presentation factory for all purchasable catalog cards; payment remains server-specific.
+    const tendooPackageCard=$('tendoo365SaleContainer');
+    const cloudPackageCard=$('cloudPackagePanel');
+    const packageLoadStatus=$('packageLoadStatus');
+    const packageGrid=$('packageList');
+    const cloudInUnifiedGrid=!!(packageLoadStatus&&cloudPackageCard?.parentElement===packageGrid);
+    const packageSpecialCards=()=>[tendooPackageCard,cloudInUnifiedGrid?cloudPackageCard:null].filter(Boolean);
+    let packageViewOwner='',packageViewEpoch=0;
+    function preparePackageView(owner){
+     if(!packageLoadStatus||packageViewOwner===owner)return;
+     packageViewOwner=owner;++packageViewEpoch;
+     packageGrid.hidden=true;packageGrid.setAttribute('aria-busy','true');
+     packageLoadStatus.hidden=false;packageLoadStatus.textContent='Đang tải danh sách gói…';
+     packageGrid.replaceChildren(...packageSpecialCards());
+     packageRenderKey='';
+     if(cloudPackageCard){cloudPackageCard.hidden=true;$('cloudPackageOffers').replaceChildren();$('cloudPackageOffers').hidden=true;}
+    }
+    function failPackageView(){
+     if(!packageLoadStatus||!packageGrid.hidden)return;
+     packageGrid.setAttribute('aria-busy','false');
+     packageLoadStatus.hidden=false;packageLoadStatus.textContent='Chưa tải được danh sách gói. Mở lại trang hoặc tải lại để thử.';
+    }
+    function waitTendooCatalogLoader(){
+     if(!tendooPackageCard)return Promise.resolve(null);
+     if(window.AutoTaxLoadTendooCatalog)return Promise.resolve(window.AutoTaxLoadTendooCatalog);
+     return new Promise(resolve=>{
+      let timer;
+      const finish=()=>{clearTimeout(timer);document.removeEventListener('autotax:tendoo-catalog-loader',finish);resolve(window.AutoTaxLoadTendooCatalog||null);};
+      document.addEventListener('autotax:tendoo-catalog-loader',finish,{once:true});
+      timer=setTimeout(finish,5000);
+      if(window.AutoTaxLoadTendooCatalog)finish();
+     });
+    }
+    async function loadUnifiedPackages(userId){
+     if(!packageLoadStatus)return loadPackages(userId);
+     const epoch=packageViewEpoch;
+     const current=()=>epoch===packageViewEpoch&&packageViewOwner===userId;
+     const slowTimer=setTimeout(()=>{if(current()&&packageGrid.hidden)packageLoadStatus.textContent='Danh sách gói đang tải lâu hơn bình thường. Có thể tải lại trang nếu mạng bị gián đoạn.';},12000);
+     const extras=Promise.allSettled([
+      waitTendooCatalogLoader().then(loader=>{if(current()&&tendooPackageCard){if(!loader)throw Error('Không tải được danh mục TENDOO365.');return loader();}}),
+      refreshCloudOffers()
+     ]);
+     try{await loadPackages(userId,current)}catch(error){
+      if(current())failPackageView();
+      throw error;
+     }finally{clearTimeout(slowTimer)}
+     if(!current())return;
+     packageGrid.setAttribute('aria-busy','false');
+     packageGrid.hidden=false;
+     packageLoadStatus.hidden=true;
+     void extras.then(results=>{
+      if(!current()||!results.some(result=>result.status==='rejected'))return;
+      packageLoadStatus.hidden=false;
+      packageLoadStatus.textContent='Một số gói chưa tải được. Tải lại trang để thử.';
+     });
+    }
+    function packageCard({card=document.createElement('article'),title,description,price,note='',label='Chọn mua',disabled=false,onBuy}){
+     card.classList.add('plan');card.replaceChildren();
+     addText(card,'h3',title);addText(card,'p',description,'muted');
+     const priceEl=addText(card,'strong',price,'price');
+     const noteEl=addText(card,'p',note,'muted package-note');noteEl.hidden=!note;
+     const button=addText(card,'button',label);button.type='button';button.disabled=disabled;
+     if(onBuy)button.addEventListener('click',()=>onBuy(button));
+     return {card,price:priceEl,note:noteEl,button};
+    }
+    window.AutoTaxPackageCard=packageCard;
+    const mstPackageMeta=new Map();
+    let packageRenderKey='';
+    async function loadPackages(userId,current=()=>true){
+     const rows=await packageCatalogForUi();
+     if(!current())return;
+     const list=$('packageList');
+     const key=JSON.stringify([userId,rows]);
+     if(key===packageRenderKey&&list.childElementCount)return;
+     const fragment=document.createDocumentFragment();
+     mstPackageMeta.clear();
+     const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
+     const standard=defaults.map(code=>rows.find(p=>p.code===code)).filter(Boolean);
+     const additional=rows.filter(p=>p.code!=='TRACUU'&&p.code!=='TENDOO365'&&!defaults.includes(p.code)&&p.family!=='storage');
+     function append(item){
+      if(item.family==='mst')mstPackageMeta.set(item.code,{quantity:item.quantity,validity_days:item.validity_days,is_combo:!!item.is_combo});
+      const description=item.family==="invoice"
+       ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.":" · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
+       : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.";
+      fragment.append(packageCard({title:item.name,description,price:vnMoney(item.price_vnd),disabled:item.family==='mst'&&!item.validity_days,onBuy:b=>buy(item.code,b)}).card);
+     }
+     standard.forEach(append);
+     if(tendooPackageCard||additional.length){
+      addText(fragment,'h3','Các gói bổ sung','package-group-title');
+      if(tendooPackageCard)fragment.append(tendooPackageCard);
+      additional.forEach(append);
+     }
+     if(cloudInUnifiedGrid)fragment.append(cloudPackageCard);
+     if(!fragment.childNodes.length)addText(fragment,'p','Hiện chưa mở bán gói nào.','muted');
+     list.replaceChildren(fragment);
+     packageRenderKey=key;
+    }
+    // Bank QR is valid for ten minutes, based on the server-issued deadline.
+    // A transfer cannot be technically revoked at the bank; late confirmation
+    // continues to be accepted and reflected in the entitlement balance.
+    function qrRemainingMilliseconds(order){
+     return Math.max(0,order.expiresAt-(Date.now()+order.serverOffset));
+    }
+    function qrCountdownText(ms){
+     const seconds=Math.ceil(ms/1000);
+     return String(Math.floor(seconds/60)).padStart(2,"0")+":"+
+      String(seconds%60).padStart(2,"0");
+    }
+    // Payment status is authoritative in Supabase, never inferred from QR events.
+     // Realtime gives immediate notifications; interval polling remains a fallback.
+    function paymentPollingInterval(status,expired=false){
+     if(expired)return 10000;
+     return status==='SUBSCRIBED'?15000:6000;
+    }
+    function armPaymentStatusPolling(order,intervalMs){
+     if(paymentOrder!==order||order.completed)return;
+     if(ordersWatch){clearInterval(ordersWatch);ordersWatch=null}
+     ordersWatch=setInterval(()=>{void checkPaymentStatus()},intervalMs);
+    }
+    function expireQrDisplay(order){
+     if(paymentOrder!==order||order.expired||order.completed)return;
+     order.expired=true;
+     $("paymentQr").hidden=true;hideQrFallback($("paymentQr"));
+     $("downloadPaymentQr").disabled=true;
+     $("paymentCountdown").textContent="00:00";
+     $("paymentInfo").textContent="QR đã hết hạn sau 10 phút. Không chuyển qua QR cũ; bấm Đóng QR để thoát. Nếu đã chuyển khoản, hệ thống tiếp tục kiểm tra.";
+     if(paymentCountdownTimer){clearInterval(paymentCountdownTimer);paymentCountdownTimer=null}
+     // Keep checking after QR expiry in case the bank webhook arrives late.
+     armPaymentStatusPolling(order,paymentPollingInterval('EXPIRED',true));
+     /* Do not auto-close expired QR dialogs. */
+     showMessage("QR đã hết thời gian thanh toán (10 phút). Không nên chuyển khoản bằng mã QR cũ. Nếu đã chuyển khoản, hệ thống vẫn theo dõi xác nhận từ ngân hàng.",true);
+    }
+    async function finishPaidOrder(order){
+     if(paymentOrder!==order||order.completed)return;
+     order.completed=true;
+     if(ordersWatch){clearInterval(ordersWatch);ordersWatch=null}
+     if(paymentCountdownTimer){clearInterval(paymentCountdownTimer);paymentCountdownTimer=null}
+     if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
+     let balancesText="Thông tin gói đã ghi nhận trên máy chủ.";
+     try{
+      if(order.cloudMst){
+       const cloud=await rpc('autotax_cloud_paid_snapshot_v1',{p_mst:order.cloudMst});
+       const parentApp=window.parent.WebInvoiceApp;
+       if(cloud?.mst===order.cloudMst&&parentApp?.getAccount?.()?.id===order.userId){
+        const refreshed=await parentApp.getClient().auth.refreshSession();
+        if(!refreshed.error)await parentApp.refreshAccount();
+       }
+       balancesText=cloud?.mst===order.cloudMst&&Number.isSafeInteger(cloud.expiresAt)?
+        'Cloud XML cho tài khoản (mọi MST đã cấp quyền) · Hạn đến '+vnDate(new Date(cloud.expiresAt).toISOString()):
+        'Đã ghi nhận thanh toán Cloud XML. Quyền lưu trữ đang chờ xác minh.';
+      }else{
+       clearPackageCatalogUiCache();
+       await refresh();
+       const licenses=await rpc("autotax_my_entitlements_v118");
+       state=licenses;
+       const inv=licenses.packages?.invoice||{},mst=licenses.packages?.mst||{};
+       const remaining=Number(inv.remaining||0),purchased=Number(inv.purchased||0);
+       const capacity=Number(mst.active_quantity||0);
+       $("invoiceBalance").textContent=remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN");
+       $("mstCapacity").textContent=displayMstCapacity(licenses).label;
+       $("mstExpiry").textContent=mstExpiryText(mst);
+       balancesText="Hóa đơn: "+remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN")+
+        " lượt\nMST hiện có: "+capacity.toLocaleString("vi-VN")+
+        (mst.nearest_expiry?"\nHạn gần nhất: "+vnDate(mst.nearest_expiry):"");
+      }
+     }catch(error){
+      balancesText="Thanh toán đã xác nhận. Không tải được số dư mới: "+prettyError(error)+". Bấm Làm mới để kiểm tra lại.";
+     }
+     if(paymentOrder!==order)return;
+     $("paymentSuccessInfo").textContent="Đã nhận thanh toán cho gói "+order.packageCode+
+       (order.purchaseMode==='duration'?" · Đã cộng thời gian cho các MST đang có và cấp thêm suất MST còn dư.":order.purchaseMode==='capacity'?" · Đã tăng số lượng MST.":".");
+     $("paymentSuccessBalance").textContent=balancesText;
+     $("paymentInfo").textContent=order.cloudMst?"✓ Thanh toán Cloud XML đã được xác nhận. "+balancesText:
+      "✓ Thanh toán thành công! Gói "+order.packageCode+" đã được kích hoạt. "+balancesText.replace(/\n/g," · ");
+     $("paymentQr").hidden=true;hideQrFallback($("paymentQr"));
+     $("downloadPaymentQr").disabled=true;
+     showPaymentActionStatus();
+     $("paymentCountdown").closest('[role="timer"]').hidden=true;
+     $("paymentCouponCode").disabled=true;
+     $("applyPaymentCoupon").disabled=true;
+     $("checkPaymentBtn").disabled=true;
+     showMessage("Thanh toán thành công! Bấm Đóng QR để thoát.");
+    }
+    async function checkPaymentStatus(manual=false){
+     const order=paymentOrder;
+     if(!order)return;
+     if(paymentStatusPromise)return paymentStatusPromise;
+     paymentStatusPromise=(async()=>{
+      try{
+       const status=await rpc("addon_my_order_status",{p_order_id:order.id});
+       if(paymentOrder!==order||!status)return;
+       if(status.status==="paid"){await finishPaidOrder(order);return;}
+       if(["cancelled","failed","refunded"].includes(status.status)){
+        closePayment();
+        showMessage("Đơn hàng không còn chờ thanh toán (trạng thái: "+status.status+"). Vui lòng tạo đơn khác.",true);
+        return;
+       }
+       if(manual)showPaymentActionStatus(order.expired?"QR đã hết 10 phút, chưa ghi nhận thanh toán.":"Đơn hàng đang chờ ngân hàng xác nhận.");
+      }catch(error){
+       if(manual&&paymentOrder===order)showPaymentActionStatus("Không kiểm tra được thanh toán: "+prettyError(error));
+      }
+     })();
+     try{return await paymentStatusPromise}finally{paymentStatusPromise=null}
+    }
+    const cloudCheckoutEnabled=()=>!!document.querySelector('meta[name="autotax-cloud-xml-checkout"]');
+    function activeCloudCheckoutScope(){
+     try{
+      if(window.parent!==window&&window.parent.location.origin===location.origin&&window.parent.AutoTaxCloudXml)
+       return window.parent.WebInvoiceApp?.getCloudPurchaseScope?.();
+     }catch{}
+     return null;
+    }
+    function cloudCheckoutResponse(value,packageCode,mst){
+     const p=value?.payment||{};
+     if(value?.success!==true||value.package_code!==packageCode||value.mst!==mst||
+        !/^[0-9a-f-]{36}$/i.test(value.order_id||'')||!/^ADDON[0-9A-F]{10}$/.test(p.transfer_content||'')||
+        !/^[A-Z0-9]{2,16}$/.test(p.bank_code||'')||!/^\d{6,25}$/.test(p.bank_account||'')||
+        !Number.isSafeInteger(p.amount_vnd)||p.amount_vnd<1000||p.amount_vnd>100000000||
+        !Number.isFinite(Date.parse(p.expires_at))||Date.parse(p.expires_at)<=Date.now())
+      throw Error('Máy chủ chưa xác nhận đơn Cloud XML.');
+     const qr=new URL('https://img.vietqr.io/image/'+p.bank_code+'-'+p.bank_account+'-compact2.png');
+     qr.searchParams.set('amount',String(p.amount_vnd));
+     qr.searchParams.set('addInfo',p.transfer_content);
+     qr.searchParams.set('accountName',String(p.account_name||'').slice(0,100));
+     return {success:true,order:{order_id:value.order_id,amount_vnd:p.amount_vnd},payment:{...p,bank_name:p.bank_code,qr_url:qr.href}};
+    }
+    let cloudOfferRequest=0,cloudOfferKey='',cloudOfferLoading=false,cloudOfferExpiresAt=0;
+    let cloudCatalogFlight=null,cloudCatalogFlightKey=null;
+    function refreshCloudOffers(){
+     const scope=activeCloudCheckoutScope();
+     const key=JSON.stringify([scope?.userId||'',scope?.mst||'']);
+     if(cloudCatalogFlight&&cloudCatalogFlightKey===key)return cloudCatalogFlight;
+     const flight=refreshCloudOffersNow();
+     cloudCatalogFlight=flight;cloudCatalogFlightKey=key;
+     const clear=()=>{if(cloudCatalogFlight===flight){cloudCatalogFlight=null;cloudCatalogFlightKey=null;}};
+     void flight.then(clear,clear);
+     return flight;
+    }
+    async function refreshCloudOffersNow(){
+     const panel=$('cloudPackagePanel');
+     if(!cloudCheckoutEnabled()||!panel||$('dashboard').hidden)return;
+     const scope=activeCloudCheckoutScope(),offers=$('cloudPackageOffers'),status=$('cloudPackageSaleStatus');
+     const key=scope?.userId&&scope.mst?JSON.stringify([scope.userId,scope.mst]):'';
+     if(!panel.hidden&&key===cloudOfferKey&&(!key||cloudOfferLoading||Date.now()<cloudOfferExpiresAt))return;
+     cloudOfferKey=key;cloudOfferExpiresAt=0;
+     const request=++cloudOfferRequest;
+     const sameScope=()=>{
+      const active=activeCloudCheckoutScope();
+      return request===cloudOfferRequest&&!!scope?.userId&&active?.userId===scope.userId&&active.mst===scope.mst;
+     };
+     panel.hidden=false;
+     offers.replaceChildren();offers.hidden=true;
+     status.hidden=false;
+     if(!key){
+      cloudOfferLoading=false;
+      status.textContent='Chọn MST cá nhân trên trang tra cứu để mua gói Cloud.';
+      return;
+     }
+     cloudOfferLoading=true;
+     status.textContent='Đang tải gói Cloud…';
+     try{
+      const packages=await rpc('autotax_cloud_checkout_catalog_v1',{p_mst:scope.mst});
+      if(!sameScope())return;
+      for(const plan of Array.isArray(packages)?packages:[]){
+       if(!['CLOUDXML30','CLOUDXML365'].includes(plan?.code)||plan.days!==(plan.code==='CLOUDXML30'?30:365)||
+          !Number.isSafeInteger(plan.priceVnd)||plan.priceVnd<1000||plan.priceVnd>100000000)continue;
+       offers.append(packageCard({title:'Cloud XML',description:plan.days+' ngày',price:vnMoney(plan.priceVnd),
+        onBuy:button=>{if(sameScope())void buy(plan.code,button,{cloudMst:scope.mst});}}).card);
+      }
+      offers.hidden=!offers.children.length;
+      status.textContent=offers.hidden?'Chưa có gói Cloud cho hồ sơ đang chọn.':'';
+      status.hidden=!offers.hidden;
+      cloudOfferExpiresAt=Date.now()+30000;
+     }catch{
+      if(sameScope()){
+       status.textContent='Chưa tải được gói Cloud. Mở lại mục mua gói để thử lại.';
+       cloudOfferKey='';
+      }
+     }finally{
+      if(request===cloudOfferRequest)cloudOfferLoading=false;
+     }
+    }
+    if(cloudCheckoutEnabled()){
+     document.addEventListener('autotax:account-panel-change',event=>{
+      if(event.detail?.panel==='account')void refreshCloudOffers();
+     });
+     try{
+      if(window.parent!==window&&window.parent.location.origin===location.origin){
+       const parentDoc=window.parent.document;
+       const active=()=>parentDoc.documentElement.classList.contains('at-account-open')&&document.documentElement.dataset.atEmbeddedPanel==='account';
+       parentDoc.addEventListener('autotax-web-user-ready',()=>{if(active())void refreshCloudOffers();});
+       parentDoc.addEventListener('autotax-query-profiles',()=>{if(active())void refreshCloudOffers();});
+       parentDoc.addEventListener('change',event=>{
+        if(active()&&['mst','mstFree','usageMode'].includes(event.target?.id))void refreshCloudOffers();
+       });
+      }
+     }catch{}
+    }
+    async function buy(packageCode,button,options={}){
+     if(paymentCreating||button.disabled)return;
+     const cloudMst=options.cloudMst;
+     const cloudScope=cloudMst?activeCloudCheckoutScope():null;
+     if(cloudMst&&(!cloudCheckoutEnabled()||cloudScope?.mst!==cloudMst||!cloudScope.userId))return;
+     // Never silently reinterpret a duration purchase as additional seats.
+     // The option must be saved on the pending server order before showing its QR.
+     if(mstPackageMeta.has(packageCode)&&!options.purchaseMode){
+      const mode=await chooseMstPurchaseMode(packageCode);
+      if(!mode)return;
+      options={...options,purchaseMode:mode};
+     }
+     paymentCreating=true;button.disabled=true;
+     // Show the checkout immediately. Do not show a QR or permit payment until
+     // the server has created a real order with a validated amount and expiry.
+     closePayment();
+     const requestEpoch=paymentRequestEpoch;
+     $('paymentArea').dataset.atCheckoutOwner='autotax';
+     $('paymentArea').hidden=false;
+     if(!$('paymentArea').open)$('paymentArea').showModal();
+     $('paymentInfo').textContent='Đang tạo đơn '+packageCode+' và mã QR bảo mật…';
+     $('paymentQr').hidden=true;
+     $('paymentQrLoading').textContent='Đang tải ảnh QR thanh toán…';
+     $('paymentQrLoading').hidden=false;
+     $('applyPaymentCoupon').disabled=true;
+     $('paymentArea').scrollIntoView({behavior:'instant',block:'nearest'});
+     showMessage('Đang yêu cầu mã QR thanh toán từ máy chủ…');
+     try{
+      // Only retry an explicit 401 after session refresh: other replies may
+      // already have created an order and must never be duplicated.
+      const checkoutPayload={
+       package_code:packageCode,coupon_code:options.coupon||null,
+       replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null
+      };
+      const requestCheckout=async(forceRefresh=false)=>{
+       let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+       if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
+        auth=await client.auth.refreshSession();
+       if(auth.error||!auth.data?.session?.access_token)
+        throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
+       const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
+        method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+auth.data.session.access_token,"Content-Type":"application/json"},
+        body:JSON.stringify(checkoutPayload),cache:"no-store"
+       });
+       return {response,result:await response.json().catch(()=>({}))};
+      };
+      let checkout;
+      if(cloudMst){
+       const data=await rpc('autotax_create_cloud_order_v1',{p_package_code:packageCode,p_mst:cloudMst});
+       const currentScope=activeCloudCheckoutScope();
+       if(currentScope?.mst!==cloudMst||currentScope.userId!==cloudScope.userId)
+        throw Error('Tài khoản hoặc MST đã thay đổi. Hãy chọn lại gói Cloud.');
+       checkout={response:{ok:true,status:200},result:cloudCheckoutResponse(data,packageCode,cloudMst)};
+      }else{
+       checkout=await requestCheckout();
+       if(checkout.response.status===401)checkout=await requestCheckout(true);
+      }
+      const {response,result}=checkout;
+      if(response.status===401)throw Error("Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.");
+      if(requestEpoch!==paymentRequestEpoch)return;
+      if(!response.ok||!result.success)throw Error(result.error||("Không tạo được đơn hàng (HTTP "+response.status+")."));
+      if(result.auto_activated||Number(result.order?.amount_vnd)<=0){
+       closePayment();
+       paymentOrder=null;
+       await refresh();
+       const note="Mã khuyến mãi đã giảm đơn về 0đ. Gói "+packageCode+" đã được cộng tự động thành công.";
+       showMessage(note,false);
+       const dlg=$('paymentSuccessDialog');
+       if(dlg){
+        const info=$('paymentSuccessInfo');if(info)info.textContent="Gói "+packageCode+" đã được kích hoạt bằng mã khuyến mãi.";
+        const balance=$('paymentSuccessBalance');if(balance)balance.textContent="Không cần quét QR hoặc chuyển khoản.";
+        // Always use the shared 5-second countdown instead of opening the
+        // success dialog directly (which leaves it open indefinitely).
+        showPaymentSuccess();
+       }
+       return;
+      }
+      if(!result.payment?.qr_url)throw Error("Máy chủ chưa trả mã QR thanh toán.");
+      if(mstPackageMeta.has(packageCode)&&!result.order?.mst_purchase_mode){
+       const mode=options.purchaseMode||'capacity';
+       await rpc('autotax_set_mst_purchase_mode_v120',{p_order_id:result.order.order_id,p_mode:mode});
+      }
+      const expiresAt=Date.parse(result.payment.expires_at||result.order?.qr_expires_at);
+      if(!Number.isFinite(expiresAt))throw Error("Hệ thống chưa trả về hạn QR. Vui lòng tải lại trang và thử lại.");
+      // Keep the already-open checkout. Closing here would hide it and invalidate
+      // a user request; only replace the placeholder with confirmed payment data.
+      const serverTime=Date.parse(result.server_time);
+      const order={
+       id:result.order.order_id,packageCode,purchaseMode:options.purchaseMode||null,cloudMst,userId:cloudScope?.userId,
+       expiresAt,serverOffset:Number.isFinite(serverTime)?serverTime-Date.now():0,
+       completed:false,expired:false
+      };
+      paymentOrder=order;
+      $("paymentCouponCode").value=options.coupon||"";
+      $("paymentCouponCode").disabled=!!cloudMst;
+      $("paymentCouponStatus").textContent=options.coupon?
+       ("Đã áp dụng mã "+options.coupon+": giảm "+vnMoney(result.order?.discount_amount_vnd||0)+
+       " · giá gốc "+vnMoney(result.order?.original_amount_vnd||result.payment.amount_vnd)+
+       " · cần trả "+vnMoney(result.payment.amount_vnd)):
+       (options.replaceId?"Đã bỏ mã giảm giá.":"");
+      $("paymentInfo").textContent=vnMoney(result.payment.amount_vnd)+" · "+
+       result.payment.bank_name+" · "+result.payment.account_name+
+       (cloudMst?" · MST "+cloudMst:"")+" · Nội dung: "+result.payment.transfer_content;
+      const qr=$('paymentQr'),loading=$('paymentQrLoading');
+      qr.onload=()=>{
+       if(paymentOrder!==order||requestEpoch!==paymentRequestEpoch||order.completed||order.expired)return;
+       loading.hidden=true;qr.hidden=false;hideQrFallback(qr);
+       $("downloadPaymentQr").disabled=false;
+      };
+      qr.onerror=()=>{if(paymentOrder!==order||requestEpoch!==paymentRequestEpoch)return;
+       loading.textContent='Ảnh QR không tải được; dùng thông tin chuyển khoản đã xác nhận hoặc mở ảnh gốc.';
+       qrFallbackLink(qr,result.payment.qr_url);
+      };
+      loading.textContent='Đã có thông tin thanh toán. Đang tải ảnh QR…';
+      qr.decoding='async';qr.loading='eager';qr.fetchPriority='high';
+      qr.src=result.payment.qr_url;
+      $('paymentCountdown').closest('[role="timer"]').hidden=false;
+      $('checkPaymentBtn').disabled=false;
+      $('applyPaymentCoupon').disabled=!!cloudMst;
+      $('paymentArea').hidden=false;
+      const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      $("paymentArea").scrollIntoView({behavior:reducedMotion?"instant":"smooth",block:"center"});
+      showMessage("Đã tạo đơn "+packageCode+(order.purchaseMode==='duration'?" · Tăng thời gian dùng":order.purchaseMode==='capacity'?" · Tăng số lượng dùng":"")+
+        ". QR có thời hạn 10 phút; hộp thanh toán chỉ đóng khi bạn bấm Đóng QR.");
+      function tick(){
+       if(paymentOrder!==order||order.completed||order.expired)return;
+       const remaining=qrRemainingMilliseconds(order);
+       $("paymentCountdown").textContent=qrCountdownText(remaining);
+       if(remaining<=0)void checkPaymentStatus().then(()=>{
+        if(paymentOrder===order&&!order.completed)expireQrDisplay(order);
+       });
+      }
+      tick();
+      paymentCountdownTimer=setInterval(tick,1000);
+      armPaymentStatusPolling(order,paymentPollingInterval('CONNECTING'));
+      // Realtime is immediate when available. Poll less often only after SUBSCRIBED.
+      // If the channel disconnects, restore a faster bounded polling fallback.
+      paymentChannel=client.channel("autotax-order-"+order.id)
+       .on("postgres_changes",{
+        event:"UPDATE",schema:"public",table:"addon_orders",filter:"id=eq."+order.id
+       },()=>{void checkPaymentStatus()})
+       .subscribe(status=>{
+        if(paymentOrder!==order||order.completed||order.expired)return;
+        if(status==='SUBSCRIBED'){
+         armPaymentStatusPolling(order,paymentPollingInterval(status));
+         void checkPaymentStatus();
+        }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
+         armPaymentStatusPolling(order,paymentPollingInterval(status));
+        }
+       });
+      void checkPaymentStatus();
+     }catch(error){
+      if(requestEpoch===paymentRequestEpoch){
+       $('paymentInfo').textContent='Không tạo được mã QR: '+prettyError(error);
+       $('paymentQrLoading').hidden=true;
+       showMessage('Không tạo được đơn: '+prettyError(error),true);
+      }
+     }finally{paymentCreating=false;button.disabled=false;
+      if(requestEpoch===paymentRequestEpoch)$('applyPaymentCoupon').disabled=!!cloudMst;
+     }
+    }
+    $("applyPaymentCoupon").addEventListener("click",()=>{
+     if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
+     if(paymentOrder?.cloudMst)return;
+     if(!paymentOrder)return showMessage("Chưa có QR để áp dụng mã.",true);
+     const coupon=$("paymentCouponCode").value.trim().toUpperCase();
+     void buy(paymentOrder.packageCode,$("applyPaymentCoupon"),{coupon,replaceId:paymentOrder.id,
+       purchaseMode:paymentOrder.purchaseMode});
+    });
+    async function action(id,fn){
+     const button=$(id);button.disabled=true;
+     try{await fn()}catch(error){showMessage(prettyError(error),true,"accountMessage")}
+     finally{button.disabled=false}
+    }
+    // The customer portal does not accept credentials. Sign in/up/reset on / only.
+    $("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{
+     closePayment();
+     let workspace=null;
+     try{
+      if(window.parent!==window&&window.parent.AutoTaxSignOut)workspace=window.parent;
+     }catch{}
+     try{
+      // The Add-on content script runs only in the top-level Web page.
+      if(workspace)await workspace.AutoTaxSignOut();
+      else if(window.AutoTaxSignOut)await window.AutoTaxSignOut();
+      else await client.auth.signOut({scope:'local'});
+     }finally{
+      try{if(workspace?.AutoTaxWorkspaceSignIn){workspace.AutoTaxWorkspaceSignIn(true);return}}
+      catch{}
+      location.replace('/signin/?manual=1');
+     }
+    }));
+    
+    $("passwordOpenBtn").addEventListener("click",()=>{
+     $("passwordPanel").hidden=false;
+     $("passwordPanel").scrollIntoView({behavior:"smooth",block:"center"});
+     $("newPassword").focus();
+    });
+    $("passwordCloseBtn").addEventListener("click",()=>{$("passwordPanel").hidden=true});
+    
+    window.addEventListener('message',event=>{
+     if(event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='autotax:usage-mode-changed')return;
+     void refresh();
+    });
+    $("closePaymentBtn").addEventListener("click",()=>{
+     if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
+     closePayment();
+    });
+    $("paymentArea").addEventListener("cancel",e=>e.preventDefault());
+    $("downloadPaymentQr").addEventListener("click",async()=>{
+     if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
+     const btn=$("downloadPaymentQr"),image=$("paymentQr"),src=image.src;
+     if(!paymentOrder||paymentOrder.expired||paymentOrder.completed||!src||image.hidden)return;
+     btn.disabled=true;
+     try{
+      await saveQrImage(image,"AutoTax-QR-"+paymentOrder.packageCode+".png");
+     }catch{
+      window.open(src,"_blank","noopener,noreferrer");
+      showMessage("Ảnh QR đã mở ở tab mới; nếu trình duyệt chặn tải, hãy chọn Lưu ảnh.",true);
+     }finally{btn.disabled=image.hidden}
+    });
+    $("checkPaymentBtn").addEventListener("click",()=>{
+     if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
+     void checkPaymentStatus(true);
+    });
+    $("closePaymentSuccessBtn").addEventListener("click",closePaymentSuccess);
+    // Force-password reset uses the signed-in token, validated again by Supabase.
+    const resetDialog=$('forcedPasswordDialog');
+    resetDialog.addEventListener('cancel',e=>{e.preventDefault()});
+    resetDialog.addEventListener('click',e=>{if(e.target===resetDialog)e.preventDefault()});
+    $('forcedPasswordForm').addEventListener('submit',async e=>{
+     e.preventDefault();
+     const password=$('forcedPasswordNew').value,confirmPassword=$('forcedPasswordConfirm').value;
+     const error=$('forcedPasswordError'),button=$('forcedPasswordSave');
+     const fail=message=>{error.textContent=message;error.hidden=false};
+     error.hidden=true;
+     if(password.length<10||password.length>128)return fail('Mật khẩu mới phải từ 10 đến 128 ký tự.');
+     if(password==='000000'||password==='123aA@')
+      return fail('Không được dùng lại mật khẩu tạm.');
+     if(password!==confirmPassword)return fail('Hai lần nhập mật khẩu chưa trùng khớp.');
+     button.disabled=true;
+     try{
+      const {data:{session}}=await client.auth.getSession();
+      if(!session?.access_token)throw Error('Phiên đăng nhập đã hết hạn.');
+      const res=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-password-reset',{
+       method:'POST',headers:{Authorization:'Bearer '+session.access_token,
+        apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn',
+        'Content-Type':'application/json'},
+       body:JSON.stringify({action:'complete',new_password:password})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||!data.ok)throw Error(data.error||'Không cập nhật được mật khẩu mới.');
+      // Successful reset: close popup immediately, before refresh or sign-out.
+      if(resetDialog.open)resetDialog.close();
+      try{await window.AutoTaxSharedMstVault?.rekey(password)}
+      catch(vaultError){console.warn('Đổi mật khẩu thành công, cần khôi phục khóa MST:',vaultError.message)}
+      await client.auth.signOut();
+      $('forcedPasswordNew').value='';
+      $('forcedPasswordConfirm').value='';
+      location.replace('/');
+     }catch(err){fail('Không lưu được mật khẩu: '+(err.message||String(err)))}
+     finally{button.disabled=false}
+    });
+    $("changePasswordBtn").addEventListener("click",()=>action("changePasswordBtn",async()=>{
+     const password=$("newPassword").value;
+     const forced=$('dashboard').classList.contains('autotax-force-password');
+     if(password.length<(forced?10:8))throw Error('Mật khẩu mới phải có ít nhất '+(forced?10:8)+' ký tự.');
+     if(forced){
+      const {data:{session}}=await client.auth.getSession();
+      if(!session?.access_token)throw Error('Bạn cần đăng nhập lại.');
+      const res=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-password-reset',{
+       method:'POST',headers:{Authorization:'Bearer '+session.access_token,
+        apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn',
+        'Content-Type':'application/json'},
+       body:JSON.stringify({action:'complete',new_password:password})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||!data.ok)throw Error(data.error||'Không đổi được mật khẩu tạm.');
+      try{await window.AutoTaxSharedMstVault?.rekey(password)}
+      catch(e){showMessage('Cần cập nhật lại khóa dữ liệu MST: '+e.message,true)}
+      await client.auth.signOut();
+      $('newPassword').value='';
+      location.replace('/');
+      return;
+     }else{
+      const {error}=await client.auth.updateUser({password});
+      if(error)throw error;
+      try{await window.AutoTaxSharedMstVault?.rekey(password)}
+      catch(e){showMessage('Khóa mật khẩu MST chưa chuyển sang mật khẩu tài khoản mới: '+e.message,true)}
+     }
+     $('newPassword').value='';
+     showMessage('Mật khẩu đã được thay đổi.');
+     await refresh();
+    }));
+    client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")location.replace("/");});
+    // Membership and quota figures are live entitlements, never permanent account balances.
+    // Re-query the server when returning to the page, so removal from a team drops its
+    // contributed quota without touching the member's personal quota or history.
+    let lastQuotaRefresh=0;
+    document.addEventListener('autotax:account-panel-change',event=>{
+     if(event.detail?.panel==='account'&&packageGrid.hidden)void refresh();
+    });
+    function accountVisible(){
+     try{
+      const panel=window.parent.document.getElementById('atAccountPanel');
+      return panel&&!panel.hidden&&!window.frameElement?.hidden&&document.documentElement.dataset.atEmbeddedPanel==='account';
+     }catch{return false}
+    }
+    async function refreshShareBalances(){
+     if(!accountVisible()||document.hidden||$("dashboard").hidden||checking||quotaProbeBusy||
+       document.querySelector('dialog[open]')||
+       document.activeElement?.matches('input,select,textarea,[contenteditable="true"]'))return;
+     const now=Date.now();
+     if(now-lastQuotaRefresh<12000)return;
+     lastQuotaRefresh=now;
+     quotaProbeBusy=true;
+     try{
+      const {data,error}=await client.rpc("autotax_my_entitlements_v118");
+      if(error)throw error;
+      // A tab focus or periodic check must not re-create MST checkboxes, plans,
+      // scroll position and active settings when nothing actually changed.
+      if(entitlementSnapshot(data)!==lastQuotaSnapshot){
+       await refresh();
+       if(window.parent!==window)window.parent.postMessage({type:'autotax:share-refresh'},location.origin);
+      }
+     }catch(error){
+      console.warn('AutoTax: chưa cập nhật được quyền sử dụng nền:',error.message||error);
+     }finally{quotaProbeBusy=false}
+    }
+    // Focusing another browser tab is NOT a request to reload the User portal.
+    // Keep a low-frequency background quota check, skipping hidden pages and edits.
+    setInterval(()=>{void refreshShareBalances()},30000);
+    document.addEventListener('autotax-share-msts-changed',()=>{lastQuotaRefresh=0;void refreshShareBalances()});
+    window.addEventListener('focus',()=>{void refreshShareBalances()});
+    // Reconcile pending payments immediately when returning to this tab.
+    document.addEventListener('visibilitychange',()=>{
+     if(!document.hidden&&paymentOrder&&!paymentOrder.completed)void checkPaymentStatus();
+    });
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshShareBalances()});
+    // A cross-tab SIGNED_OUT event must not force a full-page redirect or leave
+    // account details exposed. Confirm the session, then hide the workspace only.
+    client.auth.onAuthStateChange((event,session)=>{
+     if(event==='SIGNED_OUT'){
+      queueMicrotask(async()=>{
+       const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));
+       if(error||data?.session)return;
+       state=null;lastQuotaSnapshot='';packageRenderKey='';cloudOfferKey='';cloudOfferExpiresAt=0;cloudOfferLoading=false;cloudOfferRequest++;cloudCatalogFlight=null;cloudCatalogFlightKey=null;
+       preparePackageView('');
+       $("dashboard").hidden=true;
+       $("accountSessionPending").hidden=true;
+      });
+     }else if(event==='SIGNED_IN'&&session?.user&&!state&&!checking){
+      queueMicrotask(()=>{void refresh()});
+     }
+    });
+    window.AutoTaxCustomerRefresh=refresh;
+    refresh();
+    })();
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/cw1-auth-hotfix/web-production-recovery/cloudflare/pages/package-catalog-budget.test.mjs:67:9)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..93
+# tests 93
+# suites 0
+# pass 88
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3497.655887

@@ -1,0 +1,10 @@
+Chromium 156.0.8078.79 source /workspace/cw1-auth-hotfix/qa/sidebar-latency/before-dist
+FAIL purchase / mobile=False TimeoutError Locator.wait_for: Timeout 4000ms exceeded.
+PASS switch-settings / mobile=False
+FAIL purchase / mobile=True TimeoutError Locator.wait_for: Timeout 4000ms exceeded.
+PASS switch-settings / mobile=True
+FAIL purchase /lite/ mobile=False TimeoutError Locator.wait_for: Timeout 4000ms exceeded.
+PASS switch-settings /lite/ mobile=False
+FAIL purchase /lite/ mobile=True TimeoutError Locator.wait_for: Timeout 4000ms exceeded.
+PASS switch-settings /lite/ mobile=True
+TOTAL 4/8 PASS

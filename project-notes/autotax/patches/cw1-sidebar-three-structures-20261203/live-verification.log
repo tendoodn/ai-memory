@@ -1,0 +1,17 @@
+{"path": "/sw.js", "status": 200, "match": true, "sha256": "fd785f94dd73391603b0d3ddc569beaf138ad367bf0788891009df842860dd5a"}
+{"path": "/lite/sw.js", "status": 200, "match": true, "sha256": "58fee3a6c19999f205329750f454d7e7a3c68f7ab112d6bd5a7c42f81b720659"}
+{"path": "/web/web.js?v=20261203-sidebar1", "status": 200, "match": true, "sha256": "4695a2daa423b58d17321f3e6391bc2443dd0094dc018f164f588f6f980bcd6e"}
+{"path": "/mst-share-v1.js?v=20261203-sidebar1", "status": 200, "match": true, "sha256": "7ca3f1b38f5d0f07cc7ba51678cdbdb5b3c1f30c29865d0c4b75bc2512253a43"}
+{"path": "/web/premium-shell-v2.js?v=20261203-sidebar1", "status": 200, "match": true, "sha256": "c4afbf5c8d71c8ae11406838a4159c8f4c213247b39328be0f0df13abf904d63"}
+{"path": "/web/pricing-native-v12.js?v=20261203-sidebar1", "status": 200, "match": true, "sha256": "d86cc4deeb22fbc9f5f240f672c3d9aa5d49dedae1b369e64a7c9fa1116987a8"}
+{"path": "/web/sidebar-pricing-v14.css?v=20261203-sidebar1", "status": 200, "match": true, "sha256": "af0c641738ed79b6a945da775b973f8e4f91c60e2faa4502a80964f0ebc3b437"}
+{"path": "/customer.js?v=20261203-sidebar1", "status": 200, "match": true, "sha256": "98afef05f91f1a08d5c4c85eecb42849cc943d6e1eaec1ebd2270b6b6803400e"}
+{"path": "/tendoo365-checkout-v126.js?v=20261203-sidebar1", "status": 200, "match": true, "sha256": "42b13b2b68a7a022bb835ef223d537e1fd547afe1fbf8ccc6f0d21c9bc91308e"}
+{"path": "/web/account-packages-v1.css?v=20261203-sidebar1", "status": 200, "match": true, "sha256": "b3b0da8e87dd6a10dffa47ffb527f33af68e1cd97812fb9b83b4cdf912653306"}
+{"path": "/web/web.js?v=cloud-xml-136ae1ae2b54", "status": 200, "match": true, "sha256": "4695a2daa423b58d17321f3e6391bc2443dd0094dc018f164f588f6f980bcd6e"}
+{"path": "/", "status": 200, "match": true, "sha256": "5ff6a62582e3e99bdb0c35b5f9cb6e5588aab3525e971531d4dc496a96e5e797"}
+{"path": "/lite/", "status": 200, "match": true, "sha256": "257ca74d29d6e86b2aaabc87e4197ad50d9cb5889c37600853fb445a145957a9"}
+{"path": "/signin/", "status": 200, "match": true, "sha256": "f499a456646583acb9a505b8aeb8bb801c6daaece2cb21448211a7098a730a76"}
+{"path": "/web/account-embedded", "status": 200, "match": true, "sha256": "7a5d125681cc1d80ccb7ce7a690173b21b9ba6b8f0e3a69b65863ac87f038140"}
+{"device": "Desktop Chrome", "guest_login_button": "PASS", "credentials_used": false}
+{"device": "Pixel 7 emulation", "guest_login_button": "PASS", "credentials_used": false}

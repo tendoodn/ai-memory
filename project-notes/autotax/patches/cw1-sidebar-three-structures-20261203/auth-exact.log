@@ -1,0 +1,14 @@
+Chromium 156.0.8078.79 source /workspace/cw1-auth-hotfix/web-production-recovery/.cloudflare-pages-dist
+PASS mobile Web login with prior SDK lock held
+PASS Lite login with active PWA worker and prior SDK lock held
+FAIL paid Web settings without duplicate or reload TimeoutError Page.wait_for_function: Timeout 2700ms exceeded.
+PASS paid Lite settings with slow profile and capacity endpoint unavailable
+PASS membership alone cannot expose the menu
+PASS authorized free tier keeps its existing menu
+PASS late failed refresh cannot erase newly signed-in session
+PASS legacy entitlement shape uses one verified fallback
+PASS refresh keeps scope, next login works during the held refreshed scope
+PASS login preserves the same-origin Chia sẻ MST link
+PASS login button stays visible, skips vault, and mobile logout navigates before the server reply
+PASS busy commit leaves visible login button and no banner
+TOTAL 11/12 PASS
