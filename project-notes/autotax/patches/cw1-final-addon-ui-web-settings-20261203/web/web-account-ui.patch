@@ -1,0 +1,560 @@
+diff --git a/docs/account-settings-v120.js b/docs/account-settings-v120.js
+index ff8902eb545b87b7f19b91701fe8ccdbd10f8c86..4632f95c77bc022ae3577884624b0ffca3baeb40 100644
+--- a/docs/account-settings-v120.js
++++ b/docs/account-settings-v120.js
+@@ -1,6 +1,7 @@
+ /* AutoTax V1.1.20: customer greeting, avatar and privacy-aware account settings. */
+ (()=>{
+ 'use strict';
++if(!client)return;
+ const $=id=>document.getElementById(id);
+ const defaultAvatar=()=>'/assets/autotax-favicon-browser-'+
+  (document.documentElement.dataset.atTheme==='dark'?'dark':'light')+
+@@ -122,7 +123,7 @@ $('accountProfileForm').addEventListener('submit',async event=>{
+   }
+   $('accountOldPassword').value='';$('accountNewPassword').value='';
+   await render();
+-  if(typeof refresh==='function')await refresh();
++  await window.AutoTaxCustomerRefresh?.();
+   status('Đã lưu tên và avatar'+(newPass?' cùng mật khẩu mới':'')+'.');
+  }catch(error){status('Không lưu được: '+(window.AutoTaxAuthErrorVi?.(error)||(/[À-ỹ]/.test(error.message||'')?error.message:'Vui lòng kiểm tra thông tin và thử lại.')),true)}
+  finally{btn.disabled=false}
+diff --git a/docs/customer-feedback.js b/docs/customer-feedback.js
+index 6309540c2875003b7b8881e3204462c3e9b129c1..c62d503a843ed9347d7df9cc2f6e3bfb4afbd7a4 100644
+--- a/docs/customer-feedback.js
++++ b/docs/customer-feedback.js
+@@ -2,6 +2,7 @@
+    images live in a private 2 MiB-per-file Storage bucket. */
+ (() => {
+  'use strict';
++ if(!client)return;
+  const $=id=>document.getElementById(id);
+  const BUCKET='autotax-feedback-images',MAX_BYTES=2*1024*1024,MAX_WORDS=1000;
+  const formats={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
+@@ -68,7 +69,7 @@
+  const inboxActive=()=>{
+   if(document.hidden||$('atChatSupportPane')?.hidden)return false;
+   if(window.parent===window)return true;
+-  try{return document.documentElement.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden}catch{return false;}
++  try{return document.documentElement.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden&&!window.frameElement?.hidden}catch{return false;}
+  };
+  function scheduleInbox(){
+   if(feedbackScheduled)return;
+@@ -197,10 +198,6 @@
+   $('feedbackBody').addEventListener('input',count);
+   $('feedbackImages').addEventListener('change',count);
+   $('feedbackInboxRefresh').addEventListener('click',()=>{if(inboxActive())void inbox(true);});
+-  window.addEventListener('message',event=>{
+-   if(event.source!==window.parent||event.origin!==location.origin)return;
+-   if(event.data?.type==='autotax:feedback-refresh'){scheduleInbox();if(event.data.focus)$('feedbackBody').focus();}
+-  });
+   document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='inbox')scheduleInbox();});
+   client.auth.onAuthStateChange((event,session)=>{
+    const owner=session?.user?.id||'';
+diff --git a/docs/customer.js b/docs/customer.js
+index b29bdf93d850649e55f3b92d49f299d67b3ba827..de12dcf76466cfeb9c76f8cb35765da5fb44ee6a 100644
+--- a/docs/customer.js
++++ b/docs/customer.js
+@@ -1,9 +1,11 @@
+ /* AutoTax V3.2 customer portal. Shares the same Supabase Auth + RPCs as the Chrome extension. */
+ "use strict";
++// The workspace owns the session and the Add-on relay.
++const client=window.AutoTaxSharedClient;
++if(client)(()=>{
+ const AUTOTAX_RUNTIME_CONTRACT=window.AutoTaxContract;
+ const BASE=AUTOTAX_RUNTIME_CONTRACT?.supabase.url||"https://lggtdlxztweyyzdcjkbg.supabase.co";
+ const PUBLIC_KEY=AUTOTAX_RUNTIME_CONTRACT?.supabase.publishableKey||"sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn";
+-const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase.createClient(BASE,PUBLIC_KEY));
+ window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
+  const {data:{session}}=await client.auth.getSession();
+  return {userId:session?.user?.id,token:session?.access_token};
+@@ -184,29 +186,43 @@ function closePayment(){
+ }
+ async function refresh(){
+  if(checking)return;
+- if(window.AutoTaxAuthBridgeReady)await window.AutoTaxAuthBridgeReady.catch(()=>{});
+  checking=true;
++ const dashboard=$('dashboard'),waiting=$('accountSessionPending');
++ if(dashboard.hidden){
++  waiting.textContent='Đang tải thiết lập tài khoản…';
++  waiting.hidden=false;
++ }
+  try{
+-  const {data:{session}}=await client.auth.getSession();
+-  const signedIn=!!session;
+-  if(signedIn&&session.user?.email){try{localStorage.setItem('autotax_recent_email',session.user.email)}catch{}}
+-  if(!signedIn){location.replace('/');return;}
+-  // Validate the captured credential without letting an old 403 delete a
+-  // newer session shared with the workspace. This read does not force refresh.
+-  const {data:userResult,error:userError}=await window.AutoTaxFreshLogin.verify(session);
+-  const current=await client.auth.getSession();
+-  if(current.error)throw current.error;
+-  if(current.data.session?.access_token!==session.access_token)return;
++  if(window.AutoTaxAuthBridgeReady)await window.AutoTaxAuthBridgeReady.catch(()=>{});
++  const initial=await client.auth.getSession();
++  if(initial.error)throw initial.error;
++  let session=initial.data.session;
++  if(!session)return;
++  // A refresh already completed in the workspace can replace the credential
++  // while this request is pending. Verify that newer credential at most once.
++  let proof;
++  for(let attempt=0;attempt<2;attempt++){
++   proof=await window.AutoTaxFreshLogin.verify(session);
++   const current=await client.auth.getSession();
++   if(current.error)throw current.error;
++   const latest=current.data.session;
++   if(latest?.user?.id!==session.user.id)return;
++   if(latest.access_token===session.access_token)break;
++   if(attempt===1)return;
++   session=latest;
++  }
++  const {data:userResult,error:userError}=proof;
+   if(userError)throw userError;
++  if(session.user.email){try{localStorage.setItem('autotax_recent_email',session.user.email)}catch{}}
+   if(!userResult?.user)throw Error('Chưa xác minh được tài khoản. Vui lòng thử lại.');
+   if(userResult.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi trong lúc đồng bộ. Vui lòng tải lại thông tin.');
+   const entitlementPending=rpc("autotax_my_entitlements_v118").then(data=>({data}),error=>({error}));
+   const forceChange=!!(userResult?.user||session?.user)?.app_metadata?.autotax_force_password_change;
+   $('dashboard').classList.toggle('autotax-force-password',forceChange);
+   preparePackageView(session.user.id);
+-  $("dashboard").hidden=!signedIn;
++  dashboard.hidden=false;waiting.hidden=true;
+   const forceDialog=$('forcedPasswordDialog');
+-  if(signedIn&&forceChange){
++  if(forceChange){
+    $('passwordPanel').hidden=true;
+    if(!forceDialog.open){
+     $('forcedPasswordNew').value='';
+@@ -271,7 +287,7 @@ async function refresh(){
+    // A temporary RPC/JWT failure does not mean that the user signed out.
+    // Only redirect if Supabase can confirm the session really disappeared.
+    const current=await client.auth.getSession().catch(e=>({data:null,error:e}));
+-   if(!current.error&&!current.data?.session){location.replace('/');return;}
++   if(!current.error&&!current.data?.session)dashboard.hidden=true;
+    showMessage('Tạm thời chưa xác minh được phiên đăng nhập. Vui lòng thử lại sau hoặc đăng nhập lại nếu phiên đã hết hạn.',true);
+    return;
+   }
+@@ -290,8 +306,12 @@ async function refresh(){
+   checking=false;
+   const waiting=$('accountSessionPending');
+   if(waiting){
+-   waiting.hidden=!$('dashboard').hidden;
+-   if(!waiting.hidden)waiting.textContent='Không xác thực được phiên AutoTax. Kiểm tra mạng và tải lại trang.';
++   waiting.hidden=!dashboard.hidden;
++   if(!waiting.hidden){
++    waiting.textContent='Chưa tải được thiết lập tài khoản. ';
++    const retry=addText(waiting,'button','Thử lại');
++    retry.type='button';retry.addEventListener('click',()=>void refresh(),{once:true});
++   }
+   }
+  }
+ }
+@@ -653,11 +673,6 @@ if(cloudCheckoutEnabled()){
+  document.addEventListener('autotax:account-panel-change',event=>{
+   if(event.detail?.panel==='account')void refreshCloudOffers();
+  });
+- window.addEventListener('message',event=>{
+-  if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:show-account-panel'&&event.data.panel==='account'){
+-   void refreshCloudOffers();
+-  }
+- });
+  try{
+   if(window.parent!==window&&window.parent.location.origin===location.origin){
+    const parentDoc=window.parent.document;
+@@ -969,8 +984,14 @@ client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")location.
+ // Re-query the server when returning to the page, so removal from a team drops its
+ // contributed quota without touching the member's personal quota or history.
+ let lastQuotaRefresh=0;
++function accountVisible(){
++ try{
++  const panel=window.parent.document.getElementById('atAccountPanel');
++  return panel&&!panel.hidden&&!window.frameElement?.hidden;
++ }catch{return false}
++}
+ async function refreshShareBalances(){
+- if(document.hidden||$("dashboard").hidden||checking||quotaProbeBusy||
++ if(!accountVisible()||document.hidden||$("dashboard").hidden||checking||quotaProbeBusy||
+    document.querySelector('dialog[open]')||
+    document.activeElement?.matches('input,select,textarea,[contenteditable="true"]'))return;
+  const now=Date.now();
+@@ -1016,4 +1037,6 @@ client.auth.onAuthStateChange((event,session)=>{
+   queueMicrotask(()=>{void refresh()});
+  }
+ });
++window.AutoTaxCustomerRefresh=refresh;
+ refresh();
++})();
+diff --git a/docs/index.html b/docs/index.html
+index bd0156a70421b6f520f5a7b2628c8210b3f9c02a..767e42de380be8885491a4fb96920c9dc2a62dc7 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -226,7 +226,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
+ <link rel="stylesheet" href="./web/ui-clean-v10.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
+ <link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261128-qa11-settings">
+-<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261124-query-clean-v2">
++<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261203-settings-ui1">
+ <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
+ <script defer src="/brand-browser-v13.js?v=20261128-restore-theme"></script>
+ <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
+@@ -241,7 +241,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
+ <script defer src="/assets/content-protection-v1.js?v=20261203-auth-simple6"></script>
+ <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
+-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix">
++<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
+ <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
+ <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
+@@ -801,7 +801,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
+ </dialog>
+ <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
+-<script src="./web/premium-shell-v2.js?v=20261128-sidebar-edge-fix"></script>
++<script src="./web/premium-shell-v2.js?v=20261203-settings-ui1"></script>
+ <script src="./web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
+ 
+ 
+diff --git a/docs/lite/index.html b/docs/lite/index.html
+index f65ef890a36277534b0e50cd29e23eeecf4d5ffb..c436a58ad8399313d7b04ac85e9ac6d8ffe34b23 100644
+--- a/docs/lite/index.html
++++ b/docs/lite/index.html
+@@ -296,7 +296,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
+ <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
+ <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261128-qa11-settings">
+-<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261124-query-clean-v2">
++<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261203-settings-ui1">
+ <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
+ <script defer src="/brand-browser-v13.js?v=20261128-restore-theme"></script>
+ <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
+@@ -311,7 +311,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
+ <script defer src="/assets/content-protection-v1.js?v=20261203-auth-simple6"></script>
+ <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
+-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix">
++<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2">
+ <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
+ <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
+ <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
+@@ -814,7 +814,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ </dialog>
+ <script src="/site-footer-v124.js?v=20261121-ux23"></script>
+ <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
+-<script src="/web/premium-shell-v2.js?v=20261128-sidebar-edge-fix"></script>
++<script src="/web/premium-shell-v2.js?v=20261203-settings-ui1"></script>
+ <script src="/web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
+ 
+ 
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index c8e842d5851f60e2da0aeb2528170892ae08f67b..cede8ed0589b5330f5ed4b696577c701c03ea5c1 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -1,8 +1,8 @@
+ /* AutoTax Lite PWA static accelerator v1.2.4.
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+-const STATIC_CACHE='autotax-lite-static-v304-auth-simple6';
+-const STATIC_ASSETS=['/signin/signin-auth-v1.js?v=20261203-auth-simple6','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-auth-simple6','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
++const STATIC_CACHE='autotax-lite-static-v304-auth-simple6-settings-ui1';
++const STATIC_ASSETS=['/signin/signin-auth-v1.js?v=20261203-auth-simple6','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-auth-simple6','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
+  '/auth-start-v19.js?v=20261203-auth-simple6',
+@@ -26,7 +26,7 @@ const STATIC_ASSETS=['/signin/signin-auth-v1.js?v=20261203-auth-simple6','/vendo
+  '/web/query-controls-v1.js?v=20261129-cloudsummary',
+  '/ui-v15.css?v=20261124-inbox-r95',
+  '/mobile-rules-v126.js?v=20261203-auth-simple6',
+- '/web/theme-unified-v12.css?v=20261124-query-clean-v2',
++ '/web/theme-unified-v12.css?v=20261203-settings-ui1',
+  '/theme-browser-v13.js?v=20261124-inbox-r95',
+  '/brand-browser-v13.js?v=20261128-restore-theme',
+  '/assets/autotax-logo-browser-light-v14.png',
+@@ -34,7 +34,7 @@ const STATIC_ASSETS=['/signin/signin-auth-v1.js?v=20261203-auth-simple6','/vendo
+  '/assets/autotax-favicon-browser-light-v14.png',
+  '/assets/autotax-favicon-browser-dark-v14.png',
+  '/web/pricing-native-v12.js?v=20261124-pricing-r102',
+- '/web/premium-shell-v2.js?v=20261128-sidebar-edge-fix',
++ '/web/premium-shell-v2.js?v=20261203-settings-ui1',
+  '/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle',
+  '/web/sidebar-pricing-v14.css?v=20261124-pricing-r102',
+  
+diff --git a/docs/mst-share-v1.js b/docs/mst-share-v1.js
+index b84d6a8574f5917126f46d20a67ac38bd6ac9e07..a628a5f4dcc6f406be5b95ff904f0737ab0d1b14 100644
+--- a/docs/mst-share-v1.js
++++ b/docs/mst-share-v1.js
+@@ -70,6 +70,8 @@
+  const owner=g=>g?.owner_id===userId;
+  const setView=open=>{
+   requestedShare=Boolean(open);
++  const unavailable=$('atShareUnavailable');
++  if(unavailable)unavailable.hidden=true;
+   const dashboard=$('dashboard');if(!dashboard||dashboard.hidden)return;
+   if(open&&!ready){
+    // Parent iframe can request Share before Supabase returns entitlements.
+@@ -81,6 +83,7 @@
+   }
+   if(open&&capacity<1&&!free()){
+    requestedShare=false;panel.hidden=true;
++   if(unavailable)unavailable.hidden=false;
+    dashboard.classList.remove('autotax-share-active');
+    message('Chỉ tài khoản có gói MST còn hiệu lực được sử dụng mục Chia sẻ MST.',true);
+    return;
+diff --git a/docs/sw.js b/docs/sw.js
+index 0c2fe3b28b2260f0ecb020fab83ae1a5cdc7a47e..ded8388a4cdbfa11c485e1b1f93d87c22a0594e9 100644
+--- a/docs/sw.js
++++ b/docs/sw.js
+@@ -1,5 +1,5 @@
+-const CACHE='autotax-root-static-v312-auth-simple6';
+-const STATIC=['/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-auth-simple6','/web/account-modal.js?v=20261203-auth-simple6','/web/interactive-hover-v1.css?v=20261129-date-label','/mst-sync.js?v=20261129-session-fast','/web/hddt-api.js?v=20261129-pdf-receipt1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261128-sidebar-packages','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261128-r138','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261124-query-clean-v2','/web/invoice-cache-v120.js?v=20261128-qa13-enrich','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261203-auth-simple6','/signin/signin-auth-v1.js?v=20261203-auth-simple6','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261124-inbox-r95','/ui-v15.css?v=20261124-inbox-r95','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261128-sidebar-edge-fix','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261124-pricing-r102','/web/sidebar-pricing-v14.css?v=20261124-pricing-r102','/web/mobile-fit-v20.css?v=20261125-r120a','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
++const CACHE='autotax-root-static-v312-auth-simple6-settings-ui1';
++const STATIC=['/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-auth-simple6','/web/account-modal.js?v=20261203-auth-simple6','/web/interactive-hover-v1.css?v=20261129-date-label','/mst-sync.js?v=20261129-session-fast','/web/hddt-api.js?v=20261129-pdf-receipt1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261128-sidebar-packages','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261128-r138','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261203-settings-ui1','/web/invoice-cache-v120.js?v=20261128-qa13-enrich','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261203-auth-simple6','/signin/signin-auth-v1.js?v=20261203-auth-simple6','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261124-inbox-r95','/ui-v15.css?v=20261124-inbox-r95','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261203-settings-ui1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261124-pricing-r102','/web/sidebar-pricing-v14.css?v=20261124-pricing-r102','/web/mobile-fit-v20.css?v=20261125-r120a','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
+ self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(STATIC.map(u=>c.add(u)))))});
+ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('autotax-root-static-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+ const offlinePage=()=>new Response('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoTax</title><body style="font:16px system-ui;padding:32px;background:#f5f7fa;color:#19232d"><h2>AutoTax</h2><p>Đang khôi phục kết nối. Dữ liệu trên thiết bị vẫn được giữ nguyên.</p><button onclick="location.reload()">Thử lại</button></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+diff --git a/docs/tendoo365-checkout-v126.js b/docs/tendoo365-checkout-v126.js
+index 7e3c1a78616be6a3873eaac6eda8cd6f67f0f0fc..a9c732155ca07e51824903d3161536e38bbbb768 100644
+--- a/docs/tendoo365-checkout-v126.js
++++ b/docs/tendoo365-checkout-v126.js
+@@ -325,8 +325,5 @@ client.auth.onAuthStateChange((event,session)=>{
+  }
+ });
+ document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='account')scheduleCatalog();});
+-window.addEventListener('message',event=>{
+- if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:show-account-panel'&&event.data.panel==='account')scheduleCatalog();
+-});
+ scheduleCatalog();
+ })();
+diff --git a/docs/web/account-embedded.html b/docs/web/account-embedded.html
+index f78b118543f6c606506675196361bc30139774f7..ac19cdbe5a44dea11ff58936ac2ddf65b00f43ce 100644
+--- a/docs/web/account-embedded.html
++++ b/docs/web/account-embedded.html
+@@ -393,6 +393,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
+  </form>
+ </dialog>
+ <section id="dashboard" hidden>
++ <p id="atShareUnavailable" class="panel" role="status" hidden>Chỉ tài khoản có gói MST còn hiệu lực được sử dụng mục Chia sẻ MST.</p>
+  <div class="panel" id="autotaxAccountSummary">
+   <div class="row portal-account-head">
+    <div class="autotax-welcome">
+@@ -577,25 +578,39 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
+ <section id="passwordRecovery" class="panel" hidden><h2>Đặt mật khẩu mới</h2><p class="muted">Nếu bạn vừa mở liên kết khôi phục, đăng nhập bằng liên kết và đổi mật khẩu ở phía trên.</p></section>
+ 
+ </main>
+-<script src="/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1"></script>
+-<script src="/auth-extension-bridge.js?v=20261203-auth-simple6"></script>
++<script id="at-account-workspace-client">
++(()=>{
++ if(window.parent===window)return;
++ try{
++  const workspace=window.parent;
++  window.AutoTaxSharedClient=workspace.AutoTaxSharedClient;
++  window.AutoTaxAuthBridgeReady=workspace.AutoTaxAuthBridgeReady;
++  window.AutoTaxFreshLogin=workspace.AutoTaxFreshLogin;
++ }catch{}
++ if(!window.AutoTaxSharedClient){
++  const status=document.getElementById('accountSessionPending');
++  status.textContent='Chưa kết nối được với trang AutoTax. Tải lại trang để thử lại.';
++  status.hidden=false;
++ }
++})();
++</script>
+ <script src="./mst-sync.js?v=1.2.30.4.12"></script>
+ <script src="./profile-credential.js?v=20261108password12454"></script>
+ 
+ <script src="./account-flow.js?v=20261125-r125"></script>
+-<script src="/customer.js?v=20261203-auth-simple6&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+- <script src="/tendoo365-checkout-v126.js?v=20261201-unified1" defer></script>
+-<script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
++<script src="/customer.js?v=20261203-settings-ui1&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
++ <script src="/tendoo365-checkout-v126.js?v=20261203-settings-ui1" defer></script>
++<script src="./account-settings-v120.js?v=20261203-settings-ui1"></script>
+ <script src="./combo-portal-v118.js?v=1118combo3"></script>
+ <link rel="stylesheet" href="/web/mst-share-v1.css?v=20261201-share-design1">
+ <script id="at-account-paid-action-gate">
+ window.AutoTaxAccountRequirePaid=()=>{try{return window.parent.AutoTaxRequirePaid?.()===true}catch{return false}};
+ window.AutoTaxAccountIsFree=()=>{try{return window.parent.AutoTaxTier?.free_only===true}catch{return false}};
+ </script>
+-<script src="/mst-share-v1.js?v=20261201-share-design1"></script>
++<script src="/mst-share-v1.js?v=20261203-settings-ui1"></script>
+ <script src="./extension-link-v118.js?v=20261116folder12302"></script>
+-<script src="/customer-feedback.js?v=20261201-inbox1"></script>
+-<script src="/web/chat-friends-v1.js?v=20261201-inbox1"></script>
++<script src="/customer-feedback.js?v=20261203-settings-ui1"></script>
++<script src="/web/chat-friends-v1.js?v=20261203-settings-ui1"></script>
+ <script src="./password-toggle.js?v=20261128-r138"></script>
+ <script src="/site-footer-v124.js?v=20261121-ux23"></script>
+ <script src="/web/account-route-panels.js?v=20261124-settings-r94"></script>
+@@ -606,22 +621,13 @@ window.AutoTaxAccountIsFree=()=>{try{return window.parent.AutoTaxTier?.free_only
+  document.getElementById('returnSearchLink')?.addEventListener('click',e=>{
+   e.preventDefault();if(window.parent!==window)window.parent.postMessage({type:'autotax:close-account-panel'},location.origin);
+  });
+- const panel=new URLSearchParams(location.search).get('panel');
+- if(panel!=='plans')return;
+- let attempts=0;
+- const timer=setInterval(()=>{
+-  const target=document.getElementById('planSection');
+-  if(target&&target.getBoundingClientRect().height>0){
+-   target.scrollIntoView({block:'start',behavior:'auto'});clearInterval(timer);
+-  }else if(++attempts>=40)clearInterval(timer);
+- },150);
+ })()</script>
+ <style id="at-user-embedded-sections-v14">
+ /* Internal account module: headings and navigation belong to the parent sidebar. */
+ html.at-user-embed #dashboard #autotaxAccountSummary>.portal-account-head{display:none!important}
+ html.at-user-embed[data-at-embedded-panel="inbox"] #dashboard>:not(#customerInbox){display:none!important}
+ html.at-user-embed[data-at-embedded-panel="inbox"] #customerInbox{display:grid!important;margin:0!important}
+-html.at-user-embed[data-at-embedded-panel="share"] #dashboard>:not(#autotaxSharePanel){display:none!important}
++html.at-user-embed[data-at-embedded-panel="share"] #dashboard>:not(#autotaxSharePanel,#atShareUnavailable){display:none!important}
+ html.at-user-embed[data-at-embedded-panel="share"] #autotaxSharePanel:not([hidden]){margin:0!important}
+ html.at-user-embed[data-at-embedded-panel="account"] #autotaxAccountSummary{padding:2px 0 0!important;border:0!important;box-shadow:none!important;background:transparent!important}
+ html.at-user-embed[data-at-embedded-panel="account"] #trialStatus:empty{display:none}
+@@ -640,16 +646,22 @@ html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
+  const allowed=new Set(['account','share','inbox']);
+  const initial=new URLSearchParams(location.search).get('panel');
+  let selected=initial==='feedback'?'inbox':allowed.has(initial)?initial:'account';
+- let applied='';
++ let applied='',focus=initial==='feedback',scrollPlans=initial==='plans';
+  const apply=()=>{
+   root.dataset.atEmbeddedPanel=selected;
+-  if(dash.hidden||applied===selected)return;
++  if(dash.hidden)return;
++  if(scrollPlans){
++   scrollPlans=false;
++   requestAnimationFrame(()=>document.getElementById('planSection')?.scrollIntoView({block:'start',behavior:'auto'}));
++  }
++  if(applied===selected&&!focus)return;
+   applied=selected;
+   // Parent navigation uses a semantic event, never a synthetic click on
+   // a hidden tab while MST entitlements are still loading.
+   document.dispatchEvent(new CustomEvent('autotax:account-panel-change',{
+-   detail:{panel:selected}
++   detail:{panel:selected,focus}
+   }));
++  focus=false;
+   if(selected==='inbox')requestAnimationFrame(()=>{
+    const inbox=document.getElementById('customerInbox');
+    if(inbox)inbox.scrollTop=0;
+@@ -661,6 +673,8 @@ html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
+   const requested=event.data.panel;
+   if(!allowed.has(requested))return;
+   selected=requested;
++  focus=requested==='inbox'&&event.data.focus===true;
++  scrollPlans=requested==='account'&&event.data.scrollPlans===true;
+   apply();
+  });
+  new MutationObserver(apply).observe(dash,{attributes:true,attributeFilter:['hidden']});
+diff --git a/docs/web/chat-friends-v1.js b/docs/web/chat-friends-v1.js
+index 5fe8b5afa5935055cdb8a479e6c0486e87b97523..6227c7d3b1378ade04da8fa9dce19916ea358014 100644
+--- a/docs/web/chat-friends-v1.js
++++ b/docs/web/chat-friends-v1.js
+@@ -24,7 +24,7 @@
+   if(error)throw error;
+   return data;
+  };
+- const active=()=>{try{return document.visibilityState==='visible'&&root.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden}catch{return false}};
++ const active=()=>{try{return document.visibilityState==='visible'&&root.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden&&!window.frameElement?.hidden}catch{return false}};
+  function showSupport(focus=false){
+   const changed=Boolean(peer)||support.hidden;
+   peer='';generation++;historyFlight=null;historyKey='';privatePane.hidden=true;support.hidden=false;
+@@ -153,8 +153,11 @@
+   }catch(e){if(seq===generation&&owner===u)status(message(e),true);}
+   finally{sending=false;b.disabled=false;}
+  });
+- document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='inbox')void refresh(true);});
+- window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==window.parent)return;if(event.data?.type==='autotax:feedback-refresh'){if(event.data.focus)showSupport(true);void refresh(true);}});
++ document.addEventListener('autotax:account-panel-change',event=>{
++  if(event.detail?.panel!=='inbox')return;
++  if(event.detail.focus)showSupport(true);
++  void refresh();
++ });
+  api.auth.onAuthStateChange((event,s)=>{
+   if(event==='SIGNED_OUT'){if(owner)resetOwner('');else{ownerEpoch++;flight=null;refreshAgain=false;historyFlight=null;}return;}
+   if(!s?.user?.id)return;
+diff --git a/docs/web/premium-shell-v2.js b/docs/web/premium-shell-v2.js
+index c1d748c34a2dafaad14ff70de158400b1114ce3a..67f2883784d1f80b006c1cfafa2c7dcaaa88002f 100644
+--- a/docs/web/premium-shell-v2.js
++++ b/docs/web/premium-shell-v2.js
+@@ -26,11 +26,11 @@
+  window.addEventListener('autotax-theme-change',broadcastTheme);
+  document.addEventListener('autotax-tier-change',()=>{if(frame.getAttribute('src')!=='about:blank')frame.contentWindow?.postMessage({type:'autotax:account-tier-changed'},location.origin)});
+  // Reuse one authenticated iframe for all three sidebar account views.
+- let accountFrameLoaded=false,selectedAccountPanel='account';
++ let accountFrameLoaded=false,selectedAccountPanel='account',focusFeedback=false,scrollPlans=false;
+  const updateAccountPanel=()=>{
+   if(accountFrameLoaded&&frame.contentWindow){
+-   frame.contentWindow.postMessage({type:'autotax:show-account-panel',panel:selectedAccountPanel},location.origin);
+-   frame.contentWindow.postMessage({type:'autotax:account-tier-changed'},location.origin);
++   frame.contentWindow.postMessage({type:'autotax:show-account-panel',panel:selectedAccountPanel,focus:focusFeedback,scrollPlans},location.origin);
++   focusFeedback=false;scrollPlans=false;
+   }
+  };
+  frame.addEventListener('load',()=>{
+@@ -79,6 +79,9 @@
+  function showView(next='workspace',panel=''){
+   if(next==='settings'&&panel==='mst'){openMst(new URLSearchParams(location.search).get('mst')||'');return}
+   if(guest()&&next!=='workspace')return;
++  if(next==='settings'&&panel==='profile'){
++   closeMobile();window.AutoTaxWebAccount?.openProfile?.();return;
++  }
+   view=next;
+   root.dataset.atView=next;
+   root.classList.toggle('at-account-open',next==='settings');
+@@ -97,13 +100,14 @@
+   }
+   if(next==='settings'&&!guide){
+    selectedAccountPanel=panel==='feedback'?'inbox':['account','share','inbox'].includes(panel)?panel:'account';
+-   const special=panel&&!['account','share','inbox','feedback'].includes(panel);
+-   const src='/web/account-embedded.html?build=20261125-r121a&embedded=1&ui_theme='+accountTheme()
++   focusFeedback=panel==='feedback';
++   scrollPlans=panel==='plans';
++   const src='/web/account-embedded.html?build=20261203-settings-ui1&embedded=1&ui_theme='+accountTheme()
+     +(panel?'&panel='+encodeURIComponent(panel):'');
+-   if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
++   if(frame.getAttribute('src')==='about:blank'){
+     accountFrameLoaded=false;
+     frame.src=src;
+-   }else {sendAccountTheme();updateAccountPanel();if(selectedAccountPanel==='inbox')frame.contentWindow?.postMessage({type:'autotax:feedback-refresh',focus:panel==='feedback'},location.origin);}
++   }else updateAccountPanel();
+   }
+   closeMobile();
+   window.scrollTo({top:0,behavior:'instant'});
+@@ -151,10 +155,14 @@
+  for(const id of ['mstFree','mst'])$(id)?.addEventListener('change',()=>void checkCached());
+  setTimeout(()=>void checkCached(),500);
+  setTimeout(()=>void checkCached(),1600);
++ let signedOut=guest();
+  const observer=new MutationObserver(()=>{
+-  if(guest()){
++  const next=guest();
++  if(next===signedOut)return;
++  signedOut=next;
++  if(signedOut){
+    if(view!=='workspace')showView('workspace');
+-   knownCached=false;showInvoice(false);
++   ++cacheCheckSeq;knownCached=false;showInvoice(false);
+   }else void checkCached();
+  });
+  observer.observe(root,{attributes:true,attributeFilter:['class']});
+diff --git a/docs/web/theme-unified-v12.css b/docs/web/theme-unified-v12.css
+index 85303b492e198b53cae91c1984d15f85d86ee405..93a1fd2651a249f50c6523eb2851c75753ee32a2 100644
+--- a/docs/web/theme-unified-v12.css
++++ b/docs/web/theme-unified-v12.css
+@@ -335,3 +335,17 @@ html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
+  }
+  /* R48 mobile PDF geometry is defined only in pdf-viewer-center. */
+ }
++
++/* Invoice pager: keep status and disabled labels readable in both palettes. */
++html[data-at-theme] body #results #resultPageNav :is(#resultPagePrev, #resultPageNext, #clearLocalInvoiceHistory, #resultPageSize) {
++ background:var(--at-field)!important;
++ border:1px solid var(--at-border)!important;
++ color:var(--at-ink)!important;
++ -webkit-text-fill-color:var(--at-ink)!important;
++}
++html[data-at-theme] body #results #resultPageNav button:disabled {
++ background:var(--at-raised)!important;
++ color:var(--at-muted)!important;
++ -webkit-text-fill-color:var(--at-muted)!important;
++ opacity:1!important;
++}
