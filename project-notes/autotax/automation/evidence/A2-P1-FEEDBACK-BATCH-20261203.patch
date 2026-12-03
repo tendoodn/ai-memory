@@ -1,0 +1,34 @@
+--- a/docs/customer-feedback.js
++++ b/docs/customer-feedback.js
+@@ -31,11 +31,26 @@
+   if(error)return;
+   const holder=document.createElement('div');
+   holder.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:8px 0';
+-  for(const file of (files||[]).filter(f=>f.name&&!f.name.startsWith('.')).slice(0,5)){
+-   const {data}=await client.storage.from(BUCKET).createSignedUrl(prefix+'/'+file.name,300);
+-   if(!data?.signedUrl)continue;
+-   const link=document.createElement('a');link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';
+-   const img=document.createElement('img');img.src=data.signedUrl;img.loading='lazy';
++  const paths=(files||[]).filter(f=>f.name&&!f.name.startsWith('.')).slice(0,5).map(f=>prefix+'/'+f.name);
++  const bucket=client.storage.from(BUCKET);
++  let signed=null;
++  // Batch only within this thread; no reuse across invocations/accounts.
++  if(paths.length>1&&typeof bucket.createSignedUrls==='function'){
++   const result=await bucket.createSignedUrls(paths,300);
++   if(!result.error&&Array.isArray(result.data)){
++    signed=new Map();
++    for(const item of result.data){
++     if(paths.includes(item?.path)&&!item.error&&typeof item.signedUrl==='string'&&item.signedUrl){
++      signed.set(item.path,item.signedUrl);
++     }
++    }
++   }else return; // Fail closed on a batch-level error; do not retry automatically.
++  }
++  for(const path of paths){
++   const url=signed?signed.get(path):(await bucket.createSignedUrl(path,300)).data?.signedUrl;
++   if(!url)continue;
++   const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
++   const img=document.createElement('img');img.src=url;img.loading='lazy';
+    img.alt='Ảnh đính kèm phản ánh';img.style.cssText='width:120px;height:95px;object-fit:cover;border-radius:8px';
+    link.append(img);holder.append(link);
+   }
