@@ -1,0 +1,21 @@
+preimage 7b57ce3f1fc5700f6f0ea3d94105dab78af2f8f6 82d38368f82aabadee3c25cb71853b71a5fa73a5
+candidate 84680c9532438734e893da61daf6ee9ff443bd1f b437d01251d16d656c86b211ee954869f8312ae9
+exact apply and rollback PASS
+M	cloudflare/pages/build.mjs
+M	cloudflare/pages/build.test.mjs
+M	cloudflare/pages/ui-auth-mobile-v19.test.mjs
+M	docs/admin/index.html
+M	docs/auth-extension-bridge.js
+M	docs/auth-start-v19.js
+M	docs/customer.js
+M	docs/index.html
+M	docs/lite/index.html
+M	docs/lite/sw.js
+M	docs/login/index.html
+M	docs/signin/index.html
+M	docs/signin/signin-auth-v1.js
+M	docs/sw.js
+A	docs/vendor/supabase-js-2.76.1/LICENSE.txt
+A	docs/vendor/supabase-js-2.76.1/supabase.js
+M	docs/web/account-embedded.html
+M	docs/web/account-modal.js
