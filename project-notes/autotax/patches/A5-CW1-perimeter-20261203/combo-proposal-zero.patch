@@ -1,0 +1,49 @@
+diff --git a/docs/combo-portal-v118.js b/docs/combo-portal-v118.js
+index 820a223438ca9db34381a79654651875dfc38a7c..c3c7cf843c20ce6f5bc45b41987bbe2b6cd85268 100644
+--- a/docs/combo-portal-v118.js
++++ b/docs/combo-portal-v118.js
+@@ -7 +6,0 @@ const db=window.AutoTaxSharedClient||window.supabase.createClient('https://lggtd
+-const defaults=['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50'];
+@@ -17,4 +16,13 @@ async function getCatalog(){
+- const combos=new Map((c.data||[]).map(x=>[x.package_code,x]));
+- const sorted=[...defaults.map(code=>rows.find(p=>p.code===code)).filter(Boolean),
+-  ...rows.filter(p=>!defaults.includes(p.code)).sort((a,b)=>(a.code==='DATA365'?-1:b.code==='DATA365'?1:0))];
+- cache={sorted,combos};lastAt=Date.now();return cache;
++ // Ambiguous catalog keys must not decorate a card with another plan's benefits.
++ const uniqueBy=(items,key)=>{
++  const result=new Map(),ambiguous=new Set();
++  for(const item of items){
++   const code=item?.[key];if(typeof code!=='string'||!code||ambiguous.has(code))continue;
++   if(result.has(code)){result.delete(code);ambiguous.add(code);continue;}
++   result.set(code,item);
++  }
++  return result;
++ };
++ const packages=uniqueBy(rows,'code');
++ const combos=uniqueBy(Array.isArray(c.data)?c.data:[],'package_code');
++ cache={packages,combos};lastAt=Date.now();return cache;
+@@ -26 +34 @@ async function decorate(){
+-  const {sorted,combos}=await getCatalog();
++  const {packages,combos}=await getCatalog();
+@@ -28,4 +36,5 @@ async function decorate(){
+-  for(let i=0;i<sorted.length;i++){
+-   const item=sorted[i],combo=combos.get(item.code);
+-   if(!combo)continue;
+-   const card=cards[i];if(!card||card.querySelector('h3')?.textContent!==item.name)continue;
++  for(const card of cards){
++   const code=card.dataset.autotaxPackageCode;
++   const item=packages.get(code),combo=combos.get(code);
++   if(!item||!combo||item.family==='storage'||['DATA365','TRACUU','TENDOO365'].includes(code))continue;
++   if(card.querySelector('h3')?.textContent!==item.name)continue;
+diff --git a/docs/customer.js b/docs/customer.js
+index 387ca308d8116bbf81aad40dd0b4e9408f1204f3..89063499c7dedcf2f667b6e2a4c8dd72d284a53b 100644
+--- a/docs/customer.js
++++ b/docs/customer.js
+@@ -385 +385 @@ async function loadPackages(userId){
+- const additional=rows.filter(p=>p.code!=='TRACUU'&&p.code!=='TENDOO365'&&!defaults.includes(p.code)&&p.family!=='storage');
++ const additional=rows.filter(p=>p.code!=='TRACUU'&&p.code!=='TENDOO365'&&p.code!=='DATA365'&&!defaults.includes(p.code)&&p.family!=='storage');
+@@ -391 +391,3 @@ async function loadPackages(userId){
+-  fragment.append(packageCard({title:item.name,description,price:vnMoney(item.price_vnd),disabled:item.family==='mst'&&!item.validity_days,onBuy:b=>buy(item.code,b)}).card);
++  const {card}=packageCard({title:item.name,description,price:vnMoney(item.price_vnd),disabled:item.family==='mst'&&!item.validity_days,onBuy:b=>buy(item.code,b)});
++  card.dataset.autotaxPackageCode=item.code;
++  fragment.append(card);
