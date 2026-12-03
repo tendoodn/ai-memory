@@ -1,0 +1,2 @@
+# REPORT A8 / SESSION RECOVERY
+BLOCKED / NO_NEW_RESULT / A3 VETO. Read-only peek confirms saved conversation 6b10f2e2-8a50-83ec-9829-db7599b4aee9 differs from required 6b1003c1-e098-83ec-9572-f4ef7c319116. Current run chat_ref null; no verified binding or scheduled receipt. Prior recovery 1350b60d9e9f402ebb5890b0bec6db4a68142ad3 remains applicable. All technical QA NOT_RUN; no new RAW/ADAPTED/MOCK/REAL, source/tree/patch/artifact or benchmark. No metadata changes, no product changes. Owner routing correction required; recheck binding before technical work. TEST-NO-GO.
