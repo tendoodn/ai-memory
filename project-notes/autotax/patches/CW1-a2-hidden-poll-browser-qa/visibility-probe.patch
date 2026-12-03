@@ -1,0 +1,33 @@
+--- browser-qa-headless.py
++++ browser-qa-headless-cw1.py
+@@ -52,2 +52,25 @@
+-        context=browser.new_context();page=context.new_page();page.goto(origin+'/parent-before',timeout=8000);frame=page.frame_locator('#app');frame.locator('#atChatSupportPane').wait_for(timeout=8000)
+-        if args.probe:result['status']='PROBE_PASS';browser.close()
++        context=browser.new_context();page=context.new_page();page.goto(origin+'/parent-before',timeout=8000);frame=page.frame_locator('#app');frame.locator('#atChatSupportPane').wait_for(state='attached',timeout=8000)
++        if args.probe:
++            app_frame = page.frames[1]
++            result['visibility_probe'] = {}
++            def states():
++                return {'page': page.evaluate('document.visibilityState'),
++                        'iframe': app_frame.evaluate('document.visibilityState'),
++                        'events': app_frame.evaluate('__qa.vis')}
++            page.bring_to_front()
++            result['visibility_probe']['first_tab_front'] = states()
++            other = context.new_page()
++            other.goto(origin+'/foreground',timeout=8000)
++            other.bring_to_front()
++            result['visibility_probe']['second_tab_front'] = states()
++            result['visibility_probe']['second_tab_state'] = other.evaluate('document.visibilityState')
++            try:
++                app_frame.wait_for_function("document.visibilityState==='hidden'",timeout=8000,polling=100)
++            finally:
++                result['visibility_probe']['first_tab_after_hidden_wait'] = states()
++            page.bring_to_front()
++            app_frame.wait_for_function("document.visibilityState==='visible'",timeout=8000,polling=100)
++            result['visibility_probe']['first_tab_restored'] = states()
++            assert result['visibility_probe']['first_tab_front']['iframe'] == 'visible'
++            result['status']='PROBE_PASS'
++            browser.close()
+@@ -58 +81 @@
+-                    browser=pw.chromium.launch(**options);context=browser.new_context();page=context.new_page();page.goto(origin+'/parent-'+variant,timeout=8000);page.bring_to_front();page.frame_locator('#app').locator('#atChatSupportPane').wait_for(timeout=8000);frame=page.frames[1];frame.wait_for_function('__qa.list>=1',timeout=8000,polling=100)
++                    browser=pw.chromium.launch(**options);context=browser.new_context();page=context.new_page();page.goto(origin+'/parent-'+variant,timeout=8000);page.bring_to_front();page.frame_locator('#app').locator('#atChatSupportPane').wait_for(state='attached',timeout=8000);frame=page.frames[1];frame.wait_for_function('__qa.list>=1',timeout=8000,polling=100)

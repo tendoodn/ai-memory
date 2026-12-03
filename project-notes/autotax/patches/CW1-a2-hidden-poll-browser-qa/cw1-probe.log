@@ -1,0 +1,1 @@
+{"status": "ERROR", "samples": 0, "error": "Locator.wait_for: Timeout 8000ms exceeded.\nCall log:\n  - waiting for locator(\"#app\").content_frame.locator(\"#atChatSupportPane\") to be visible\n    19 × locator resolved to hidden <div id=\"atChatSupportPane\"></div>\n"}
