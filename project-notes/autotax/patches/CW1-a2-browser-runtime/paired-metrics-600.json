@@ -1,0 +1,82 @@
+{
+  "1_before": {
+    "hidden_s": 600.014,
+    "browser_cpu_s": null,
+    "renderer_cpu_s": 0.35000000000000003,
+    "main_browser_cpu_s": 1.51,
+    "pid_born": [
+      [
+        24046,
+        1796277090.64,
+        "on_device_model.mojom.OnDeviceModelService"
+      ]
+    ],
+    "pid_exited": [],
+    "pid_transient_observed": [],
+    "heap_start_bytes": 3926336,
+    "heap_end_bytes": 3235716,
+    "heap_post_resume_bytes": 3336872,
+    "rss_start_bytes": 599552000,
+    "rss_end_bytes": 633278464,
+    "rss_sampled_peak_bytes": 645591040,
+    "rss_post_resume_bytes": 642134016,
+    "timer_wakes": 32,
+    "auth_reads": 0,
+    "list_calls": 0,
+    "history_calls": 0,
+    "http_requests": 0,
+    "listeners_start_end": [
+      64,
+      64
+    ],
+    "nodes_start_end": [
+      81,
+      65
+    ],
+    "resume_event_to_list_ms": 0.30000000074505806,
+    "resume_driver_observed_ms": 48.38898899834021
+  },
+  "1_after": {
+    "hidden_s": 600.013,
+    "browser_cpu_s": null,
+    "renderer_cpu_s": 0.3500000000000001,
+    "main_browser_cpu_s": 1.7100000000000002,
+    "pid_born": [
+      [
+        24546,
+        1796277692.78,
+        "on_device_model.mojom.OnDeviceModelService"
+      ]
+    ],
+    "pid_exited": [],
+    "pid_transient_observed": [
+      [
+        24455,
+        1796277588.98,
+        "unzip.mojom.Unzipper"
+      ]
+    ],
+    "heap_start_bytes": 3927016,
+    "heap_end_bytes": 3224288,
+    "heap_post_resume_bytes": 3311324,
+    "rss_start_bytes": 596647936,
+    "rss_end_bytes": 633556992,
+    "rss_sampled_peak_bytes": 650657792,
+    "rss_post_resume_bytes": 641048576,
+    "timer_wakes": 0,
+    "auth_reads": 0,
+    "list_calls": 0,
+    "history_calls": 0,
+    "http_requests": 0,
+    "listeners_start_end": [
+      64,
+      64
+    ],
+    "nodes_start_end": [
+      81,
+      65
+    ],
+    "resume_event_to_list_ms": 0.19999999925494194,
+    "resume_driver_observed_ms": 42.70234299838194
+  }
+}
