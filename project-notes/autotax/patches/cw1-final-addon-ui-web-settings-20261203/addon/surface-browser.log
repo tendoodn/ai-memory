@@ -1,0 +1,15 @@
+156.0.8078.79 /workspace/cw1-auth-hotfix/addon-ui-intake-20261203/r15-visual-candidate
+PASS side panel header V13 and responsive actions
+PASS full dark palette, switch animation, logout pill and reload
+PASS compact Mini bar restore
+PASS floating white V13, native panel pin UI, drag, collapse and teardown
+{"contrast": "dark-on-light", "src": "http://localhost:36519/assets/branding/autotax-logo-browser-dark-v13.png", "filter": "drop-shadow(rgb(55, 65, 81) 0px 0px 1px) drop-shadow(rgb(55, 65, 81) 0px 1px 1px)"}
+PASS Tax Mini contrast dark on #fff
+{"contrast": "light-on-dark", "src": "http://localhost:36519/assets/branding/autotax-logo-browser-light-v13.png", "filter": "drop-shadow(rgb(255, 255, 255) 0px 0px 1px)"}
+PASS Tax Mini contrast light on #13141a
+{"contrast": "", "src": "http://localhost:36519/assets/branding/autotax-logo-browser-light-v13.png", "filter": "none"}
+PASS Tax Mini contrast light on #fff
+{"contrast": "", "src": "http://localhost:36519/assets/branding/autotax-logo-browser-dark-v13.png", "filter": "none"}
+PASS Tax Mini contrast dark on #13141a
+PASS panel executes without JS errors
+TOTAL 9/9 PASS

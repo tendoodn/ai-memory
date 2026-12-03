@@ -1,0 +1,14 @@
+PASS two popovers + original ISO/text interface
+PASS immediate selection, event once, spring stays visible
+PASS independent end anchor, lower bound and leap day
+PASS keyboard day/month and Escape does not cancel modal
+PASS existing cancel contract
+PASS month/year jump and Apply
+PASS manual date masking and invalid date restore
+PASS future date and navigation bounds
+PASS floating popup viewport bounds 280/320/500
+PASS theme switch and persistence + dark calendar
+PASS reduced motion
+PASS no JS errors
+blocked external requests 0
+TOTAL 12 / 12
