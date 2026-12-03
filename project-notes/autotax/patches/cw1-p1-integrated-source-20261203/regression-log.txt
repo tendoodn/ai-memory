@@ -1,0 +1,606 @@
+
+## a3-intake
+README.md: OK
+a3-vault-baseline-extra.cjs: OK
+a3-vault-extra.cjs: OK
+actual-r15-tree.txt: OK
+actual-ui-tree.txt: OK
+background.js.owner-ui.diff: OK
+bc-guards.json: OK
+bc-replay.json: OK
+bc-static.json: OK
+calendar-adapted.py: OK
+calendar.log: OK
+calendar.stderr: OK
+custody.log: OK
+cw1-bc-reproduced.patch: OK
+guards.cjs: OK
+license.js.owner-ui.diff: OK
+manifest.json.owner-ui.diff: OK
+offline-calendar-theme.json: OK
+offline-calendar-theme.py: OK
+offline-calendar-theme.stderr: OK
+provenance.json: OK
+replay-adapted.cjs: OK
+replay-results.json: OK
+replay.stderr: OK
+static.py: OK
+syntax.log: OK
+vault-baseline-extra.json: OK
+vault-extra.json: OK
+web-auth-sync.js.owner-ui.diff: OK
+
+## web-build
+R125 pruned unreferenced legacy asset: site-footer-v123d.js
+R125 pruned unreferenced legacy asset: site-footer.js
+R125 pruned unreferenced legacy asset: extension-link-v120.js
+R125 pruned unreferenced legacy asset: signin/auth-paper-v6.js
+R125 pruned unreferenced legacy asset: signin/auth-paper-v6.css
+AutoTax Pages static build {"mode":"production","source":"tendoodn/hddv/docs","files":320,"html":24,"serviceWorkers":6,"bytes":47832613,"skipped":18,"launcherIcons":["icons/pwa-icon-192-v17.png","icons/pwa-icon-512-v17.png","icons/pwa-maskable-512-v17.png"]}
+PRODUCTION CANDIDATE. Confirm the resulting Cloudflare deployment separately.
+
+## web-gate
+TAP version 13
+# Subtest: Cloudflare production publish does not await manual QA
+ok 1 - Cloudflare production publish does not await manual QA
+  ---
+  duration_ms: 2.248319
+  type: 'test'
+  ...
+# Subtest: Web/Lite/PWA share exact current CSS and JavaScript revisions
+ok 2 - Web/Lite/PWA share exact current CSS and JavaScript revisions
+  ---
+  duration_ms: 1.347041
+  type: 'test'
+  ...
+# Subtest: single QR popup and mobile edge chevron are the only active controls
+ok 3 - single QR popup and mobile edge chevron are the only active controls
+  ---
+  duration_ms: 0.803089
+  type: 'test'
+  ...
+# Subtest: mandatory password flow and QR fallback use current canonical modules
+ok 4 - mandatory password flow and QR fallback use current canonical modules
+  ---
+  duration_ms: 1.211054
+  type: 'test'
+  ...
+# Subtest: R86 mobile uses original square while desktop owns one chevron handler
+ok 5 - R86 mobile uses original square while desktop owns one chevron handler
+  ---
+  duration_ms: 2.771933
+  type: 'test'
+  ...
+# Subtest: R86 marquee uses direct negative pixel transforms rather than unsupported multiplication
+ok 6 - R86 marquee uses direct negative pixel transforms rather than unsupported multiplication
+  ---
+  duration_ms: 0.481997
+  type: 'test'
+  ...
+# Subtest: R86 entitlement gate does not hide sharing menu on each focus/token refresh
+ok 7 - R86 entitlement gate does not hide sharing menu on each focus/token refresh
+  ---
+  duration_ms: 2.605907
+  type: 'test'
+  ...
+# Subtest: collapsed rail keeps the active chevron, not deleted horizontal bar
+ok 8 - collapsed rail keeps the active chevron, not deleted horizontal bar
+  ---
+  duration_ms: 0.978498
+  type: 'test'
+  ...
+# Subtest: PWA service workers have new cache revisions and no duplicate entries
+ok 9 - PWA service workers have new cache revisions and no duplicate entries
+  ---
+  duration_ms: 1.044092
+  type: 'test'
+  ...
+# Subtest: all package checkout scripts use one QR dialog and one template
+ok 10 - all package checkout scripts use one QR dialog and one template
+  ---
+  duration_ms: 1.527179
+  type: 'test'
+  ...
+# Subtest: admin controls stay wired to confirmed account deletion and package administration
+ok 11 - admin controls stay wired to confirmed account deletion and package administration
+  ---
+  duration_ms: 1.644754
+  type: 'test'
+  ...
+# Subtest: Settings has one borderless Extension entry after Guide, no retired controls
+ok 12 - Settings has one borderless Extension entry after Guide, no retired controls
+  ---
+  duration_ms: 2.147031
+  type: 'test'
+  ...
+# Subtest: Sidebar uses one raised hover layer and keeps original LED
+ok 13 - Sidebar uses one raised hover layer and keeps original LED
+  ---
+  duration_ms: 0.323814
+  type: 'test'
+  ...
+# Subtest: Sidebar geometry retains single text-only Extension entry and original controls
+ok 14 - Sidebar geometry retains single text-only Extension entry and original controls
+  ---
+  duration_ms: 2.942906
+  type: 'test'
+  ...
+# Subtest: Greeting retains original size with no appended override
+ok 15 - Greeting retains original size with no appended override
+  ---
+  duration_ms: 1.149358
+  type: 'test'
+  ...
+# Subtest: R85a one chevron only, no retired inner hamburger
+ok 16 - R85a one chevron only, no retired inner hamburger
+  ---
+  duration_ms: 0.908444
+  type: 'test'
+  ...
+# Subtest: R87 share panel survives transient auth and retains clickable group buttons
+ok 17 - R87 share panel survives transient auth and retains clickable group buttons
+  ---
+  duration_ms: 13.087187
+  type: 'test'
+  ...
+# Subtest: R87 mobile drawer only resets on breakpoint transitions
+ok 18 - R87 mobile drawer only resets on breakpoint transitions
+  ---
+  duration_ms: 0.612033
+  type: 'test'
+  ...
+# Subtest: R89 physically removes legacy group CSS while keeping new sharing controls usable
+ok 19 - R89 physically removes legacy group CSS while keeping new sharing controls usable
+  ---
+  duration_ms: 1.389736
+  type: 'test'
+  ...
+# Subtest: R90 compact rail preserves direct actions and one scroll surface
+ok 20 - R90 compact rail preserves direct actions and one scroll surface
+  ---
+  duration_ms: 0.241286
+  type: 'test'
+  ...
+# Subtest: R91 independent shared MST profiles remain read-only and do not consume personal capacity
+ok 21 - R91 independent shared MST profiles remain read-only and do not consume personal capacity
+  ---
+  duration_ms: 0.621851
+  type: 'test'
+  ...
+# Subtest: R91 quota example 5 personal + 5 fixed shared, deduplicated
+ok 22 - R91 quota example 5 personal + 5 fixed shared, deduplicated
+  ---
+  duration_ms: 10.010635
+  type: 'test'
+  ...
+# Subtest: Excel and MST release versions follow checked-in root; no retired sheet selector
+ok 23 - Excel and MST release versions follow checked-in root; no retired sheet selector
+  ---
+  duration_ms: 0.860376
+  type: 'test'
+  ...
+# Subtest: R92 old account MST management removed and replaced with one parent popup
+ok 24 - R92 old account MST management removed and replaced with one parent popup
+  ---
+  duration_ms: 3.210932
+  type: 'test'
+  ...
+# Subtest: Mobile date header and MST action strip preserve the requested layout
+ok 25 - Mobile date header and MST action strip preserve the requested layout
+  ---
+  duration_ms: 0.532507
+  type: 'test'
+  ...
+# Subtest: Full ledger replaces old table while preserving pagination and Lite
+ok 26 - Full ledger replaces old table while preserving pagination and Lite
+  ---
+  duration_ms: 1.442726
+  type: 'test'
+  ...
+# Subtest: Ledger assets are full-only and root PWA version matches
+ok 27 - Ledger assets are full-only and root PWA version matches
+  ---
+  duration_ms: 0.322111
+  type: 'test'
+  ...
+# Subtest: R93 one sidebar mode selector and no retired account toolbar
+ok 28 - R93 one sidebar mode selector and no retired account toolbar
+  ---
+  duration_ms: 2.37886
+  type: 'test'
+  ...
+# Subtest: Ledger numeric operators, single invoice tasks and 62 full / 46 default column configuration
+ok 29 - Ledger numeric operators, single invoice tasks and 62 full / 46 default column configuration
+  ---
+  duration_ms: 5.516182
+  type: 'test'
+  ...
+# Subtest: XML fault tag distinguishes unavailable original from unknown or non-applicable
+ok 30 - XML fault tag distinguishes unavailable original from unknown or non-applicable
+  ---
+  duration_ms: 1.327742
+  type: 'test'
+  ...
+# Subtest: R94 account share stylesheet honors base URL; feedback and quote-only catalog
+ok 31 - R94 account share stylesheet honors base URL; feedback and quote-only catalog
+  ---
+  duration_ms: 2.793041
+  type: 'test'
+  ...
+# Subtest: Ledger v3 menu order, import guard, full-screen dialogs and mobile close chevron
+ok 32 - Ledger v3 menu order, import guard, full-screen dialogs and mobile close chevron
+  ---
+  duration_ms: 0.799262
+  type: 'test'
+  ...
+# Subtest: R97 messages use account workspace, no retired inbox modal
+ok 33 - R97 messages use account workspace, no retired inbox modal
+  ---
+  duration_ms: 1.619606
+  type: 'test'
+  ...
+# Subtest: R96 viewport geometry cancels desktop body zoom and anchors the real row button
+ok 34 - R96 viewport geometry cancels desktop body zoom and anchors the real row button
+  ---
+  duration_ms: 0.659305
+  type: 'test'
+  ...
+# Subtest: PDF and Excel share the exact viewport rule and 5px margins
+ok 35 - PDF and Excel share the exact viewport rule and 5px margins
+  ---
+  duration_ms: 0.436547
+  type: 'test'
+  ...
+# Subtest: R99 friends use authenticated username RPC and separate inline conversation
+ok 36 - R99 friends use authenticated username RPC and separate inline conversation
+  ---
+  duration_ms: 1.107143
+  type: 'test'
+  ...
+# Subtest: Greeting and MST marquee animate between measured bounds; fixed password toggles
+ok 37 - Greeting and MST marquee animate between measured bounds; fixed password toggles
+  ---
+  duration_ms: 0.446385
+  type: 'test'
+  ...
+# Subtest: R101 chat display names and avatars keep username as peer identity
+ok 38 - R101 chat display names and avatars keep username as peer identity
+  ---
+  duration_ms: 0.796528
+  type: 'test'
+  ...
+# Subtest: R102 quote plans are a dedicated category and Viettel CA uses a local image
+ok 39 - R102 quote plans are a dedicated category and Viettel CA uses a local image
+  ---
+  duration_ms: 0.844671
+  type: 'test'
+  ...
+# Subtest: R103 invoice range uses calendar dates and resync bypasses XML cache
+ok 40 - R103 invoice range uses calendar dates and resync bypasses XML cache
+  ---
+  duration_ms: 8.942965
+  type: 'test'
+  ...
+# Subtest: R104 typed filters, date comparison, bulk classification and desktop PDF width
+ok 41 - R104 typed filters, date comparison, bulk classification and desktop PDF width
+  ---
+  duration_ms: 1.249045
+  type: 'test'
+  ...
+# Subtest: R105 scan console follows the explicit AutoTax theme and has one geometry source
+ok 42 - R105 scan console follows the explicit AutoTax theme and has one geometry source
+  ---
+  duration_ms: 1.009753
+  type: 'test'
+  ...
+# Subtest: R106 action placement and small filter text
+ok 43 - R106 action placement and small filter text
+  ---
+  duration_ms: 0.853254
+  type: 'test'
+  ...
+# Subtest: R107 mobile toolbar, sidebar footer and guide
+ok 44 - R107 mobile toolbar, sidebar footer and guide
+  ---
+  duration_ms: 0.740737
+  type: 'test'
+  ...
+# Subtest: R117c all three illustrated guides live inside settings
+ok 45 - R117c all three illustrated guides live inside settings
+  ---
+  duration_ms: 0.246554
+  type: 'test'
+  ...
+# Subtest: R117d only explicit resync bypasses XML cache and preserves date controls
+ok 46 - R117d only explicit resync bypasses XML cache and preserves date controls
+  ---
+  duration_ms: 0.918986
+  type: 'test'
+  ...
+# Subtest: R118c free web navigation is not redirected; paid exports and PDF controls remain gated
+ok 47 - R118c free web navigation is not redirected; paid exports and PDF controls remain gated
+  ---
+  duration_ms: 0.998931
+  type: 'test'
+  ...
+# Subtest: R118d paid actions require a verified tier for the current account and embedded premium controls use parent policy
+ok 48 - R118d paid actions require a verified tier for the current account and embedded premium controls use parent policy
+  ---
+  duration_ms: 0.820829
+  type: 'test'
+  ...
+# Subtest: R118d paid-tier identity check rejects Free, unknown, and switched accounts
+ok 49 - R118d paid-tier identity check rejects Free, unknown, and switched accounts
+  ---
+  duration_ms: 0.688286
+  type: 'test'
+  ...
+# Subtest: R120a hidden account iframe cannot reserve height above guide on mobile
+ok 50 - R120a hidden account iframe cannot reserve height above guide on mobile
+  ---
+  duration_ms: 0.149614
+  type: 'test'
+  ...
+# Subtest: R120b monthly Free quota filters server results and revalidates cached rows
+ok 51 - R120b monthly Free quota filters server results and revalidates cached rows
+  ---
+  duration_ms: 1.001505
+  type: 'test'
+  ...
+# Subtest: OTP signup/recovery use the existing Auth provider and versioned asset
+ok 52 - OTP signup/recovery use the existing Auth provider and versioned asset
+  ---
+  duration_ms: 1.428663
+  type: 'test'
+  ...
+# Subtest: R121a trial is automatic and old activation block/listener is removed
+ok 53 - R121a trial is automatic and old activation block/listener is removed
+  ---
+  duration_ms: 1.1781
+  type: 'test'
+  ...
+# Subtest: OTP is the existing fourth auth swipe screen, not a route redirect
+ok 54 - OTP is the existing fourth auth swipe screen, not a route redirect
+  ---
+  duration_ms: 1.110298
+  type: 'test'
+  ...
+# Subtest: R123 auth field borders fit without moving the form or pinned heading
+ok 55 - R123 auth field borders fit without moving the form or pinned heading
+  ---
+  duration_ms: 0.982159
+  type: 'test'
+  ...
+# Subtest: R123 display date uses existing date dialog without starting a search
+ok 56 - R123 display date uses existing date dialog without starting a search
+  ---
+  duration_ms: 0.469183
+  type: 'test'
+  ...
+# Subtest: Ordinary search skips valid cached XML before requesting source details
+ok 57 - Ordinary search skips valid cached XML before requesting source details
+  ---
+  duration_ms: 1.339593
+  type: 'test'
+  ...
+# Subtest: R124 unverified login offers OTP resend and provider-specific mail popup
+ok 58 - R124 unverified login offers OTP resend and provider-specific mail popup
+  ---
+  duration_ms: 2.118182
+  type: 'test'
+  ...
+# Subtest: R124 ledger choice popovers follow their column and retain exclusive square date selection
+ok 59 - R124 ledger choice popovers follow their column and retain exclusive square date selection
+  ---
+  duration_ms: 0.590062
+  type: 'test'
+  ...
+# Subtest: R125 Gmail-only new signup, Gmail popup and neutral account copy
+ok 60 - R125 Gmail-only new signup, Gmail popup and neutral account copy
+  ---
+  duration_ms: 1.531963
+  type: 'test'
+  ...
+# Subtest: R126 invoice kind and Excel scope
+ok 61 - R126 invoice kind and Excel scope
+  ---
+  duration_ms: 5.966671
+  type: 'test'
+  ...
+# Subtest: R128 retains Excel sheet checkboxes and direct expense/full actions
+ok 62 - R128 retains Excel sheet checkboxes and direct expense/full actions
+  ---
+  duration_ms: 1.559625
+  type: 'test'
+  ...
+# Subtest: R129 invoice kind is opt-in and remains before symbol
+ok 63 - R129 invoice kind is opt-in and remains before symbol
+  ---
+  duration_ms: 0.379442
+  type: 'test'
+  ...
+# Subtest: R131 shared vault uses AutoTax account password and isolates tax inputs
+ok 64 - R131 shared vault uses AutoTax account password and isolates tax inputs
+  ---
+  duration_ms: 4.085053
+  type: 'test'
+  ...
+# Subtest: R132 Cloud status never claims unverified data; R131 vault recovery remains intact
+ok 65 - R132 Cloud status never claims unverified data; R131 vault recovery remains intact
+  ---
+  duration_ms: 1.844243
+  type: 'test'
+  ...
+# Subtest: QA11 retired device controls removed; PDF wheel scroll and touch zoom; explicit bulk selection
+ok 66 - QA11 retired device controls removed; PDF wheel scroll and touch zoom; explicit bulk selection
+  ---
+  duration_ms: 1.667803
+  type: 'test'
+  ...
+# Subtest: R136 one selected MST native scroll controller, with no CSS animation dependency
+ok 67 - R136 one selected MST native scroll controller, with no CSS animation dependency
+  ---
+  duration_ms: 1.206597
+  type: 'test'
+  ...
+# Subtest: R137 quick MST creation is full Web only, with a bounded template and insert-only credential handling
+ok 68 - R137 quick MST creation is full Web only, with a bounded template and insert-only credential handling
+  ---
+  duration_ms: 1.723524
+  type: 'test'
+  ...
+# Subtest: mobile scenes 03 and 04 use natural height; fixed zoom compensation is desktop only
+ok 69 - mobile scenes 03 and 04 use natural height; fixed zoom compensation is desktop only
+  ---
+  duration_ms: 5.628374
+  type: 'test'
+  ...
+# Subtest: Ledger dark selector applies to the root; light/dark wordmarks are restored
+ok 70 - Ledger dark selector applies to the root; light/dark wordmarks are restored
+  ---
+  duration_ms: 0.665936
+  type: 'test'
+  ...
+# Subtest: Supplemental plans and Tendoo share a card factory and one grid
+ok 71 - Supplemental plans and Tendoo share a card factory and one grid
+  ---
+  duration_ms: 3.777238
+  type: 'test'
+  ...
+# Subtest: QA12 Web current MST edit and explicit per-profile permission
+ok 72 - QA12 Web current MST edit and explicit per-profile permission
+  ---
+  duration_ms: 1.122648
+  type: 'test'
+  ...
+# Subtest: Raised hover covers menu rows, summaries, select and pagination
+ok 73 - Raised hover covers menu rows, summaries, select and pagination
+  ---
+  duration_ms: 0.371323
+  type: 'test'
+  ...
+# Subtest: MST Cloud row does not expose expiry date; usage remains read only
+ok 74 - MST Cloud row does not expose expiry date; usage remains read only
+  ---
+  duration_ms: 0.813711
+  type: 'test'
+  ...
+# Subtest: Cloud usage summary has one entry point, expiry and no per-MST popup rows
+ok 75 - Cloud usage summary has one entry point, expiry and no per-MST popup rows
+  ---
+  duration_ms: 7.630903
+  type: 'test'
+  ...
+# Subtest: Pagination hover preserves theme and excludes stock summary and keeps date button hover
+ok 76 - Pagination hover preserves theme and excludes stock summary and keeps date button hover
+  ---
+  duration_ms: 0.416934
+  type: 'test'
+  ...
+# Subtest: Workspace uses normal sign-in without recovery overlay and avoids PWA update reload
+ok 77 - Workspace uses normal sign-in without recovery overlay and avoids PWA update reload
+  ---
+  duration_ms: 2.284738
+  type: 'test'
+  ...
+# Subtest: Sign-in navigates directly after verification and restoration still checks the SDK session
+ok 78 - Sign-in navigates directly after verification and restoration still checks the SDK session
+  ---
+  duration_ms: 1.953638
+  type: 'test'
+  ...
+# Subtest: Owner Excel 46 column template and stable widths under custom order
+ok 79 - Owner Excel 46 column template and stable widths under custom order
+  ---
+  duration_ms: 3.369054
+  type: 'test'
+  ...
+1..79
+# tests 79
+# suites 0
+# pass 79
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 299.976774
+
+## web-runtime-initial
+/workspace/cw1-p1-integrated/web-runtime-probe.py:664: SyntaxWarning: invalid escape sequence '\/'
+  scripts:[...document.scripts].map(s=>s.src).filter(url=>/\/(report|workbook-fast-v120)\.js\?v=/.test(url))};
+Chromium 156.0.8078.79 source /workspace/cw1-p1-integrated/web/.cloudflare-pages-dist
+FAIL Web PC, versioned graph, native XLSX worker, cache rollback Error Page.evaluate: Error: Missing worker
+FAIL Lite mobile, versioned graph, native XLSX worker, cache rollback Error Page.evaluate: Error: Missing worker
+TOTAL 0/2 PASS
+
+## web-runtime-registration
+Chromium 156.0.8078.79 source /workspace/cw1-p1-integrated/web/.cloudflare-pages-dist
+FAIL Web PC, versioned graph, native XLSX worker, cache rollback Error Page.evaluate: Error: Missing worker controller
+FAIL Lite mobile, versioned graph, native XLSX worker, cache rollback Error Page.evaluate: Error: Missing worker controller
+TOTAL 0/2 PASS
+
+## web-runtime-workbook-fixture
+Chromium 156.0.8078.79 source /workspace/cw1-p1-integrated/web/.cloudflare-pages-dist
+FAIL Web PC, versioned graph, native XLSX worker, cache rollback Error Page.evaluate: TypeError: Cannot read properties of undefined (reading 'map')
+FAIL Lite mobile, versioned graph, native XLSX worker, cache rollback Error Page.evaluate: TypeError: Cannot read properties of undefined (reading 'map')
+TOTAL 0/2 PASS
+
+## web-runtime
+Chromium 156.0.8078.79 source /workspace/cw1-p1-integrated/web/.cloudflare-pages-dist
+{"path": "/", "mobile": false, "cache": "before -> candidate -> before", "offline_versioned_asset": true, "worker": {"started": 2, "stopped": 2, "workerResults": 1, "pending": 0, "members": 6, "same": true, "scripts": ["http://lggtdlxztweyyzdcjkbg.localhost:38241/web/workbook-fast-v120.js?v=20261203-p1-final1", "http://lggtdlxztweyyzdcjkbg.localhost:38241/web/report.js?v=20261203-p1-final1"]}}
+PASS Web PC, versioned graph, native XLSX worker, cache rollback
+{"path": "/lite/", "mobile": true, "cache": "before -> candidate -> before", "offline_versioned_asset": true, "worker": {"started": 2, "stopped": 2, "workerResults": 1, "pending": 0, "members": 6, "same": true, "scripts": ["http://lggtdlxztweyyzdcjkbg.localhost:38241/web/workbook-fast-v120.js?v=20261203-p1-final1", "http://lggtdlxztweyyzdcjkbg.localhost:38241/web/report.js?v=20261203-p1-final1"]}}
+PASS Lite mobile, versioned graph, native XLSX worker, cache rollback
+TOTAL 2/2 PASS
+
+## addon-password
+Chromium 156.0.8078.79
+{"variant": "baseline", "checks": [{"name": "initial eight controls", "pass": true}, {"name": "demo excluded", "pass": true}, {"name": "reveal and aria", "pass": true}, {"name": "hide and aria", "pass": true}, {"name": "nested insertion", "pass": true}, {"name": "type changed then unrelated child mutation", "pass": true}, {"name": "no duplicate controls", "pass": true}, {"name": "accessible label", "pass": true}]}
+{"variant": "integrated", "checks": [{"name": "initial eight controls", "pass": true}, {"name": "demo excluded", "pass": true}, {"name": "reveal and aria", "pass": true}, {"name": "hide and aria", "pass": true}, {"name": "nested insertion", "pass": true}, {"name": "type changed then unrelated child mutation", "pass": true}, {"name": "no duplicate controls", "pass": true}, {"name": "accessible label", "pass": true}]}
+
+## addon-surface
+156.0.8078.79 /workspace/cw1-p1-integrated/addon
+PASS side panel header V13 and responsive actions
+PASS full dark palette, switch animation, logout pill and reload
+PASS compact Mini bar restore
+PASS floating white V13, native panel pin UI, drag, collapse and teardown
+{"contrast": "dark-on-light", "src": "http://localhost:38165/assets/branding/autotax-logo-browser-dark-v13.png", "filter": "drop-shadow(rgb(55, 65, 81) 0px 0px 1px) drop-shadow(rgb(55, 65, 81) 0px 1px 1px)"}
+PASS Tax Mini contrast dark on #fff
+{"contrast": "light-on-dark", "src": "http://localhost:38165/assets/branding/autotax-logo-browser-light-v13.png", "filter": "drop-shadow(rgb(255, 255, 255) 0px 0px 1px)"}
+PASS Tax Mini contrast light on #13141a
+{"contrast": "", "src": "http://localhost:38165/assets/branding/autotax-logo-browser-light-v13.png", "filter": "none"}
+PASS Tax Mini contrast light on #fff
+{"contrast": "", "src": "http://localhost:38165/assets/branding/autotax-logo-browser-dark-v13.png", "filter": "none"}
+PASS Tax Mini contrast dark on #13141a
+PASS panel executes without JS errors
+TOTAL 9/9 PASS
+
+## addon-calendar
+PASS two popovers + original ISO/text interface
+PASS immediate selection, event once, spring stays visible
+PASS independent end anchor, lower bound and leap day
+PASS keyboard day/month and Escape does not cancel modal
+PASS existing cancel contract
+PASS month/year jump and Apply
+PASS manual date masking and invalid date restore
+PASS future date and navigation bounds
+PASS floating popup viewport bounds 280/320/500
+PASS theme switch and persistence + dark calendar
+PASS reduced motion
+PASS no JS errors
+blocked external requests 0
+TOTAL 12 / 12
+
+## paired-integrated
+{"variant": "after", "chromium_version": "156.0.8078.79", "cases": 3, "provider": "loopback mock"}
+PASS iframe_logs_out_legacy_baseline_addon
+PASS iframe_logs_out_canonical_baseline_addon
+PASS iframe_does_not_logout_other_addon_account
+TOTAL 3 PASS 0 FAIL
+
+## paired-owner
+{"variant": "after", "chromium_version": "156.0.8078.79", "cases": 3, "provider": "loopback mock"}
+PASS iframe_logs_out_legacy_baseline_addon
+PASS iframe_logs_out_canonical_baseline_addon
+PASS iframe_does_not_logout_other_addon_account
+TOTAL 3 PASS 0 FAIL

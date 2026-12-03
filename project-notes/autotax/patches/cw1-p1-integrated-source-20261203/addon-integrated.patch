@@ -1,0 +1,73 @@
+diff --git a/password-toggle.js b/password-toggle.js
+index 728da3f6f5bf1f6ac8bdb2be3f5bb427f351ea01..d6b2b958e5a72785b8c867ec917279086652ce5f 100644
+--- a/password-toggle.js
++++ b/password-toggle.js
+@@ -2,7 +2,7 @@
+ (()=>{
+  'use strict';
+  function attach(){
+-  for(const input of document.querySelectorAll('input[type="password"]')){
++  for(const input of document.querySelectorAll('input[type="password"]:not([data-autotax-eye="1"]):not(#demoGdtPassword)')){
+    if(input.dataset.autotaxEye==='1'||input.id==='demoGdtPassword')continue;
+    input.dataset.autotaxEye='1';
+    const wrapper=document.createElement('span');
+diff --git a/web/report.js b/web/report.js
+index 4951edd0998ec891843bcbc4f641f5efca494df1..f2d4bd1ed6d7dbe3fa4e36956ce949f40d29e99e 100644
+--- a/web/report.js
++++ b/web/report.js
+@@ -4,6 +4,7 @@
+ (() => {
+   const pad = (n) => String(n).padStart(2, '0');
+   // tdlap của cổng là giờ UTC (vd 2026-09-29T17:00:00Z = 30/09 giờ VN) → đổi sang ngày theo giờ máy
++  let vnDateFormatter;
+   const dateVN = (iso) => {
+     if(!iso)return '';
+     const raw=String(iso).trim();
+@@ -12,8 +13,8 @@
+       return raw.slice(8,10)+'/'+raw.slice(5,7)+'/'+raw.slice(0,4);
+     const dt=new Date(raw);
+     if(!Number.isFinite(dt.getTime()))return '';
+-    return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',
+-      day:'2-digit',month:'2-digit',year:'numeric'}).format(dt);
++    return (vnDateFormatter??=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',
++      day:'2-digit',month:'2-digit',year:'numeric'})).format(dt);
+   };
+   // Sort by the invoice's Vietnam calendar date, not the response's mixed ISO/dd/mm strings.
+   const sortKey = (r) => {
+@@ -22,7 +23,8 @@
+     const day=hit?[hit[3],pad(hit[2]),pad(hit[1])].join('-'):'9999-99-99';
+     return day+'|'+String(r.khhdon||'')+'|'+String(r.shdon||'').padStart(10,'0');
+   };
+-  const sorted = (rows) => rows.slice().sort((a, b) => sortKey(a).localeCompare(sortKey(b),'vi'));
++  const sorted = (rows) => rows.map(row=>({row,key:sortKey(row)}))
++    .sort((a,b)=>a.key.localeCompare(b.key,'vi')).map(item=>item.row);
+   const partner = (r) => (r.kind === 'purchase' ? [r.nbmst, r.nbten] : [r.nmmst, r.nmten]);
+   // Cộng số tiền có phần lẻ (vd tiền thuế .6) → làm tròn 2 chữ số để tránh sai số dấu phẩy động
+   const round2 = (n) => Math.round(n * 100) / 100;
+diff --git a/web/workbook-fast-v120.js b/web/workbook-fast-v120.js
+index fa5c1b93e4a8a65968af3cd30be16d7679fbbb50..bf95c4eed0dd1de88b11e0a7008e13323e61a350 100644
+--- a/web/workbook-fast-v120.js
++++ b/web/workbook-fast-v120.js
+@@ -5,11 +5,11 @@
+  const workerUrl=scriptUrl?new URL('./xlsx-worker-v120.js',scriptUrl).href:'';
+  async function build(sheets){
+   if(!workerUrl||typeof Worker!=='function')return window.Xlsx.buildXlsx(sheets);
+-  let worker;
++  let worker,timer;
+   try{worker=new Worker(workerUrl)}catch{return window.Xlsx.buildXlsx(sheets)}
+   try{
+    return await new Promise((resolve,reject)=>{
+-    const timer=setTimeout(()=>reject(Error('Worker XLSX timeout')),120000);
++    timer=setTimeout(()=>reject(Error('Worker XLSX timeout')),120000);
+     worker.onmessage=event=>{
+      clearTimeout(timer);
+      const payload=event.data;
+@@ -22,7 +22,7 @@
+   }catch(error){
+    console.warn('AutoTax XLSX worker fallback:',error.message);
+    return window.Xlsx.buildXlsx(sheets);
+-  }finally{worker.terminate()}
++  }finally{clearTimeout(timer);worker.terminate()}
+  }
+  window.AutoTaxFastWorkbook=Object.freeze({build});
+ })();

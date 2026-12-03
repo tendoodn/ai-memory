@@ -1,0 +1,183 @@
+{
+  "files": [
+    {
+      "path": "manifest.json",
+      "owner_sha256": "c75438d0b69dcd8c4b4a4142fcfddef3e45e0912f678c7c04d93e9c8021176f2",
+      "ui_sha256": "63eccdeff2a27c4bcbd85ef78739004544b423ad3ee680262db04f8e055be9db",
+      "bc_sha256": "63eccdeff2a27c4bcbd85ef78739004544b423ad3ee680262db04f8e055be9db",
+      "integrated_sha256": "63eccdeff2a27c4bcbd85ef78739004544b423ad3ee680262db04f8e055be9db"
+    },
+    {
+      "path": "background.js",
+      "owner_sha256": "2f7277a57b764a0f7f1ac76b8100e403c1c711e0e2d73aca0baf16cc64eb30cf",
+      "ui_sha256": "4fcd0cd1b6f206b3e8d7ac4933a3e678c8e2acdd9d769d1b2b47de1c0d7c3fa3",
+      "bc_sha256": "3c888b4de9729056afd3908e5f1b81fc8a6faab99f41582d3019d817237d4635",
+      "integrated_sha256": "3c888b4de9729056afd3908e5f1b81fc8a6faab99f41582d3019d817237d4635"
+    },
+    {
+      "path": "license.js",
+      "owner_sha256": "77405c06e16c7d8deccf14fa21669db30c00526ce2ba134274697088d3ef40bd",
+      "ui_sha256": "ccb22ea78a7834398590020c1dd9af70d3e996c6f49787e4adaa3d5437f645d8",
+      "bc_sha256": "ccb22ea78a7834398590020c1dd9af70d3e996c6f49787e4adaa3d5437f645d8",
+      "integrated_sha256": "ccb22ea78a7834398590020c1dd9af70d3e996c6f49787e4adaa3d5437f645d8"
+    },
+    {
+      "path": "web-auth-sync.js",
+      "owner_sha256": "d36617257748245776e3bdb17aac25e1e0d59ee955ceade19a80f9d6133c58e8",
+      "ui_sha256": "aaaef053cd4489f6659b540292614cc2f422c8de699b02ee68f99a4561307aa2",
+      "bc_sha256": "aaaef053cd4489f6659b540292614cc2f422c8de699b02ee68f99a4561307aa2",
+      "integrated_sha256": "aaaef053cd4489f6659b540292614cc2f422c8de699b02ee68f99a4561307aa2"
+    },
+    {
+      "path": "account-flow.js",
+      "owner_sha256": "ae68e08346c6e3b993424bfd54e090c913ea1486d52753858fdf03d4b2c82977",
+      "ui_sha256": "ae68e08346c6e3b993424bfd54e090c913ea1486d52753858fdf03d4b2c82977",
+      "bc_sha256": "ae68e08346c6e3b993424bfd54e090c913ea1486d52753858fdf03d4b2c82977",
+      "integrated_sha256": "ae68e08346c6e3b993424bfd54e090c913ea1486d52753858fdf03d4b2c82977"
+    },
+    {
+      "path": "autotax-contract.js",
+      "owner_sha256": "cab7d9b7df82bf40b434add704bf5507c88217144fb4eb0bdc919c169bf2f8d4",
+      "ui_sha256": "cab7d9b7df82bf40b434add704bf5507c88217144fb4eb0bdc919c169bf2f8d4",
+      "bc_sha256": "cab7d9b7df82bf40b434add704bf5507c88217144fb4eb0bdc919c169bf2f8d4",
+      "integrated_sha256": "cab7d9b7df82bf40b434add704bf5507c88217144fb4eb0bdc919c169bf2f8d4"
+    },
+    {
+      "path": "tendoo-ai-journal.js",
+      "owner_sha256": "8aed4886bc74a56df5937a7473867e0488282de99319ae4cf31ff7d690f06ad9",
+      "ui_sha256": "8aed4886bc74a56df5937a7473867e0488282de99319ae4cf31ff7d690f06ad9",
+      "bc_sha256": "8aed4886bc74a56df5937a7473867e0488282de99319ae4cf31ff7d690f06ad9",
+      "integrated_sha256": "8aed4886bc74a56df5937a7473867e0488282de99319ae4cf31ff7d690f06ad9"
+    },
+    {
+      "path": "tendoo-ai-native-inbound.js",
+      "owner_sha256": "7557d2cb0836f184f3001f7f97f24f63c0f185b902a3a47acb2d8254fae2b5ee",
+      "ui_sha256": "344a75f3608bb2ff493af0e9f2b4c4701e9340371315521894a3cd8d9a895005",
+      "bc_sha256": "344a75f3608bb2ff493af0e9f2b4c4701e9340371315521894a3cd8d9a895005",
+      "integrated_sha256": "344a75f3608bb2ff493af0e9f2b4c4701e9340371315521894a3cd8d9a895005"
+    },
+    {
+      "path": "native-runner.js",
+      "owner_sha256": "0da4eda6737210f7591dee1b40ec0f7fcce11a9a127c11a7ae6cdf4b0659bdc8",
+      "ui_sha256": "e069ff013b6f9ec552bf529c217d700a76e913dff1c554a7bf1f51ada926ad04",
+      "bc_sha256": "9712a45dd2e11dfc81ef2f502f7027f2a04a390409141ba4ea050a8b81468180",
+      "integrated_sha256": "9712a45dd2e11dfc81ef2f502f7027f2a04a390409141ba4ea050a8b81468180"
+    },
+    {
+      "path": "tendoo-direct-api.js",
+      "owner_sha256": "411b44cc65995fbf5c1b8d74dad9dc9eef1c6c67e003e26147f8b321f4c808ad",
+      "ui_sha256": "52932c4493f5e0366f6e58d358f8395085175a4a6ad2f72dce134b77b80d4a3c",
+      "bc_sha256": "ef3105fdcba879f60176f5619e04349c8f1adf27af37eb3327c910a8e8401e7a",
+      "integrated_sha256": "ef3105fdcba879f60176f5619e04349c8f1adf27af37eb3327c910a8e8401e7a"
+    },
+    {
+      "path": "web/pdf.js",
+      "owner_sha256": "a3c4364d2d086c841aa616b5d2d8dedabece6f676f9c8f50ec042eae37d3448c",
+      "ui_sha256": "a3c4364d2d086c841aa616b5d2d8dedabece6f676f9c8f50ec042eae37d3448c",
+      "bc_sha256": "a3c4364d2d086c841aa616b5d2d8dedabece6f676f9c8f50ec042eae37d3448c",
+      "integrated_sha256": "a3c4364d2d086c841aa616b5d2d8dedabece6f676f9c8f50ec042eae37d3448c"
+    },
+    {
+      "path": "web/report.js",
+      "owner_sha256": "267aa324ac8a142b4e8b03dd3258ab841190bbcf12fba9b6624bd5ec144496a4",
+      "ui_sha256": "267aa324ac8a142b4e8b03dd3258ab841190bbcf12fba9b6624bd5ec144496a4",
+      "bc_sha256": "267aa324ac8a142b4e8b03dd3258ab841190bbcf12fba9b6624bd5ec144496a4",
+      "integrated_sha256": "7e635ba09117604f2cf9d55b933239d88d4b35a4b806ac330353840499a5da76"
+    },
+    {
+      "path": "web/workbook-fast-v120.js",
+      "owner_sha256": "107e78119289d9e7b80deb9c61324e5a04a5d736eafbba8836b23c707d220b2b",
+      "ui_sha256": "107e78119289d9e7b80deb9c61324e5a04a5d736eafbba8836b23c707d220b2b",
+      "bc_sha256": "107e78119289d9e7b80deb9c61324e5a04a5d736eafbba8836b23c707d220b2b",
+      "integrated_sha256": "b1b3ca8dfafd58b6a6576435228a56ee5abe2a66d07ee924b5f48396c9ef93d4"
+    },
+    {
+      "path": "local-xml-bridge.js",
+      "owner_sha256": "32d9e583d1cae576507ff86a1de3930c622cb5085521d882185b2141bc65a799",
+      "ui_sha256": "32d9e583d1cae576507ff86a1de3930c622cb5085521d882185b2141bc65a799",
+      "bc_sha256": "32d9e583d1cae576507ff86a1de3930c622cb5085521d882185b2141bc65a799",
+      "integrated_sha256": "32d9e583d1cae576507ff86a1de3930c622cb5085521d882185b2141bc65a799"
+    },
+    {
+      "path": "xml-columns-v128.js",
+      "owner_sha256": "fc38b8f2d41b1ce36bcfd2b5f4f9ffce4619e9e58b6fd45ad6dbeb2be58a5a37",
+      "ui_sha256": "fc38b8f2d41b1ce36bcfd2b5f4f9ffce4619e9e58b6fd45ad6dbeb2be58a5a37",
+      "bc_sha256": "fc38b8f2d41b1ce36bcfd2b5f4f9ffce4619e9e58b6fd45ad6dbeb2be58a5a37",
+      "integrated_sha256": "fc38b8f2d41b1ce36bcfd2b5f4f9ffce4619e9e58b6fd45ad6dbeb2be58a5a37"
+    },
+    {
+      "path": "xml-columns-v129.js",
+      "owner_sha256": "b27e7f6708a81343450316cbbd54ef8c215c7416ba309f14c1fedcbd15b72f68",
+      "ui_sha256": "b27e7f6708a81343450316cbbd54ef8c215c7416ba309f14c1fedcbd15b72f68",
+      "bc_sha256": "b27e7f6708a81343450316cbbd54ef8c215c7416ba309f14c1fedcbd15b72f68",
+      "integrated_sha256": "b27e7f6708a81343450316cbbd54ef8c215c7416ba309f14c1fedcbd15b72f68"
+    },
+    {
+      "path": "addon-theme.js",
+      "owner_sha256": null,
+      "ui_sha256": "dbdc877c23f7f99275344aadf00f085c7ac4addac3ed7f7b077eaa9c918591a9",
+      "bc_sha256": "dbdc877c23f7f99275344aadf00f085c7ac4addac3ed7f7b077eaa9c918591a9",
+      "integrated_sha256": "dbdc877c23f7f99275344aadf00f085c7ac4addac3ed7f7b077eaa9c918591a9"
+    },
+    {
+      "path": "addon-theme.css",
+      "owner_sha256": null,
+      "ui_sha256": "7d78cae7e86798a0c33dd1962e8d4af184be12fa822707befbc94378412e0f56",
+      "bc_sha256": "7d78cae7e86798a0c33dd1962e8d4af184be12fa822707befbc94378412e0f56",
+      "integrated_sha256": "7d78cae7e86798a0c33dd1962e8d4af184be12fa822707befbc94378412e0f56"
+    },
+    {
+      "path": "datepicker.js",
+      "owner_sha256": "2599b21f2c9bd377996a94541162e7d7ca98511ba415dc949060cc481f4fc267",
+      "ui_sha256": "c251b1ccc3b257cc22570d0192f2ba31c3ad60542899a353ea91bdf07f71f4c2",
+      "bc_sha256": "c251b1ccc3b257cc22570d0192f2ba31c3ad60542899a353ea91bdf07f71f4c2",
+      "integrated_sha256": "c251b1ccc3b257cc22570d0192f2ba31c3ad60542899a353ea91bdf07f71f4c2"
+    },
+    {
+      "path": "hddt-mini-content.js",
+      "owner_sha256": "f55036a6265c1bce12ee19670b772a62fc50316c6d91443f1edac82ae6267139",
+      "ui_sha256": "f55036a6265c1bce12ee19670b772a62fc50316c6d91443f1edac82ae6267139",
+      "bc_sha256": "f55036a6265c1bce12ee19670b772a62fc50316c6d91443f1edac82ae6267139",
+      "integrated_sha256": "f55036a6265c1bce12ee19670b772a62fc50316c6d91443f1edac82ae6267139"
+    },
+    {
+      "path": "hddt-mini.css",
+      "owner_sha256": "e0b0cb82317f76ffb359c8adff8dbe8b2d050fb609aa7e07acc26db454471ff6",
+      "ui_sha256": "e0b0cb82317f76ffb359c8adff8dbe8b2d050fb609aa7e07acc26db454471ff6",
+      "bc_sha256": "e0b0cb82317f76ffb359c8adff8dbe8b2d050fb609aa7e07acc26db454471ff6",
+      "integrated_sha256": "e0b0cb82317f76ffb359c8adff8dbe8b2d050fb609aa7e07acc26db454471ff6"
+    },
+    {
+      "path": "floating-host.js",
+      "owner_sha256": "6c781732730f4bfcb8612e235773aa58d77ffe83d5e02217522ac2a01911fec8",
+      "ui_sha256": "9b665f693770d86e2382386c2a77b5c9f1a270ef87f0a9c073b79e1dde025774",
+      "bc_sha256": "9b665f693770d86e2382386c2a77b5c9f1a270ef87f0a9c073b79e1dde025774",
+      "integrated_sha256": "9b665f693770d86e2382386c2a77b5c9f1a270ef87f0a9c073b79e1dde025774"
+    },
+    {
+      "path": "assets/branding/autotax-logo-browser-light-v13.png",
+      "owner_sha256": "8cfbc5262f2ceaccd75a98814b5e0ca64c26bdd848a1129911ede9a7d92eb3ce",
+      "ui_sha256": "8cfbc5262f2ceaccd75a98814b5e0ca64c26bdd848a1129911ede9a7d92eb3ce",
+      "bc_sha256": "8cfbc5262f2ceaccd75a98814b5e0ca64c26bdd848a1129911ede9a7d92eb3ce",
+      "integrated_sha256": "8cfbc5262f2ceaccd75a98814b5e0ca64c26bdd848a1129911ede9a7d92eb3ce"
+    },
+    {
+      "path": "assets/branding/autotax-logo-browser-dark-v13.png",
+      "owner_sha256": "91fa44b3d9d566c2abbfb85d7f4d41506b0a68f5be3f12b237d10a8007b4ba76",
+      "ui_sha256": "91fa44b3d9d566c2abbfb85d7f4d41506b0a68f5be3f12b237d10a8007b4ba76",
+      "bc_sha256": "91fa44b3d9d566c2abbfb85d7f4d41506b0a68f5be3f12b237d10a8007b4ba76",
+      "integrated_sha256": "91fa44b3d9d566c2abbfb85d7f4d41506b0a68f5be3f12b237d10a8007b4ba76"
+    }
+  ],
+  "worker_authority_sha256": "5d482a2153e1e3945a45f05ad6c7cc2527972bfd89445d562ea223269a5cbe45",
+  "owner_worker_without_tendoo_addition_matches_r15": true,
+  "native_sender_guard_moved_byte_identical": true,
+  "owner_worker_authority_sha256": "dd297a58ca70c4c1aedef81e9bd1d4175477823d0d20d24f6e5db2591cd511cd",
+  "extension_id": "mkiaplokedmdchiblhfgjgopbfnibhij",
+  "manifest_version": "1.3.0.28",
+  "display_version": "1.3.0.4.18",
+  "toolbar": {
+    "default_path": "index.html"
+  },
+  "separate_popup_declared": false
+}
