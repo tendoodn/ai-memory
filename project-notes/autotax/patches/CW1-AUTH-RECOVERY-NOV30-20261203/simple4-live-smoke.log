@@ -1,0 +1,12 @@
+{"route": "/", "status": 200, "same_bytes_as_local": false, "new_stamp": true, "sha256": "124968dafc4f921a16f14047698b56a7e8c608acfda3eed36d420f71f6eb9f1c"}
+{"route": "/lite/", "status": 200, "same_bytes_as_local": false, "new_stamp": true, "sha256": "02c71b9611cb8f9d8de02a0301466ec5d99a36107ea1c9ed9ff0ef59fc2590c7"}
+{"route": "/sw.js", "status": 200, "same_bytes_as_local": true, "new_stamp": true, "sha256": "94c19fb0654d89c3343b5c6b7369a141443df48f54fc50518b910ccc7c6aea9e"}
+{"route": "/assets/content-protection-v1.js?v=20261203-auth-simple4", "status": 200, "same_bytes_as_local": true, "new_stamp": false, "sha256": "2ae19f93dafdc5ae6b9cecab541e2eacb22d7cd26a85fd259273f03c6208d08c"}
+{"route": "/lite/sw.js", "status": 200, "same_bytes_as_local": true, "new_stamp": true, "sha256": "b83ddc667e3b9cea07b7776955053aea9ad8962692669b7f33d45b9e27df146d"}
+{"route": "/signin/", "status": 200, "same_bytes_as_local": false, "new_stamp": true, "sha256": "18e91cd393de689de1f12780168d5a2a79d01dbbb924c2f7bcbdf74faf7ec4b6"}
+{"route": "/auth-start-v19.js?v=20261203-auth-simple4", "status": 200, "same_bytes_as_local": true, "new_stamp": false, "sha256": "d7c7ab35d619a22bff9ec7e91f0d8a4c53df9a9d21adbb7cb49619576af0724c"}
+{"route": "/signin/signin-auth-v1.js?v=20261203-auth-simple4", "status": 200, "same_bytes_as_local": true, "new_stamp": false, "sha256": "0affa59690a8c546543a309923424d1ae529192666d1d60602c49935518d20b7"}
+{"browser_route": "/", "final_path": "/signin/?next=%2F", "tap_target_reachable": true, "mobile_pinch_rule": true}
+{"browser_route": "/lite/", "final_path": "/signin/?next=%2Flite%2F", "tap_target_reachable": true, "mobile_pinch_rule": true}
+{"browser_route": "/login/?next=%2Flite%2F", "final_path": "/signin/?next=%2Flite%2F", "tap_target_reachable": true, "mobile_pinch_rule": true}
+{"browser_route": "/signin/", "final_path": "/signin/", "tap_target_reachable": true, "mobile_pinch_rule": true}
