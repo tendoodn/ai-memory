@@ -1,0 +1,12 @@
+--- a/license.js
++++ b/license.js
+@@ -56,7 +56,8 @@
+ 
+  async function migratePreviousMstPasswords(msts){
+   const owner=session?.user?.id;
+-  if(!owner||!await window.AutoTaxSharedMstVault?.unlocked())return;
++  // A finished/empty migration has no credential work. Keep the live vault check for every unfinished item.
++  if(!owner||!msts.some(mst=>!migratedLegacyMst.has(owner+':'+mst))||!await window.AutoTaxSharedMstVault?.unlocked())return;
+   // Migration is non-destructive and never overwrites existing encrypted cloud data.
+   for(const mst of msts){
+    if(session?.user?.id!==owner)break;
