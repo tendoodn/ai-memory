@@ -1,0 +1,8 @@
+{"variant": "after", "chromium_version": "156.0.8078.79", "cases": 6, "provider": "loopback mock"}
+PASS standalone_phone_tap_legacy_entry
+PASS already_authenticated_opens_workspace_from_signin
+PASS verified_addon_login_leaves_manual_form
+PASS signin_browser_pinch_and_printscreen_guard
+PASS previous_extension_login_does_not_restore_logged_out_web
+PASS actual_old_pwa_service_worker_updates_then_touch_login_and_logout
+TOTAL 6 PASS 0 FAIL

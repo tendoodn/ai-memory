@@ -1,0 +1,5 @@
+{"variant": "after", "chromium_version": "156.0.8078.79", "cases": 3, "provider": "loopback mock"}
+PASS iframe_logs_out_legacy_baseline_addon
+PASS iframe_logs_out_canonical_baseline_addon
+PASS iframe_does_not_logout_other_addon_account
+TOTAL 3 PASS 0 FAIL

@@ -1,0 +1,7 @@
+Chromium 156.0.8078.79 source /workspace/cw1-auth-hotfix/qa/account-ui-recovery/before/docs
+FAIL mobile Web login with prior SDK lock held AssertionError Signin stayed on form: Đăng nhập chưa hoàn tất. Vui lòng bấm lại.
+FAIL Lite login with active PWA worker and prior SDK lock held AssertionError Signin stayed on form: Đăng nhập chưa hoàn tất. Vui lòng bấm lại.
+FAIL paid Web settings without duplicate or reload TimeoutError Page.wait_for_function: Timeout 2700ms exceeded.
+FAIL paid Lite settings with slow profile and capacity endpoint unavailable TimeoutError Page.wait_for_function: Timeout 2700ms exceeded.
+PASS membership alone cannot expose the menu
+TOTAL 1/5 PASS
