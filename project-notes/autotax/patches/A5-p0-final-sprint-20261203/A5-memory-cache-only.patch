@@ -1,0 +1,103 @@
+diff --git a/docs/web/invoice-cache-v120.js b/docs/web/invoice-cache-v120.js
+index b36e9fa..bd57676 100644
+--- a/docs/web/invoice-cache-v120.js
++++ b/docs/web/invoice-cache-v120.js
+@@ -8,10 +8,12 @@
+ 'use strict';
+ const DB='autotax_invoice_details_v120', DETAIL_STORE='invoices', SEARCH_STORE='searches', VERSION=2;
+ const MAX_DETAIL_ITEMS=5000, MEMORY_ITEMS=180, MAX_ITEM_BYTES=5*1024*1024;
++const MEMORY_BYTE_LIMIT=32*1024*1024;
+ const MAX_SEARCH_ITEMS=500, MAX_SEARCH_ROWS=50000;
+ const RETENTION_DAYS=365, TTL_MS=RETENTION_DAYS*24*60*60*1000;
+ let opening, writes=0, hits=0, misses=0, searchHits=0, searchMisses=0;
+ const memory=new Map();
++let memoryBytes=0;
+ const validScope=s=>!!s&&typeof s.userId==='string'&&s.userId.length>0&&
+  typeof s.mst==='string'&&/^\d{10,13}$/.test(s.mst);
+ const identity=r=>[r?.kind,r?.form,r?.khmshdon,r?.khhdon,r?.shdon,r?.nbmst,r?.nmmst].map(v=>String(v??'')).join('|');
+@@ -37,9 +39,43 @@ const normalizeQuery=q=>({
+  mode:String(q?.mode||'')
+ });
+ const searchKey=(scope,q)=>'search4|'+scope.userId+'|'+scope.mst+'|'+JSON.stringify(normalizeQuery(q));
++// Estimate retained payload, including backing buffers (not a browser heap measurement).
++// Bound estimation work and skip RAM admission for unsupported/oversize values;
++// the existing persistent-store contract is unchanged.
++function memoryWeight(record){
++ let bytes=0,nodes=0;const seen=new WeakSet();
++ function visit(value,depth){
++  if(bytes>MEMORY_BYTE_LIMIT||++nodes>100000||depth>48){bytes=Infinity;return;}
++  if(typeof value==='string'){bytes+=16+value.length*2;return;}
++  if(value===null||value===undefined||typeof value==='boolean'||typeof value==='number'){bytes+=8;return;}
++  if(typeof value!=='object'){bytes=Infinity;return;}
++  if(seen.has(value))return;seen.add(value);bytes+=64;
++  if(ArrayBuffer.isView(value)){visit(value.buffer,depth+1);return;}
++  if(value instanceof ArrayBuffer){bytes+=value.byteLength;return;}
++  if(Array.isArray(value)){bytes+=value.length*8;}
++  else if(Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null){bytes=Infinity;return;}
++  if(bytes>MEMORY_BYTE_LIMIT)return;
++  for(const name in value){
++   if(!Object.prototype.hasOwnProperty.call(value,name))continue;
++   bytes+=16+name.length*2;visit(value[name],depth+1);
++   if(bytes>MEMORY_BYTE_LIMIT)return;
++  }
++ }
++ try{visit(record,0);}catch{return Infinity;}
++ return bytes;
++}
++function forgetMemory(key){
++ const entry=memory.get(key);if(!entry)return;
++ memory.delete(key);memoryBytes-=entry.bytes;
++}
+ function remember(key,record){
+- memory.delete(key);memory.set(key,record);
+- while(memory.size>MEMORY_ITEMS)memory.delete(memory.keys().next().value);
++ const previous=memory.get(key);
++ // Hits only refresh LRU order; weight is calculated at admission, not every hit.
++ const bytes=previous?.record===record?previous.bytes:memoryWeight(record);
++ forgetMemory(key);
++ if(!Number.isFinite(bytes)||bytes>MEMORY_BYTE_LIMIT)return;
++ memory.set(key,{record,bytes});memoryBytes+=bytes;
++ while(memory.size>MEMORY_ITEMS||memoryBytes>MEMORY_BYTE_LIMIT)forgetMemory(memory.keys().next().value);
+ }
+ function open(){
+  if(!('indexedDB' in globalThis))return Promise.resolve(null);
+@@ -82,7 +118,7 @@ async function getRecord(store,key){
+  });
+ }
+ async function removeRecord(store,key){
+- if(store===DETAIL_STORE)memory.delete(key);
++ if(store===DETAIL_STORE)forgetMemory(key);
+  const db=await open();if(!db)return;
+  try{db.transaction(store,'readwrite').objectStore(store).delete(key)}catch{}
+ }
+@@ -200,7 +236,7 @@ async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
+  const ownerMst=row.kind==='sold'?row.nbmst:row.kind==='purchase'?row.nmmst:'';
+  const matchLegacy=matchLegacyIdentity&&canonicalMst(ownerMst)===scope.mst;
+  const partialBuyer=matchLegacy&&row.kind==='sold'&&!canonicalMst(row.nmmst)&&serialSpellings(row).length>0;
+- const key=xmlKey(scope,row),canonical=cloudXmlKey(scope,row),cached=memory.get(key);
++ const key=xmlKey(scope,row),canonical=cloudXmlKey(scope,row),cached=memory.get(key)?.record;
+  // A tab-local copy can predate a verified revision written by another tab.
+  if(!partialBuyer&&!(matchLegacy&&canonical)&&alive(cached)&&hasXml(cached.detail)){
+   remember(key,cached);return {state:'found',detail:cached.detail};
+@@ -255,7 +291,7 @@ async function get(scope,row,options){
+  if(!validScope(scope)||!row)return null;
+  const original=await getXml(scope,row,options);if(original){hits++;return original;}
+  const key=detailKey(scope,row),now=Date.now();
+- let record=memory.get(key);if(!record)record=await getRecord(DETAIL_STORE,key);
++ let record=memory.get(key)?.record;if(!record)record=await getRecord(DETAIL_STORE,key);
+  if(record?.expiresAt>now&&record.detail){hits++;remember(key,record);return record.detail}
+  misses++;if(record)void removeRecord(DETAIL_STORE,key);return null;
+ }
+@@ -568,10 +604,10 @@ async function clearForAccount(userId,mst=''){
+   count+=removed;
+  }
+  // Remove memory copies ONLY after the persistent deletes actually commit.
+- for(const key of [...memory.keys()])if(key.startsWith(detailPrefix))memory.delete(key);
++ for(const key of [...memory.keys()])if(key.startsWith(detailPrefix))forgetMemory(key);
+  return count;
+ }
+-function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
++function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,memoryEstimatedBytes:memoryBytes,memoryByteLimit:MEMORY_BYTE_LIMIT,
+  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
+ window.AutoTaxInvoiceCache=Object.freeze({
+  get,getXml,lookupXml,put,saveXml,saveManualXml,putSearch,getSearch,getLatestSearch,listSavedPeriod,savedRowKey,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
