@@ -1,0 +1,7 @@
+{"path": "/sw.js", "http": 200, "byte_match": true, "sha256": "e51610c76da49b15421a4b2903c4a870e47a5e4985a4353fc4fb5d55e51e20ae"}
+{"path": "/signin/signin-auth-v1.js?v=20261203-auth-simple6", "http": 200, "byte_match": true, "sha256": "699cb508ea7cd58e22f3977768b4fa9982546b8f628c76b162db6ee4eed7b80d"}
+{"path": "/auth-start-v19.js?v=20261203-auth-simple6", "http": 200, "byte_match": true, "sha256": "a668dd73ff40e27a9d701f01b660108a41131a3e6d2fb4a6907e84e28ab6ddc6"}
+{"path": "/lite/sw.js", "http": 200, "byte_match": true, "sha256": "840be6fcde4e1305fe9ce75b2eeb403a1fa72ffe3703406755b75261b97f4de5"}
+{"path": "/signin/", "http": 200, "byte_match": false, "sha256": "4df0101405f4d014ea51def2aa446f8f64424a329ab4d9023e77e298d0211d9c"}
+{"device": "Desktop Chrome", "guest_form_visible_and_enabled": true, "credential_tested": false}
+{"device": "Pixel 7", "guest_form_visible_and_enabled": true, "credential_tested": false}

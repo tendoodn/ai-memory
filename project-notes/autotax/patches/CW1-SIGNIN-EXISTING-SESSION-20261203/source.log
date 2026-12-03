@@ -1,0 +1,17 @@
+preimage b772ce6b4dc07f5de4f1d9475bf1c586a21b4fb5
+candidate 822edbff556e087c6ff143fbfd4d34e6404ad102 tree 3b439bc5cbb0983c3000f96e4ab0d2645f34628a
+exact apply/reverse PASS
+M	cloudflare/pages/build.mjs
+M	cloudflare/pages/build.test.mjs
+M	cloudflare/pages/ui-auth-mobile-v19.test.mjs
+M	docs/admin/index.html
+M	docs/auth-extension-bridge.js
+M	docs/auth-start-v19.js
+M	docs/index.html
+M	docs/lite/index.html
+M	docs/lite/sw.js
+M	docs/login/index.html
+M	docs/signin/index.html
+M	docs/signin/signin-auth-v1.js
+M	docs/sw.js
+M	docs/web/account-embedded.html
