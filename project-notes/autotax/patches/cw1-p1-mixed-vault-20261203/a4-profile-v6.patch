@@ -1,0 +1,333 @@
+diff --git a/docs/account-settings-v120.js b/docs/account-settings-v120.js
+index 4632f95..c43fa7b 100644
+--- a/docs/account-settings-v120.js
++++ b/docs/account-settings-v120.js
+@@ -15,29 +15,78 @@ let lastRenderedAccountId='';
+ const safeAvatar=value=>isUploadedAvatar(value)?value:defaultAvatar();
+ const nameFrom=user=>String(user?.user_metadata?.full_name||user?.user_metadata?.display_name||'').trim().slice(0,100);
+ // Login username is a stable server-owned identity, not editable profile metadata.
+-let usernameOwner='',usernameValue='',usernameRequest=null;
++let usernameOwner='',usernameValue='',usernameRequest=null,usernameGeneration=0;
++let profileRenderSequence=0;
++// Presentation observations are not authorization. Bind each save to its original
++// owner and credential snapshot; never adopt a different session after an await.
++let observedSaveSession=null,saveRevision=0,activeSave=null;
++const saveSession=session=>session?.user?.id?{
++ owner:session.user.id,access:session.access_token,refresh:session.refresh_token,
++ scope:session.autotax_lock_scope
++}:null;
++const sameSaveSession=(a,b)=>!!a&&!!b&&a.owner===b.owner&&a.access===b.access&&a.refresh===b.refresh&&a.scope===b.scope;
++function observeSaveSession(session){
++ const next=saveSession(session);
++ if(!sameSaveSession(observedSaveSession,next))saveRevision++;
++ observedSaveSession=next;
++}
++const bridgeGeneration=()=>window.AutoTaxFreshLogin?.generation?.();
++const saveOwnerCurrent=op=>activeSave===op&&op.generation===usernameGeneration&&
++ op.owner===lastRenderedAccountId&&bridgeGeneration()===op.action;
++const saveCurrent=op=>saveOwnerCurrent(op)&&op.revision===saveRevision&&sameSaveSession(op.session,observedSaveSession);
++async function verifySaveSession(op,session){
++ if(!saveCurrent(op)||!sameSaveSession(op.session,saveSession(session)))return false;
++ const bridge=window.AutoTaxFreshLogin;
++ if(bridge?.isCurrent){
++  if(!session.access_token||!session.refresh_token||!await bridge.isCurrent(session))return false;
++ }
++ return saveCurrent(op);
++}
++function invalidateUsername(owner=''){
++ usernameOwner=owner;usernameValue='';usernameRequest=null;usernameGeneration++;
++}
+ async function showLoginUsername(user){
+  const input=$('accountProfileUsername');
+  if(!input||!user?.id)return;
+- if(usernameOwner!==user.id){usernameOwner=user.id;usernameValue='';usernameRequest=null}
++ if(usernameOwner!==user.id)invalidateUsername(user.id);
++ const generation=usernameGeneration;
+  if(usernameValue){input.value=usernameValue;return}
+  input.value='Đang tải…';
+  if(!usernameRequest)usernameRequest=client.rpc('autotax_my_username_v130').then(({data,error})=>{
+   if(error)throw error;
+   return String(data||'').trim()||'Chưa đăng ký';
+- }).finally(()=>{usernameRequest=null});
++ });
++ const flight=usernameRequest;
+  try{
+-  const username=await usernameRequest;
+-  if(usernameOwner===user.id){usernameValue=username;input.value=username}
++  const username=await flight;
++  if(usernameOwner===user.id&&usernameGeneration===generation){usernameValue=username;input.value=username}
+  }catch(error){
+-  if(usernameOwner===user.id)input.value='Không tải được';
++  if(usernameOwner===user.id&&usernameGeneration===generation)input.value='Không tải được';
+   console.warn('Không đọc được User đăng nhập:',error.message||error);
++ }finally{
++  if(usernameGeneration===generation&&usernameRequest===flight)usernameRequest=null;
+  }
+ }
++// Clear only presentation state when its owner is no longer current.
++function clearProfilePresentation(){
++ activeSave=null;
++ hideMenu();
++ if(dialog.open)dialog.close();
++ for(const id of ['accountProfileUsername','accountProfileEmail','accountDisplayName','accountOldPassword','accountNewPassword','accountAvatarUpload'])$(id).value='';
++ avatarData=defaultAvatar();
++ $('accountGreeting').textContent='Xin chào bạn !!!';
++ $('accountAvatar').src=avatarData;
++ $('accountAvatarPreview').src=avatarData;
++ $('accountProfileSave').disabled=false;
++ status('');
++}
+ async function render(){
++ const ticket=++profileRenderSequence,observedAt=saveRevision;
+  const {data:{session}}=await client.auth.getSession();
+- if(!session?.user)return;
++ if(ticket!==profileRenderSequence||!session?.user)return;
+  const user=session.user;
++ if(usernameOwner&&usernameOwner!==user.id){invalidateUsername(user.id);clearProfilePresentation();}
++ if(observedAt===saveRevision)observeSaveSession(session);
+  lastRenderedAccountId=user.id;
+  $('accountGreeting').textContent='Xin chào '+(nameFrom(user)||'bạn')+' !!!';
+  avatarData=safeAvatar(user.user_metadata?.avatar_data_url);
+@@ -84,8 +133,10 @@ $('accountAvatarUpload').addEventListener('change',async e=>{
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){
+   status('Ảnh phải là JPG, PNG hoặc WebP, dung lượng dưới 5 MB.',true);return
+  }
++ const generation=usernameGeneration;
+  try{
+   const picture=await createImageBitmap(file);
++  if(generation!==usernameGeneration){picture.close();return;}
+   const c=document.createElement('canvas'),ctx=c.getContext('2d');
+   const size=144;c.width=size;c.height=size;
+   const scale=Math.max(size/picture.width,size/picture.height);
+@@ -96,7 +147,7 @@ $('accountAvatarUpload').addEventListener('change',async e=>{
+   if(result.length>65000)throw Error('Ảnh sau khi nén vẫn quá lớn.');
+   avatarData=result;$('accountAvatarPreview').src=avatarData;
+   status('Đã chọn ảnh đại diện. Bấm Lưu để đồng bộ ảnh.');
+- }catch(error){status('Không đọc được ảnh: '+error.message,true)}
++ }catch(error){if(generation===usernameGeneration)status('Không đọc được ảnh: '+error.message,true)}
+ });
+ $('accountProfileForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+@@ -105,35 +156,68 @@ $('accountProfileForm').addEventListener('submit',async event=>{
+  if(name.length<2||name.length>100)return status('Tên người dùng phải dài từ 2 đến 100 ký tự.',true);
+  if(Boolean(oldPass)!==Boolean(newPass))return status('Muốn đổi mật khẩu phải nhập cả mật khẩu cũ và mới.',true);
+  if(newPass&&newPass.length<8)return status('Mật khẩu mới phải có ít nhất 8 ký tự.',true);
++ if(activeSave||!lastRenderedAccountId||observedSaveSession?.owner!==lastRenderedAccountId)return;
++ const op={owner:lastRenderedAccountId,session:observedSaveSession,revision:saveRevision,
++  generation:usernameGeneration,action:bridgeGeneration()};
++ activeSave=op;
+  btn.disabled=true;status('Đang cập nhật thông tin…');
+  try{
+-  const {data:{session}}=await client.auth.getSession();
+-  if(!session?.user?.email)throw Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
+-  if(newPass){
+-   const {error:passwordError}=await client.auth.signInWithPassword({email:session.user.email,password:oldPass});
+-   if(passwordError)throw Error('Sai mật khẩu cũ.');
+-  }
++  const {data:{session:initial},error:sessionError}=await client.auth.getSession();
++  if(sessionError)throw sessionError;
++  if(!await verifySaveSession(op,initial)||!initial?.user?.email)return;
++  const bridge=window.AutoTaxFreshLogin;
++  if(typeof bridge?.updateBoundProfile!=='function'||(newPass&&typeof window.AutoTaxSharedMstVault?.rekeyBound!=='function'))throw Error('Vui lòng tải lại AutoTax để cập nhật hồ sơ an toàn.');
+   const data={full_name:name,display_name:name,avatar_data_url:isUploadedAvatar(avatarToSave)?avatarToSave:null};
+   const change={data,...(newPass?{password:newPass}:{})};
+-  const {error}=await client.auth.updateUser(change);
+-  if(error)throw error;
++  if(!saveCurrent(op))return;
++  const result=await bridge.updateBoundProfile(initial,op.action,change,oldPass,()=>saveCurrent(op));
++  if(!saveOwnerCurrent(op))return;
++  if(!result?.committed)throw Error('Không xác nhận được kết quả cập nhật hồ sơ.');
++  const session=result.session,updated=saveSession(session);
++  if(updated?.owner!==op.owner||saveRevision>op.revision+1||!sameSaveSession(updated,observedSaveSession)){
++   status('Máy chủ đã lưu hồ sơ nhưng phiên hiện tại chưa đồng bộ. Hãy mở lại hồ sơ để kiểm tra.',true);
++   return;
++  }
++  op.session=updated;op.revision=saveRevision;
++  if(!await verifySaveSession(op,session))return;
+   if(newPass){
+-   try{await window.AutoTaxSharedMstVault?.rekey(newPass)}
+-   catch(e){status('Đã đổi mật khẩu tài khoản nhưng chưa cập nhật khóa kho MST: '+e.message,true);await render();return}
++   if(!saveCurrent(op))return;
++   try{await window.AutoTaxSharedMstVault.rekeyBound(newPass,{userId:op.owner,token:session.access_token,isCurrent:()=>verifySaveSession(op,session)})}
++   catch(e){if(saveCurrent(op)){status('Đã đổi mật khẩu tài khoản nhưng chưa cập nhật khóa kho MST: '+e.message,true);await render();}return}
+   }
++  if(!saveCurrent(op))return;
+   $('accountOldPassword').value='';$('accountNewPassword').value='';
+   await render();
++  if(!saveCurrent(op))return;
+   await window.AutoTaxCustomerRefresh?.();
+-  status('Đã lưu tên và avatar'+(newPass?' cùng mật khẩu mới':'')+'.');
+- }catch(error){status('Không lưu được: '+(window.AutoTaxAuthErrorVi?.(error)||(/[À-ỹ]/.test(error.message||'')?error.message:'Vui lòng kiểm tra thông tin và thử lại.')),true)}
+- finally{btn.disabled=false}
++  if(saveCurrent(op))status('Đã lưu tên và avatar'+(newPass?' cùng mật khẩu mới':'')+'.');
++ }catch(error){if(saveCurrent(op))status('Không lưu được: '+(window.AutoTaxAuthErrorVi?.(error)||(/[À-ỹ]/.test(error.message||'')?error.message:'Vui lòng kiểm tra thông tin và thử lại.')),true)}
++ finally{
++  if(activeSave===op){
++   activeSave=null;btn.disabled=false;
++   if($('accountProfileStatus').textContent==='Đang cập nhật thông tin…')
++    status('Phiên đăng nhập đã thay đổi. Vui lòng mở lại hồ sơ và thử lại.',true);
++  }
++ }
+ });
+ client.auth.onAuthStateChange((event,session)=>{
++ observeSaveSession(event==='SIGNED_OUT'?null:session);
++ // Invalidate presentation work only; the existing auth flow owns sessions.
++ if(event==='SIGNED_OUT'){
++  profileRenderSequence++;lastRenderedAccountId='';invalidateUsername();
++  clearProfilePresentation();
++  return;
++ }
+  // Supabase fires SIGNED_IN again on focus. Re-rendering here would overwrite
+  // unsaved avatar/name edits in an open profile dialog.
+  if(event==='USER_UPDATED'||(event==='SIGNED_IN'&&session?.user?.id!==lastRenderedAccountId)){
+-  if(dialog.open&&event!=='USER_UPDATED')return;
+-  queueMicrotask(()=>void render().catch(()=>{}));
++  const owner=session?.user?.id||'';
++  const ownerChanged=owner!==usernameOwner;
++  // Same-owner focus must not cancel an already pending dialog render.
++  if(!ownerChanged&&dialog.open&&event!=='USER_UPDATED')return;
++  const ticket=++profileRenderSequence;
++  if(ownerChanged){invalidateUsername(owner);lastRenderedAccountId='';clearProfilePresentation();}
++  queueMicrotask(()=>{if(ticket===profileRenderSequence)void render().catch(()=>{});});
+  }
+ });
+ void render().catch(()=>{});
+diff --git a/docs/auth-extension-bridge.js b/docs/auth-extension-bridge.js
+index b42d4a3..ced80a9 100644
+--- a/docs/auth-extension-bridge.js
++++ b/docs/auth-extension-bridge.js
+@@ -117,8 +117,89 @@ const proofClient=()=>window.supabase.createClient(BASE,KEY,{auth:{
+  storageKey:'autotax-signin-proof-'+crypto.randomUUID(),persistSession:false,
+  autoRefreshToken:false,detectSessionInUrl:false
+ },global:{fetch:authFetch}});
++// Profile saves are bound to the original observed session. The shared SDK's
++// updateUser() reloads its session after acquiring a lock; never use it here.
++// Reuse the existing isolated proof client and shared-session write boundary.
++async function updateBoundProfile(expected,epoch,change,oldPassword,isActive){
++ const denied=()=>Error('Phiên AutoTax đã thay đổi. Vui lòng mở lại hồ sơ và thử lại.');
++ if(!validSession(expected)||!expected.access_token||!expected.refresh_token||typeof isActive!=='function')throw denied();
++ const initial={...expected,user:{...expected.user}};
++ const owner=initial.user.id;
++ const matches=async(session)=>{
++  const current=await readSession();
++  return action()===epoch&&!logoutFenced()&&sameTokens(session,current)&&
++   session.autotax_lock_scope===current?.autotax_lock_scope;
++ };
++ const assertCurrent=async()=>{
++  if(!isActive()||!await matches(initial)||!isActive())throw denied();
++ };
++ await assertCurrent();
++ // Verify the bearer identity against the Auth service; cached user metadata
++ // cannot establish the owner of a mutation token.
++ const proof=proofClient();
++ const verified=await proof.auth.getUser(initial.access_token);
++ await assertCurrent();
++ if(verified.error)throw verified.error;
++ if(verified.data?.user?.id!==owner)throw denied();
++ let target=initial;
++ if(change.password){
++  if(!verified.data.user.email||!oldPassword)throw denied();
++  // The old-password proof is isolated: it cannot write the shared session.
++  const checked=await proof.auth.signInWithPassword({email:verified.data.user.email,password:oldPassword});
++  await assertCurrent();
++  if(checked.error)throw Error('Sai mật khẩu cũ hoặc không xác thực được mật khẩu.');
++  const session=checked.data?.session;
++  if(!validSession(session)||!session.access_token||!session.refresh_token||session.user.id!==owner||checked.data?.user?.id!==owner)throw denied();
++  target={...session,user:{...session.user}};
++ }
++ if(!Number.isFinite(target.expires_at)||target.expires_at*1000<=Date.now())throw denied();
++ // Build the same profile-only GoTrue payload as updateUser; no email/role
++ // fields or alternative account target. Authorization is fixed before I/O.
++ const payload={data:{full_name:change.data.full_name,display_name:change.data.display_name,avatar_data_url:change.data.avatar_data_url},...(change.password?{password:change.password}:{})};
++ await assertCurrent();
++ if(!isActive())throw denied();
++ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
++ let response;
++ try{
++  response=await fetch(new URL('/auth/v1/user',BASE),{
++   method:'PUT',cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal,
++   headers:{apikey:KEY,Authorization:'Bearer '+target.access_token,'Content-Type':'application/json;charset=UTF-8','X-Supabase-Api-Version':'2024-01-01'},
++   body:JSON.stringify(payload)
++  });
++  if(!response.ok){
++   if(response.status>=500)throw Error('Chưa xác định kết quả cập nhật. Hãy kiểm tra lại hồ sơ trước khi thử lại.');
++   throw Error('Máy chủ từ chối cập nhật hồ sơ (HTTP '+response.status+').');
++  }
++  const body=await response.json(),user=body?.user??body;
++  if(user?.id!==owner)throw Error('Chưa xác nhận được tài khoản đã cập nhật. Hãy kiểm tra lại hồ sơ.');
++  // The server already accepted A's pinned request. Never retry or retarget it
++  // to B, even if local session reconciliation cannot be completed.
++  const persist=async()=>{
++   if(!isActive()||!await matches(initial)||!isActive())return null;
++   const next={...target,user};
++   if(initial.autotax_lock_scope!==undefined)next.autotax_lock_scope=initial.autotax_lock_scope;
++   if(!Number.isFinite(next.expires_at)||next.expires_at*1000<=Date.now())return null;
++   await auth._saveSession(next);
++   return next;
++  };
++  let session;
++  try{
++   // Use the existing write lock; do not hold it across provider network I/O.
++   session=lock?await writeSession(persist):await auth._acquireLock(4000,persist);
++  }catch{return {committed:true,session:null};}
++  if(!session||!await matches(session))return {committed:true,session:null};
++  try{await auth._notifyAllSubscribers('USER_UPDATED',session)}catch{return {committed:true,session:null};}
++  if(!await matches(session))return {committed:true,session:null};
++  return {committed:true,session};
++ }catch(error){
++  if(!response||response.ok&&!(error?.message||'').includes('tài khoản đã cập nhật'))
++   throw Error('Chưa xác định kết quả cập nhật. Hãy kiểm tra lại hồ sơ trước khi thử lại.');
++  throw error;
++ }finally{clearTimeout(timer);}
++}
+ window.AutoTaxFreshLogin=Object.freeze({
+  generation:action,
++ updateBoundProfile,
+  async isCurrent(session){return sameTokens(session,await readSession())},
+  async begin(){
+   const epoch=action(),prior=await readSession();
+diff --git a/docs/mst-sync.js b/docs/mst-sync.js
+index 622c96d..64cf39f 100644
+--- a/docs/mst-sync.js
++++ b/docs/mst-sync.js
+@@ -230,8 +230,16 @@
+   if(current.userId!==expectedUser)throw Error('Tài khoản MST đã thay đổi.');
+   return unlockForLogin(client,session,password);
+  }
+- async function rekey(newPassword){
+-  const ctx=await context(),old=await requireKey(ctx.userId);
++ // The profile save may be waiting for the auth provider while the owner
++ // changes. A bound rekey must never derive or write another owner's key.
++ async function rekey(newPassword,expected=null){
++  const ctx=await context();
++  const check=async()=>{
++   if(expected&&(ctx.userId!==expected.userId||ctx.token!==expected.token||!await expected.isCurrent()))
++    throw Error('Tài khoản MST đã thay đổi.');
++  };
++  if(expected)await check();
++  const old=await requireKey(ctx.userId);
+   const rows=await getRows(ctx);
+   const newKey=await derive(ctx.userId,newPassword);
+   const payload=[];
+@@ -239,12 +247,19 @@
+    const password=await uncrypt(old,row);
+    payload.push({user_id:ctx.userId,mst:row.mst,...await crypt(newKey,password),updated_at:new Date().toISOString()});
+   }
++  if(expected)await check();
+   if(payload.length)await cloud(ctx,'POST','',payload,{Prefer:'resolution=merge-duplicates,return=minimal'});
++  // Once the A ciphertext write succeeds, complete its A-key write to retain
++  // decryptability. ctx is immutable for this operation; never resolve B here.
+   await keyOp(ctx.userId,'set',newKey);
+   invalidateRowCache();
+   return {updated:payload.length};
+  }
++ async function rekeyBound(newPassword,expected){
++  if(!expected?.userId||!expected.token||typeof expected.isCurrent!=='function')throw Error('Thiếu phạm vi tài khoản MST.');
++  return rekey(newPassword,{userId:expected.userId,token:expected.token,isCurrent:expected.isCurrent});
++ }
+  async function unlocked(){try{const ctx=await context();return !!await keyOp(ctx.userId,'get')}catch{return false}}
+  function lock(){invalidateRowCache()}
+- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,unlocked,unlockForLogin,unlockCurrentAccount});
++ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,rekeyBound,unlocked,unlockForLogin,unlockCurrentAccount});
+ })();
+\ No newline at end of file

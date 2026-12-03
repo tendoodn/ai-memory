@@ -1,0 +1,287 @@
+diff --git a/docs/mst-sync.js b/docs/mst-sync.js
+index 64cf39f..472f15b 100644
+--- a/docs/mst-sync.js
++++ b/docs/mst-sync.js
+@@ -13,7 +13,8 @@
+  const mstOf=v=>String(v||'').replace(/\D/g,'');
+  const bytesToBase64=a=>{let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode(...a.subarray(i,i+0x8000));return btoa(s)};
+  const base64ToBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+- let provider=null,opening=null;
++ let provider=null,opening=null,writeEpoch=0;
++ const ownerWrites=new Map();
+  function db(){
+   if(!opening)opening=new Promise((resolve,reject)=>{
+    const r=indexedDB.open(DB,1);
+@@ -52,7 +53,7 @@
+    key,base64ToBytes(row.ciphertext));
+   return dec.decode(plain);
+  }
+- function setAuthProvider(fn){if(typeof fn!=='function')throw TypeError('auth provider');invalidateRowCache();provider=fn}
++ function setAuthProvider(fn){if(typeof fn!=='function')throw TypeError('auth provider');writeEpoch++;invalidateRowCache();provider=fn}
+  async function context(){
+   const obj=await provider?.();
+   const userId=String(obj?.userId||''),token=String(obj?.token||'');
+@@ -110,6 +111,87 @@
+   const conditions=ownerFilter(ctx.userId)+(mst?'&mst=eq.'+encodeURIComponent(mst):'');
+   return cloud(ctx,'GET',conditions+'&select=mst,iv,ciphertext,key_version,updated_at&order=mst.asc');
+  }
++ // One writer for the entire read/key/encrypt/POST/key-commit lifecycle.
++ // Web Locks covers cooperating same-origin tabs/frames. No lock is shared
++ // between different owners; browser contexts without it fail closed.
++ async function ownerWrite(user,operation){
++  const previous=ownerWrites.get(user)||Promise.resolve();
++  const task=previous.catch(()=>{}).then(()=>{
++   const locks=globalThis.navigator?.locks;
++   if(locks?.request)return locks.request(DB+':writer:'+user,{mode:'exclusive'},operation);
++   if(globalThis.navigator)throw Error('Trình duyệt chưa hỗ trợ khóa ghi kho MST an toàn.');
++   return operation(); // isolated non-browser runtime, no cross-tab writers
++  });
++  ownerWrites.set(user,task);
++  try{return await task}finally{if(ownerWrites.get(user)===task)ownerWrites.delete(user)}
++ }
++ const changedOwner=()=>Error('Tài khoản MST đã thay đổi.');
++ async function writeScope(expectedUser,expected=null){
++  const epoch=writeEpoch,auth=window.AutoTaxFreshLogin,authEpoch=auth?.generation?.();
++  const stillCurrent=()=>epoch===writeEpoch&&authEpoch===auth?.generation?.();
++  const ctx=await context();
++  if(!stillCurrent()||(expectedUser&&ctx.userId!==expectedUser)||
++    (expected&&(ctx.userId!==expected.userId||ctx.token!==expected.token)))throw changedOwner();
++  const check=async()=>{
++   if(!stillCurrent())throw changedOwner();
++   const current=await context();
++   if(current.userId!==ctx.userId||current.token!==ctx.token||!stillCurrent()||
++     (expected&&!await expected.isCurrent())||!stillCurrent())throw changedOwner();
++  };
++  return {ctx,check};
++ }
++ // Persist only ciphertext and a non-extractable candidate key, not tokens or
++ // passwords. If a POST may have committed, never send another mutation until
++ // exact owner-scoped readback proves its result. Survives a reload/crash.
++ const pendingKey=user=>'pending-write:'+user;
++ const unknownWrite=()=>Error('Chưa xác định kết quả ghi kho MST. Tạm dừng ghi để bảo toàn dữ liệu.');
++ const sameCipher=(a,b)=>a?.mst===b?.mst&&a.iv===b.iv&&a.ciphertext===b.ciphertext&&a.key_version===b.key_version;
++ async function finishWrite(ctx,pending){
++  // Known A commit: finish only A's key even if the active account changed.
++  if(pending.kind==='rekey')await keyOp(ctx.userId,'set',pending.newKey);
++  await keyOp(pendingKey(ctx.userId),'delete');
++  invalidateRowCache();
++ }
++ async function resolvePending(ctx,check,pending){
++  await check();
++  const rows=await getRows(ctx,pending.kind==='rekey'?undefined:pending.rows[0].mst);
++  const expected=pending.rows;
++  if(!Array.isArray(rows)||rows.length!==expected.length||
++    !expected.every(row=>rows.some(actual=>sameCipher(row,actual))))throw unknownWrite();
++  await finishWrite(ctx,pending);
++ }
++ async function recoverPending(ctx,check){
++  const pending=await keyOp(pendingKey(ctx.userId),'get');
++  if(!pending)return;
++  if(!['rekey','save','import'].includes(pending.kind)||!Array.isArray(pending.rows)||!pending.rows.length||
++    (pending.kind==='rekey'&&!pending.newKey))throw unknownWrite();
++  await resolvePending(ctx,check,pending);
++ }
++ async function postLocked(ctx,check,kind,payload,query,prefer,newKey){
++  const pending={kind,rows:(Array.isArray(payload)?payload:[payload]).map(({mst,iv,ciphertext,key_version})=>({mst,iv,ciphertext,key_version}))};
++  if(kind==='rekey')pending.newKey=newKey;
++  await check();
++  await keyOp(pendingKey(ctx.userId),'set',pending);
++  try{await check()}catch(error){
++   // No request dispatched in this branch; safe to discard the intent.
++   await keyOp(pendingKey(ctx.userId),'delete');throw error;
++  }
++  try{await cloud(ctx,'POST',query,payload,{Prefer:prefer})}
++  catch(error){
++   // Never retry a possibly committed POST. Only a positive exact readback
++   // can release the journal; an absent/old row is NOT proof of rejection.
++   invalidateRowCache();
++   try{await resolvePending(ctx,check,pending);return}catch{throw unknownWrite()}
++  }
++  await finishWrite(ctx,pending);
++ }
++ async function withWrite(expectedUser,expected,operation){
++  const {ctx,check}=await writeScope(expectedUser,expected);
++  return ownerWrite(ctx.userId,async()=>{
++   await check();await recoverPending(ctx,check);await check();
++   return operation(ctx,check);
++  });
++ }
+  async function requireKey(user){
+   const key=await keyOp(user,'get');
+   if(!key)throw Error('Kho đồng bộ chưa mở khóa. Hãy đăng nhập AutoTax bằng email và mật khẩu của tài khoản này một lần.');
+@@ -117,75 +199,83 @@
+  }
+  async function unlock(user,password,{deferRekey=false}={}){
+   if(!/^[0-9a-f-]{36}$/i.test(user)||typeof password!=='string'||!password)throw Error('Tài khoản không hợp lệ.');
+-  const ctx=await context();
+-  if(ctx.userId!==user)throw Error('Bạn đang đăng nhập tài khoản khác.');
+-  invalidateRowCache();
+-  const newKey=await derive(user,password),cached=await keyOp(user,'get');
+-  const rows=await getRows(ctx);
+-  if(rows?.length){
+-   try{await uncrypt(newKey,rows[0]);}
+-   catch{
+-    if(cached){
+-     try{
+-      await uncrypt(cached,rows[0]);
+-      if(deferRekey)return {unlocked:true,needsRekey:true};
+-      // The user has successfully logged in with a newer AutoTax password,
+-      // but this device still holds the previous non-exportable vault key.
+-      // Automatically rewrap cloud records with the new account password.
+-      await rekey(password);
+-      return {unlocked:true,needsRekey:false,rekeyed:true};
+-     }catch(e){
+-      // Retain the old key rather than accidentally destroying recoverable data.
+-      console.warn('MST vault rekey deferred:',e.message);
+-      return {unlocked:true,needsRekey:true};
++  return withWrite(user,null,async(ctx,check)=>{
++   invalidateRowCache();
++   const newKey=await derive(user,password),cached=await keyOp(user,'get');
++   const rows=await getRows(ctx);
++   if(rows?.length){
++    try{for(const row of rows)await uncrypt(newKey,row)}
++    catch{
++     if(cached){
++      try{
++       for(const row of rows)await uncrypt(cached,row);
++       if(deferRekey)return {unlocked:true,needsRekey:true};
++       // Already holding the owner lock: never recursively acquire it.
++       await rekeyLocked(ctx,check,password);
++       return {unlocked:true,needsRekey:false,rekeyed:true};
++      }catch(e){
++       console.warn('MST vault rekey deferred:',e.message);
++       return {unlocked:true,needsRekey:true};
++      }
+      }
++     throw Error('Mật khẩu đồng bộ đã thay đổi, không thể giải mã dữ liệu cũ. Hãy đăng nhập trên thiết bị từng lưu MST để khôi phục và cập nhật khóa.');
+     }
+-    throw Error('Mật khẩu đồng bộ đã thay đổi, không thể giải mã dữ liệu cũ. Hãy đăng nhập trên thiết bị từng lưu MST để khôi phục và cập nhật khóa.');
+    }
+-  }
+-  await keyOp(user,'set',newKey);
+-  invalidateRowCache();
+-  return {unlocked:true,needsRekey:false};
++   await check();await keyOp(user,'set',newKey);
++   invalidateRowCache();
++   return {unlocked:true,needsRekey:false};
++  });
+  }
+  async function get(mst){
+   const m=mstOf(mst);
+   if(!VALID.test(m))throw Error('MST không hợp lệ.');
+-  const ctx=await context(),key=await requireKey(ctx.userId);
+-  const rows=await readCachedRows(ctx,m);
+-  if(!rows?.length)return null;
+-  try{return await uncrypt(key,rows[0]);}
+-  catch{throw Error('Mật khẩu MST đã mã hóa bằng khóa khác. Vui lòng kiểm tra mật khẩu tài khoản AutoTax.')}
++  return withWrite(null,null,async(ctx,check)=>{
++   const key=await requireKey(ctx.userId);
++   let rows=await readCachedRows(ctx,m);
++   if(!rows?.length)return null;
++   try{const value=await uncrypt(key,rows[0]);await check();return value}
++   catch{
++    // A cooperating tab may have rekeyed after this realm cached ciphertext.
++    await check();invalidateRowCache();rows=await getRows(ctx,m);
++    if(!rows?.length)return null;
++    let value;
++    try{value=await uncrypt(key,rows[0])}
++    catch{throw Error('Mật khẩu MST đã mã hóa bằng khóa khác. Vui lòng kiểm tra mật khẩu tài khoản AutoTax.')}
++    await check();return value;
++   }
++  });
+  }
+  async function save(mst,password,expectedUser){
+   const m=mstOf(mst);
+   if(!VALID.test(m)||typeof password!=='string'||!password||password.length>256)
+    throw Error('MST hoặc mật khẩu Thuế không hợp lệ.');
+-  const ctx=await context();
+-  if(expectedUser&&ctx.userId!==expectedUser)throw Error('Tài khoản MST đã thay đổi.');
+-  const key=await requireKey(ctx.userId);
+-  const payload={user_id:ctx.userId,mst:m,...await crypt(key,password),updated_at:new Date().toISOString()};
+-  await cloud(ctx,'POST','',payload,{Prefer:'resolution=merge-duplicates,return=minimal'});
+-  invalidateRowCache();
+-  return {stored:true};
++  return withWrite(expectedUser,null,async(ctx,check)=>{
++   const key=await requireKey(ctx.userId);
++   const payload={user_id:ctx.userId,mst:m,...await crypt(key,password),updated_at:new Date().toISOString()};
++   await postLocked(ctx,check,'save',payload,'','resolution=merge-duplicates,return=minimal');
++   return {stored:true};
++  });
+  }
+  async function remove(mst){
+-  const ctx=await context(),m=mstOf(mst);
++  const m=mstOf(mst);
+   if(!VALID.test(m))return;
+-  await cloud(ctx,'DELETE',ownerFilter(ctx.userId)+'&mst=eq.'+encodeURIComponent(m),null,{Prefer:'return=minimal'});
+-  invalidateRowCache();
++  return withWrite(null,null,async(ctx,check)=>{
++   await check();
++   await cloud(ctx,'DELETE',ownerFilter(ctx.userId)+'&mst=eq.'+encodeURIComponent(m),null,{Prefer:'return=minimal'});
++   invalidateRowCache();
++  });
+  }
+  async function importLocal(mst,localPassword,expectedUser){
+   const m=mstOf(mst);
+   if(!localPassword||typeof localPassword!=='string'||localPassword.length>256||!VALID.test(m))return false;
+-  const ctx=await context();
+-  if(expectedUser&&ctx.userId!==expectedUser)throw Error('Tài khoản MST đã thay đổi.');
+-  const key=await requireKey(ctx.userId);
+-  // Never overwrite a newer credential, even if another device inserts after our read.
+-  if((await getRows(ctx,m))?.length)return false;
+-  const payload={user_id:ctx.userId,mst:m,...await crypt(key,localPassword),updated_at:new Date().toISOString()};
+-  await cloud(ctx,'POST','on_conflict=user_id%2Cmst',payload,{Prefer:'resolution=ignore-duplicates,return=minimal'});
+-  invalidateRowCache();
+-  return true;
++  return withWrite(expectedUser,null,async(ctx,check)=>{
++   const key=await requireKey(ctx.userId);
++   // Never overwrite a newer credential, even if another device inserts after our read.
++   if((await getRows(ctx,m))?.length)return false;
++   const payload={user_id:ctx.userId,mst:m,...await crypt(key,localPassword),updated_at:new Date().toISOString()};
++   await postLocked(ctx,check,'import',payload,'on_conflict=user_id%2Cmst','resolution=ignore-duplicates,return=minimal');
++   return true;
++  });
+  }
+  async function unlockForLogin(client,session,password,{deferRekey=false}={}){
+   if(!session?.user?.id||session.user.app_metadata?.autotax_force_password_change===true)return false;
+@@ -232,13 +322,7 @@
+  }
+  // The profile save may be waiting for the auth provider while the owner
+  // changes. A bound rekey must never derive or write another owner's key.
+- async function rekey(newPassword,expected=null){
+-  const ctx=await context();
+-  const check=async()=>{
+-   if(expected&&(ctx.userId!==expected.userId||ctx.token!==expected.token||!await expected.isCurrent()))
+-    throw Error('Tài khoản MST đã thay đổi.');
+-  };
+-  if(expected)await check();
++ async function rekeyLocked(ctx,check,newPassword){
+   const old=await requireKey(ctx.userId);
+   const rows=await getRows(ctx);
+   const newKey=await derive(ctx.userId,newPassword);
+@@ -247,19 +331,18 @@
+    const password=await uncrypt(old,row);
+    payload.push({user_id:ctx.userId,mst:row.mst,...await crypt(newKey,password),updated_at:new Date().toISOString()});
+   }
+-  if(expected)await check();
+-  if(payload.length)await cloud(ctx,'POST','',payload,{Prefer:'resolution=merge-duplicates,return=minimal'});
+-  // Once the A ciphertext write succeeds, complete its A-key write to retain
+-  // decryptability. ctx is immutable for this operation; never resolve B here.
+-  await keyOp(ctx.userId,'set',newKey);
+-  invalidateRowCache();
++  if(payload.length)await postLocked(ctx,check,'rekey',payload,'','resolution=merge-duplicates,return=minimal',newKey);
++  else{await check();await keyOp(ctx.userId,'set',newKey);invalidateRowCache()}
+   return {updated:payload.length};
+  }
++ async function rekey(newPassword,expected=null){
++  return withWrite(expected?.userId,expected,(ctx,check)=>rekeyLocked(ctx,check,newPassword));
++ }
+  async function rekeyBound(newPassword,expected){
+   if(!expected?.userId||!expected.token||typeof expected.isCurrent!=='function')throw Error('Thiếu phạm vi tài khoản MST.');
+   return rekey(newPassword,{userId:expected.userId,token:expected.token,isCurrent:expected.isCurrent});
+  }
+  async function unlocked(){try{const ctx=await context();return !!await keyOp(ctx.userId,'get')}catch{return false}}
+- function lock(){invalidateRowCache()}
++ function lock(){writeEpoch++;invalidateRowCache()}
+  window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,rekeyBound,unlocked,unlockForLogin,unlockCurrentAccount});
+ })();
+\ No newline at end of file

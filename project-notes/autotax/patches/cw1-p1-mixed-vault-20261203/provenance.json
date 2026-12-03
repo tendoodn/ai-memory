@@ -1,0 +1,188 @@
+{
+  "guarded_migration": {
+    "replace_preimage_md5": "6a8395aa90fb51abec901668806fad65",
+    "snapshot_preimage_md5": "e65e2e82f43b7914996a4b0a5442e838",
+    "exact_database_preimage_executed": false
+  },
+  "a3_review": "fef9ed316bb3f079d53ed266f697973dfa39a59d",
+  "addon_bc_accepted_ancestor": "9b3a151e8c35af2c4515484b73f67c6525b29a2f",
+  "addon_extension_id": "mkiaplokedmdchiblhfgjgopbfnibhij",
+  "source": {
+    "web": {
+      "base": "c447fb68386aa524a3a0bd7b9b4873401427cb0b",
+      "commit": "432ccffeb7905581e31dde9a29271ac210183f40",
+      "tree": "e24d31ce5b41e5d6a2c7118c3ecf57f0fc316eb0",
+      "assets": {
+        "docs/auth-extension-bridge.js": {
+          "HEAD^": {
+            "blob": "b42d4a3e3d6d51737f27e59642ba60bb68340f5d",
+            "sha256": "ac3e6460c445b048efb7b859b665373809591a0624133b0ace7d291b01a80310"
+          },
+          "HEAD": {
+            "blob": "ced80a9a9535997a30e3a749e78317b7fa806305",
+            "sha256": "5e22b0b8444d27649ffa0b2d02a19387f7dd199ef70d7d4b2700d8dfeb345b7f"
+          }
+        },
+        "docs/signin/signin-auth-v1.js": {
+          "HEAD^": {
+            "blob": "0e036c010295b7817867aa32ef700be22c11329e",
+            "sha256": "accb807c1ec8b1e38ea4a16cf33ed3f5a0618c986716a3b0a09b6175af88fcb0"
+          },
+          "HEAD": {
+            "blob": "0e036c010295b7817867aa32ef700be22c11329e",
+            "sha256": "accb807c1ec8b1e38ea4a16cf33ed3f5a0618c986716a3b0a09b6175af88fcb0"
+          }
+        },
+        "docs/auth-start-v19.js": {
+          "HEAD^": {
+            "blob": "2d2b9293baec0b7169a253c3ffe41dabb4e28be1",
+            "sha256": "3385aa5e59e3288d604466f9c67d72836925cbb1783ec51336ad2ec74abcc400"
+          },
+          "HEAD": {
+            "blob": "2d2b9293baec0b7169a253c3ffe41dabb4e28be1",
+            "sha256": "3385aa5e59e3288d604466f9c67d72836925cbb1783ec51336ad2ec74abcc400"
+          }
+        },
+        "docs/web/account-modal.js": {
+          "HEAD^": {
+            "blob": "725839716eea81446163bfa6a0acdeaf5f3eb149",
+            "sha256": "b407a2dac7f08861d48bf398ce9ab36f2706c6c16248f8089d8e4b82c8b95c42"
+          },
+          "HEAD": {
+            "blob": "725839716eea81446163bfa6a0acdeaf5f3eb149",
+            "sha256": "b407a2dac7f08861d48bf398ce9ab36f2706c6c16248f8089d8e4b82c8b95c42"
+          }
+        },
+        "docs/pwa-install-v120.js": {
+          "HEAD^": {
+            "blob": "d467291db0e27d8f348162b758e0df1376344f8c",
+            "sha256": "cbd8f81122844816eb5519d74f22afec4b4a16ad5f44e3974ba12ae7d727d7ea"
+          },
+          "HEAD": {
+            "blob": "d467291db0e27d8f348162b758e0df1376344f8c",
+            "sha256": "cbd8f81122844816eb5519d74f22afec4b4a16ad5f44e3974ba12ae7d727d7ea"
+          }
+        },
+        "docs/sw.js": {
+          "HEAD^": {
+            "blob": "d26c57501c409ed5a2982bf1cfad7507cc6209da",
+            "sha256": "2b7a34bbf17a294334503b8d0ce29a4e5392b0f33356349e9762875f55188e6d"
+          },
+          "HEAD": {
+            "blob": "2daaa338ab3f1cbf43555f5c3287a9bb1f96e6f0",
+            "sha256": "6ddb6d8089c194eb33c567171544924bf08cb49dfddd428f248a3be4e1cb6024"
+          }
+        },
+        "docs/lite/sw.js": {
+          "HEAD^": {
+            "blob": "29ece8a74205c8916e9bd75148da8452075112e5",
+            "sha256": "8be83f071e29e37b89b3a7cd6becf859b79557fab2eb01c127dfb3fdd3c9ce68"
+          },
+          "HEAD": {
+            "blob": "52516532756bb60066e045c9983288eff6e7de5a",
+            "sha256": "c8be820ef11cfaf2a5e479daf0a7a2f2f7108b110bcb0932d43be5291773ceb9"
+          }
+        },
+        "docs/mst-vault-v2.js": {
+          "HEAD": {
+            "blob": "7e8e755cbde5d4c1d3838f1387328f7c4b04c4dc",
+            "sha256": "61749c077dda9b8ddda61ad993dff66a3571a2cd0c0e38b780b2bad5615b9766"
+          }
+        },
+        "docs/mst-sync.js": {
+          "HEAD^": {
+            "blob": "622c96dd838260eb16d36ba41f7d464b34e1f378",
+            "sha256": "5cde550b722a3e113b2fd61f490aa691a28bb3c400241f4c10035ad00c24dc5b"
+          },
+          "HEAD": {
+            "blob": "09b14dfcec9088f065c610de0819e3de2b4de8d2",
+            "sha256": "684512e1a31a9e16eabae50197de619a6f44c8808e07646f6889145faca6ff03"
+          }
+        },
+        "docs/account-settings-v120.js": {
+          "HEAD^": {
+            "blob": "4632f95c77bc022ae3577884624b0ffca3baeb40",
+            "sha256": "755639a796fcf775a9fd723125694a70b1fedc3d0a98619b5ed93bd21e29fece"
+          },
+          "HEAD": {
+            "blob": "568a2b0fceacddaa29dc003d643550c06a2531f6",
+            "sha256": "160315ab2c22cc26895f1fd803abe03b9053cdb5a7937db3534cb923907d5f5e"
+          }
+        },
+        "supabase/migrations/20261203190000_autotax_vault_v2_writer_fence.sql": {
+          "HEAD": {
+            "blob": "ff5ae4230758dc94663d3765a7b5c52d1699a129",
+            "sha256": "65166ad8d40539f7c76196fa119d18dc3db7ba99cd350ee87c8437126a72e5c4"
+          }
+        }
+      }
+    },
+    "addon": {
+      "base": "e951cb22370abbf7cc7682389a8d7fed5f6a540c",
+      "commit": "36e9e93a6610668e27a2b059c965b1cd0cf33af3",
+      "tree": "b4f7a6a3342ef1af6513b6dc5b7b7b4d8cb7d5ad",
+      "assets": {
+        "manifest.json": {
+          "HEAD^": {
+            "blob": "50c7474086a11c13ed678cdbaf78d3c87e7d76dd",
+            "sha256": "63eccdeff2a27c4bcbd85ef78739004544b423ad3ee680262db04f8e055be9db"
+          },
+          "HEAD": {
+            "blob": "50c7474086a11c13ed678cdbaf78d3c87e7d76dd",
+            "sha256": "63eccdeff2a27c4bcbd85ef78739004544b423ad3ee680262db04f8e055be9db"
+          }
+        },
+        "background.js": {
+          "HEAD^": {
+            "blob": "22ac976d5afc979c615c355d406694afabd87a33",
+            "sha256": "3c888b4de9729056afd3908e5f1b81fc8a6faab99f41582d3019d817237d4635"
+          },
+          "HEAD": {
+            "blob": "22ac976d5afc979c615c355d406694afabd87a33",
+            "sha256": "3c888b4de9729056afd3908e5f1b81fc8a6faab99f41582d3019d817237d4635"
+          }
+        },
+        "license.js": {
+          "HEAD^": {
+            "blob": "2a632c6266f8998a363b04c7af48de6a4316cde1",
+            "sha256": "ccb22ea78a7834398590020c1dd9af70d3e996c6f49787e4adaa3d5437f645d8"
+          },
+          "HEAD": {
+            "blob": "2a632c6266f8998a363b04c7af48de6a4316cde1",
+            "sha256": "ccb22ea78a7834398590020c1dd9af70d3e996c6f49787e4adaa3d5437f645d8"
+          }
+        },
+        "web-auth-sync.js": {
+          "HEAD^": {
+            "blob": "0585ce26872fa50e322463a4f72bee999f6c16fd",
+            "sha256": "aaaef053cd4489f6659b540292614cc2f422c8de699b02ee68f99a4561307aa2"
+          },
+          "HEAD": {
+            "blob": "0585ce26872fa50e322463a4f72bee999f6c16fd",
+            "sha256": "aaaef053cd4489f6659b540292614cc2f422c8de699b02ee68f99a4561307aa2"
+          }
+        },
+        "mst-vault-v2.js": {
+          "HEAD^": {
+            "blob": "11a4b556f13a520163e7c3384c113bd5f38cb0a0",
+            "sha256": "ea66ba41201e751cf4ac1158c6501b2675aaad84b320173b102b4943f3e447aa"
+          },
+          "HEAD": {
+            "blob": "7e8e755cbde5d4c1d3838f1387328f7c4b04c4dc",
+            "sha256": "61749c077dda9b8ddda61ad993dff66a3571a2cd0c0e38b780b2bad5615b9766"
+          }
+        },
+        "mst-sync.js": {
+          "HEAD^": {
+            "blob": "1c2cedf7028031098c40d7b4bf014056f746206b",
+            "sha256": "b039160c6cec79ad3c18617dd08a0053d5d0bcf6b49bbda3bd73f9e50416cd48"
+          },
+          "HEAD": {
+            "blob": "2ba89fb01be29455935e6a29bdb20af5b96358ce",
+            "sha256": "416ff8cc8b9c8b7acf0b50a74a3dce792cf3a17f1212e3f264e65e96ace4633a"
+          }
+        }
+      }
+    }
+  }
+}
