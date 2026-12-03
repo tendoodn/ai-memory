@@ -1,0 +1,51 @@
+Runtime directory /workspace/cw1-p0-r15-pg/lab/pg-canonical.5AMOTS
+postgres (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)
+initdb (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)
+pg_ctl (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)
+psql (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)
+createdb (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)
+The files belonging to this database system will be owned by user "agent".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /workspace/cw1-p0-r15-pg/lab/pg-canonical.5AMOTS/db ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... Etc/UTC
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /workspace/cw1-p0-r15-pg/lab/pg-canonical.5AMOTS/db -l logfile start
+
+waiting for server to start.... done
+server started
+PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit|autotax_a4_r15_disposable||t
+{"case": "01 unused rollback restores legacy schema and source", "result": "PASS"}
+{"case": "02 distinct sellers in same batch", "result": "PASS"}
+{"case": "03 distinct sellers in separate batches", "result": "PASS"}
+{"case": "04 idempotent retry and exact partition", "result": "PASS"}
+{"case": "05 eight concurrent same-seller transactions", "result": "PASS"}
+{"case": "06 two concurrent different-seller transactions", "result": "PASS"}
+{"case": "07 mixed v118 and v130 concurrent claim", "result": "PASS"}
+{"case": "08 PostgreSQL failure after debit rolls back both items", "result": "PASS"}
+{"case": "09 exhaustion, partial denial and exact ACK", "result": "PASS"}
+{"case": "10 owner + queried MST isolate quota identity", "result": "PASS"}
+{"case": "11 MST entitlement grants correct scope only", "result": "PASS"}
+{"case": "12 RLS, ACL, SECURITY DEFINER and empty auth context", "result": "PASS"}
+{"case": "13 unknown legacy seller stays NULL and prevents guessed debit", "result": "PASS"}
+{"case": "14 v118/v119 compatibility outside fenced base keys", "result": "PASS"}
+{"case": "15 same seller and number with leading-zero spelling", "result": "PASS"}
+{"case": "17 legacy padded/lowercase bytes retained and v130 rejects unknown identity", "result": "PASS"}
+{"case": "18 v130 canonical ACK and legacy aliases remain fenced", "result": "PASS"}
+{"case": "16 post-use rollback refusal and operational stop retain ledger", "result": "PASS"}
+{"fail": 0, "pass": 18}

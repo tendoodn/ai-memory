@@ -1,0 +1,6 @@
+# Tái chạy PostgreSQL cô lập
+
+1. Xác minh hai ZIP theo biên bản Drive, giải nén bộ runtime riêng. Chạy python3 verify-offline-pg.py /absolute/path/to/runtime như user thường. Script xác minh InRelease bằng Debian keyring của OS, kiểm index và ba .deb, rồi giải nén dưới đường dẫn user. Không cần mạng.
+2. Giải nén ZIP R15 PostgreSQL. Từ root của ZIP, chạy env -i PATH=/usr/bin:/bin HOME=/workspace LANG=C PG17_DEB_ROOT=/absolute/path/to/runtime bash lab/run-matrix-canonical.sh. Không trỏ đến DB có sẵn. Launcher dùng initdb, listen_addresses rỗng, Unix socket riêng, tên DB autotax_a4_r15_disposable và synthetic-only marker.
+3. Bản đầu inputs/a4-sql có lỗi CASE. Bản đã sửa gồm inputs/cw1-canonical/forward.LOCAL-ONLY.sql, rollback-before-use.LOCAL-ONLY.sql, operational-stop.LOCAL-ONLY.sql và generator. APPLY hoặc rollback chỉ trong cluster fixture. Sau khi có lịch sử seller, thử rollback phải bị từ chối, operational stop giữ nguyên ledger và fence.
+4. Web/Add-on nằm trong source/AutoTax-CW1-R15-QA-SOURCE-TEST-NO-GO.zip nguyên byte. Kiểm manifest bên trong. Cài OCR theo artifact A5 trước đây. Không chuyển client sang V130 trước khi A8 rà chính xác contract, tất cả writer liên quan và A3 kiểm thử độc lập.
