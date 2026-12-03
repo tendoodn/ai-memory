@@ -1,0 +1,19 @@
+--- a/docs/customer.js
++++ b/docs/customer.js
+@@ -66,5 +66,5 @@
+ const uniqueSharedMsts=license=>[...new Map((Array.isArray(license?.share_profiles)?license.share_profiles:[]).filter(p=>p.shared_readonly===true&&p.mst).map(p=>[String(p.mst),p])).values()];
+-const displayMstCapacity=license=>{
+- const own=Math.max(0,Number(license?.packages?.mst?.active_quantity)||0),shared=uniqueSharedMsts(license).length;
++const displayMstCapacity=(license,knownShared)=>{
++ const own=Math.max(0,Number(license?.packages?.mst?.active_quantity)||0),shared=knownShared===undefined?uniqueSharedMsts(license).length:knownShared;
+  return {own,shared,total:own+shared,label:(own+shared).toLocaleString('vi-VN')+' MST'+(shared?' ('+own+' cá nhân + '+shared+' chia sẻ)':'')};
+ };
+@@ -249,7 +249,7 @@
+     shareProfiles.length?"Đã nhận MST chia sẻ":"Chưa có gói hiệu lực";
+   $("licenseTitle").hidden=!!license.allowed&&!(selected==="invoice"&&invRemaining===0&&license.can_reread_charged_invoices);
+   $("invoiceBalance").textContent=invRemaining.toLocaleString("vi-VN")+" / "+invTotal.toLocaleString("vi-VN");
+-  $("mstCapacity").textContent=displayMstCapacity(license).label;
++  $("mstCapacity").textContent=displayMstCapacity(license,shareProfiles.length).label;
+   $("mstExpiry").textContent=mstExpiryText(mst);
+   $("rereadNote").hidden=!license.can_reread_charged_invoices;
+   const modeCounts={invoice:Number(invoice.remaining||0),mst:Number(mst.active_quantity||0)+shareProfiles.length};

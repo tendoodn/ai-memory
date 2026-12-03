@@ -1,0 +1,39 @@
+{
+  "base": 131,
+  "candidate": 118,
+  "unchanged": 111,
+  "deleted": [
+    "assets/tendoo-xuat-file-excel.png",
+    "stock-catalog-sync.js",
+    "stock-map-overlay.js",
+    "tendoo-demo.html",
+    "tendoo-demo.js",
+    "tendoo-import-assist.js",
+    "tendoo-match.html",
+    "tendoo-match.js",
+    "tendoo-product-api-v12302.js",
+    "tendoo-product-import-monitor.js",
+    "tendoo-product-import.js",
+    "tendoo-view-progress.js",
+    "web/tendoo-import.js"
+  ],
+  "modified": [
+    "background.js",
+    "index.html",
+    "native-runner.js",
+    "panel-v1249.css",
+    "panel.css",
+    "panel.js",
+    "tendoo-direct-api.js"
+  ],
+  "added": [],
+  "base_bytes": 3580157,
+  "candidate_bytes": 3286821,
+  "literal_resource_refs": 140,
+  "manifest_unique_refs": 39,
+  "missing": [],
+  "residual_markers": [],
+  "deleted_file_refs": [],
+  "extension_id": "mkiaplokedmdchiblhfgjgopbfnibhij",
+  "negative_marker": true
+}

@@ -1,0 +1,417 @@
+[
+  {
+    "group": "QUEUE",
+    "name": "ordinary scan skips AI queue",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "goods filter and purchase/sale byte/semantic parity",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "no purchase rejects without creating queue",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "missing auth rejects",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "invoice limit 1",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "invoice limit 200",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "invoice limit 201",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "5MiB cap",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "old catalog payload ignored by active AI",
+    "status": "PASS"
+  },
+  {
+    "group": "QUEUE",
+    "name": "explicit close gate kept",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel syncTendooIdentity unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel refreshTendooPhoneFromStorage unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel requireTendoo365ForMst unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel verifyTendooIdentityBeforeImport unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel getStockQueue unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel assertCurrentStockQueue unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel markDraftCard unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel openCancelOrdersDialog unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel withAiStockAction unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel startImportBatch unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel renderAiProgressSteps unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "panel reconcileStoredTendooJobs unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "SCOPE",
+    "name": "current",
+    "status": "PASS"
+  },
+  {
+    "group": "SCOPE",
+    "name": "owner switch",
+    "status": "PASS"
+  },
+  {
+    "group": "SCOPE",
+    "name": "MST switch",
+    "status": "PASS"
+  },
+  {
+    "group": "SCOPE",
+    "name": "logged out",
+    "status": "PASS"
+  },
+  {
+    "group": "SCOPE",
+    "name": "wrong platform",
+    "status": "PASS"
+  },
+  {
+    "group": "SCOPE",
+    "name": "expired",
+    "status": "PASS"
+  },
+  {
+    "group": "SCOPE",
+    "name": "bad shape",
+    "status": "PASS"
+  },
+  {
+    "group": "SCOPE",
+    "name": "queue replaced",
+    "status": "PASS"
+  },
+  {
+    "group": "PORT",
+    "name": "retired callers rejected; busy clears; no runner or fetch",
+    "status": "PASS"
+  },
+  {
+    "group": "PORT",
+    "name": "normal run dispatch and close preserved (stub runJob)",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct requireServerMutation unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct updateReceipt unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct redactError unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct progressStage unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct serverErrorDetail unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct getJson unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct activeCashSource unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct originalCashPaymentAcknowledged unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct verifiedCashOriginalCandidate unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct requireData unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct requireFreshAuth unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct liveIdentity unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct assertVerifiedIdentity unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct assertAuthUnchanged unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct assertBatchStore unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct normalName unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct onlyDigits unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct resolveSupplier unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiModifyCAS unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiModify unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiFetch unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiLinkageCounts unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiSettledLinkage unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiTicketCheck unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiHeadlessStart unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiTicketIntent unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiIntentArgs unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiIntentSnapshot unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiIntentSame unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiCheckIntent unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiAuthoritySnapshot unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiSkipKey unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiCheckCurrent unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiAssertScope unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiMutationTransport unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiAssertReadback unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiNativeReadback unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiReadbackCAS unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiReadbackTab unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct recoverCreatedOrder unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiCreateNH unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiResumeExistingNH unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiResolveSupplier unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiCancelTicket unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiCancelOrder unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiCancelPaidOriginal unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "direct aiApiFinalize unchanged",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "all retained onAction top-level branches byte-identical",
+    "status": "PASS"
+  },
+  {
+    "group": "WORKER",
+    "name": "full cleanup worker initializes without old product/catalog module; old actions cannot dispatch",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "manifest byte parity",
+    "status": "PASS"
+  },
+  {
+    "group": "PROTECTED",
+    "name": "PDF packaging, journal, AI core, agent and entitlement byte parity",
+    "status": "PASS"
+  }
+]

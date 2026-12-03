@@ -1,0 +1,57 @@
+{
+  "before": {
+    "panel.js": [
+      "Cannot find name 'AutoTaxDownloadFolder'.",
+      "Cannot find name 'HDDT'.",
+      "Cannot find name 'License'.",
+      "Cannot find name 'Pdf'.",
+      "Cannot find name 'SKU_SYNC_APIKEY'.",
+      "Cannot find name 'TendooImport'.",
+      "Cannot find name 'Zip'.",
+      "Cannot find name 'chrome'."
+    ],
+    "native-runner.js": [
+      "Cannot find name 'AutoTaxDownloadFolder'.",
+      "Cannot find name 'AutoTaxPdfNames'.",
+      "Cannot find name 'HDDT'.",
+      "Cannot find name 'Pdf'.",
+      "Cannot find name 'TendooImport'.",
+      "Cannot find name 'chrome'."
+    ],
+    "background.js": [
+      "Cannot find name 'chrome'.",
+      "Cannot find name 'importScripts'."
+    ],
+    "tendoo-direct-api.js": [
+      "Cannot find name 'chrome'."
+    ]
+  },
+  "after": {
+    "panel.js": [
+      "Cannot find name 'AutoTaxDownloadFolder'.",
+      "Cannot find name 'HDDT'.",
+      "Cannot find name 'License'.",
+      "Cannot find name 'Pdf'.",
+      "Cannot find name 'chrome'."
+    ],
+    "native-runner.js": [
+      "Cannot find name 'AutoTaxPdfNames'.",
+      "Cannot find name 'HDDT'.",
+      "Cannot find name 'Pdf'.",
+      "Cannot find name 'chrome'."
+    ],
+    "background.js": [
+      "Cannot find name 'chrome'.",
+      "Cannot find name 'importScripts'."
+    ],
+    "tendoo-direct-api.js": [
+      "Cannot find name 'chrome'."
+    ]
+  },
+  "added": {
+    "panel.js": [],
+    "native-runner.js": [],
+    "background.js": [],
+    "tendoo-direct-api.js": []
+  }
+}

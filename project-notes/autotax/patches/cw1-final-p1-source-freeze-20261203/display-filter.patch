@@ -1,0 +1,17 @@
+--- a/docs/mst-share-v1.js
++++ b/docs/mst-share-v1.js
+@@ -47,7 +47,13 @@
+   let visible=0;
+   for(const row of rows){
+    const mst=row.querySelector('input').value;
+-   const matches=numeric?mst.includes(numeric):terms.every(term=>foldSearch(row.textContent).includes(term));
++   let matches;
++   if(numeric)matches=mst.includes(numeric);
++   else if(!terms.length)matches=true;
++   else{
++    const folded=foldSearch(row.textContent);
++    matches=terms.every(term=>folded.includes(term));
++   }
+    row.hidden=!matches;if(matches)visible++;
+   }
+   shareSearchStatus.hidden=!query||!rows.length||visible>0;

@@ -1,0 +1,432 @@
+
+## a6-replay
+QUEUE 10/10
+PROTECTED 62/62
+SCOPE 8/8
+PORT 2/2
+WORKER 1/1
+
+## a6-surface
+156.0.8078.79 /workspace/cw1-p1-final/addon-review
+PASS side panel header V13 and responsive actions
+PASS full dark palette, switch animation, logout pill and reload
+PASS compact Mini bar restore
+PASS floating white V13, native panel pin UI, drag, collapse and teardown
+{"contrast": "dark-on-light", "src": "http://localhost:40517/assets/branding/autotax-logo-browser-dark-v13.png", "filter": "drop-shadow(rgb(55, 65, 81) 0px 0px 1px) drop-shadow(rgb(55, 65, 81) 0px 1px 1px)"}
+PASS Tax Mini contrast dark on #fff
+{"contrast": "light-on-dark", "src": "http://localhost:40517/assets/branding/autotax-logo-browser-light-v13.png", "filter": "drop-shadow(rgb(255, 255, 255) 0px 0px 1px)"}
+PASS Tax Mini contrast light on #13141a
+{"contrast": "", "src": "http://localhost:40517/assets/branding/autotax-logo-browser-light-v13.png", "filter": "none"}
+PASS Tax Mini contrast light on #fff
+{"contrast": "", "src": "http://localhost:40517/assets/branding/autotax-logo-browser-dark-v13.png", "filter": "none"}
+PASS Tax Mini contrast dark on #13141a
+PASS panel executes without JS errors
+TOTAL 9/9 PASS
+
+## a6-calendar
+PASS two popovers + original ISO/text interface
+PASS immediate selection, event once, spring stays visible
+PASS independent end anchor, lower bound and leap day
+PASS keyboard day/month and Escape does not cancel modal
+PASS existing cancel contract
+PASS month/year jump and Apply
+PASS manual date masking and invalid date restore
+PASS future date and navigation bounds
+PASS floating popup viewport bounds 280/320/500
+PASS theme switch and persistence + dark calendar
+PASS reduced motion
+PASS no JS errors
+blocked external requests 0
+TOTAL 12 / 12
+
+## paired-addon-baseline
+{"variant": "after", "chromium_version": "156.0.8078.79", "cases": 3, "provider": "loopback mock"}
+PASS iframe_logs_out_legacy_baseline_addon
+PASS iframe_logs_out_canonical_baseline_addon
+PASS iframe_does_not_logout_other_addon_account
+TOTAL 3 PASS 0 FAIL
+
+## paired-addon-review
+{"variant": "after", "chromium_version": "156.0.8078.79", "cases": 3, "provider": "loopback mock"}
+PASS iframe_logs_out_legacy_baseline_addon
+PASS iframe_logs_out_canonical_baseline_addon
+PASS iframe_does_not_logout_other_addon_account
+TOTAL 3 PASS 0 FAIL
+
+## a4-filter
+{
+  "pass": 224,
+  "fail": 0,
+  "bench": [
+    {
+      "n": 100,
+      "q": "cong ty dau tu thuong mai",
+      "repeats": 50,
+      "reads": {
+        "baseline": 600,
+        "candidate": 100
+      },
+      "p50": {
+        "baseline": 1.2819570000000056,
+        "candidate": 0.22796499999999753
+      },
+      "p95": {
+        "baseline": 3.7896939999999972,
+        "candidate": 0.8046200000000141
+      }
+    },
+    {
+      "n": 100,
+      "q": "cong",
+      "repeats": 50,
+      "reads": {
+        "baseline": 100,
+        "candidate": 100
+      },
+      "p50": {
+        "baseline": 0.18773500000000354,
+        "candidate": 0.1948330000000169
+      },
+      "p95": {
+        "baseline": 0.380786999999998,
+        "candidate": 0.32471000000001027
+      }
+    },
+    {
+      "n": 100,
+      "q": "zz",
+      "repeats": 50,
+      "reads": {
+        "baseline": 100,
+        "candidate": 100
+      },
+      "p50": {
+        "baseline": 0.19724600000000692,
+        "candidate": 0.1990289999999959
+      },
+      "p95": {
+        "baseline": 0.40126200000000267,
+        "candidate": 0.41509599999997704
+      }
+    },
+    {
+      "n": 100,
+      "q": "000",
+      "repeats": 50,
+      "reads": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "p50": {
+        "baseline": 0.010303999999990765,
+        "candidate": 0.010083999999977777
+      },
+      "p95": {
+        "baseline": 0.03147099999998204,
+        "candidate": 0.011650000000003047
+      }
+    },
+    {
+      "n": 100,
+      "q": "",
+      "repeats": 50,
+      "reads": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "p50": {
+        "baseline": 0.008124000000009346,
+        "candidate": 0.005927999999983058
+      },
+      "p95": {
+        "baseline": 0.010348999999990838,
+        "candidate": 0.006845999999995911
+      }
+    },
+    {
+      "n": 1000,
+      "q": "cong ty dau tu thuong mai",
+      "repeats": 50,
+      "reads": {
+        "baseline": 6000,
+        "candidate": 1000
+      },
+      "p50": {
+        "baseline": 11.948102000000063,
+        "candidate": 2.2750710000000254
+      },
+      "p95": {
+        "baseline": 26.921829000000116,
+        "candidate": 2.7714650000000347
+      }
+    },
+    {
+      "n": 1000,
+      "q": "cong",
+      "repeats": 50,
+      "reads": {
+        "baseline": 1000,
+        "candidate": 1000
+      },
+      "p50": {
+        "baseline": 2.2020330000000286,
+        "candidate": 2.00917800000002
+      },
+      "p95": {
+        "baseline": 11.799778999999944,
+        "candidate": 18.282772000000023
+      }
+    },
+    {
+      "n": 1000,
+      "q": "zz",
+      "repeats": 50,
+      "reads": {
+        "baseline": 1000,
+        "candidate": 1000
+      },
+      "p50": {
+        "baseline": 2.5966779999998835,
+        "candidate": 2.454156999999668
+      },
+      "p95": {
+        "baseline": 47.34838300000001,
+        "candidate": 13.958717999999863
+      }
+    },
+    {
+      "n": 1000,
+      "q": "000",
+      "repeats": 50,
+      "reads": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "p50": {
+        "baseline": 0.19220499999983076,
+        "candidate": 0.09104200000001583
+      },
+      "p95": {
+        "baseline": 0.41530199999988326,
+        "candidate": 0.1588739999997415
+      }
+    },
+    {
+      "n": 1000,
+      "q": "",
+      "repeats": 50,
+      "reads": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "p50": {
+        "baseline": 0.0465409999997064,
+        "candidate": 0.033818000000337634
+      },
+      "p95": {
+        "baseline": 0.5145150000003014,
+        "candidate": 0.11566599999969185
+      }
+    },
+    {
+      "n": 5000,
+      "q": "cong ty dau tu thuong mai",
+      "repeats": 50,
+      "reads": {
+        "baseline": 30000,
+        "candidate": 5000
+      },
+      "p50": {
+        "baseline": 92.23126199999933,
+        "candidate": 13.37544600000001
+      },
+      "p95": {
+        "baseline": 176.24878199999966,
+        "candidate": 56.68622199999936
+      }
+    },
+    {
+      "n": 5000,
+      "q": "cong",
+      "repeats": 50,
+      "reads": {
+        "baseline": 5000,
+        "candidate": 5000
+      },
+      "p50": {
+        "baseline": 12.14724699999897,
+        "candidate": 11.816242999999304
+      },
+      "p95": {
+        "baseline": 55.14166000000114,
+        "candidate": 55.050774000001184
+      }
+    },
+    {
+      "n": 5000,
+      "q": "zz",
+      "repeats": 50,
+      "reads": {
+        "baseline": 5000,
+        "candidate": 5000
+      },
+      "p50": {
+        "baseline": 12.003956000000471,
+        "candidate": 11.506263999999646
+      },
+      "p95": {
+        "baseline": 39.771232999999484,
+        "candidate": 46.35295199999928
+      }
+    },
+    {
+      "n": 5000,
+      "q": "000",
+      "repeats": 50,
+      "reads": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "p50": {
+        "baseline": 0.36386900000070455,
+        "candidate": 0.3166000000001077
+      },
+      "p95": {
+        "baseline": 0.6877960000001622,
+        "candidate": 1.5501029999995808
+      }
+    },
+    {
+      "n": 5000,
+      "q": "",
+      "repeats": 50,
+      "reads": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "p50": {
+        "baseline": 0.254942999999912,
+        "candidate": 0.19468599999891012
+      },
+      "p95": {
+        "baseline": 1.4708350000000792,
+        "candidate": 1.0215749999988475
+      }
+    }
+  ]
+}
+
+## a4-capacity
+{
+  "pass": 1044,
+  "fail": 0,
+  "counts": [
+    {
+      "n": 10,
+      "base": 20,
+      "candidate": 10
+    },
+    {
+      "n": 100,
+      "base": 200,
+      "candidate": 100
+    },
+    {
+      "n": 1000,
+      "base": 2000,
+      "candidate": 1000
+    },
+    {
+      "n": 5000,
+      "base": 10000,
+      "candidate": 5000
+    }
+  ],
+  "bench": [
+    {
+      "n": 10,
+      "p50": [
+        0.003388999999998532,
+        0.0025599999999883494
+      ],
+      "p95": [
+        0.004322000000001935,
+        0.003865000000018881
+      ]
+    },
+    {
+      "n": 100,
+      "p50": [
+        0.02202600000001098,
+        0.011985000000009904
+      ],
+      "p95": [
+        0.06567799999999124,
+        0.031048999999995885
+      ]
+    },
+    {
+      "n": 1000,
+      "p50": [
+        0.13916500000001975,
+        0.06227000000001226
+      ],
+      "p95": [
+        0.3160430000000076,
+        0.22829699999999775
+      ]
+    },
+    {
+      "n": 5000,
+      "p50": [
+        1.1683409999999412,
+        0.5630439999999908
+      ],
+      "p95": [
+        3.18911700000001,
+        1.2484020000000555
+      ]
+    }
+  ],
+  "failures": []
+}
+
+## a7-web-workbook
+PASS mixed {"A":{"date":668,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS new header and replaced XML on same detail object {"A":{"date":668,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS custom columns order duplicate invalid ids {"A":{"date":668,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS custom+full columns {"A":{"date":668,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS list disabled {"A":{"date":412,"xml":2970},"B":{"date":276,"xml":2970}}
+PASS without detail {"A":{"date":256,"xml":630},"B":{"date":120,"xml":630}}
+PASS optional reports {"A":{"date":2285,"xml":3600},"B":{"date":711,"xml":3600}}
+PASS empty data {"A":{"date":0,"xml":0},"B":{"date":0,"xml":0}}
+PASS reverse input, duplicate sort keys {"A":{"date":672,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS single line {"A":{"date":506,"xml":1710},"B":{"date":234,"xml":1710}}
+PASS 15 lines {"A":{"date":1640,"xml":14940},"B":{"date":1368,"xml":14940}}
+PASS missing lines invalid dates and negative fractions {"A":{"date":660,"xml":3490},"B":{"date":388,"xml":3490}}
+
+## a7-web-red01
+{"variant":"proposal","scenario":"success","pendingTimers":0,"activeThreads":0,"starts":1,"stops":1,"posted":1,"bytes":147876,"status":"PASS"}
+AutoTax XLSX worker fallback: ()=>{} could not be cloned.
+{"variant":"proposal","scenario":"clone-error","pendingTimers":0,"activeThreads":0,"starts":2,"stops":2,"posted":2,"bytes":147876,"status":"PASS"}
+{"variant":"proposal","pass":2,"fail":0}
+
+## a7-addon-workbook
+PASS mixed {"A":{"date":668,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS new header and replaced XML on same detail object {"A":{"date":668,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS custom columns order duplicate invalid ids {"A":{"date":668,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS custom+full columns {"A":{"date":668,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS list disabled {"A":{"date":412,"xml":2970},"B":{"date":276,"xml":2970}}
+PASS without detail {"A":{"date":256,"xml":630},"B":{"date":120,"xml":630}}
+PASS optional reports {"A":{"date":2722,"xml":3600},"B":{"date":776,"xml":3600}}
+PASS empty data {"A":{"date":0,"xml":0},"B":{"date":0,"xml":0}}
+PASS reverse input, duplicate sort keys {"A":{"date":672,"xml":3600},"B":{"date":396,"xml":3600}}
+PASS single line {"A":{"date":506,"xml":1710},"B":{"date":234,"xml":1710}}
+PASS 15 lines {"A":{"date":1640,"xml":14940},"B":{"date":1368,"xml":14940}}
+PASS missing lines invalid dates and negative fractions {"A":{"date":660,"xml":3490},"B":{"date":388,"xml":3490}}
+
+## a7-addon-red01
+{"variant":"proposal","scenario":"success","pendingTimers":0,"activeThreads":0,"starts":1,"stops":1,"posted":1,"bytes":147876,"status":"PASS"}
+AutoTax XLSX worker fallback: ()=>{} could not be cloned.
+{"variant":"proposal","scenario":"clone-error","pendingTimers":0,"activeThreads":0,"starts":2,"stops":2,"posted":2,"bytes":147876,"status":"PASS"}
+{"variant":"proposal","pass":2,"fail":0}
