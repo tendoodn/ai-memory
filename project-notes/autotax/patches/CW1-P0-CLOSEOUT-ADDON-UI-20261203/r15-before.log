@@ -1,0 +1,36 @@
+✔ light panel retains dark V13 wordmark (3.584545ms)
+✔ dark panel retains white V13 wordmark (3.043623ms)
+✖ floating panel keeps white V13 wordmark and outline on light computed surface (2.05897ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90.828083
+
+✖ failing tests:
+
+test at cw1-auth-hotfix/addon-ui-intake-20261203/wordmark-contrast.test.mjs:37:1
+✖ floating panel keeps white V13 wordmark and outline on light computed surface (2.05897ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + './assets/branding/autotax-logo-browser-light-v13.png'
+  - './assets/branding/autotax-logo-browser-dark-v13.png'
+  
+      at TestContext.<anonymous> (file:///workspace/cw1-auth-hotfix/addon-ui-intake-20261203/wordmark-contrast.test.mjs:39:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: './assets/branding/autotax-logo-browser-light-v13.png',
+    expected: './assets/branding/autotax-logo-browser-dark-v13.png',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

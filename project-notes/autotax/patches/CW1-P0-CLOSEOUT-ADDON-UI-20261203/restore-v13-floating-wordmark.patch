@@ -1,0 +1,17 @@
+diff --git a/brand-contrast-v126.js b/brand-contrast-v126.js
+index 1ca2c70..c77cb44 100644
+--- a/brand-contrast-v126.js
++++ b/brand-contrast-v126.js
+@@ -17,9 +17,11 @@ function dark(rgb){
+  return .2126*l(rgb[0])+.7152*l(rgb[1])+.0722*l(rgb[2])<.32;
+ }
+ function update(){
++ const floating=new URLSearchParams(location.search).get('autotax-floating')==='1';
+  for(const img of document.querySelectorAll('img.autotax-wordmark')){
+   img.closest('picture')?.querySelectorAll('source').forEach(s=>s.remove());
+-  const desired=dark(surface(img))?white:ink;
++  const desired=floating||dark(surface(img))?white:ink;
++  if(floating)img.style.setProperty('filter','drop-shadow(0 0 1px #374151) drop-shadow(0 1px 1px #374151)','important');
+   if(img.getAttribute('src')!==desired)img.setAttribute('src',desired);
+  }
+ }
