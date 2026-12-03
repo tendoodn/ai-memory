@@ -1,0 +1,21 @@
+A8 Web562 baseline audit; Node v22.16.0; local fixture only
+ZIP SHA256 8d24c5e1ccb0a899dcc475bd7eac5e7b2e3570f040fa4fc2159e2d263f9a16da
+CRC None; files 562
+not ok 1 - primeInvoiceXml keeps Tax idle on denial, errors, bad hashes and wrong invoice identity
+ok 2 - primeInvoiceXml falls back to local XML for unavailable Cloud while preserving denial and integrity checks
+not ok 3 - loadDetails keeps Tax idle on denial, errors, bad hashes and wrong invoice identity
+ok 4 - loadDetails falls back to local XML for unavailable Cloud while preserving denial and integrity checks
+not ok 5 - a shared failed Cloud lookup can be retried without contacting Tax
+ok 6 - primeInvoiceXml Tax-first: a failing Cloud falls back to Tax and saves XML on the device
+ok 7 - loadDetails Tax-first: a failing Cloud falls back to Tax and saves XML on the device
+# tests 7
+# pass 4
+# fail 3
+# AssertionError [ERR_ASSERTION]: DATA365 cache helper missing
+# tests 1
+# pass 0
+# fail 1
+customer helper absent=True; storage family excluded=True
+raw test expects helper=True
+raw cloud TAP SHA256 93eee9c5bc2a698f9ac11823b9234e92a83ec0acff5f254c573cb3c1fbe448b0
+raw DATA365 TAP SHA256 0e19a0d9113a211d07b76249b2e0511acac2f5fc068ee012652f9666a54babb4
