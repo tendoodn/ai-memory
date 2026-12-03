@@ -1,0 +1,20 @@
+BASELINE 485f5380020d711b4a4b1b9ababd24e907cad73f de9acfd4a319cf100dc1e7a53ef6811dba9d049b
+CANDIDATE e2f47d460ab40a6561b75fc9b1b4194951e1abed befc7ab51d73714ed359eba6fb5d1e7e0bb19aaf
+CHANGED PATHS
+cloudflare/pages/build.mjs
+cloudflare/pages/ui-auth-mobile-v19.test.mjs
+docs/admin/index.html
+docs/auth-extension-bridge.js
+docs/auth-start-v19.js
+docs/customer.js
+docs/index.html
+docs/lite/index.html
+docs/lite/sw.js
+docs/login/index.html
+docs/signin/index.html
+docs/signin/r28/signin-auth-v1.js
+docs/sw.js
+docs/tendoo365-checkout-v126.js
+docs/web/account-embedded.html
+docs/web/account-modal.js
+PASS exact apply/reverse
