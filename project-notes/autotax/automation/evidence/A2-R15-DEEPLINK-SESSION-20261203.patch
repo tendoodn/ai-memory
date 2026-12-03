@@ -1,0 +1,37 @@
+--- a/docs/web/account-route-panels.js
++++ b/docs/web/account-route-panels.js
+@@ -5,17 +5,29 @@
+ const action={feedback:'feedbackOpen',profile:'accountEditProfile'}[panel];
+ if(!action)return;
+ const client=window.AutoTaxSharedClient;
+-let used=false;
+-async function openWhenSignedIn(){
++let used=false,queued=false,pending=false,revision=0;
++function requestOpen(){
++ if(used||!client)return;
++ pending=true;revision++;
++ if(queued)return;
++ queued=true;
++ queueMicrotask(()=>{
++  queued=false;
++  if(!pending||used)return;
++  pending=false;void openWhenSignedIn(revision);
++ });
++}
++async function openWhenSignedIn(ticket){
+  if(used||!client)return;
+  const {data:{session}}=await client.auth.getSession();
+- if(!session||used)return;
++ if(!session||used||ticket!==revision)return;
+  used=true;
+  document.getElementById(action)?.click();
+  history.replaceState(null,'',location.pathname+location.hash);
+ }
+ client?.auth.onAuthStateChange(event=>{
+- if(event==='SIGNED_IN'||event==='INITIAL_SESSION')queueMicrotask(()=>void openWhenSignedIn());
++ if(event==='SIGNED_OUT'){revision++;pending=false;return;}
++ if(event==='SIGNED_IN'||event==='INITIAL_SESSION')requestOpen();
+ });
+-void openWhenSignedIn();
++requestOpen();
+ })();
