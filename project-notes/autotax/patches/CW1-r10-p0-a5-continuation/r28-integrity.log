@@ -1,0 +1,12 @@
+Web562 R28 byte provenance PASS: 2d9e437b1f0af3e8a68634f758466e19f1390c65 SHA256 08eb9349815098bfd970dc5dc2227c5449455a13d7426716c2f66b64e95ce74a
+original pin on pristine PASS 6/6
+original pin on recovered Web562 FAIL 5/6 with expected Auth mismatch
+proposed pin on recovered Web562 PASS 6/6
+single-byte negative PASS desktop-cinematic-scenes-v5.css
+single-byte negative PASS desktop-cinematic-scenes-v5.js
+single-byte negative PASS scene-navigation-v10.js
+single-byte negative PASS landing-pricing-dialog-r11.js
+single-byte negative PASS signin-swipe-nav-r17.css
+single-byte negative PASS signin-auth-v1.js
+historical Auth substitution negative PASS
+missing Auth file negative PASS; negative controls 8/8

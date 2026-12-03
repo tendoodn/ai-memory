@@ -1,0 +1,21 @@
+{"variant":"base","node":"v24.22.3","measurement":"Node process after forced GC","persistence":"mock IndexedDB callback","scope":"one synthetic Node VM module instance"}
+{"phase":"empty","rss":31670272,"heapUsed":4888024,"external":2176300,"arrayBuffers":137487,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":0,"persistent":true,"retentionDays":365}
+count cap PASS 180/200 small entries, oldest first
+{"phase":"burst-180x512KiB","rss":127614976,"heapUsed":5030432,"external":96548180,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"admission":{"n":180,"p50Ms":0.001986,"p95Ms":0.006218,"maxMs":0.06195100000002185},"warm":{"n":300,"p50Ms":0.010038,"p95Ms":0.034471,"maxMs":0.31566399999996975},"firstLookupMs":0.6363259999999968,"idbGets":0}
+{"phase":"soak-1","rss":129789952,"heapUsed":5125680,"external":96548180,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-2","rss":129236992,"heapUsed":5148360,"external":96548180,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-3","rss":224133120,"heapUsed":5160112,"external":96548180,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-4","rss":130363392,"heapUsed":5188040,"external":96548180,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-5","rss":224182272,"heapUsed":4240848,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-6","rss":130072576,"heapUsed":4237088,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-7","rss":212779008,"heapUsed":4253928,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-8","rss":224313344,"heapUsed":4261352,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-9","rss":212897792,"heapUsed":4262648,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-10","rss":224432128,"heapUsed":4263712,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-11","rss":213139456,"heapUsed":4272608,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-12","rss":224411648,"heapUsed":4272864,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-13","rss":213020672,"heapUsed":4273120,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-14","rss":224423936,"heapUsed":4273376,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"phase":"soak-15","rss":212889600,"heapUsed":4274944,"external":96545553,"arrayBuffers":94509327,"hits":0,"misses":0,"searchHits":0,"searchMisses":0,"memoryItems":180,"persistent":true,"retentionDays":365}
+{"soakSeconds":31.777247205000002,"churnAdmissions":2700,"burstArrayBuffersDelta":94371840,"burstRssDelta":95944704,"soakRssRange":[129236992,224432128],"soakArrayBuffersRange":[94509327,94509327],"soakAdmissions":{"n":2700,"p50Ms":0.001812,"p95Ms":0.005686,"maxMs":0.3429810000016005}}

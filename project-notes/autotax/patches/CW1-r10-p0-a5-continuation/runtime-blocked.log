@@ -1,0 +1,10 @@
+CW1 Round 10 P0, selected Cloud workspace
+Chromium installed: 156.0.8078.79 (Debian 13). Node: v24.22.3.
+Headless Chromium launch via installed Playwright: exit 1, browser closed during start.
+Chromium crashpad socket initialization: setsockopt: Operation not permitted (1); SIGTRAP.
+Independent normal local HTTP listener bind (127.0.0.1, ephemeral port): EPERM.
+BLOCKED: local Chromium/SW/CacheStorage, real IndexedDB, real multitab/rollout/rollback and browser memory.
+No policy change, privilege escalation, browser launch flag override, external preview, or production connection.
+Normal Git HTTPS transport: configured proxy endpoint connection failed. Official GitHub connector supplied pinned exact selected bytes plus full manifests; remaining source files and OCR inputs unavailable in this workspace.
+Original full packer in this session: NOT_RUN. Extracted original R28 assertions exercised separately and recorded in r28-integrity.log.
+Evidence branch write: BLOCKED by automatic approval review of exact GitHub upload (15 source-derived evidence files). No remote tree, commit, or ref update confirmed. Evidence retained locally.

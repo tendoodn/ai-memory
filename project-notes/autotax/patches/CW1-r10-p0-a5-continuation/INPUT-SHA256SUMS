@@ -1,0 +1,11 @@
+# DRAFT2 applied to pristine only. ai-memory@7d76881..., project-notes/autotax/patches/A5-single-account-recovery/A5-recovery-DRAFT2-cumulative.patch
+00284de15c86a5b68ff597f9b555afbc624f35c83b1c4b12234dc78df58c2f13  draft2.patch
+# 2a and 2b: same evidence-parent path as inventory. Apply --unidiff-zero, exact Web562 preimages.
+2145d26f4c2c78c7205a9afaf03cff92ec95a1bd790b0fbac5367f56bab599b6  a5-root-sw.patch
+a0764b2658499357a58d1f11a1ed36cd63d429d25c07bca98ceca69027238500  a5-lite-sw.patch
+# 2c: ai-memory@0ab309f8..., incremental diff in REPORT-A5-P0-SW-RESILIENCE-20261203.md. Apply --unidiff-zero.
+58bc023f6e45f49ceed4511217fe1ded1af79b87de90fd98356687d1f5268986  resilience.patch
+# 2d: ai-memory@f2eb197a..., project-notes/autotax/patches/A5-p0-final-sprint-20261203/A5-Web562-SW-graph-zero-context.patch. Apply --unidiff-zero.
+2aa4b7f1b6a19e0bf2c40e6b87c35ae838c2c4dbfaa25503e9ba01009ccfccb8  sw-graph.patch
+# 2e: ai-memory@773f9818..., project-notes/autotax/patches/A5-p0-final-sprint-20261203/A5-memory-cache-only.patch. Standard git apply plus literal replacements from receipt.
+57024a34fecf572bad58b23a5eed322052f75a0284723fafa6257508cbf288ea  memory.patch

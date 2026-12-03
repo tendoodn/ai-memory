@@ -1,0 +1,12 @@
+diff --git a/cloudflare/pages/build.mjs b/cloudflare/pages/build.mjs
+--- a/cloudflare/pages/build.mjs
++++ b/cloudflare/pages/build.mjs
+@@ -272,7 +272,7 @@
+ // R44: restore the COMPLETE R28 Preview a6a1fa4 signin—not only scenes
+ // 09/10. R61 changes only the scene-08 mask reset and password reveal;
+ // all other historical files remain byte-verified. No invoice code changes.
+-const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","6fc0f7cab4bb1ba4990ed95048b6fbf24c981538"],["signin-auth-v1.js","cfa8a3fee7defeccdec8d06e5e6d4fd37df6c591"]];
++const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","6fc0f7cab4bb1ba4990ed95048b6fbf24c981538"],["signin-auth-v1.js","2d9e437b1f0af3e8a68634f758466e19f1390c65"]];
+ const gitObjectSha=bytes=>createHash('sha1').update('blob '+bytes.byteLength+'\0')
+   .update(bytes).digest('hex');
+ for(const [name,sha] of r28Assets){

@@ -1,0 +1,4 @@
+{"scope":"/","exactContract":{"baseOffline":0,"priorOffline":0,"coldCandidate":0,"afterWarm":200},"unlistedQueryOffline":0,"offlineNav":503}
+{"scope":"/","afterUpdate":[0,200],"afterRollback":[200,0],"queryOrder":["previous","current"],"claims":6,"model":"mock CacheStorage/fetch; no real tab"}
+{"scope":"/lite/","exactContract":{"baseOffline":200,"priorOffline":0,"coldCandidate":0,"afterWarm":200},"unlistedQueryOffline":0,"offlineNav":503}
+{"scope":"/lite/","afterUpdate":[0,200],"afterRollback":[200,0],"queryOrder":["previous","current"],"claims":6,"model":"mock CacheStorage/fetch; no real tab"}
