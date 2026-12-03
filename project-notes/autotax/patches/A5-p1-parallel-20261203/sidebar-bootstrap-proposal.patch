@@ -1,0 +1,33 @@
+--- a/docs/web/sidebar-avatar-v24.js
++++ b/docs/web/sidebar-avatar-v24.js
+@@ -83,10 +83,19 @@
+    // Only accounts owning an active MST package see the sidebar sharing entry.
+  // Invitation membership alone never grants access to this menu.
+  const shareEntry=document.querySelector('#atSettingsSection [data-at-go="settings-share"]');
+- let shareGateSequence=0,knownUser='';
+- const refreshShareEntry=async()=>{
++ let shareGateSequence=0,knownUser='',shareRefreshTimer=null;
++ // Coalesce presentation-only reads in the same event-loop turn.
++ // Invalidate old replies immediately, even when the next read is queued.
++ const refreshShareEntry=()=>{
+   if(!shareEntry)return;
+-  const ticket=++shareGateSequence;
++  ++shareGateSequence;
++  if(shareRefreshTimer!==null)return;
++  shareRefreshTimer=setTimeout(()=>{
++   shareRefreshTimer=null;
++   void readShareEntry(shareGateSequence);
++  },0);
++ };
++ const readShareEntry=async ticket=>{
+   const client=window.AutoTaxSharedClient;
+   if(!client)return;
+   try{
+@@ -113,6 +122,7 @@
+  window.AutoTaxSharedClient?.auth?.onAuthStateChange(event=>{
+   if(event==='SIGNED_OUT'){
+    shareGateSequence++;knownUser='';
++   if(shareRefreshTimer!==null){clearTimeout(shareRefreshTimer);shareRefreshTimer=null;}
+    if(shareEntry)shareEntry.hidden=true;
+   }else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+    void refreshShareEntry();
