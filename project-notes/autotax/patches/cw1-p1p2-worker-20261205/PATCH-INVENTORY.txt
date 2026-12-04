@@ -1,0 +1,47 @@
+Input patch fingerprints
+94e4aabc2d1b4eed60d25a64f763d25d3720834e16b8ae23cf80a651a316fb39  quick/patches/A4-P2-addon.patch
+2888eb681cffb0b18feef6970794a012a1621dfa417a722af536818f93937b73  quick/patches/A4-P2-web.patch
+4d9e586dcce838292826df719c115ed00664aae78909ac044efd223dccd12383  a4/patches/A4-P2-addon-MST-final-delta.patch
+8ec3f37782e12c72c3864e27e659457f638fbcf4a34b53c79b29343252055cd1  a4/patches/A4-P2-web-MST-final-delta.patch
+7d069d0638d47bc88247b0ea824f0a9c466c4d4d5646658ca30dc6d89c4929d9  input/a4-cache.patch
+b71d98f363102d96ba0f1196245c319b57c9a0b3948cb737c779f333b5f1e4e7  input/a7-ui.patch
+12d38292b186ab53986645440904b54591ef4ce38057b863b1502c907d9f0f15  a7/A7-ADDON-V2-FINAL-CUMULATIVE.patch
+6dabdb6f331248f0ad1a9bc813eec77cc6fa6f620f14d98105b0c5912ca02975  a7/A7-WEB-V2-FINAL-CUMULATIVE.patch
+66fb9dbb350262abd4c1eb6670587daabc2ea607a9a56564ab36b35f4f040e02  a2/adapter.patch
+
+Candidate patch fingerprints
+9fffb11fb118f6741893c9df3aa2bf6994caef727c9dc2543dcc93f2f46dbc91  handoff/addon.patch
+d2d8d810c93706fa52bd36c121cd2e16a46c1aef4c751cd0292016e1bb656d95  handoff/packager.patch
+7c845f2062e1229019dd056a2ce61c7ccbe175dbf7233033a4ffbcfee83b5a72  handoff/web.patch
+
+Broader Web suite before, retained old PDF policy assertions, and final
+web-gate-baseline
+ℹ tests 159
+ℹ pass 144
+ℹ fail 15
+web-gate-inherited-pdf-policy
+ℹ tests 159
+ℹ pass 137
+ℹ fail 22
+web-gate-final
+ℹ tests 159
+ℹ pass 144
+ℹ fail 15
+
+Remaining historical failures (same names before and after)
+✖ Cloud plans appear on opening purchases and discard a previous MST response
+✖ PWA static caches invalidate after 1.3.0.1
+✖ a shared failed Cloud lookup can be retried without contacting Tax
+✖ background XML sync and detail view share one Cloud miss, Tax fetch and upload
+✖ failing tests:
+✖ foreground Cloud read passes server ordering to the cache and uses the kept XML
+✖ loadDetails calls Tax and uploads raw XML after a confirmed Cloud miss
+✖ loadDetails honors Cloud priority only for the account that selected it
+✖ loadDetails keeps Tax idle on denial, errors, bad hashes and wrong invoice identity
+✖ loadDetails preserves production Tax lookup only for a verified never-enrolled MST
+✖ loadDetails restores verified Cloud XML without calling Tax
+✖ loadDetails uses the scoped local cache and leaves the ungated Web path available
+✖ primeInvoiceXml keeps Tax idle on denial, errors, bad hashes and wrong invoice identity
+✖ production rollout: one Cloud package covers every personal MST granted for use
+✖ sidebar theme is last full-width action and Lite logo is not navigation
+✖ viewer is light/dark popup with 2px margin and preserved pdf engine

@@ -1,0 +1,120 @@
+diff --git a/tools/local-packager/packager.py b/tools/local-packager/packager.py
+index 827133296556332bb71827a7f734393e3dcc1605..e1618a41a57cbac15bb34aa9bf6f150d3709e85a 100644
+--- a/tools/local-packager/packager.py
++++ b/tools/local-packager/packager.py
+@@ -9,6 +9,7 @@ from __future__ import annotations
+ import argparse
+ from contextlib import contextmanager
+ from datetime import datetime, timezone
++from fnmatch import fnmatchcase
+ import hashlib
+ import json
+ import os
+@@ -27,8 +28,28 @@ EXPECTED_APK_CERT_SHA256 = "3ee230d0a99c57160d4b84115682152de7485ae6e07d002ad3b9
+ REQUIRED = {
+     "manifest.json", "index.html", "panel.js", "license.js", "background.js",
+     "native-auth.js", "native-runner.js", "secure-storage.js", "zip-batch.js",
+-    "password-toggle.js", "stock-catalog-sync.js", "web/hddt-api.js",
+-    "web/tendoo-import.js",
++    "password-toggle.js", "web/hddt-api.js",
++    "tendoo-direct-api.js", "web/tendoo-invoice-png.js",
++    "web/tax-pdf-source.mjs", "web/tax-print-html.mjs", "web/tax-html-render.mjs",
++}
++QR_NOTICE = "web/vendor/qr-arase/NOTICE.md"
++PINNED_SHA256 = {
++    "web/pdf.js": "58e955fa984374a8c5ac905594f1bca32c8f7b1c401e7a59171101e3511e1f75",
++    "web/vendor/pdfjs-4.6.82/LICENSE.txt": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
++    "web/vendor/pdfjs-4.6.82/pdf.mjs": "4d8c987895b06e8a3f7857adc997398bdfa3e197a5f5a6e277e335d6645639c4",
++    "web/vendor/pdfjs-4.6.82/pdf.worker.mjs": "63b9cfcee859f36ebed5866b69e9cc3f04eb2b2f5190035e1a53123ded13f199",
++    "web/vendor/qr-arase/LICENSE.txt": "0070c0e1d44cdfd82f98ec154bed4d9df4414f3a2c8b5479b73be21a57312d5f",
++    "web/vendor/qr-arase/NOTICE.md": "8753e374ca5ea6a5685f6616bf70dcc4a7ab79f8d168eaa2526844855974d075",
++    "web/vendor/qr-arase/QR8bitByte.mjs": "ad06916a7cda22f2ae490c43edef548bcd3e5a94f8aa91f13a8c28ce9cbcc483",
++    "web/vendor/qr-arase/QRBitBuffer.mjs": "f9544e78f2bacf099f5ee1e55d45f86ceaed9bdf10ae557e610c26fef57c7983",
++    "web/vendor/qr-arase/QRErrorCorrectLevel.mjs": "209f8f94328d1eea91bdf30cb74987b3bf93f07e101698e6cde503329136844d",
++    "web/vendor/qr-arase/QRMaskPattern.mjs": "376840658b930a0c12c8f156bf6ed67228179af8f2fead57e6366015842bfe55",
++    "web/vendor/qr-arase/QRMath.mjs": "8ebddcf61d4b1dff111639404f0ebd54c4fb0db5487f87fb6000911a11ed8aa1",
++    "web/vendor/qr-arase/QRMode.mjs": "1dccf35e3858014de7798b980027db7b8e203249280ac21ff7148e708c8a2cda",
++    "web/vendor/qr-arase/QRPolynomial.mjs": "b066de9db04ddfa9305556481643fe6e0e619e7800cffd11c084c7911ab3b5be",
++    "web/vendor/qr-arase/QRRSBlock.mjs": "cd37dab3362f5b1ae6bb021573502f2ede83da24415f6570eacb8daa9e24610f",
++    "web/vendor/qr-arase/QRUtil.mjs": "4fb4355124274d73a5965e877699a9e859abe4267786a87181bc90506836dc02",
++    "web/vendor/qr-arase/index.mjs": "256ee2c71cadfa3e7e5dadb33f3b07dd47192dfa3011aecd1f25ce2c7289fd66",
+ }
+ SKIP_DIR = {".git", "node_modules", "__pycache__", ".idea", ".vscode"}
+ SKIP_FILE = {".DS_Store", "Thumbs.db"}
+@@ -142,7 +163,7 @@ def collect_files(ext_root: Path) -> dict[str, Path]:
+             raise PackagingError(f"Symlink forbidden in extension: {relative}")
+         if not path.is_file():
+             continue
+-        if path.name in SKIP_FILE or path.suffix.lower() in {".md"}:
++        if path.name in SKIP_FILE or (path.suffix.lower() == ".md" and relative.as_posix() != QR_NOTICE):
+             continue
+         require(path.suffix.lower() not in FORBIDDEN_SUFFIX
+                 and not path.name.endswith(".min.js")
+@@ -159,7 +180,16 @@ def verify_manifest(ext_root: Path) -> dict:
+     require(manifest.get("manifest_version") == 3, "Only Chrome Manifest V3 is supported")
+     version = str(manifest.get("version", ""))
+     require(bool(re.fullmatch(r"\d+(?:\.\d+){2,3}", version)), "Invalid extension version")
+-    require(manifest.get("version_name", version) == version, "version_name and version differ")
++    display_version = str(manifest.get("version_name", version))
++    require(bool(re.fullmatch(r"\d+(?:\.\d+){2,4}", display_version))
++            and display_version.split(".")[:3] == version.split(".")[:3],
++            "Invalid extension display version")
++    require(not {"web/tendoo-import.js", "stock-catalog-sync.js"} & files.keys(),
++            "Retired BC resource present")
++    for name, digest in PINNED_SHA256.items():
++        require(name in files, f"Pinned PDF asset missing: {name}")
++        require(hashlib.sha256(files[name].read_bytes()).hexdigest() == digest,
++                f"Pinned PDF asset SHA256 mismatch: {name}")
+     require("update_url" not in manifest, "Unexpected external CRX update_url")
+     public_key = manifest.get("key")
+     require(isinstance(public_key, str) and len(public_key) > 100, "Missing stable manifest public key")
+@@ -171,7 +201,8 @@ def verify_manifest(ext_root: Path) -> dict:
+     require(extension_id(der) == EXPECTED_EXTENSION_ID,
+             "CRITICAL: manifest key changes AutoTax extension ID")
+     references = [manifest.get("background", {}).get("service_worker"),
+-                  manifest.get("side_panel", {}).get("default_path")]
++                  manifest.get("side_panel", {}).get("default_path"),
++                  manifest.get("action", {}).get("default_popup")]
+     references.extend(manifest.get("icons", {}).values())
+     action_icons = manifest.get("action", {}).get("default_icon", {})
+     if isinstance(action_icons, dict):
+@@ -181,6 +212,19 @@ def verify_manifest(ext_root: Path) -> dict:
+         references.extend(item.get("css", []))
+     missing = [ref for ref in references if isinstance(ref, str) and ref.lstrip("/") not in files]
+     require(not missing, f"Manifest asset references missing: {missing}")
++    tax_origin = ["https://hoadondientu.gdt.gov.vn/*"]
++    mini_modules = {name for name in files if name.startswith(("web/tax-", "web/vendor/"))
++                    and name.endswith(".mjs")}
++    found_mini_modules = set()
++    for entry in manifest.get("web_accessible_resources", []):
++        for pattern in entry.get("resources", []):
++            matches = {name for name in files if fnmatchcase(name, pattern)}
++            require(matches, f"Web-accessible resource missing: {pattern}")
++            exposed_modules = matches & mini_modules
++            if exposed_modules:
++                require(entry["matches"] == tax_origin, "Mini PDF module exposed outside the Tax origin")
++                found_mini_modules.update(exposed_modules)
++    require(found_mini_modules == mini_modules, "Mini PDF module absent from manifest resources")
+     require(manifest.get("background", {}).get("service_worker") == "background.js",
+             "Unexpected Chrome service worker")
+     # Fail closed after the OLD Supabase database was deleted. This check does
+@@ -190,7 +234,7 @@ def verify_manifest(ext_root: Path) -> dict:
+     require(expected_url + "/*" in manifest.get("host_permissions", []),
+             "Active Supabase host permission missing from Chrome manifest")
+     for name, path in files.items():
+-        if path.suffix.lower() not in {".js", ".html", ".json", ".css", ".svg"}:
++        if path.suffix.lower() not in {".js", ".mjs", ".html", ".json", ".css", ".svg"}:
+             continue
+         raw = path.read_text(encoding="utf-8-sig", errors="replace")
+         require(forbidden_ref not in raw,
+@@ -208,8 +252,8 @@ def verify_manifest(ext_root: Path) -> dict:
+ 
+ def run_tests(repo_root: Path | None, ext_root: Path):
+     require(shutil.which("node") is not None, "Node.js 22 must be installed for release tests")
+-    for script in sorted(ext_root.rglob("*.js")):
+-        if script.is_file() and not script.is_symlink():
++    for script in sorted(ext_root.rglob("*")):
++        if script.suffix in {".js", ".mjs"} and script.is_file() and not script.is_symlink():
+             run(["node", "--check", str(script)], timeout=40)
+     require(repo_root is not None, "Full source tree (official/, docs/, scripts/, tests/) required for release tests")
+     workflow = repo_root / ".github" / "workflows" / "verify-private.yml"
