@@ -1,0 +1,221 @@
+diff --git a/mst-sync.js b/mst-sync.js
+index 1c2cedf7028031098c40d7b4bf014056f746206b..2ba89fb01be29455935e6a29bdb20af5b96358ce 100644
+--- a/mst-sync.js
++++ b/mst-sync.js
+@@ -53,7 +53,7 @@
+    key,base64ToBytes(row.ciphertext));
+   return dec.decode(plain);
+  }
+- function setAuthProvider(fn){if(typeof fn!=='function')throw TypeError('auth provider');invalidateRowCache();provider=fn}
++ function setAuthProvider(fn){if(typeof fn!=='function')throw TypeError('auth provider');invalidateRowCache();v2?.lock();provider=fn}
+  async function context(){
+   const obj=await provider?.();
+   const userId=String(obj?.userId||''),token=String(obj?.token||'');
+@@ -164,20 +164,6 @@
+   invalidateRowCache();
+   return true;
+  }
+- async function rekey(newPassword){
+-  const ctx=await context(),old=await requireKey(ctx.userId);
+-  const rows=await getRows(ctx);
+-  const newKey=await derive(ctx.userId,newPassword);
+-  const payload=[];
+-  for(const row of rows||[]){
+-   const password=await uncrypt(old,row);
+-   payload.push({user_id:ctx.userId,mst:row.mst,...await crypt(newKey,password),updated_at:new Date().toISOString()});
+-  }
+-  if(payload.length)await cloud(ctx,'POST','',payload,{Prefer:'resolution=merge-duplicates,return=minimal'});
+-  await keyOp(ctx.userId,'set',newKey);
+-  invalidateRowCache();
+-  return {updated:payload.length};
+- }
+  async function identityContext(mst,expectedUser){
+   const m=mstOf(mst),ctx=await context();
+   if(!VALID.test(m)||ctx.userId!==expectedUser)throw Error('Tài khoản hoặc MST đã thay đổi.');
+@@ -213,5 +199,9 @@
+   const data=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(Error(data?.message||'Không đồng bộ được kho MST.'),{status:r.status,code:data?.code});return data;
+  }});
+  const wrap=(name,legacy)=>async(...args)=>{const result=await v2?.run(name,args);return result?.handled?result.value:legacy(...args);};
+- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,lock(){v2?.lock();lock()},unlock:wrap('unlock',unlock),get:wrap('get',get),save:wrap('save',save),remove:wrap('remove',remove),importLocal:wrap('importLocal',importLocal),rekey:wrap('rekey',rekey),unlocked:wrap('unlocked',unlocked),resume:wrap('resume',resume),getIdentity:wrap('getIdentity',getIdentity),saveIdentity:wrap('saveIdentity',saveIdentity)});
++ const rekey=async(...args)=>{
++  if(!v2)throw Object.assign(Error('Mã kho MST chưa sẵn sàng. Vui lòng mở lại AutoTax.'),{code:'MST_VAULT_FENCE_REQUIRED'});
++  return (await v2.run('rekey',args)).value;
++ };
++ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,lock(){v2?.lock();lock()},unlock:wrap('unlock',unlock),get:wrap('get',get),save:wrap('save',save),remove:wrap('remove',remove),importLocal:wrap('importLocal',importLocal),rekey,unlocked:wrap('unlocked',unlocked),resume:wrap('resume',resume),getIdentity:wrap('getIdentity',getIdentity),saveIdentity:wrap('saveIdentity',saveIdentity)});
+ })();
+\ No newline at end of file
+diff --git a/mst-vault-v2.js b/mst-vault-v2.js
+index 11a4b556f13a520163e7c3384c113bd5f38cb0a0..7e8e755cbde5d4c1d3838f1387328f7c4b04c4dc 100644
+--- a/mst-vault-v2.js
++++ b/mst-vault-v2.js
+@@ -11,15 +11,23 @@
+   for(const id of ['businessId','observedBusinessId'])if(typeof (record[id]??'')!=='string'||String(record[id]??'').length>128)throw Error('Mã doanh nghiệp không hợp lệ.');
+   return {phone:record.phone,name:record.name,accountId:record.accountId,storeId:record.storeId,businessId:record.businessId||'',observedBusinessId:record.observedBusinessId||'',savedAt:record.savedAt};
+  }
+- function create({context,derive,crypt,uncrypt,keyOp,rpc,identityRecord=validIdentity}){
+-  const verified=new Map();let epoch=0,missingUntil=0;
+-  async function current(ctx,e){if(e!==epoch||(await context()).userId!==ctx.userId||e!==epoch)throw Error('Tài khoản AutoTax đã thay đổi.');}
++ const fenceRequired=()=>Object.assign(Error('Máy chủ chưa sẵn sàng để cập nhật khóa kho MST an toàn.'),{code:'MST_VAULT_FENCE_REQUIRED'});
++ function create({context,derive,crypt,uncrypt,keyOp,rpc,identityRecord=validIdentity,generation=()=>undefined}){
++  const verified=new Map();let epoch=0,missingUntil=0,seen=false;
++  async function current(ctx,e){
++   const changed=()=>Error('Tài khoản AutoTax đã thay đổi.');
++   const active=()=>e===epoch&&ctx.generation===generation();
++   if(!active())throw changed();
++   const now=await context();
++   if(now.userId!==ctx.userId||now.token!==ctx.token||!active()||
++     (ctx.bound&&!await ctx.bound.isCurrent())||!active())throw changed();
++  }
+   async function snapshot(ctx,e){
+    if(Date.now()<missingUntil){await current(ctx,e);return null;}
+-   let s;try{s=await rpc(ctx,'autotax_vault_snapshot_v2',{});}catch(err){if(err?.status===404&&err?.code==='PGRST202'){await current(ctx,e);missingUntil=Date.now()+30000;return null;}throw err;}
++   let s;try{s=await rpc(ctx,'autotax_vault_snapshot_v2',{});}catch(err){if(!seen&&err?.status===404&&err?.code==='PGRST202'){await current(ctx,e);missingUntil=Date.now()+30000;return null;}throw err;}
+    await current(ctx,e);
+    if(!Number.isSafeInteger(s?.epoch)||s.epoch<1||!Array.isArray(s.rows)||!Array.isArray(s.legacy))throw Error('Kho MST trả dữ liệu không hợp lệ.');
+-   return s;
++   seen=true;return s;
+   }
+   async function decodeIdentity(key,ctx,m,row){
+    const payload=JSON.parse(await uncrypt(key,{iv:row.identity_iv,ciphertext:row.identity_ciphertext}));
+@@ -32,7 +40,7 @@
+    for(const row of s.legacy)await decodeIdentity(key,ctx,row.mst,{identity_iv:row.iv,identity_ciphertext:row.ciphertext});
+   }
+   async function merged(key,ctx,s){
+-   await verify(key,ctx,s);const rows=s.rows.map(r=>({...r}));
++   const rows=s.rows.map(r=>({...r}));
+    for(const legacy of s.legacy){
+     const old={identity_iv:legacy.iv,identity_ciphertext:legacy.ciphertext};
+     const record=await decodeIdentity(key,ctx,legacy.mst,old);
+@@ -46,6 +54,10 @@
+   // A late writer for an older epoch cannot overwrite the key for a newer epoch.
+   // Retain the old v1 slot for recovery and installed-client compatibility.
+   const keySlot=(user,generation)=>generation===1?user:user+':vault-v2:'+generation;
++  const candidateSlot=(user,generation,rows)=>{
++   const first=rows.reduce((first,row)=>!first||row.mst<first.mst?row:first,null);
++   return keySlot(user,generation)+':pending:'+(first?.iv||first?.identity_iv||'empty');
++  };
+   async function readKey(ctx,s){
+    const key=await keyOp(keySlot(ctx.userId,s.epoch),'get');
+    return key|| (s.epoch>1?await keyOp(ctx.userId,'get'):null);
+@@ -56,42 +68,90 @@
+    await current(ctx,e);verified.set(ctx.userId,generation);
+   }
+   async function requireKey(ctx,e,s){
+-   const key=await readKey(ctx,s);if(!key)throw locked();
++   let key=await readKey(ctx,s);
+    if(!s.rows.length&&!s.legacy.length&&verified.get(ctx.userId)!==s.epoch)throw locked();
+-   try{await verify(key,ctx,s);}catch{verified.delete(ctx.userId);throw locked();}
++   try{await verify(key,ctx,s);}
++   catch{
++    verified.delete(ctx.userId);
++    const pending=await keyOp(candidateSlot(ctx.userId,s.epoch,s.rows),'get');
++    if(!pending||!s.rows.length)throw locked();
++    try{await verify(pending,ctx,s);}catch{throw locked();}
++    await persistKey(ctx,e,s.epoch,pending);key=pending;
++   }
+    await current(ctx,e);verified.set(ctx.userId,s.epoch);return key;
+   }
+-  async function replace(ctx,e,s,rows,rotate=false){
++  async function requireFence(ctx,e){
++   let version;
++   try{version=await rpc(ctx,'autotax_vault_write_fence_v1',{});}
++   catch(error){if(error?.status===404&&error?.code==='PGRST202')throw fenceRequired();throw error;}
+    await current(ctx,e);
++   if(version!==1)throw fenceRequired();
++  }
++  function sameCipherRows(actual,expected){
++   if(!Array.isArray(actual)||actual.length!==expected.length)return false;
++   const byMst=new Map(actual.map(row=>[row.mst,row]));
++   const fields=['iv','ciphertext','identity_iv','identity_ciphertext'];
++   return byMst.size===actual.length&&expected.every(row=>fields.every(field=>row[field]===byMst.get(row.mst)?.[field]));
++  }
++  async function replace(ctx,e,s,rows,rotate=false){
++   await current(ctx,e);await requireFence(ctx,e);
+    const result=await rpc(ctx,'autotax_vault_replace_v2',{p_expected:s,p_rows:rows,p_rotate:rotate});
+    await current(ctx,e);
+-   if(!result||result.epoch!==(s.epoch===1||rotate?s.epoch+1:s.epoch)||!Array.isArray(result.rows))throw Error('Máy chủ chưa xác nhận lưu kho MST.');
++   if(!result||result.epoch!==(s.epoch===1||rotate?s.epoch+1:s.epoch)||!sameCipherRows(result.rows,rows)||result.legacy?.length!==0)throw Error('Máy chủ chưa xác nhận lưu kho MST.');
+    return result;
+   }
+   async function rotate(ctx,e,s,old,newKey){
++   await verify(old,ctx,s);
+    const rows=await merged(old,ctx,s);
+    for(const row of rows){
+     if(row.ciphertext!==null){const enc=await crypt(newKey,await uncrypt(old,row));row.iv=enc.iv;row.ciphertext=enc.ciphertext;}
+     if(row.identity_ciphertext!==null){const plain=await uncrypt(old,{iv:row.identity_iv,ciphertext:row.identity_ciphertext});const enc=await crypt(newKey,plain);row.identity_iv=enc.iv;row.identity_ciphertext=enc.ciphertext;}
+    }
+-   const result=await replace(ctx,e,s,rows,true);
++   const target=s.epoch+1;
++   // Keep a recoverable candidate in the existing key store. Never replace the
++   // active epoch slot before readback. An uncertain request is never retried.
++   const pendingSlot=candidateSlot(ctx.userId,target,rows);
++   await current(ctx,e);
++   await keyOp(pendingSlot,'set',newKey);
++   let result;
++   try{result=await replace(ctx,e,s,rows,true);}
++   catch(error){
++    if(error?.code==='MST_VAULT_FENCE_REQUIRED'||error?.status>=400&&error.status<500){
++     await keyOp(pendingSlot,'delete');throw error;
++    }
++    const actual=await snapshot(ctx,e).catch(()=>null);
++    if(actual?.epoch!==target||actual.legacy?.length!==0||!sameCipherRows(actual.rows,rows))throw error;
++    result=actual;
++   }
+    // Do not replace the cached key until every encrypted row was committed and verified.
+    await verify(newKey,ctx,result);await persistKey(ctx,e,result.epoch,newKey);
++   await keyOp(pendingSlot,'delete');
+    return {updated:rows.length};
+   }
+   function validateMst(value){const m=mstOf(value);if(!valid.test(m))throw Error('MST không hợp lệ.');return m;}
+   async function run(method,args){
+    // Capture the generation before the first await, not after the provider resolves.
+-   const e=epoch;
+-   let ctx;try{ctx=await context();}catch(error){if(method==='unlocked')return {handled:true,value:false};throw error;}
+-   if(e!==epoch)throw Error('Tài khoản AutoTax đã thay đổi.');
+-   const s=await snapshot(ctx,e);if(s===null)return {handled:false};
++   const e=epoch,g=generation();
++   let ctx;try{ctx={...await context(),generation:g};}catch(error){if(method==='unlocked')return {handled:true,value:false};throw error;}
++   if(e!==epoch||g!==generation())throw Error('Tài khoản AutoTax đã thay đổi.');
++   if(method==='rekey'||method==='prepareRekey'){
++    const bound=args[1];
++    if(bound&&(bound.userId!==ctx.userId||bound.token!==ctx.token||typeof bound.isCurrent!=='function'))throw Error('Tài khoản MST đã thay đổi.');
++    ctx.bound=bound;
++    await current(ctx,e);
++   }
++   const s=await snapshot(ctx,e);
++   if(s===null){
++    if(method==='rekey'||method==='prepareRekey')throw fenceRequired();
++    return {handled:false};
++   }
+    const finish=value=>({handled:true,value});
+    if(method==='unlock'){
+-    const [user,password]=args;if(user!==ctx.userId||typeof password!=='string'||!password)throw Error('Tài khoản không hợp lệ.');
++    const [user,password,{deferRekey=false}={}]=args;if(user!==ctx.userId||typeof password!=='string'||!password)throw Error('Tài khoản không hợp lệ.');
+     const next=await derive(user,password);
+     try{await verify(next,ctx,s);}catch(error){
+      const old=await readKey(ctx,s);if(!old)throw locked();
++     if(deferRekey){await verify(old,ctx,s);await current(ctx,e);return finish({unlocked:true,needsRekey:true});}
+      // Existing login/unlock flows already verified the new AutoTax password.
+      await rotate(ctx,e,s,old,next);return finish({unlocked:true,needsRekey:false,rekeyed:true});
+     }
+@@ -100,8 +160,19 @@
+    if(method==='resume'||method==='unlocked'){
+     try{await requireKey(ctx,e,s);return finish(true);}catch{return finish(false);}
+    }
++   if(method==='prepareRekey'){
++    await requireFence(ctx,e);
++    const oldPassword=args[0],key=await derive(ctx.userId,oldPassword);
++    await verify(key,ctx,s);await current(ctx,e);
++    return finish(true);
++   }
++   if(method==='rekey'){
++    const [password,,oldPassword]=args;
++    if(typeof password!=='string'||!password)throw Error('Mật khẩu không hợp lệ.');
++    const key=oldPassword?await derive(ctx.userId,oldPassword):await requireKey(ctx,e,s);
++    return finish(await rotate(ctx,e,s,key,await derive(ctx.userId,password)));
++   }
+    const key=await requireKey(ctx,e,s);
+-   if(method==='rekey'){const password=args[0];if(typeof password!=='string'||!password)throw Error('Mật khẩu không hợp lệ.');return finish(await rotate(ctx,e,s,key,await derive(ctx.userId,password)));}
+    const m=validateMst(args[0]);
+    const expected=method==='getIdentity'?args[1]:['save','importLocal','saveIdentity'].includes(method)?args[2]:null;
+    if(expected&&expected!==ctx.userId)throw Error('Tài khoản MST đã thay đổi.');

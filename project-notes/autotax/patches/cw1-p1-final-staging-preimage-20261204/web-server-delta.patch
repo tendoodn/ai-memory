@@ -1,0 +1,64 @@
+diff --git a/supabase/migrations/20261203190000_autotax_vault_v2_writer_fence.sql b/supabase/migrations/20261203190000_autotax_vault_v2_writer_fence.sql
+index ff5ae4230758dc94663d3765a7b5c52d1699a129..963aabd29311fa19252bebc760a05a6b3f2b9ef2 100644
+--- a/supabase/migrations/20261203190000_autotax_vault_v2_writer_fence.sql
++++ b/supabase/migrations/20261203190000_autotax_vault_v2_writer_fence.sql
+@@ -6,14 +6,20 @@ do $preimage$
+ declare
+   replace_oid regprocedure := to_regprocedure('public.autotax_vault_replace_v2(jsonb,jsonb,boolean)');
+   snapshot_oid regprocedure := to_regprocedure('public.autotax_vault_snapshot_v2()');
++  guard_oid regprocedure := to_regprocedure('public.autotax_vault_write_guard_v2()');
+ begin
+-  if replace_oid is null or snapshot_oid is null
++  if replace_oid is null or snapshot_oid is null or guard_oid is null
+     or md5(pg_get_functiondef(replace_oid)) <> '6a8395aa90fb51abec901668806fad65'
+     or md5(pg_get_functiondef(snapshot_oid)) <> 'e65e2e82f43b7914996a4b0a5442e838'
++    or md5(pg_get_functiondef(guard_oid)) <> 'e64d995037a7dbdc86cf2b76d926e0af'
+     or (select prorettype from pg_proc where oid = replace_oid) <> 'jsonb'::regtype
+     or (select prorettype from pg_proc where oid = snapshot_oid) <> 'jsonb'::regtype
+-    or to_regclass('public.addon_mst_password_v118') is null
+-    or to_regclass('public.autotax_tendoo_identity_v1') is null
++    or not exists (
++      select from pg_trigger
++      where tgrelid = to_regclass('public.addon_mst_password_v118')
++        and tgname = 'autotax_vault_write_guard_v2'
++        and tgfoid = guard_oid and tgenabled in ('O', 'A')
++    )
+     or not exists (
+       select from pg_attribute
+       where attrelid = to_regclass('public.addon_profiles')
+@@ -29,6 +35,7 @@ create table autotax_private.mst_vault_writer_fence_v1 (
+   sealed boolean not null default false,
+   replace_xid xid8
+ );
++alter table autotax_private.mst_vault_writer_fence_v1 enable row level security;
+ revoke all on autotax_private.mst_vault_writer_fence_v1 from public, anon, authenticated, service_role;
+ 
+ create function autotax_private.lock_mst_vault_writer_v1(p_user uuid)
+@@ -88,15 +95,23 @@ create trigger autotax_mst_vault_writer_fence_v1
+ before insert or update or delete on public.addon_mst_password_v118
+ for each row execute function autotax_private.guard_mst_vault_legacy_write_v1();
+ 
+-create trigger autotax_mst_vault_writer_fence_v1
+-before insert or update or delete on public.autotax_tendoo_identity_v1
+-for each row execute function autotax_private.guard_mst_vault_legacy_write_v1();
++-- Like the V2 snapshot, support both schemas. Deployments that add the legacy
++-- relation later must attach its fence in the same migration that creates it.
++do $legacy_identity$
++begin
++  if to_regclass('public.autotax_tendoo_identity_v1') is not null then
++    create trigger autotax_mst_vault_writer_fence_v1
++    before insert or update or delete on public.autotax_tendoo_identity_v1
++    for each row execute function autotax_private.guard_mst_vault_legacy_write_v1();
++  end if;
++end
++$legacy_identity$;
+ 
+ alter function public.autotax_vault_replace_v2(jsonb,jsonb,boolean) set schema autotax_private;
+ revoke all on function autotax_private.autotax_vault_replace_v2(jsonb,jsonb,boolean)
+ from public, anon, authenticated, service_role;
+ 
+-create function public.autotax_vault_replace_v2(p_expected jsonb, p_rows jsonb, p_rotate boolean)
++create function public.autotax_vault_replace_v2(p_expected jsonb, p_rows jsonb, p_rotate boolean default false)
+ returns jsonb
+ language plpgsql security definer set search_path = ''
+ as $function$
