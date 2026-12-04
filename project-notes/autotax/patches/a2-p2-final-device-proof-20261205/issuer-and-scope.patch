@@ -1,0 +1,137 @@
+diff --git a/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs b/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs
+new file mode 100644
+index 0000000..edb0ea0
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs
+@@ -0,0 +1,22 @@
++// A2 proposal: offline/private service-identity signer. NOT a public endpoint.
++// Use only a dedicated A8-approved third-party OIDC signing identity; never the
++// Supabase project signing key or the Device Proof issuer key. No target assumed.
++const enc=new TextEncoder();
++const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
++const seg=x=>b64u(enc.encode(JSON.stringify(x)));
++const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++export function createScopedRpcTokenSigner({issuer,audience,principal,kid,privateKey,now=()=>Date.now()}={}) {
++  let u;try{u=new URL(issuer)}catch{throw Error('Scoped issuer unavailable')}
++  if(u.protocol!=='https:'||u.search||u.hash||u.username||u.password||typeof audience!=='string'||!audience||audience.length>256||
++    !uuid.test(principal||'')||typeof kid!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(kid)||
++    privateKey?.type!=='private'||privateKey.extractable!==false||privateKey.algorithm?.name!=='ECDSA'||privateKey.algorithm.namedCurve!=='P-256')throw Error('Scoped issuer unavailable');
++  return Object.freeze({async mint(){
++    // No caller-selected role, subject, audience, TTL or additional claims.
++    const iat=Math.floor(now()/1000);
++    if(!Number.isSafeInteger(iat)||iat<=0)throw Error('Invalid clock');
++    const h=seg({alg:'ES256',typ:'JWT',kid}),p=seg({iss:issuer,aud:audience,sub:principal,
++      role:'autotax_vault_broker',iat,exp:iat+300,jti:crypto.randomUUID()});
++    const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},privateKey,enc.encode(h+'.'+p));
++    return h+'.'+p+'.'+b64u(sig);
++  }});
++}
+diff --git a/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+new file mode 100644
+index 0000000..921210e
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+@@ -0,0 +1,82 @@
++// A2 proposal: server-only orchestration. No public enrollment endpoint.
++// Production store/auth/attestation adapters must be approved by A8/CW1.
++const enc = new TextEncoder();
++const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++const hex = /^[0-9a-f]{64}$/;
++const idFormat = /^[A-Za-z0-9_-]{1,1024}$/;
++const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
++const segment = x => b64u(enc.encode(JSON.stringify(x)));
++const deny = () => Object.assign(Error('MST_DEVICE_VERIFICATION_REQUIRED'),{code:'MST_DEVICE_VERIFICATION_REQUIRED'});
++const tuple = x => {
++  if (!x || ![x.challenge,x.owner,x.session].every(y=>typeof y==='string'&&uuid.test(y)) ||
++      !Number.isSafeInteger(x.epoch)||x.epoch<1||x.epoch>2147483647 ||
++      !['enroll','recover'].includes(x.purpose)||typeof x.publicKeyHash!=='string'||!hex.test(x.publicKeyHash)) throw deny();
++  return {challenge:x.challenge,owner:x.owner,session:x.session,epoch:x.epoch,purpose:x.purpose,publicKeyHash:x.publicKeyHash};
++};
++const same = (a,b) => Object.keys(a).every(k=>a[k]===b?.[k]);
++const validAuth = (a,b) => a?.active===true&&a.aal==='aal2'&&a.owner===b.owner&&a.session===b.session&&a.epoch===b.epoch&&a.forcedPasswordChange===false;
++const validCredential = (c,b) => c?.owner===b.owner&&c.active===true&&c.enrollmentTrust==='independently-approved'&&
++  c.deviceType==='singleDevice'&&c.backedUp===false&&typeof c.id==='string'&&idFormat.test(c.id)&&
++  Number.isSafeInteger(c.revision)&&c.revision>=1&&Number.isSafeInteger(c.counter)&&c.counter>=0;
++
++export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenticate,store,verifyAssertion,now=()=>Date.now()}={}) {
++  let site;
++  try { site=new URL(origin); } catch { throw deny(); }
++  if(!issuer||typeof issuer!=='string'||issuer.length>256||site.protocol!=='https:'||site.origin!==origin||site.hostname!==rpId||
++    signingKey?.type!=='private'||signingKey.algorithm?.name!=='ECDSA'||signingKey.algorithm.namedCurve!=='P-256'||signingKey.extractable!==false||
++    typeof authenticate!=='function'||typeof verifyAssertion!=='function'||
++    !['pendingBinding','trustedCredentials','credential','issue','read','consumeAuthorized'].every(k=>typeof store?.[k]==='function'))throw deny();
++  async function authority(authInput,b) {
++    // Must validate server-side live Auth + Vault epoch, not a client-decoded token.
++    if(!validAuth(await authenticate(authInput),b))throw deny();
++    const p=await store.pendingBinding(b);
++    if(!p||!same(b,p)||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now())throw deny();
++    return p;
++  }
++  return Object.freeze({
++    async begin(authInput,input) {
++      const b=tuple(input), p=await authority(authInput,b);
++      const trusted=await store.trustedCredentials(b.owner);
++      if(!Array.isArray(trusted))throw deny();
++      const eligible=trusted.filter(c=>validCredential(c,b));
++      if(!eligible.length||eligible.length>16||new Set(eligible.map(c=>c.id)).size!==eligible.length)throw deny();
++      const expiresAt=Math.min(p.expiresAt,now()+45000);
++      if(expiresAt<=now())throw deny();
++      const ticket=crypto.randomUUID(), challenge=b64u(crypto.getRandomValues(new Uint8Array(32)));
++      // Atomic issue: validate pending broker binding and live scope again, limit outstanding ceremonies.
++      if(!await store.issue({ticket,binding:b,challenge,expiresAt,credentials:eligible.map(c=>({id:c.id,revision:c.revision}))}))throw deny();
++      return {ticket,publicKey:{challenge,rpId,timeout:Math.max(1,expiresAt-now()),userVerification:'required',
++        allowCredentials:eligible.map(c=>({type:'public-key',id:c.id}))}};
++    },
++    async complete(authInput,{ticket,response}={}) {
++      if(typeof ticket!=='string'||!uuid.test(ticket)||!response||typeof response.id!=='string'||!idFormat.test(response.id))throw deny();
++      const record=await store.read(ticket);
++      if(!record||record.expiresAt<=now())throw deny();
++      const b=tuple(record.binding);
++      await authority(authInput,b);
++      const enrolled=record.credentials.find(c=>c.id===response.id);
++      if(!enrolled)throw deny();
++      const credential=await store.credential(b.owner,response.id);
++      if(!validCredential(credential,b)||credential.revision!==enrolled.revision)throw deny();
++      // Trusted verifier owns standard WebAuthn assertion validation (RP, origin, signature, UV, counter).
++      // No client-supplied result or public key is trusted here.
++      const v=await verifyAssertion({response,credential,expectedChallenge:record.challenge,expectedOrigin:origin,expectedRPID:rpId,requireUserVerification:true});
++      if(v?.verified!==true||v.userVerified!==true||v.credentialId!==credential.id||v.deviceType!=='singleDevice'||v.backedUp!==false||
++        !Number.isSafeInteger(v.newCounter)||v.newCounter<0||((credential.counter!==0||v.newCounter!==0)&&v.newCounter<=credential.counter))throw deny();
++      const p=await authority(authInput,b);
++      if(record.expiresAt<=now())throw deny();
++      // Must atomically consume ticket and update counter using credential revision/counter CAS;
++      // recheck active credential, current session, epoch and broker challenge inside same transaction.
++      // Do not replace with separate get/delete or KV eventual-consistency writes.
++      if(!await store.consumeAuthorized({ticket,binding:b,credentialId:credential.id,revision:credential.revision,
++        previousCounter:credential.counter,newCounter:v.newCounter}))throw deny();
++      const iat=Math.floor(now()/1000),exp=Math.min(iat+30,Math.floor(record.expiresAt/1000),Math.floor(p.expiresAt/1000));
++      if(exp<=iat)throw deny();
++      const head=segment({alg:'ES256',typ:'JWT'}),body=segment({iss:issuer,aud:'autotax-vault-broker-v1',iat,exp,
++        sub:b.owner,sid:b.session,challenge:b.challenge,key_sha256:b.publicKeyHash,epoch:b.epoch,purpose:b.purpose});
++      const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},signingKey,enc.encode(head+'.'+body));
++      if(Math.floor(now()/1000)>=exp)throw deny();
++      return head+'.'+body+'.'+b64u(sig);
++    },
++  });
++}
+diff --git a/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs b/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs
+new file mode 100644
+index 0000000..a0c8793
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs
+@@ -0,0 +1,15 @@
++// Wrapper for a pinned, vetted @simplewebauthn/server verifyAuthenticationResponse.
++// Dependency not installed in the current sandbox; integration and runtime QA required.
++// The trusted registry must hold the original COSE public key and counter from approved enrollment.
++export function createWebAuthnVerifier(verifyAuthenticationResponse) {
++  if(typeof verifyAuthenticationResponse!=='function')throw Error('WebAuthn verifier unavailable');
++  return async ({response,credential,expectedChallenge,expectedOrigin,expectedRPID})=>{
++    const r=await verifyAuthenticationResponse({response,expectedChallenge,expectedOrigin,expectedRPID,
++      credential:{id:credential.id,publicKey:credential.cosePublicKey,counter:credential.counter,transports:credential.transports},
++      requireUserVerification:true});
++    const i=r?.authenticationInfo;
++    if(!r?.verified||!i)return {verified:false};
++    return {verified:true,userVerified:i.userVerified,credentialId:i.credentialID,deviceType:i.credentialDeviceType,
++      backedUp:i.credentialBackedUp,newCounter:i.newCounter};
++  };
++}
