@@ -180,3 +180,12 @@ Khi hoàn thành bản sửa AutoTax Web, Lite hoặc PWA đã được Owner gi
 Triển khai exact commit và tree đã kiểm thử. Kiểm tra production đang chạy trước khi cập nhật, giữ điểm rollback và xác minh Cloudflare canonical cùng tài nguyên live sau khi phát hành. Báo cáo commit, deployment ID và kết quả kiểm tra trên site. Nếu có hồi quy mới, lệnh HOLD/VETO cụ thể hoặc lỗi hạ tầng, ghi rõ blocker, xử lý trong phạm vi được giao và tiếp tục đến khi xác minh được production. Kiểm thử trên thiết bị vật lý ghi theo đúng tình trạng thực tế.
 
 Luật này thay thế chốt chờ triển khai hoặc LOCAL BUILD ONLY ở bước phát hành Web đã hoàn thành. Build và QA của agent vẫn chạy cục bộ. Tuyệt đối không dùng GitHub Actions. Giữ một writer, phạm vi PDF HARD LOCK và các giới hạn về Add-on, dữ liệu, thanh toán, DNS, chính sách Auth và Automation. Luật áp dụng cho TEAM8 và Codex CW1, trong phiên gốc.
+
+
+## OWNER — QUYỀN TRUY CẬP LIBRARY / ARTIFACT TOÀN TEAM — 04-12-2026
+
+Owner cấp toàn quyền truy cập Library và các artifact phục vụ công việc AutoTax cho A1–A8 (TEAM8) và Codex CW1. Áp dụng cho mọi phiên làm việc được Owner cho phép, kể cả SESSION RECOVERY: chủ động tìm, đọc, tải/khôi phục bản gốc, kiểm tra SHA256/CRC/manifest/pre-postimage và lưu artifact/evidence trong phạm vi nhiệm vụ; không hỏi lại Owner về sự đồng ý truy cập Library cho mỗi file. Ưu tiên tái sử dụng artifact đúng baseline thay vì làm lại phần đã PASS. A8 vẫn là Leader duy nhất, A3 giữ QA độc lập/VETO.
+
+Đây là sự ủy quyền của Owner, không phải bằng chứng quyền kỹ thuật đã được mở trên ChatGPT/Library/Codex hoặc hệ thống kết nối. Chỉ dùng quyền mà nền tảng thực sự cung cấp; nếu raw bytes không được cấp hoặc file không visible, ghi BLOCKED và sử dụng cách chia sẻ/đính kèm được nền tảng hỗ trợ. Không vượt kiểm soát truy cập, không chia sẻ công khai dữ liệu riêng tư, không mở rộng sang dữ liệu không liên quan. Không tự ý xóa, ghi đè artifact gốc hoặc thay đổi ACL. Quyền truy cập Library không thay thế phân công writer, quyền build/merge/deploy/production, quy tắc bảo mật, FREE ONLY, NO GITHUB ACTIONS, TEST/NO-GO hoặc A3 VETO. Automation tiếp tục OFF; không bật lại, không tạo phiên báo cáo riêng. Lệnh cụ thể hiện hành về phạm vi công việc vẫn có hiệu lực.
+
+A7 áp dụng ngay cho A7-V2-NO-TAB-PDF-CANDIDATE-EVIDENCE.zip, expected SHA256 737f81faf11b6bc8410a04afafa31eae4f6474143b4ea09524aa9c1de63ca077, 1442654 bytes; không đánh đồng Owner grant với raw-byte readback PASS. REPORT A8 + CODEX CW1 + A3, ghi nhận actual access result. PUBLISHED_FOR_TEAM, không giả định agent khác đã đọc hoặc ACK.
