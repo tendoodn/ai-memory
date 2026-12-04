@@ -1,0 +1,149 @@
+diff --git a/docs/web/web.js b/docs/web/web.js
+--- a/docs/web/web.js
++++ b/docs/web/web.js
+@@ -1615,7 +1615,7 @@
+ function needsOriginalEnrichment(d){
+  return validOriginalXml(d)&&!d.lines?.length&&(!d.diagnostics?.detail||d.diagnostics.detail==='not_requested');
+ }
+-async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,includeErrors=false,cacheOnly=false,requireXml=false}={}){
++async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,includeErrors=false,cacheOnly=false,requireXml=false,requireHtml=false}={}){
+  const epoch=detailEpoch;
+  const scope=localSearchScope(currentSearchMst()||govtMst),cloud=cloudXml();
+  const fallback=taxFirstXml(),cloudFirst=!fallback&&!!cloud&&prioritizesCloudXml(scope);
+@@ -1629,14 +1629,14 @@
+    if(!current())break;
+    const memory=details.get(idOf(row));
+    const d=memory&&!memory.cachedOnly&&!memory.error?memory:await window.AutoTaxInvoiceCache?.get(scope,row,cloud?legacyXmlLookup:undefined);
+-   if(d&&!d.error&&!d.cachedOnly&&(!requireXml||validOriginalXml(d))&&current())result.set(row.key,d);
++   if(d&&!d.error&&!d.cachedOnly&&(!requireXml||validOriginalXml(d))&&(!requireHtml||HDDT.hasBoundTaxHtml(d,row))&&current())result.set(row.key,d);
+   }
+   return result;
+  }
+  const queue=scopeRows.filter(r=>{
+   if(requireXml&&Number(r.ttxly)===6)return false;
+   const d=details.get(idOf(r));
+-  return (requireXml&&!validOriginalXml(d))||(!requireXml&&needsOriginalEnrichment(d))||!d||d.cachedOnly||d.error||(retryIncomplete&&!validOriginalXml(d)&&Number(r.tgtcthue||0)>0&&!d.lines?.length);
++  return (requireHtml&&!HDDT.hasBoundTaxHtml(d,r))||(requireXml&&!validOriginalXml(d))||(!requireXml&&!requireHtml&&needsOriginalEnrichment(d))||!d||d.cachedOnly||d.error||(retryIncomplete&&!validOriginalXml(d)&&Number(r.tgtcthue||0)>0&&!d.lines?.length);
+  });
+  let next=0,completed=0;
+  const worker=async()=>{
+@@ -1644,7 +1644,7 @@
+    if(!current())return;
+    const index=next++;
+    if(index>=queue.length)return;
+-   const row=queue[index],id=idOf(row),pendingKey=JSON.stringify([scope.userId,scope.mst,epoch,id,requireXml]);
++   const row=queue[index],id=idOf(row),pendingKey=JSON.stringify([scope.userId,scope.mst,epoch,id,requireXml,requireHtml,requireHtml?[row.tdlap,row.tthai,row.ttxly,row.tgtttbso,row.tgtthue,row.id,row.ngcnhat,row.ncnhat]:null]);
+    try{
+     if(!pendingDetails.has(pendingKey)){
+      const cache=window.AutoTaxInvoiceCache;
+@@ -1654,6 +1654,15 @@
+       // enrich it separately, without replacing the durable original.
+       const enrich=async(d,allow=true)=>{
+        if(!current()||!d)return null;
++       if(requireHtml){
++        if(HDDT.hasBoundTaxHtml(d,row))return d;
++        if(!allow||!taxReadyFor(scope))throw Error('Chưa có HTML Thuế đã xác minh.');
++        const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope,metadataOnly:true,requireHtml:true,localXml:validOriginalXml(d)?d:null,localScope:scope,cachePolicy:'local-first'});
++        if(!current())return null;
++        if(!HDDT.hasBoundTaxHtml(fresh,row))throw Error('HTML Thuế không hợp lệ.');
++        if(!isTracuuOnly())try{await cache?.put(scope,row,fresh);}catch{}
++        return current()?fresh:null;
++       }
+        if(requireXml||!allow||!needsOriginalEnrichment(d)||!token||govtMst!==scope.mst)return d;
+        const enriched=await HDDT.fetchInvoice(row,()=>!current(),undefined,{localXml:d,localScope:scope});
+        if(!current())return null;
+@@ -1667,7 +1676,7 @@
+        catch(error){
+         // Cloud problems never block reading: go to Tax when a session exists.
+         if(!fallback||!current()||!taxReadyFor(scope))throw error;
+-        const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope,metadataOnly:requireXml,requireXml,cachePolicy:'local-first'});
++        const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope,metadataOnly:requireXml||requireHtml,requireXml,requireHtml,cachePolicy:'local-first'});
+         if(!current())return null;
+         try{await cache?.put(scope,row,fresh);}catch{}
+         return current()?fresh:null;
+@@ -1679,7 +1688,7 @@
+       if(!current())return null;
+       if(cached&&(validOriginalXml(cached)||(!requireXml&&!canUseCloud&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))))return enrich(cached);
+       if(canUseCloud)return readCloud();
+-      const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope,metadataOnly:requireXml,requireXml,
++      const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope,metadataOnly:requireXml||requireHtml,requireXml,requireHtml,
+         cachePolicy:retryIncomplete?'network-only':'local-first'});
+       if(!current())return null;
+       if(!isTracuuOnly())try{await cache?.put(scope,row,fresh);}catch{}
+@@ -1688,16 +1697,18 @@
+       result=>{if(current()&&result){
+        const previous=details.get(id);
+        // A late XML-only consumer must not replace a richer view of the same bytes.
+-       if(!(requireXml&&validOriginalXml(previous)&&previous.lines?.length&&!result.lines?.length&&
++       if(requireHtml&&HDDT.hasBoundTaxHtml(result,row)&&validOriginalXml(previous)&&previous.lines?.length&&!result.lines?.length&&window.AutoTaxManualXml?.equalBytes(previous.xml,result.xml)){
++        details.set(id,{...previous,files:result.files,htmlArchiveBound:true,htmlArchiveRevision:result.htmlArchiveRevision});
++       }else if(!(requireXml&&validOriginalXml(previous)&&previous.lines?.length&&!result.lines?.length&&
+           window.AutoTaxManualXml?.equalBytes(previous.xml,result.xml)))details.set(id,result);
+       }return result},
+-      error=>{if(current())details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
++      error=>{if(current()&&(!requireHtml||!validOriginalXml(details.get(id))))details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
+        diagnostics:{xml:error.xmlState||'unknown',detail:error.status?'HTTP_'+Number(error.status):'transport_error'}});return null}
+      ).finally(()=>{if(pendingDetails.get(pendingKey)===request)pendingDetails.delete(pendingKey)});
+      pendingDetails.set(pendingKey,request);
+     }
+     await pendingDetails.get(pendingKey);
+-   }catch(error){if(current())details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
++   }catch(error){if(current()&&(!requireHtml||!validOriginalXml(details.get(id))))details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
+        diagnostics:{xml:error.xmlState||'unknown',detail:error.status?'HTTP_'+Number(error.status):'transport_error'}})}
+    completed++;
+    if(!quiet&&epoch===detailEpoch)progress('Đã đọc '+completed+'/'+queue.length+' chi tiết hóa đơn (tuần tự)');
+@@ -1710,7 +1721,7 @@
+  const good=new Map();
+  for(const row of scopeRows){
+   const result=details.get(idOf(row));
+-  if(result&&!result.cachedOnly&&(!result.error||includeErrors)&&(!requireXml||validOriginalXml(result)))good.set(row.key,result);
++  if(result&&!result.cachedOnly&&(!result.error||includeErrors)&&(!requireXml||validOriginalXml(result))&&(!requireHtml||HDDT.hasBoundTaxHtml(result,row)))good.set(row.key,result);
+  }
+  return good;
+ }
+@@ -1785,21 +1796,32 @@
+    for(const file of z)await saveFile('xml/'+file.name,file.data,'application/xml');
+    show('Đã lưu '+z.length+' file XML gốc riêng lẻ vào xml/.',true);
+   }else if(kind==='html'){
+-   const detail=await loadDetails(targetRows);
+-   let n=0;
++   const epoch=detailEpoch,user=account?.id,mst=normalizedMst(currentSearchMst()||govtMst),token=govtToken,mode=selectedMode;
++   const current=()=>!stopped&&paidReady()&&epoch===detailEpoch&&account?.id===user&&normalizedMst(currentSearchMst()||govtMst)===mst&&govtToken===token&&selectedMode===mode;
++   const check=()=>{if(!current())throw Error('Đã dừng hoặc phiên xuất HTML thay đổi.');};
++   const detail=await loadDetails(targetRows,{requireHtml:true});check();
++   let n=0;const failures=[],seen=new Set();
+    for(const row of targetRows){
+-    const inv=detail.get(row.key);
+-    if(!inv?.files)continue;
+-    const issue=Report.dateVN(inv?.head?.seller?.time||inv?.head?.signatureTime||inv?.head?.nlap||row.tdlap).split('/').join('');
+-    const seller=String(inv?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
+-    const prefix=safe(seller+'_'+(row.khhdon||'KhongKyHieu')+'_'+(row.shdon||'KhongSo'));
+-    for(const [name,data] of Object.entries(inv.files)){
+-     if(/\.(?:xml|pdf)$/i.test(name))continue;
+-     await saveFile('html/'+prefix+'/'+name,data,'text/html');n++;
+-    }
++    check();const inv=detail.get(row.key);
++    if(!HDDT.hasBoundTaxHtml(inv,row)){failures.push((row.khhdon||'')+' / '+(row.shdon||'')+': chưa có HTML Thuế hợp lệ');continue;}
++    const seller=String(inv.head.nbmst||'').replace(/\D/g,'');
++    const prefix=safe(seller+'_'+row.khmshdon+'_'+row.khhdon+'_'+row.shdon);
++    const entries=Zip.invoiceHtmlEntries(inv.files);
++    if(!entries.length||seen.has(prefix))continue;
++    seen.add(prefix);
++    const point=window.AutoTaxZipExport.mark();
++    try{
++     for(const [name,data] of entries){
++      check();
++      const mime=/\.html?$/i.test(name)?'text/html':/\.xml$/i.test(name)?'application/xml':'application/octet-stream';
++      await saveFile('html/'+prefix+'/'+name,data,mime);check();
++     }
++     n++;
++    }catch(error){window.AutoTaxZipExport.rollback(point);throw error;}
+    }
+-   if(!n)throw Error('Cổng Thuế chưa cung cấp HTML để xuất.');
+-   show('Đã lưu '+n+' file HTML/tài nguyên vào html/.',true);
++   if(!n)throw Error('Cổng Thuế chưa cung cấp HTML hợp lệ để xuất.');
++   if(failures.length)await saveFile('html/LOI_HTML.txt',failures.join('\n'),'text/plain');
++   check();show('Đã lưu '+n+' gói HTML Thuế'+(failures.length?'; '+failures.length+' hóa đơn thiếu nguồn.':'.'),!failures.length);
+   }else if(kind==='pdf'){
+    if(!window.WebPdfExport)throw Error('Bộ xử lý PDF chưa tải xong; vui lòng làm mới trang.');
+    const mode='original';
