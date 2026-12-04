@@ -1,0 +1,1680 @@
+{
+  "definitions": [
+    {
+      "read_only": "on",
+      "schema": "autotax_private",
+      "name": "auto_dual_trial_v121",
+      "args": "u uuid, e text",
+      "md5": "40ddc0f9801905a1fa617d7e22b346cb",
+      "acl": "{postgres=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION autotax_private.auto_dual_trial_v121(u uuid, e text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare expiry timestamptz:=now()+interval '7 days';\nbegin\n e:=lower(btrim(e));\n if u is null or e is null or e='' then return false;end if;\n perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if exists(select 1 from public.addon_admins where user_id=u)\n or exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u)\n or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)\n or exists(select 1 from public.addon_package_lots where user_id=u)\n or exists(select 1 from public.addon_package_revocations where user_id=u)\n or exists(select 1 from public.addon_subscriptions where user_id=u)\n then return false;end if;\n if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')\n or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice') then return false;end if;\n insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);\n insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values(u,'MST1','mst',1,1,0,now(),expiry,'trial'),(u,'T100','invoice',100,100,0,now(),expiry,'trial');\n insert into public.addon_usage_modes(user_id,mode) values(u,'invoice') on conflict(user_id) do update set mode='invoice',updated_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details) values(u,u,'trial_dual_auto_started_v121',jsonb_build_object('mst_limit',1,'invoice_limit',100,'expires_at',expiry));\n return true;\nend $function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "addon_admin_reset_vault",
+      "args": "p_user_id uuid",
+      "md5": "aa2b0f711e8c924c763b4032748f1b79",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.addon_admin_reset_vault(p_user_id uuid)\n RETURNS bigint\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\nDECLARE new_generation bigint;\nBEGIN\n  IF (SELECT auth.uid()) IS NULL OR NOT public.addon_is_admin() THEN\n    RAISE EXCEPTION 'admin_required';\n  END IF;\n  IF p_user_id IS NULL OR NOT EXISTS(SELECT 1 FROM auth.users WHERE id=p_user_id) THEN\n    RAISE EXCEPTION 'user_not_found';\n  END IF;\n  INSERT INTO public.addon_vault_reset_state(user_id,generation,updated_at)\n    VALUES (p_user_id,1,now())\n  ON CONFLICT (user_id) DO UPDATE\n    SET generation=public.addon_vault_reset_state.generation+1,updated_at=now()\n  RETURNING generation INTO new_generation;\n  INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)\n    VALUES(auth.uid(),p_user_id,'vault_reset_requested',\n      jsonb_build_object('generation',new_generation,\n        'note','Reset notification only. Local AES-GCM passwords cannot be decrypted/recovered.'));\n  RETURN new_generation;\nEND;\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "addon_register_gdt_signin_v115",
+      "args": "p_mst text",
+      "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.addon_register_gdt_signin_v115(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid();\n m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n current_mode text;\n cap int:=0;\n used int:=0;\n is_allowed boolean:=false;\n is_trial_only boolean:=false;\n owner_id uuid;\n warning text:='';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n insert into public.addon_mst_assignments(user_id,mst,mst_allowed)\n values(u,m,false) on conflict (user_id,mst) do nothing;\n select coalesce((select mode from public.addon_usage_modes where user_id=u),'mst')\n into current_mode;\n select mst_allowed into is_allowed from public.addon_mst_assignments\n where user_id=u and mst=m;\n if current_mode <> 'mst' then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n    'allowed',is_allowed,'auto_granted',false,'warning','invoice_mode_no_mst_grant');\n end if;\n select coalesce(sum(quantity),0)::int into cap\n from public.addon_package_lots where user_id=u and family='mst'\n  and (expires_at is null or expires_at>now());\n select count(*) into used from public.addon_mst_assignments\n where user_id=u and mst_allowed=true;\n if is_allowed then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n   'allowed',true,'auto_granted',false,'capacity',cap,'used',used);\n end if;\n if cap=0 or used>=cap then\n  return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n   'allowed',false,'auto_granted',false,'warning','mst_capacity_reached',\n   'capacity',cap,'used',used);\n end if;\n select not exists(select 1 from public.addon_package_lots\n  where user_id=u and family='mst' and grant_kind<>'trial'\n   and (expires_at is null or expires_at>now())) into is_trial_only;\n if is_trial_only then\n  perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));\n  select first_user_id into owner_id from public.addon_trial_mst_registry\n  where mst=m;\n  if owner_id is not null and owner_id<>u then\n   return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n    'allowed',false,'auto_granted',false,'warning','trial_mst_already_used',\n    'invoice_mode_available',true);\n  end if;\n  insert into public.addon_trial_mst_registry(mst,first_user_id)\n  values(m,u) on conflict (mst) do nothing;\n end if;\n update public.addon_mst_assignments set mst_allowed=true\n where user_id=u and mst=m and mst_allowed=false;\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_auto_allowed_after_gdt_login_v115',\n  jsonb_build_object('mst',m,'capacity',cap,'trial',is_trial_only));\n return jsonb_build_object('success',true,'mst',m,'mode',current_mode,\n  'allowed',true,'auto_granted',true,'capacity',cap,'used',used+1);\nend\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "addon_remove_mst_profile_v113",
+      "args": "p_mst text, p_confirm boolean",
+      "md5": "5276aa288d2c3e6bb3729b4703addeda",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.addon_remove_mst_profile_v113(p_mst text, p_confirm boolean DEFAULT false)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid();\n m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n deleted_items int:=0;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if not p_confirm then raise exception 'confirm_profile_history_deletion_required'; end if;\n if m !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if not exists(select 1 from public.addon_package_lots\n    where user_id=u and grant_kind<>'trial'\n      and (expires_at is null or expires_at>now())) then\n  raise exception 'mst_delete_requires_active_paid_package';\n end if;\n delete from public.addon_mst_assignments where user_id=u and mst=m;\n if not found then raise exception 'mst_assignment_not_found'; end if;\n delete from public.addon_invoice_deductions where user_id=u and mst=m;\n get diagnostics deleted_items=row_count;\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_profile_removed_with_history_v115',\n jsonb_build_object('mst',m,'deleted_invoice_read_history',deleted_items,\n 'refunded_quota',false));\n return jsonb_build_object('success',true,'mst',m,'deleted_history',deleted_items,\n 'refunded_quota',false);\nend\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "addon_remove_mst_profile_v33",
+      "args": "p_mst text",
+      "md5": "c5b93ea3327a23fe7c3a1233ea9e3d9e",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.addon_remove_mst_profile_v33(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n v_user uuid:=auth.uid();\n v_mst text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n v_count int;\nbegin\n if v_user is null then raise exception 'authentication_required'; end if;\n if v_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$' then\n  raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));\n delete from public.addon_mst_assignments where user_id=v_user and mst=v_mst;\n get diagnostics v_count=row_count;\n if v_count=0 then raise exception 'mst_assignment_not_found'; end if;\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(v_user,v_user,'mst_profile_removed_v33',jsonb_build_object('mst',v_mst));\n return jsonb_build_object('success',true,'mst',v_mst);\nend $function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "addon_set_allowed_msts_v115",
+      "args": "p_msts text[]",
+      "md5": "79064d854be853014410909be15e10ca",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.addon_set_allowed_msts_v115(p_msts text[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); chosen text[]; cap int; count_saved int; trial_only boolean; rec record;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n -- Whitelist management is independent of the active lookup mode.\n if p_msts is null then p_msts:=array[]::text[]; end if;\n if cardinality(p_msts)>10000 then raise exception 'too_many_msts'; end if;\n select coalesce(array_agg(distinct v order by v),array[]::text[]) into chosen\n from unnest(p_msts) t(v);\n if exists(select 1 from unnest(chosen) t(v) where v !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$')\n then raise exception 'invalid_mst'; end if;\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n select coalesce(sum(quantity),0)::int into cap from public.addon_package_lots\n where user_id=u and family='mst' and (expires_at is null or expires_at>now());\n if cardinality(chosen)>cap then raise exception 'mst_capacity_reached'; end if;\n select count(*) into count_saved from public.addon_mst_assignments\n where user_id=u and mst=any(chosen);\n if count_saved<>cardinality(chosen) then raise exception 'mst_profile_not_saved'; end if;\n select not exists(select 1 from public.addon_package_lots\n  where user_id=u and family='mst' and grant_kind<>'trial'\n   and (expires_at is null or expires_at>now())) into trial_only;\n if trial_only then\n  for rec in select v from unnest(chosen) t(v) order by v loop\n   perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||rec.v,20));\n   if exists(select 1 from public.addon_trial_mst_registry\n    where mst=rec.v and first_user_id<>u) then\n    raise exception 'trial_mst_already_used';\n   end if;\n   insert into public.addon_trial_mst_registry(mst,first_user_id)\n   values(rec.v,u) on conflict(mst) do nothing;\n  end loop;\n end if;\n update public.addon_mst_assignments set mst_allowed=(mst=any(chosen))\n where user_id=u and mst_allowed is distinct from (mst=any(chosen));\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_allowed_list_set_v115',jsonb_build_object(\n  'msts',to_jsonb(chosen),'capacity',cap,'count',cardinality(chosen)));\n return jsonb_build_object('success',true,'msts',to_jsonb(chosen),\n  'count',cardinality(chosen),'capacity',cap);\nend\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "addon_start_dual_trial",
+      "args": "",
+      "md5": "f0640cc09f925b029db396c40719de6e",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid(); e text; expired timestamptz:=now()+interval '7 days';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n select lower(btrim(email)) into e from auth.users where id=u;\n if e is null or e='' then raise exception 'email_required'; end if;\n perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)\n then raise exception 'trial_email_already_used'; end if;\n if exists(select 1 from public.addon_package_lots where user_id=u)\n or exists(select 1 from public.addon_package_revocations where user_id=u)\n then raise exception 'existing_package_account_not_eligible_for_trial'; end if;\n if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')\n or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')\n then raise exception 'trial_catalog_package_missing'; end if;\n insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);\n insert into public.addon_package_lots\n  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values (u,'MST1','mst',1,1,0,now(),expired,'trial'),\n        (u,'T100','invoice',100,100,0,now(),expired,'trial');\n insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')\n on conflict(user_id) do update set mode='invoice',updated_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'trial_dual_started_v113',jsonb_build_object('mst_limit',1,'invoice_limit',100,'expires_at',expired));\n return jsonb_build_object('success',true,'mst_limit',1,'invoice_limit',100,\n  'expires_at',expired,'days',7,'mode','invoice');\nend\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "addon_unlink_mst",
+      "args": "p_mst text, p_user_id uuid",
+      "md5": "18b23c5815d7c15d80d72227ef59c669",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.addon_unlink_mst(p_mst text, p_user_id uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\r\ndeclare actor uuid:=auth.uid(); target uuid; m text; deleted_count int; admin_mode boolean;\r\nbegin\r\n if actor is null then raise exception 'authentication_required'; end if;\r\n admin_mode:=public.addon_is_admin();\r\n target:=coalesce(p_user_id,actor);\r\n if target<>actor and not admin_mode then raise exception 'admin_required'; end if;\r\n if not admin_mode then\r\n  if not exists(select 1 from public.addon_package_lots where user_id=target and family='mst'\r\n   and (expires_at is null or expires_at>now())) then\r\n   raise exception 'mst_unlink_requires_active_package';\r\n  end if;\r\n end if;\r\n m:=upper(regexp_replace(coalesce(p_mst,''),'[[:space:]-]','','g'));\r\n if m='' then raise exception 'mst_required'; end if;\r\n perform pg_advisory_xact_lock(hashtextextended(target::text,0));\r\n delete from public.addon_mst_assignments where user_id=target and mst=m;\r\n get diagnostics deleted_count=row_count;\r\n if deleted_count=0 then raise exception 'mst_assignment_not_found'; end if;\r\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\r\n values(actor,target,'mst_assignment_removed',jsonb_build_object('mst',m,'by_admin',admin_mode));\r\n -- Historical trial identity remains reserved, preventing trial farming.\r\n return jsonb_build_object('success',true,'mst',m);\r\nend $function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_admin_customer_activity_v209",
+      "args": "p_user_id uuid, p_page integer, p_filter text",
+      "md5": "23f6eb8c52fc41ddac6eb35c65b643f1",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_admin_customer_activity_v209(p_user_id uuid, p_page integer DEFAULT 1, p_filter text DEFAULT 'all'::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n actor uuid:=auth.uid();\n page_num integer:=greatest(1,least(coalesce(p_page,1),100000));\n result jsonb;\nBEGIN\n IF actor IS NULL OR NOT EXISTS(SELECT 1 FROM public.addon_admins a WHERE a.user_id=actor)\n THEN RAISE EXCEPTION 'admin_required';END IF;\n IF p_user_id IS NULL THEN RAISE EXCEPTION 'user_required';END IF;\n IF coalesce(p_filter,'') NOT IN ('all','packages','consumption')\n THEN RAISE EXCEPTION 'invalid_activity_filter';END IF;\n WITH all_events AS (\n  SELECT l.created_at AS occurred_at,l.id::text AS event_key,'package'::text AS category,\n    pg_catalog.jsonb_build_object(\n    'category','package','event_type','package_granted','occurred_at',l.created_at,\n    'lot_id',l.id,'package_code',l.package_code,'family',l.family,'grant_kind',l.grant_kind,\n    'quantity',l.quantity,'remaining',l.remaining,'expires_at',l.expires_at,\n    'revoked',false,'can_restore',false,'status',\n    CASE WHEN l.expires_at IS NOT NULL AND l.expires_at<=now() THEN 'expired'\n      WHEN l.family='invoice' AND l.remaining<=0 THEN 'used_up'\n      ELSE 'active' END,\n    'order_id',l.order_id,'revoke_reason',null) AS payload\n  FROM public.addon_package_lots l WHERE l.user_id=p_user_id\n  UNION ALL\n  SELECT r.revoked_at,r.lot_id::text,'package',\n    pg_catalog.jsonb_build_object(\n    'category','package','event_type','package_revoked','occurred_at',r.revoked_at,\n    'lot_id',r.lot_id,'package_code',r.package_code,\n    'family',r.lot_snapshot->>'family','grant_kind',r.lot_snapshot->>'grant_kind',\n    'quantity',(r.lot_snapshot->>'quantity')::integer,\n    'remaining',(r.lot_snapshot->>'remaining')::integer,\n    'expires_at',(r.lot_snapshot->>'expires_at')::timestamptz,\n    'revoked',true,'can_restore',NOT (\n      r.lot_snapshot->>'family'='mst' AND\n      (r.lot_snapshot->>'expires_at')::timestamptz<=now()),\n    'status','revoked','order_id',r.order_id,'revoke_reason',r.revoke_reason)\n  FROM public.addon_package_revocations r\n  WHERE r.user_id=p_user_id AND r.restored_at IS NULL\n  UNION ALL\n  SELECT d.deducted_at,'debit-'||d.id::text,'consumption',\n    pg_catalog.jsonb_build_object(\n    'category','consumption','event_type','invoice_deducted','occurred_at',d.deducted_at,\n    'mst',d.mst,'direction',d.direction,'form_code',d.form_code,\n    'series',d.series,'invoice_number',d.invoice_number)\n  FROM public.addon_invoice_deductions d WHERE d.user_id=p_user_id\n  UNION ALL\n  SELECT s.first_read_at,'seen-'||pg_catalog.md5(s.mst||':'||s.form_code||':'||s.series||':'||s.invoice_number),\n   'consumption',pg_catalog.jsonb_build_object(\n    'category','consumption','event_type','invoice_seen','occurred_at',s.first_read_at,\n    'mst',s.mst,'form_code',s.form_code,'series',s.series,\n    'invoice_number',s.invoice_number,'first_mode',s.first_mode)\n  FROM public.addon_invoice_seen_v117 s WHERE s.user_id=p_user_id\n\n ), stats AS (\n  SELECT count(*)::bigint total,\n    count(*) FILTER(WHERE category='package')::bigint package_events,\n    count(*) FILTER(WHERE category='consumption')::bigint consumption_events\n  FROM all_events\n ), filtered AS (\n  SELECT * FROM all_events\n  WHERE p_filter='all' OR\n    (p_filter='packages' AND category='package') OR\n    (p_filter='consumption' AND category='consumption')\n ), filtered_stats AS (SELECT count(*)::bigint total FROM filtered),\n page_rows AS (\n  SELECT * FROM filtered ORDER BY occurred_at DESC,event_key DESC\n  LIMIT 10 OFFSET (page_num-1)*10\n )\n SELECT pg_catalog.jsonb_build_object(\n  'page',page_num,'page_size',10,'total',f.total,\n  'pages',greatest(1,ceil(f.total::numeric/10)::integer),\n  'package_events',s.package_events,'consumption_events',s.consumption_events,\n  'items',coalesce((\n    SELECT pg_catalog.jsonb_agg(r.payload ORDER BY r.occurred_at DESC,r.event_key DESC)\n    FROM page_rows r),'[]'::jsonb)\n ) INTO result FROM filtered_stats f CROSS JOIN stats s;\n RETURN result;\nEND;\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_admin_customer_consumption_v206",
+      "args": "p_user_id uuid, p_page integer",
+      "md5": "5249d34c31ab722c669e3c5950c69bdd",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_admin_customer_consumption_v206(p_user_id uuid, p_page integer DEFAULT 1)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  actor uuid:=auth.uid();\n  requested_page integer:=greatest(1,least(coalesce(p_page,1),100000));\n  result jsonb;\nBEGIN\n IF actor IS NULL OR NOT EXISTS(SELECT 1 FROM public.addon_admins a WHERE a.user_id=actor)\n THEN RAISE EXCEPTION 'admin_required'; END IF;\n IF p_user_id IS NULL THEN RAISE EXCEPTION 'user_required'; END IF;\n WITH events AS (\n  SELECT 'invoice_deducted'::text AS event_type,d.deducted_at AS occurred_at,\n    d.mst,d.direction,d.form_code,d.series,d.invoice_number,\n    null::text AS first_mode\n  FROM public.addon_invoice_deductions d WHERE d.user_id=p_user_id\n  UNION ALL\n  SELECT 'invoice_seen',s.first_read_at,s.mst,null::text,s.form_code,\n    s.series,s.invoice_number,s.first_mode\n  FROM public.addon_invoice_seen_v117 s WHERE s.user_id=p_user_id\n\n ), meta AS (\n  SELECT count(*)::bigint AS total,\n    count(*) FILTER(WHERE event_type='invoice_deducted')::bigint AS personal_deductions,\n    count(*) FILTER(WHERE event_type='invoice_seen')::bigint AS invoice_reads\n  FROM events\n ), page_rows AS (\n  SELECT * FROM events ORDER BY occurred_at DESC,event_type,mst,invoice_number\n  LIMIT 10 OFFSET (requested_page-1)*10\n )\n SELECT pg_catalog.jsonb_build_object(\n  'page',requested_page,\n  'page_size',10,\n  'total',m.total,\n  'pages',greatest(1,ceil(m.total::numeric/10)::integer),\n  'personal_deductions',m.personal_deductions,\n  'invoice_reads',m.invoice_reads,\n  'items',coalesce((SELECT pg_catalog.jsonb_agg(\n    pg_catalog.jsonb_build_object(\n      'event_type',r.event_type,'occurred_at',r.occurred_at,\n      'mst',r.mst,'direction',r.direction,'form_code',r.form_code,\n      'series',r.series,'invoice_number',r.invoice_number,\n      'first_mode',r.first_mode\n    ) ORDER BY r.occurred_at DESC,r.event_type,r.mst,r.invoice_number)\n    FROM page_rows r),'[]'::jsonb)\n ) INTO result FROM meta m;\n RETURN result;\nEND;\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_admin_hard_delete_v211",
+      "args": "p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean",
+      "md5": "b16b8756d459269e5832b79f8322891f",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_admin_hard_delete_v211(p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text DEFAULT ''::text, p_execute boolean DEFAULT false)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n v_auth_email text;v_email text;v_deleted_at timestamptz;\n v_pending bigint;v_paid bigint;v_tendoo_paid bigint;\n v_orders bigint;v_lots bigint;v_audit bigint;v_share_other bigint;v_storage bigint;\n v_stats jsonb;\nBEGIN\n IF p_actor IS NULL OR p_target IS NULL OR p_actor=p_target\n OR NOT EXISTS(SELECT 1 FROM public.addon_admins a WHERE a.user_id=p_actor)\n OR EXISTS(SELECT 1 FROM public.addon_admins a WHERE a.user_id=p_target)\n THEN RAISE EXCEPTION 'admin_or_target_not_allowed';END IF;\n SELECT lower(btrim(email)),deleted_at INTO v_auth_email,v_deleted_at\n FROM auth.users WHERE id=p_target;\n IF NOT FOUND THEN RAISE EXCEPTION 'target_not_found';END IF;\n SELECT lower(btrim(email)) INTO v_email FROM public.addon_profiles WHERE user_id=p_target;\n v_email:=coalesce(v_email,v_auth_email);\n IF v_email IS NULL OR v_email<>lower(btrim(coalesce(p_expected_email,'')))\n THEN RAISE EXCEPTION 'email_confirmation_mismatch'; END IF;\n -- Prevent incoming transfers from crediting a deleted account.\n SELECT count(*) INTO v_pending FROM public.addon_orders\n WHERE user_id=p_target AND status='pending'\n   AND qr_expires_at>now()-interval '24 hours';\n IF v_pending>0 OR EXISTS(SELECT 1 FROM public.autotax_tendoo_orders_v125\n  WHERE user_id=p_target AND status='pending' AND qr_expires_at>now()-interval '24 hours')\n THEN RAISE EXCEPTION 'pending_bank_payment_must_settle_first';END IF;\n -- Prevent deletion of owner with active MST-sharing members until permissions are revoked.\n SELECT count(*) INTO v_share_other FROM public.autotax_share_members_v1 m\n JOIN public.autotax_share_groups_v1 g ON g.id=m.group_id\n WHERE g.owner_id=p_target AND m.status='active';\n IF v_share_other>0 THEN RAISE EXCEPTION 'revoke_shared_mst_access_before_delete';END IF;\n -- Supabase Storage requires using the Storage API to delete the file bytes.\n -- Never silently remove only metadata and strand storage files.\n SELECT count(*) INTO v_storage FROM storage.objects o\n WHERE o.owner=p_target OR o.owner_id=p_target::text;\n IF v_storage>0 THEN RAISE EXCEPTION 'delete_owned_storage_objects_first';END IF;\n SELECT count(*) INTO v_orders FROM public.addon_orders WHERE user_id=p_target;\n SELECT count(*) INTO v_paid FROM public.addon_orders WHERE user_id=p_target AND status='paid';\n SELECT count(*) INTO v_tendoo_paid FROM public.autotax_tendoo_orders_v125\n  WHERE user_id=p_target AND status='paid';\n SELECT count(*) INTO v_lots FROM public.addon_package_lots WHERE user_id=p_target;\n SELECT count(*) INTO v_audit FROM public.addon_audit_logs\n  WHERE actor_id=p_target OR target_user_id=p_target;\n v_stats:=jsonb_build_object(\n  'email',v_email,'user_id',p_target,'soft_deleted',v_deleted_at IS NOT NULL,\n  'auto_tax_orders',v_orders,'paid_auto_tax_orders',v_paid,\n  'paid_tendoo_orders',v_tendoo_paid,\n  'package_lots',v_lots,'linked_admin_audit_events',v_audit,\n  'warning','Xóa không thể hoàn tác. Ngân hàng, SePay và bản sao lưu độc lập không thuộc database này.'\n );\n IF NOT p_execute THEN RETURN v_stats||'{\"preview\":true,\"deleted\":false}'::jsonb;END IF;\n IF p_confirmation IS DISTINCT FROM 'XOA VINH VIEN:'||v_email\n THEN RAISE EXCEPTION 'explicit_permanent_delete_confirmation_required';END IF;\n -- Lock the target row; all deletions below run in this ONE PostgreSQL\n -- transaction and roll back together on ANY FK/trigger error.\n PERFORM 1 FROM auth.users WHERE id=p_target FOR UPDATE;\n IF NOT FOUND THEN RAISE EXCEPTION 'target_changed';END IF;\n\n -- 1: TENDOO365 children before parent orders, keep unrelated users untouched.\n DELETE FROM public.autotax_tendoo_completed_invoices_v125\n  WHERE mutation_id IN (SELECT id FROM public.autotax_tendoo_mutations_v125 WHERE user_id=p_target);\n DELETE FROM public.autotax_tendoo_resource_locks_v125\n  WHERE mutation_id IN (SELECT id FROM public.autotax_tendoo_mutations_v125 WHERE user_id=p_target);\n DELETE FROM public.autotax_tendoo_payment_events_v125\n  WHERE order_id IN (SELECT id FROM public.autotax_tendoo_orders_v125 WHERE user_id=p_target);\n DELETE FROM public.autotax_tendoo_entitlements_v125 WHERE user_id=p_target;\n DELETE FROM public.autotax_tendoo_mutations_v125 WHERE user_id=p_target;\n DELETE FROM public.autotax_tendoo_orders_v125 WHERE user_id=p_target;\n\n -- 2: AutoTax payment and package history before order deletion.\n DELETE FROM autotax_private.sepay_one_time_trial_v204 WHERE user_id=p_target;\n DELETE FROM public.autotax_sepay_receipts_v200\n  WHERE order_id IN (SELECT id FROM public.addon_orders WHERE user_id=p_target);\n DELETE FROM public.addon_payment_events\n  WHERE order_id IN (SELECT id FROM public.addon_orders WHERE user_id=p_target);\n DELETE FROM public.autotax_combo_suspensions_v118 WHERE user_id=p_target;\n DELETE FROM public.addon_package_revocations WHERE user_id=p_target;\n DELETE FROM public.addon_gift_redemptions WHERE user_id=p_target;\n DELETE FROM public.addon_trial_claims WHERE user_id=p_target;\n DELETE FROM public.addon_package_lots WHERE user_id=p_target;\n DELETE FROM public.addon_subscriptions WHERE user_id=p_target;\n DELETE FROM public.addon_orders WHERE user_id=p_target;\n\n -- 3: Personal activity, identity/username and token histories.\n DELETE FROM public.addon_package_unlock_codes\n WHERE redeemed_by=p_target OR created_by=p_target;\n DELETE FROM public.addon_gift_codes WHERE created_by=p_target;\n DELETE FROM public.addon_trial_email_registry\n WHERE email_normalized=v_email OR first_user_id=p_target;\n -- Tax number trial use remains globally restricted, without retaining a user ID.\n UPDATE public.addon_trial_mst_registry\n SET first_user_id=NULL WHERE first_user_id=p_target;\n DELETE FROM public.addon_audit_logs\n WHERE actor_id=p_target OR target_user_id=p_target;\n UPDATE public.addon_subscriptions SET created_by=NULL WHERE created_by=p_target;\n UPDATE public.autotax_tendoo_feature_grants_v125 SET granted_by=NULL WHERE granted_by=p_target;\n UPDATE public.autotax_tendoo_store_bindings_v125 SET verified_by=NULL WHERE verified_by=p_target;\n -- Auth deletion cascades user-owned rows, MST sharing groups/memberships, devices,\n -- profiles, email aliases, private vaults, invoice reads and usage counters.\n -- On a restrictive FK, the entire transaction is rolled back automatically.\n DELETE FROM auth.users WHERE id=p_target;\n IF EXISTS(SELECT 1 FROM auth.users WHERE id=p_target)\n THEN RAISE EXCEPTION 'hard_delete_not_completed';END IF;\n -- Do not retain customer email/UUID in new audit records after erasure.\n INSERT INTO public.addon_audit_logs(actor_id,action,details)\n VALUES(p_actor,'admin_permanent_account_erasure_v211',\n  jsonb_build_object('deleted_customer_count',1,\n   'paid_orders_removed',v_paid,'paid_tendoo_orders_removed',v_tendoo_paid));\n RETURN jsonb_build_object('deleted',true,'preview',false,\n   'auto_tax_orders_removed',v_orders,'package_lots_removed',v_lots);\nEND;\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_mst_consent_decide_v128",
+      "args": "p_mst text, p_grant boolean",
+      "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_mst_consent_decide_v128(p_mst text, p_grant boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid:=auth.uid(); m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');\n v_grant jsonb;v_allowed boolean;v_existing boolean;v_current text[];\nbegin\n if u is null then raise exception 'authentication_required';end if;\n if m !~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$' or p_grant is null\n then raise exception 'invalid_mst_or_choice';end if;\n perform pg_advisory_xact_lock(hashtextextended('consent-mst:'||u::text||':'||m,0));\n select exists(select 1 from public.addon_mst_assignments\n   where user_id=u and mst=m and mst_allowed=true)\n    or public.autotax_share_authorized_v1(m)\n into v_allowed;\n if v_allowed then return jsonb_build_object('mst',m,'allowed',true,'already_allowed',true);end if;\n select exists(select 1 from public.autotax_mst_consent_v128 where user_id=u and mst=m) into v_existing;\n if v_existing then return public.autotax_mst_consent_status_v128(m);end if;\n if p_grant then\n   -- Do not consume the consent forever before the actual MST grant has\n   -- succeeded. This RPC respects per-account capacity and trial registry,\n   -- independent of the user's current invoice/MST mode.\n   insert into public.addon_mst_assignments(user_id,mst,mst_allowed)\n   values(u,m,false) on conflict(user_id,mst) do nothing;\n   select coalesce(array_agg(a.mst order by a.mst),array[]::text[])\n   into v_current from public.addon_mst_assignments a\n   where a.user_id=u and a.mst_allowed;\n   v_grant:=public.addon_set_allowed_msts_v115(v_current||array[m]);\n   if (v_grant->>'success')::boolean is distinct from true then\n     raise exception 'mst_grant_failed';\n   end if;\n end if;\n insert into public.autotax_mst_consent_v128(user_id,mst,choice) values(u,m,p_grant);\n return jsonb_build_object('mst',m,'allowed',p_grant,'asked',true,'choice',p_grant);\nend $function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_mst_consent_status_v128",
+      "args": "p_mst text",
+      "md5": "b5dbf2a6df86746ed52bf7549f86837c",
+      "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_mst_consent_status_v128(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid();m text:=regexp_replace(coalesce(p_mst,''),'[^0-9]','','g');v_allowed boolean:=false;v_asked boolean:=false;v_choice boolean;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m !~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$' then raise exception 'invalid_mst';end if;\n select exists(select 1 from public.addon_mst_assignments a\n   where a.user_id=u and a.mst=m and a.mst_allowed=true)\n    or public.autotax_share_authorized_v1(m)\n into v_allowed;\n select true,choice into v_asked,v_choice from public.autotax_mst_consent_v128\n where user_id=u and mst=m;\n return jsonb_build_object('mst',m,'allowed',v_allowed,\n  'asked',coalesce(v_asked,false),'choice',v_choice,\n  'should_ask',not v_allowed and not coalesce(v_asked,false));\nend;\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_mst_permission_set_v129",
+      "args": "p_mst text, p_grant boolean",
+      "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_mst_permission_set_v129(p_mst text, p_grant boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid(); m text:=p_mst; chosen text[]; result jsonb;\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m is null or m !~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$' or p_grant is null then raise exception 'invalid_mst_or_choice'; end if;\n perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('consent-mst:'||u::text||':'||m,0));\n perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,0));\n if not exists(select 1 from public.addon_mst_assignments where user_id=u and mst=m) then raise exception 'mst_profile_not_saved'; end if;\n if public.autotax_share_authorized_v1(m) then raise exception 'shared_mst_readonly'; end if;\n if p_grant then\n  if not exists(select 1 from public.addon_mst_assignments where user_id=u and mst=m and mst_allowed) then\n   select coalesce(array_agg(a.mst order by a.mst),array[]::text[]) into chosen from public.addon_mst_assignments a where a.user_id=u and a.mst_allowed;\n   result:=public.addon_set_allowed_msts_v115(chosen||array[m]);\n   if (result->>'success')::boolean is distinct from true then raise exception 'mst_grant_failed'; end if;\n  end if;\n else\n  update public.addon_mst_assignments set mst_allowed=false where user_id=u and mst=m and mst_allowed;\n end if;\n insert into public.autotax_mst_consent_v128(user_id,mst,choice) values(u,m,p_grant)\n on conflict(user_id,mst) do update set choice=excluded.choice,decided_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_permission_set_v129',jsonb_build_object('mst',m,'allowed',p_grant));\n return jsonb_build_object('success',true,'mst',m,'allowed',p_grant);\nend $function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_order_cancelled_at_v136",
+      "args": "",
+      "md5": "ff5b80d0f2e53dceb91eb8cb7be596b8",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_order_cancelled_at_v136()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n  if tg_op='INSERT' then\n    if new.status in ('cancelled','canceled') then\n      new.cancelled_at=clock_timestamp();\n    end if;\n  elsif new.status is distinct from old.status then\n    if new.status in ('cancelled','canceled') then\n      new.cancelled_at=clock_timestamp();\n    else\n      new.cancelled_at=null;\n    end if;\n  end if;\n  return new;\nend\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_share_authorized_v1",
+      "args": "p_mst text",
+      "md5": "d7fa3499a3826c07f88a1d480be7e392",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_share_authorized_v1(p_mst text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select auth.uid() is not null and exists(\n  select 1 from public.autotax_share_members_v1 m\n  join public.autotax_share_groups_v1 g on g.id=m.group_id\n  join public.addon_mst_assignments a\n    on a.user_id=g.owner_id and a.mst=p_mst and a.mst_allowed=true\n  where m.user_id=auth.uid() and m.status='active'\n    and p_mst=any(m.shared_msts)\n    and exists(select 1 from public.addon_package_lots l\n      where l.user_id=g.owner_id and l.family='mst'\n      and l.quantity>0 and (l.expires_at is null or l.expires_at>now()))\n );\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "schema": "public",
+      "name": "autotax_tracuu_no_mst_reset_v2",
+      "args": "",
+      "md5": "426f5cf4fea09579c8f40654bffe7424",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.autotax_tracuu_no_mst_reset_v2()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n if old.bound_mst is not null and new.bound_mst is distinct from old.bound_mst then\n  if old.last_paid_mst is null or old.last_paid_lookup_at is null or new.bound_mst is distinct from old.last_paid_mst\n    or new.last_paid_mst is distinct from old.last_paid_mst or new.last_paid_lookup_at is distinct from old.last_paid_lookup_at then\n   raise exception 'tracuu_mst_immutable';\n  end if;\n end if;\n return new;\nend $function$\n"
+    }
+  ],
+  "inventory": {
+    "roles": [
+      {
+        "name": "authenticated",
+        "login": false,
+        "bypass": false,
+        "inherit": true,
+        "create_role": false
+      },
+      {
+        "name": "anon",
+        "login": false,
+        "bypass": false,
+        "inherit": true,
+        "create_role": false
+      },
+      {
+        "name": "service_role",
+        "login": false,
+        "bypass": true,
+        "inherit": true,
+        "create_role": false
+      },
+      {
+        "name": "authenticator",
+        "login": true,
+        "bypass": false,
+        "inherit": false,
+        "create_role": false
+      },
+      {
+        "name": "postgres",
+        "login": true,
+        "bypass": true,
+        "inherit": true,
+        "create_role": true
+      }
+    ],
+    "tables": [
+      {
+        "acl": "{postgres=ar*wdDxtm/supabase_auth_admin,supabase_auth_admin=arwdDxtm/supabase_auth_admin,dashboard_user=arwdDxtm/supabase_auth_admin}",
+        "rls": true,
+        "name": "sessions",
+        "owner": "supabase_auth_admin",
+        "schema": "auth",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "factor_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "aal",
+            "type": "auth.aal_level",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "not_after",
+            "type": "timestamp with time zone",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "refreshed_at",
+            "type": "timestamp without time zone",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "user_agent",
+            "type": "text",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "ip",
+            "type": "inet",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "tag",
+            "type": "text",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "oauth_client_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "refresh_token_hmac_key",
+            "type": "text",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "refresh_token_counter",
+            "type": "bigint",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "scopes",
+            "type": "text",
+            "default": null,
+            "not_null": false
+          }
+        ],
+        "triggers": null,
+        "force_rls": false,
+        "constraints": [
+          {
+            "name": "sessions_oauth_client_id_fkey",
+            "definition": "FOREIGN KEY (oauth_client_id) REFERENCES auth.oauth_clients(id) ON DELETE CASCADE"
+          },
+          {
+            "name": "sessions_pkey",
+            "definition": "PRIMARY KEY (id)"
+          },
+          {
+            "name": "sessions_scopes_length",
+            "definition": "CHECK ((char_length(scopes) <= 4096))"
+          },
+          {
+            "name": "sessions_user_id_fkey",
+            "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+          }
+        ]
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "rls": true,
+        "name": "addon_mst_assignments",
+        "owner": "postgres",
+        "schema": "public",
+        "columns": [
+          {
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "mst",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "assigned_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "not_null": true
+          },
+          {
+            "name": "display_name",
+            "type": "text",
+            "default": "''::text",
+            "not_null": true
+          },
+          {
+            "name": "password_updated_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "name_verified_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "mst_allowed",
+            "type": "boolean",
+            "default": "false",
+            "not_null": true
+          }
+        ],
+        "triggers": [
+          {
+            "enabled": "O",
+            "definition": "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "name": "addon_mst_assignments_display_name_length",
+            "definition": "CHECK ((char_length(display_name) <= 120))"
+          },
+          {
+            "name": "addon_mst_assignments_pkey",
+            "definition": "PRIMARY KEY (id)"
+          },
+          {
+            "name": "addon_mst_assignments_user_id_fkey",
+            "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+          },
+          {
+            "name": "addon_mst_assignments_user_id_mst_key",
+            "definition": "UNIQUE (user_id, mst)"
+          }
+        ]
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=arwd/postgres}",
+        "rls": true,
+        "name": "addon_mst_password_v118",
+        "owner": "postgres",
+        "schema": "public",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "mst",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "iv",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "ciphertext",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "key_version",
+            "type": "integer",
+            "default": "1",
+            "not_null": true
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "not_null": true
+          }
+        ],
+        "triggers": null,
+        "force_rls": false,
+        "constraints": [
+          {
+            "name": "addon_mst_password_v118_ciphertext_check",
+            "definition": "CHECK (((length(ciphertext) >= 24) AND (length(ciphertext) <= 1500)))"
+          },
+          {
+            "name": "addon_mst_password_v118_iv_check",
+            "definition": "CHECK (((length(iv) >= 16) AND (length(iv) <= 60)))"
+          },
+          {
+            "name": "addon_mst_password_v118_key_version_check",
+            "definition": "CHECK ((key_version = 1))"
+          },
+          {
+            "name": "addon_mst_password_v118_mst_check",
+            "definition": "CHECK ((mst ~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'::text))"
+          },
+          {
+            "name": "addon_mst_password_v118_pkey",
+            "definition": "PRIMARY KEY (user_id, mst)"
+          },
+          {
+            "name": "addon_mst_password_v118_user_id_fkey",
+            "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+          }
+        ]
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "rls": true,
+        "name": "addon_package_lots",
+        "owner": "postgres",
+        "schema": "public",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "default": "gen_random_uuid()",
+            "not_null": true
+          },
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "package_code",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "family",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "quantity",
+            "type": "integer",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "remaining",
+            "type": "integer",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "price_snapshot",
+            "type": "bigint",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "starts_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "not_null": true
+          },
+          {
+            "name": "expires_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "order_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "not_null": true
+          },
+          {
+            "name": "grant_kind",
+            "type": "text",
+            "default": "'paid'::text",
+            "not_null": true
+          }
+        ],
+        "triggers": [
+          {
+            "enabled": "O",
+            "definition": "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()"
+          },
+          {
+            "enabled": "O",
+            "definition": "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()"
+          },
+          {
+            "enabled": "O",
+            "definition": "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()"
+          },
+          {
+            "enabled": "O",
+            "definition": "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "name": "addon_package_lots_family_check",
+            "definition": "CHECK ((family = ANY (ARRAY['invoice'::text, 'mst'::text, 'storage'::text])))"
+          },
+          {
+            "name": "addon_package_lots_grant_kind_check",
+            "definition": "CHECK ((grant_kind = ANY (ARRAY['paid'::text, 'gift'::text, 'trial'::text])))"
+          },
+          {
+            "name": "addon_package_lots_order_id_fkey",
+            "definition": "FOREIGN KEY (order_id) REFERENCES addon_orders(id)"
+          },
+          {
+            "name": "addon_package_lots_order_id_key",
+            "definition": "UNIQUE (order_id)"
+          },
+          {
+            "name": "addon_package_lots_package_code_fkey",
+            "definition": "FOREIGN KEY (package_code) REFERENCES addon_package_catalog(code)"
+          },
+          {
+            "name": "addon_package_lots_pkey",
+            "definition": "PRIMARY KEY (id)"
+          },
+          {
+            "name": "addon_package_lots_quantity_check",
+            "definition": "CHECK ((quantity > 0))"
+          },
+          {
+            "name": "addon_package_lots_remaining_check",
+            "definition": "CHECK ((remaining >= 0))"
+          },
+          {
+            "name": "addon_package_lots_user_id_fkey",
+            "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+          }
+        ]
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "rls": true,
+        "name": "addon_profiles",
+        "owner": "postgres",
+        "schema": "public",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "email",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "display_name",
+            "type": "text",
+            "default": null,
+            "not_null": false
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "not_null": true
+          }
+        ],
+        "triggers": null,
+        "force_rls": false,
+        "constraints": [
+          {
+            "name": "addon_profiles_pkey",
+            "definition": "PRIMARY KEY (user_id)"
+          },
+          {
+            "name": "addon_profiles_user_id_fkey",
+            "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+          }
+        ]
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "addon_usage_modes",
+        "owner": "postgres",
+        "schema": "public",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "mode",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "not_null": true
+          }
+        ],
+        "triggers": null,
+        "force_rls": false,
+        "constraints": [
+          {
+            "name": "addon_usage_modes_mode_check",
+            "definition": "CHECK ((mode = ANY (ARRAY['invoice'::text, 'mst'::text])))"
+          },
+          {
+            "name": "addon_usage_modes_pkey",
+            "definition": "PRIMARY KEY (user_id)"
+          },
+          {
+            "name": "addon_usage_modes_user_id_fkey",
+            "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+          }
+        ]
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "autotax_mst_consent_v128",
+        "owner": "postgres",
+        "schema": "public",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "mst",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "choice",
+            "type": "boolean",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "decided_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "not_null": true
+          }
+        ],
+        "triggers": null,
+        "force_rls": false,
+        "constraints": [
+          {
+            "name": "autotax_mst_consent_v128_mst_check",
+            "definition": "CHECK ((mst ~ '^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$'::text))"
+          },
+          {
+            "name": "autotax_mst_consent_v128_pkey",
+            "definition": "PRIMARY KEY (user_id, mst)"
+          },
+          {
+            "name": "autotax_mst_consent_v128_user_id_fkey",
+            "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+          }
+        ]
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=arwd/postgres}",
+        "rls": true,
+        "name": "autotax_tendoo_identity_v1",
+        "owner": "postgres",
+        "schema": "public",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "mst",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "iv",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "ciphertext",
+            "type": "text",
+            "default": null,
+            "not_null": true
+          },
+          {
+            "name": "key_version",
+            "type": "smallint",
+            "default": "1",
+            "not_null": true
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "not_null": true
+          }
+        ],
+        "triggers": null,
+        "force_rls": false,
+        "constraints": [
+          {
+            "name": "autotax_tendoo_identity_v1_ciphertext_check",
+            "definition": "CHECK (((length(ciphertext) >= 24) AND (length(ciphertext) <= 8192)))"
+          },
+          {
+            "name": "autotax_tendoo_identity_v1_iv_check",
+            "definition": "CHECK ((length(iv) = 16))"
+          },
+          {
+            "name": "autotax_tendoo_identity_v1_key_version_check",
+            "definition": "CHECK ((key_version = 1))"
+          },
+          {
+            "name": "autotax_tendoo_identity_v1_mst_check",
+            "definition": "CHECK ((mst ~ '^(\\d{10}|\\d{12}|\\d{13})$'::text))"
+          },
+          {
+            "name": "autotax_tendoo_identity_v1_pkey",
+            "definition": "PRIMARY KEY (user_id, mst)"
+          },
+          {
+            "name": "autotax_tendoo_identity_v1_user_id_fkey",
+            "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+          }
+        ]
+      }
+    ],
+    "version": "17.11",
+    "policies": [
+      {
+        "cmd": "SELECT",
+        "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR ( SELECT addon_is_admin() AS addon_is_admin))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_mst_assignments",
+        "permissive": "PERMISSIVE",
+        "policyname": "addon_mst_assignments_read",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_mst_password_v118",
+        "permissive": "PERMISSIVE",
+        "policyname": "v118_delete_owner",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_mst_password_v118",
+        "permissive": "PERMISSIVE",
+        "policyname": "v118_insert_owner",
+        "schemaname": "public",
+        "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_mst_password_v118",
+        "permissive": "PERMISSIVE",
+        "policyname": "v118_select_owner",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "UPDATE",
+        "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_mst_password_v118",
+        "permissive": "PERMISSIVE",
+        "policyname": "v118_update_owner",
+        "schemaname": "public",
+        "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR ( SELECT addon_is_admin() AS addon_is_admin))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_package_lots",
+        "permissive": "PERMISSIVE",
+        "policyname": "addon_lots_read",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR addon_is_admin())",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_profiles",
+        "permissive": "PERMISSIVE",
+        "policyname": "profile self or admin",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "addon_usage_modes",
+        "permissive": "PERMISSIVE",
+        "policyname": "tendoo126_usage_mode_read_own",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "autotax_tendoo_identity_v1",
+        "permissive": "PERMISSIVE",
+        "policyname": "identity_owner_delete",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "autotax_tendoo_identity_v1",
+        "permissive": "PERMISSIVE",
+        "policyname": "identity_owner_insert",
+        "schemaname": "public",
+        "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "autotax_tendoo_identity_v1",
+        "permissive": "PERMISSIVE",
+        "policyname": "identity_owner_select",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "UPDATE",
+        "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "autotax_tendoo_identity_v1",
+        "permissive": "PERMISSIVE",
+        "policyname": "identity_owner_update",
+        "schemaname": "public",
+        "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+      }
+    ],
+    "routines": [
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "0a0d22a0b86e7029de2854775c74951e",
+        "args": "",
+        "name": "autotax_my_entitlements_v118",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "35685222d09e53bca3227995a0bb95fa",
+        "args": "p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text",
+        "name": "autotax_sepay_credit_v200",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "2d14312e599484c405db48e7ac420403",
+        "args": "p_payment_reference text, p_provider_event_id text, p_amount bigint, p_payload jsonb",
+        "name": "addon_process_sepay_payment",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "57cb763214ab5b163b54b3e6aabd350a",
+        "args": "",
+        "name": "autotax_tracuu_access_v1",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres}",
+        "md5": "40ddc0f9801905a1fa617d7e22b346cb",
+        "args": "u uuid, e text",
+        "name": "auto_dual_trial_v121",
+        "schema": "autotax_private",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "f0640cc09f925b029db396c40719de6e",
+        "args": "",
+        "name": "addon_start_dual_trial",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "15d588d27c76871e0c1bf5c860ef3b9d",
+        "args": "p_lot_id uuid, p_action text, p_reason text",
+        "name": "addon_admin_adjust_package_lot_v32",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "248be7596dee2af307119f1507111b18",
+        "args": "p_order_id uuid, p_reason text",
+        "name": "addon_admin_compensate_failed_order_v32",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "a6e5f53bbf1ba261d37e38f2c8fe91be",
+        "args": "p_mst text",
+        "name": "addon_add_mst_profile_v33",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "914a72037a318f54b7d04cf3797f7ed2",
+        "args": "p_code text",
+        "name": "addon_admin_delete_custom_package",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "ca4a72c90cd429336f28ed200a556195",
+        "args": "p_user_id uuid, p_package_code text",
+        "name": "addon_admin_grant_package_v32",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "2ad829e59c4887dc2592aa7e3d417d87",
+        "args": "p_user_id uuid",
+        "name": "addon_admin_list_mst_assignments",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "faacfd981248ed86d45e2fe3231a3853",
+        "args": "p_search text",
+        "name": "addon_admin_list_users_v32",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "d1f49c96c90edce59f70bebe2e9676e4",
+        "args": "p_user_id uuid, p_mst text, p_display_name text",
+        "name": "addon_admin_set_mst_profile_name",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "1df82b0113da6718e52e8298eea22b67",
+        "args": "p_user_id uuid, p_mode text",
+        "name": "addon_admin_set_usage_mode_v120",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "11f27f92620f004f0d85ceb3cf98fca1",
+        "args": "p_mst text, p_display_name text",
+        "name": "addon_confirm_gdt_mst_name",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "0a219f14885b9188ccc5a47b361bf4a6",
+        "args": "p_mst text",
+        "name": "addon_register_gdt_signin_v115",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "5276aa288d2c3e6bb3729b4703addeda",
+        "args": "p_mst text, p_confirm boolean",
+        "name": "addon_remove_mst_profile_v113",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "c5b93ea3327a23fe7c3a1233ea9e3d9e",
+        "args": "p_mst text",
+        "name": "addon_remove_mst_profile_v33",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "79064d854be853014410909be15e10ca",
+        "args": "p_msts text[]",
+        "name": "addon_set_allowed_msts_v115",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "216a3ec20089af4a7c3dca0ea6c233c5",
+        "args": "p_mst text, p_display_name text",
+        "name": "addon_set_mst_profile_name",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "b58c30344ba91556f526eef2cd61abe1",
+        "args": "p_mode text",
+        "name": "addon_set_usage_mode",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "18b23c5815d7c15d80d72227ef59c669",
+        "args": "p_mst text, p_user_id uuid",
+        "name": "addon_unlink_mst",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "8954fcf4d38a417e8d1a191177841d17",
+        "args": "",
+        "name": "addon_my_mst_deletion_allowed_v115",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "fd05b5018fb98cb405320f762ad9d1e8",
+        "args": "p_mst text, p_grant boolean",
+        "name": "autotax_mst_consent_decide_v128",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "b5dbf2a6df86746ed52bf7549f86837c",
+        "args": "p_mst text",
+        "name": "autotax_mst_consent_status_v128",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "03c85a4de494fc642f79a71889d19467",
+        "args": "p_items jsonb",
+        "name": "autotax_personal_claim_invoice_quota_v119",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "1df932e78bcbbb7e1ab4ccccea6cda45",
+        "args": "",
+        "name": "autotax_personal_entitlements_v119",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "d5c68b48136c05f0689bd8f8e2039ee4",
+        "args": "p_mst text",
+        "name": "autotax_personal_verify_mst_v119",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "b2fb732321fca5b7ad6986c0edb402a4",
+        "args": "p_mode text",
+        "name": "autotax_set_usage_mode_v118",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "0ac117aa032044907588c0ac943633b1",
+        "args": "",
+        "name": "autotax_allocate_mst_renewal_v120",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "a575be71eb4a24e57ed4296696e76e1d",
+        "args": "",
+        "name": "autotax_combo_companion_lot_v118",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "ad8dbb798dfb8f41b808da556fd92ab7",
+        "args": "",
+        "name": "autotax_combo_suspend_companion_v118",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "c545a3504b490e1f920d6c9fbf3d39bb",
+        "args": "p_user_id uuid, p_mst text, p_store_id text, p_action text, p_request_id uuid, p_payload_sha256 text, p_resources text[]",
+        "name": "autotax_tendoo_reserve_mutation_v125",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": false
+      },
+      {
+        "acl": "{postgres=X/postgres}",
+        "md5": "2e2a5eb9a449b59ad8e3258f60104c23",
+        "args": "p_limit integer",
+        "name": "autotax_cloud_due_purges_v1",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "091688214df02b0955346bcab81183af",
+        "args": "p_user_id uuid, p_mst text, p_enabled boolean, p_expires_at timestamp with time zone",
+        "name": "autotax_admin_set_tendoo_mst_v126",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "b078caa46889d868185858bc0a72d83c",
+        "args": "p_limit integer",
+        "name": "autotax_cloud_claim_purges_v2",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "13281401312c9d972ad2fc7185c9a966",
+        "args": "p_mst text",
+        "name": "autotax_tendoo_checkout_v126",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "c8e2f416ada97011ca3ec5b37e45dade",
+        "args": "p_items jsonb",
+        "name": "autotax_claim_invoice_quota_v118",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "75b4541c87de44d9beb71765b5606ef6",
+        "args": "p_mst text",
+        "name": "addon_trial_mst_status_v115",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "70cf1cf1f9e4e963f7354f688474e3f1",
+        "args": "",
+        "name": "addon_list_my_mst_assignments",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "0f720024178df24ab740ce425f12acc3",
+        "args": "p_mst text",
+        "name": "addon_mark_mst_password_updated",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+        "args": "p_mst text, p_grant boolean",
+        "name": "autotax_mst_permission_set_v129",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "4bed15262043e65d93f17ef3640e1461",
+        "args": "p_page integer, p_kind text, p_user_id uuid, p_order_query text",
+        "name": "addon_admin_search_package_transactions_v32",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "b47dff9e904b9409fae0b2510c70003b",
+        "args": "p_page integer, p_kind text, p_user_id uuid",
+        "name": "addon_admin_package_transactions_v32",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "727f223700c5fdedcb1002a73f44b39d",
+        "args": "",
+        "name": "autotax_admin_sepay_trial_status_v205",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "89f383d4d94d5f03c4df395a8f9de403",
+        "args": "p_package_code text, p_coupon_code text, p_replace_order_id uuid",
+        "name": "autotax_create_package_order_v119",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "bb4267239982a81686541589dd20525e",
+        "args": "",
+        "name": "addon_admin_list_package_history_v32",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "6808ec72a5d389f7d92775f17c6cbc3a",
+        "args": "p_event_type text, p_event_id text, p_legacy boolean, p_reason text",
+        "name": "addon_admin_hide_package_history_v32",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "99f5d67d38101b9c30bd8bf3af3adfba",
+        "args": "p_user_id uuid, p_page integer",
+        "name": "autotax_admin_customer_packages_v208",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "0835b98f284d573c6e71f9eace7c4834",
+        "args": "p_order_id uuid, p_reason text",
+        "name": "autotax_admin_compensate_failed_order_v118",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "23f6eb8c52fc41ddac6eb35c65b643f1",
+        "args": "p_user_id uuid, p_page integer, p_filter text",
+        "name": "autotax_admin_customer_activity_v209",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "b16b8756d459269e5832b79f8322891f",
+        "args": "p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean",
+        "name": "autotax_admin_hard_delete_v211",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "e6276132bb6ba8e7a0ce67243f44c70b",
+        "args": "p_code text",
+        "name": "addon_redeem_package_unlock",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "e61c77f602ee34d5b2a4c7fa0c4d164f",
+        "args": "p_mst text",
+        "name": "autotax_tendoo_entitlement_v125",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": false
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "577f1f4bce5beb7d3ef375189f987b04",
+        "args": "p_user_id uuid, p_package_code text, p_msts text[]",
+        "name": "autotax_admin_grant_selected_msts_v127",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "cd1849f2a98acde5fe8c8f5edbf4c517",
+        "args": "p_mst text, p_coupon_code text, p_replace_order_id uuid",
+        "name": "autotax_tendoo_checkout_v127",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "b9af067f7ee14830163ce59b65e0fbcb",
+        "args": "",
+        "name": "autotax_cancel_expired_qr_orders_v12412",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": false
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "b41b57407855c819f65475a66feecec7",
+        "args": "p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text",
+        "name": "autotax_create_package_order_v123a",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "8354d071f97089e84bfdee811746464c",
+        "args": "",
+        "name": "autotax_share_capacity_v1",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "d7fa3499a3826c07f88a1d480be7e392",
+        "args": "p_mst text",
+        "name": "autotax_share_authorized_v1",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "177043a1bb4b6df39c778cf80e3ef433",
+        "args": "p_group uuid, p_mst text, p_password text",
+        "name": "autotax_share_password_write_v1",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "b73e59cda5bd519e23077e504bfc2a8c",
+        "args": "",
+        "name": "autotax_share_profiles_v1",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "fa321e63af1d157937eede774665a8a2",
+        "args": "p_group uuid, p_user uuid, p_msts text[]",
+        "name": "autotax_share_set_msts_v1",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "ca7129151b3e737bf36d5285f2c926f5",
+        "args": "",
+        "name": "addon_claim_trial",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "ce083ae5f91abe09ba152c33ea3720b9",
+        "args": "p_mst text",
+        "name": "addon_start_mst_trial",
+        "schema": "public",
+        "writes_detected": true,
+        "security_definer": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "dfb36a269061988b5955613c111d6c84",
+        "args": "p_order_id uuid, p_mode text",
+        "name": "autotax_set_mst_purchase_mode_v120",
+        "schema": "public",
+        "writes_detected": false,
+        "security_definer": true
+      }
+    ],
+    "membership": [
+      {
+        "set": true,
+        "role": "anon",
+        "admin": false,
+        "member": "authenticator",
+        "inherit": false
+      },
+      {
+        "set": true,
+        "role": "authenticated",
+        "admin": false,
+        "member": "authenticator",
+        "inherit": false
+      },
+      {
+        "set": true,
+        "role": "service_role",
+        "admin": false,
+        "member": "authenticator",
+        "inherit": false
+      }
+    ],
+    "schema_acl": [
+      {
+        "acl": "{postgres=UC/postgres,authenticated=U/postgres}",
+        "name": "autotax_chat_private"
+      },
+      {
+        "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin,anon=U/supabase_admin,service_role=U/supabase_admin,supabase_realtime_admin=UC/supabase_admin,authenticated=U/supabase_admin}",
+        "name": "realtime"
+      },
+      {
+        "acl": null,
+        "name": "supabase_migrations"
+      },
+      {
+        "acl": "{postgres=UC/postgres}",
+        "name": "autotax_private"
+      },
+      {
+        "acl": "{postgres=UC/postgres,anon=U/postgres,authenticated=U/postgres,service_role=U/postgres,dashboard_user=UC/postgres}",
+        "name": "extensions"
+      },
+      {
+        "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin,service_role=U/supabase_admin}",
+        "name": "vault"
+      },
+      {
+        "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin}",
+        "name": "graphql_public"
+      },
+      {
+        "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin}",
+        "name": "graphql"
+      },
+      {
+        "acl": "{supabase_admin=UC/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin,supabase_auth_admin=UC/supabase_admin,dashboard_user=UC/supabase_admin,postgres=U/supabase_admin}",
+        "name": "auth"
+      },
+      {
+        "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin,supabase_storage_admin=U*C*/supabase_admin,dashboard_user=UC/supabase_admin}",
+        "name": "storage"
+      },
+      {
+        "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}",
+        "name": "public"
+      },
+      {
+        "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin}",
+        "name": "cron"
+      },
+      {
+        "acl": "{postgres=UC/postgres,authenticated=U/postgres}",
+        "name": "autotax_cloud_private"
+      }
+    ],
+    "public_exec": [
+      {
+        "md5": "ff5b80d0f2e53dceb91eb8cb7be596b8",
+        "args": "",
+        "name": "autotax_order_cancelled_at_v136",
+        "schema": "public"
+      },
+      {
+        "md5": "426f5cf4fea09579c8f40654bffe7424",
+        "args": "",
+        "name": "autotax_tracuu_no_mst_reset_v2",
+        "schema": "public"
+      }
+    ]
+  }
+}
