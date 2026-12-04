@@ -1,0 +1,431 @@
+diff --git a/license.js b/license.js
+index 2a632c6266f8998a363b04c7af48de6a4316cde1..9caf373e36bf004172ae4c8ca5648a21304940bb 100644
+--- a/license.js
++++ b/license.js
+@@ -12,6 +12,27 @@
+  const migratedLegacyMst=new Set();
+  const PENDING_MST_PREFIX='autotax_mst_pwd_pending_v12412:';
+  let vaultUnlockedUser='',flushMstPromise=null;
++ let hydratedVault='';
++ async function restoreMstDevice(owner,operationEpoch,ownMsts){
++  const vault=window.AutoTaxSharedMstVault,storage=globalThis.DemoSecureStorage;
++  if(!vault?.restoreLocal||!storage?.setItemIfAbsent||!ownMsts.size)return;
++  const fingerprint=JSON.stringify([owner,operationEpoch,[...ownMsts].sort()]);
++  if(hydratedVault===fingerprint)return;
++  const check=()=>{
++   if(owner!==session?.user?.id||operationEpoch!==authActionEpoch)throw Error('Tài khoản MST đã thay đổi.');
++  };
++  try{
++   check();
++   if(!await ensureMstVault())return;
++   await vault.restoreLocal(owner,ownMsts,(mst,password,verify)=>storage.setItemIfAbsent(
++    'gdt:'+owner+':'+mst,password,async()=>{
++     await verify();check();
++     if(!profileMsts.includes(mst)||sharedProfileMsts.includes(mst))throw Error('Hồ sơ MST đã thay đổi.');
++    }));
++   check();
++   hydratedVault=fingerprint;
++  }catch{}
++ }
+  async function flushPendingMstPasswords(){
+   if(flushMstPromise)return flushMstPromise;
+   flushMstPromise=(async()=>{
+@@ -830,7 +851,7 @@
+   if(!session?.access_token){
+    profileMsts=[];profileAllowedMsts=[];profileNames={};sharedProfileMsts=[];emitProfiles();return;
+   }
+-  const requestedUserId=session.user?.id;
++  const requestedUserId=session.user?.id,requestedEpoch=authActionEpoch;
+   try{
+    const [rows,sharedProfiles]=await Promise.all([
+       rpc('addon_list_my_mst_assignments'),
+@@ -888,6 +909,11 @@
+    for(const mst of shareMsts)if(!profileNames[mst])profileNames[mst]='MST chia sẻ · chỉ xem';
+    emitProfiles();
+    render();
++   if(Array.isArray(rows)&&Array.isArray(sharedProfiles)){
++    const ownMsts=new Set(rows.map(row=>String(row.mst||'').replace(/\D/g,'')).filter(mst=>
++     /^(?:\d{10}|\d{12}|\d{13})$/.test(mst)&&!sharedProfileMsts.includes(mst)));
++    void restoreMstDevice(requestedUserId,requestedEpoch,ownMsts);
++   }
+    void flushPendingMstPasswords().catch(error=>console.warn('Đang chờ đồng bộ MST:',error.message));
+    void showPasswordAgeReminder(rows||[]).catch(()=>{});
+   }catch(error){
+@@ -1427,4 +1453,4 @@
+    purchaseMode:order.purchaseMode});
+ });$('lic-close-qr').addEventListener('click',closePayment);init().catch(e=>message(e.message,true))});
+  globalThis.License={getAccountId:()=>session?.user?.id||'',getSessionContext:()=>({ownerId:session?.user?.id||'',epoch:nativeViewAuthority?.epoch||'',generation:authActionEpoch}),rpcForOwner:async(owner,name,params={})=>{const operationEpoch=authActionEpoch;const {token}=await ownerSession(owner,operationEpoch);const assertCurrent=()=>{if(operationEpoch!==authActionEpoch||session?.user?.id!==owner||!session?.access_token)throw Error('Tài khoản đã thay đổi.');};assertCurrent();const result=await request('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(params)},token);assertCurrent();return result},ensureMstVault,refreshProfiles:loadMyMst,xmlRpc:(name,params)=>rpc(name,params||{}),status,check,autoNameFromGdt,mstConsentStatus,mstConsentDecide,rememberSignedInMst,requireMstAllowed,markTaxPasswordUpdated,canUse:()=>!!license?.allowed,refreshQuota,getState:()=>license,getProfiles:()=>[...profileMsts],getAllowedProfiles:()=>[...profileAllowedMsts],getProfileLabels:()=>({...profileNames}),getSharedMsts:()=>[...sharedProfileMsts]};
+-})();
+\ No newline at end of file
++})();
+diff --git a/mst-sync.js b/mst-sync.js
+index 2ba89fb01be29455935e6a29bdb20af5b96358ce..cf3bfc464bd0a660420e69c7f70286af11ff2c46 100644
+--- a/mst-sync.js
++++ b/mst-sync.js
+@@ -37,11 +37,8 @@
+    tx.onabort=()=>reject(tx.error||Error('Giao dịch khóa MST bị hủy.'));
+   });
+  }
+- async function derive(user,password){
+-  const base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+-  const salt=enc.encode('AutoTax:cross-device:tax-mst:v118:'+user);
+-  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,
+-   {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
++ function derive(user,password){
++  return globalThis.AutoTaxMstVaultV2.derivePasswordKey(user,password);
+  }
+  async function crypt(key,password){
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+@@ -194,14 +191,39 @@
+  }
+  async function unlocked(){try{const ctx=await context();return verified.has(ctx.userId)&&!!await keyOp(ctx.userId,'get')}catch{return false}}
+  function lock(){lockEpoch++;verified.clear();resuming.clear();invalidateRowCache()}
+- const v2=globalThis.AutoTaxMstVaultV2?.create({context,derive,crypt,uncrypt,keyOp,identityRecord,rpc:async(ctx,name,params)=>{
++ async function vaultBroker(ctx,body){
++  const r=await fetch(new URL('/functions/v1/autotax-vault-broker-v1',BASE),{
++   method:'POST',headers:headers(ctx.token),cache:'no-store',credentials:'omit',
++   signal:AbortSignal.timeout(6000),body:JSON.stringify(body)
++  });
++  const data=await r.json().catch(()=>null);
++  if(!r.ok)throw new Error(data?.code||'MST_RECOVERY_UNAVAILABLE');
++  return data;
++ }
++ const deviceProof=globalThis.AutoTaxVaultDeviceProof;
++ const v2=globalThis.AutoTaxMstVaultV2?.create({context,derive,crypt,uncrypt,keyOp,identityRecord,broker:vaultBroker,deviceProof,rpc:async(ctx,name,params)=>{
+   const r=await fetch(new URL('/rest/v1/rpc/'+name,BASE),{method:'POST',headers:headers(ctx.token),cache:'no-store',body:JSON.stringify(params)});
+   const data=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(Error(data?.message||'Không đồng bộ được kho MST.'),{status:r.status,code:data?.code});return data;
+  }});
+  const wrap=(name,legacy)=>async(...args)=>{const result=await v2?.run(name,args);return result?.handled?result.value:legacy(...args);};
++ async function restoreLegacy(user,allowed,save){
++  if(!v2)throw Error('Mã kho MST chưa sẵn sàng.');
++  const epoch=lockEpoch,ctx=await context();
++  if(ctx.userId!==user)throw Error('Tài khoản MST đã thay đổi.');
++  const check=async()=>{
++   const current=await context();
++   if(current.userId!==user||current.token!==ctx.token||epoch!==lockEpoch)throw Error('Tài khoản MST đã thay đổi.');
++  };
++  const rows=await getRows(ctx);
++  if(!Array.isArray(rows)||rows.some(row=>row.key_version!==1))throw Error('Cần phiên bản kho MST hiện tại.');
++  const key=await requireKey(user);
++  for(const row of rows)await uncrypt(key,row);
++  await check();
++  return v2.restoreRows(rows,key,allowed,save,check);
++ }
+  const rekey=async(...args)=>{
+   if(!v2)throw Object.assign(Error('Mã kho MST chưa sẵn sàng. Vui lòng mở lại AutoTax.'),{code:'MST_VAULT_FENCE_REQUIRED'});
+   return (await v2.run('rekey',args)).value;
+  };
+- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,lock(){v2?.lock();lock()},unlock:wrap('unlock',unlock),get:wrap('get',get),save:wrap('save',save),remove:wrap('remove',remove),importLocal:wrap('importLocal',importLocal),rekey,unlocked:wrap('unlocked',unlocked),resume:wrap('resume',resume),getIdentity:wrap('getIdentity',getIdentity),saveIdentity:wrap('saveIdentity',saveIdentity)});
+-})();
+\ No newline at end of file
++ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,lock(){v2?.lock();lock()},unlock:wrap('unlock',unlock),get:wrap('get',get),save:wrap('save',save),remove:wrap('remove',remove),importLocal:wrap('importLocal',importLocal),rekey,unlocked:wrap('unlocked',unlocked),resume:wrap('resume',resume),restoreLocal:wrap('restore',restoreLegacy),getIdentity:wrap('getIdentity',getIdentity),saveIdentity:wrap('saveIdentity',saveIdentity)});
++})();
+diff --git a/mst-vault-v2.js b/mst-vault-v2.js
+index 7e8e755cbde5d4c1d3838f1387328f7c4b04c4dc..1eeadbffbf39d4b5fcfac0a157d132f3d94800f5 100644
+--- a/mst-vault-v2.js
++++ b/mst-vault-v2.js
+@@ -12,8 +12,125 @@
+   return {phone:record.phone,name:record.name,accountId:record.accountId,storeId:record.storeId,businessId:record.businessId||'',observedBusinessId:record.observedBusinessId||'',savedAt:record.savedAt};
+  }
+  const fenceRequired=()=>Object.assign(Error('Máy chủ chưa sẵn sàng để cập nhật khóa kho MST an toàn.'),{code:'MST_VAULT_FENCE_REQUIRED'});
+- function create({context,derive,crypt,uncrypt,keyOp,rpc,identityRecord=validIdentity,generation=()=>undefined}){
+-  const verified=new Map();let epoch=0,missingUntil=0,seen=false;
++ const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++ const proofSlot=user=>'login-vault-proof:'+user;
++ const encoder=new TextEncoder();
++ const aes={name:'AES-GCM',length:256};
++ const rsa={name:'RSA-OAEP',hash:'SHA-256'};
++ const b64=value=>btoa(String.fromCharCode(...new Uint8Array(value)));
++ const unb64=value=>Uint8Array.from(atob(value),char=>char.charCodeAt(0));
++ function tokenClaims(token){
++  try{
++   const segment=token?.split('.')[1];
++   if(!segment||segment.length>8192)return null;
++   return JSON.parse(atob(segment.replace(/-/g,'+').replace(/_/g,'/')));
++  }catch{return null;}
++ }
++ function sessionId(user,token){
++  const claims=tokenClaims(token);
++  return claims?.sub===user&&uuid.test(claims.session_id||'')?claims.session_id:null;
++ }
++ async function passwordMaterial(user,password,seal=false){
++  const input=encoder.encode(password);
++  try{
++   const base=await crypto.subtle.importKey('raw',input,'PBKDF2',false,['deriveBits']);
++   const salt=encoder.encode('AutoTax:cross-device:tax-mst:v118:'+user);
++   const raw=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,256));
++   try{
++    const key=await crypto.subtle.importKey('raw',raw,aes,false,['encrypt','decrypt']);
++    if(!seal)return {key};
++    const wrapper=await crypto.subtle.generateKey(aes,false,['encrypt','decrypt']);
++    const iv=crypto.getRandomValues(new Uint8Array(12));
++    const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(user)},wrapper,raw);
++    return {key,box:{wrapper,iv,ciphertext}};
++   }finally{raw.fill(0);}
++  }finally{input.fill(0);}
++ }
++ function create({context,derive,crypt,uncrypt,keyOp,rpc,broker,deviceProof,identityRecord=validIdentity,generation=()=>undefined}){
++  const verified=new Map(),recovery=new Map(),enrollment=new Set();let epoch=0,missingUntil=0,seen=false;
++  // A password login can cross a navigation with a non-extractable key. The
++  // JWT claim is a local scope identifier only; server RLS still guards rows.
++  async function stageLoginKey(session,password,isCurrent){
++   const user=session?.user?.id,scope=sessionId(user,session?.access_token);
++   const e=epoch,g=generation();
++   const active=()=>e===epoch&&g===generation();
++   if(!uuid.test(user||'')||!scope||!password||typeof isCurrent!=='function'||
++    session.user.app_metadata?.autotax_force_password_change===true)return false;
++   const material=await passwordMaterial(user,password,true);
++   if(!active()||!await isCurrent()||!active())return false;
++   await keyOp(proofSlot(user),'set',{scope,until:Date.now()+120000,...material});
++   return active();
++  }
++  async function loginProof({userId,token}){
++   const scope=sessionId(userId,token);
++   if(!scope)return null;
++   const proof=await keyOp(proofSlot(userId),'get');
++   return proof?.scope===scope&&proof.until>Date.now()?proof:null;
++  }
++  const loginKey=async ctx=>(await loginProof(ctx))?.key||null;
++  const canBroker=ctx=>broker&&deviceProof&&tokenClaims(ctx.token)?.aal==='aal2'&&sessionId(ctx.userId,ctx.token);
++  async function brokerExchange(ctx,e,s,purpose,raw){
++   const device=await crypto.subtle.generateKey({...rsa,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},
++    false,['encrypt','decrypt']);
++   const publicKey=b64(await crypto.subtle.exportKey('spki',device.publicKey));
++   await current(ctx,e);
++   const issued=await broker(ctx,{action:'issue',purpose,epoch:s.epoch,public_key:publicKey});
++   if(!uuid.test(issued?.id||'')||typeof issued.challenge!=='string')throw locked();
++   const options={name:'RSA-OAEP',label:encoder.encode(issued.id)};
++   const nonce=new Uint8Array(await crypto.subtle.decrypt(options,device.privateKey,unb64(issued.challenge)));
++   try{
++    const proof=await deviceProof({challenge:issued.id,owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),
++     epoch:s.epoch,purpose,publicKey});
++    if(typeof proof!=='string'||!proof)throw locked();
++    await current(ctx,e);
++    const result=await broker(ctx,{action:'complete',epoch:s.epoch,id:issued.id,nonce:b64(nonce),
++     device_proof:proof,...(raw?{key:b64(raw)}:{})});
++    await current(ctx,e);
++    if(raw)return result?.ok===true;
++    if(result?.epoch!==s.epoch||typeof result.key!=='string')throw locked();
++    const recovered=new Uint8Array(await crypto.subtle.decrypt(options,device.privateKey,unb64(result.key)));
++    try{
++     if(recovered.length!==32)throw locked();
++     return await crypto.subtle.importKey('raw',recovered,aes,false,['encrypt','decrypt']);
++    }finally{recovered.fill(0);}
++   }finally{nonce.fill(0);}
++  }
++  function enroll(ctx,e,s,proof){
++   const scope=canBroker(ctx);
++   if(!scope||!proof?.box||(!s.rows.length&&!s.legacy.length))return;
++   const id=ctx.userId+'|'+scope+'|'+s.epoch;
++   if(enrollment.has(id))return;
++   enrollment.add(id);
++   void (async()=>{
++    await verify(proof.key,ctx,s);
++    const {wrapper,iv,ciphertext}=proof.box;
++    const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:encoder.encode(ctx.userId)},wrapper,ciphertext));
++    try{if(!await brokerExchange(ctx,e,s,'enroll',raw))enrollment.delete(id);}
++    finally{raw.fill(0);}
++   })().catch(()=>enrollment.delete(id));
++  }
++  async function recover(ctx,e,s){
++   const scope=canBroker(ctx);
++   if(!scope||(!s.rows.length&&!s.legacy.length))return null;
++   const id=ctx.userId+'|'+scope+'|'+s.epoch;
++   const prior=recovery.get(id);
++   if(prior&&prior.until>Date.now())return prior.task;
++   const task=brokerExchange(ctx,e,s,'recover').catch(()=>null);
++   recovery.set(id,{task,until:Date.now()+15000});
++   return task;
++  }
++  async function restoreRows(rows,key,allowed,save,check){
++   let restored=0;
++   for(const row of rows){
++    if(!row.ciphertext||!allowed.has(row.mst))continue;
++    await check();
++    const password=await uncrypt(key,row);
++    await check();
++    if(await save(row.mst,password,check))restored++;
++   }
++   await check();
++   return restored;
++  }
+   async function current(ctx,e){
+    const changed=()=>Error('Tài khoản AutoTax đã thay đổi.');
+    const active=()=>e===epoch&&ctx.generation===generation();
+@@ -69,15 +186,33 @@
+   }
+   async function requireKey(ctx,e,s){
+    let key=await readKey(ctx,s);
+-   if(!s.rows.length&&!s.legacy.length&&verified.get(ctx.userId)!==s.epoch)throw locked();
++   const hasRows=s.rows.length||s.legacy.length;
++   const proof=hasRows||s.epoch===1?await loginProof(ctx):null;
++   if(!hasRows&&verified.get(ctx.userId)!==s.epoch)key=null;
+    try{await verify(key,ctx,s);}
+    catch{
+     verified.delete(ctx.userId);
+-    const pending=await keyOp(candidateSlot(ctx.userId,s.epoch,s.rows),'get');
+-    if(!pending||!s.rows.length)throw locked();
+-    try{await verify(pending,ctx,s);}catch{throw locked();}
+-    await persistKey(ctx,e,s.epoch,pending);key=pending;
++    key=null;
++    const pending=s.rows.length?await keyOp(candidateSlot(ctx.userId,s.epoch,s.rows),'get'):null;
++    // An empty sealed snapshot cannot prove an old login key matches its epoch.
++    for(const candidate of [pending,proof?.key]){
++     if(!candidate)continue;
++     try{await verify(candidate,ctx,s);}catch{continue;}
++     await persistKey(ctx,e,s.epoch,candidate);key=candidate;break;
++    }
++    if(!key){
++     const candidate=await recover(ctx,e,s);
++     if(candidate){
++      try{await verify(candidate,ctx,s);}catch{throw locked();}
++      const fresh=await snapshot(ctx,e);
++      if(fresh?.epoch!==s.epoch)throw locked();
++      await verify(candidate,ctx,fresh);
++      await persistKey(ctx,e,s.epoch,candidate);key=candidate;
++     }
++    }
++    if(!key)throw locked();
+    }
++   enroll(ctx,e,s,proof);
+    await current(ctx,e);verified.set(ctx.userId,s.epoch);return key;
+   }
+   async function requireFence(ctx,e){
+@@ -100,7 +235,8 @@
+    if(!result||result.epoch!==(s.epoch===1||rotate?s.epoch+1:s.epoch)||!sameCipherRows(result.rows,rows)||result.legacy?.length!==0)throw Error('Máy chủ chưa xác nhận lưu kho MST.');
+    return result;
+   }
+-  async function rotate(ctx,e,s,old,newKey){
++  async function rotate(ctx,e,s,old,material){
++   const newKey=material.key;
+    await verify(old,ctx,s);
+    const rows=await merged(old,ctx,s);
+    for(const row of rows){
+@@ -125,6 +261,7 @@
+    }
+    // Do not replace the cached key until every encrypted row was committed and verified.
+    await verify(newKey,ctx,result);await persistKey(ctx,e,result.epoch,newKey);
++   enroll(ctx,e,result,material);
+    await keyOp(pendingSlot,'delete');
+    return {updated:rows.length};
+   }
+@@ -134,6 +271,7 @@
+    const e=epoch,g=generation();
+    let ctx;try{ctx={...await context(),generation:g};}catch(error){if(method==='unlocked')return {handled:true,value:false};throw error;}
+    if(e!==epoch||g!==generation())throw Error('Tài khoản AutoTax đã thay đổi.');
++   if(method==='restore'&&tokenClaims(ctx.token)?.app_metadata?.autotax_force_password_change===true)throw locked();
+    if(method==='rekey'||method==='prepareRekey'){
+     const bound=args[1];
+     if(bound&&(bound.userId!==ctx.userId||bound.token!==ctx.token||typeof bound.isCurrent!=='function'))throw Error('Tài khoản MST đã thay đổi.');
+@@ -148,14 +286,17 @@
+    const finish=value=>({handled:true,value});
+    if(method==='unlock'){
+     const [user,password,{deferRekey=false}={}]=args;if(user!==ctx.userId||typeof password!=='string'||!password)throw Error('Tài khoản không hợp lệ.');
+-    const next=await derive(user,password);
++    const material=await passwordMaterial(user,password,true),next=material.key;
+     try{await verify(next,ctx,s);}catch(error){
+      const old=await readKey(ctx,s);if(!old)throw locked();
+      if(deferRekey){await verify(old,ctx,s);await current(ctx,e);return finish({unlocked:true,needsRekey:true});}
+      // Existing login/unlock flows already verified the new AutoTax password.
+-     await rotate(ctx,e,s,old,next);return finish({unlocked:true,needsRekey:false,rekeyed:true});
++     await rotate(ctx,e,s,old,material);return finish({unlocked:true,needsRekey:false,rekeyed:true});
+     }
+-    await persistKey(ctx,e,s.epoch,next);return finish({unlocked:true,needsRekey:false});
++    await persistKey(ctx,e,s.epoch,next);
++    const scope=sessionId(user,ctx.token);
++    if(scope)await keyOp(proofSlot(user),'set',{scope,until:Date.now()+120000,...material});
++    enroll(ctx,e,s,material);return finish({unlocked:true,needsRekey:false});
+    }
+    if(method==='resume'||method==='unlocked'){
+     try{await requireKey(ctx,e,s);return finish(true);}catch{return finish(false);}
+@@ -170,9 +311,14 @@
+     const [password,,oldPassword]=args;
+     if(typeof password!=='string'||!password)throw Error('Mật khẩu không hợp lệ.');
+     const key=oldPassword?await derive(ctx.userId,oldPassword):await requireKey(ctx,e,s);
+-    return finish(await rotate(ctx,e,s,key,await derive(ctx.userId,password)));
++    return finish(await rotate(ctx,e,s,key,await passwordMaterial(ctx.userId,password,true)));
+    }
+    const key=await requireKey(ctx,e,s);
++   if(method==='restore'){
++    const [owner,allowed,save]=args;
++    if(owner!==ctx.userId)throw Error('Tài khoản MST đã thay đổi.');
++    return finish(await restoreRows(s.rows,key,allowed,save,()=>current(ctx,e)));
++   }
+    const m=validateMst(args[0]);
+    const expected=method==='getIdentity'?args[1]:['save','importLocal','saveIdentity'].includes(method)?args[2]:null;
+    if(expected&&expected!==ctx.userId)throw Error('Tài khoản MST đã thay đổi.');
+@@ -196,9 +342,11 @@
+     const enc=await crypt(key,password);row.iv=enc.iv;row.ciphertext=enc.ciphertext;
+    }else throw Error('vault_method_unsupported');
+    const result=await replace(ctx,e,s,rows);await verify(key,ctx,result);await persistKey(ctx,e,result.epoch,key);
++   enroll(ctx,e,result,await loginProof(ctx));
+    return finish(method==='save'?{stored:true}:true);
+   }
+-  return Object.freeze({run,lock(){epoch++;verified.clear();}});
++  return Object.freeze({run,stageLoginKey,loginKey,restoreRows,lock(){epoch++;verified.clear();recovery.clear();enrollment.clear();}});
+  }
+- globalThis.AutoTaxMstVaultV2=Object.freeze({create});
++ const derivePasswordKey=async(user,password)=>(await passwordMaterial(user,password)).key;
++ globalThis.AutoTaxMstVaultV2=Object.freeze({create,derivePasswordKey});
+ })();
+diff --git a/secure-storage.js b/secure-storage.js
+index 183ed289aeaf571a514bfac2fad4040514f1521a..17ba14fcf0c544d6f83b4b560beabdffba97f466 100644
+--- a/secure-storage.js
++++ b/secure-storage.js
+@@ -26,18 +26,39 @@ async function action(store,mode,method,key,value){
+  });
+ }
+ async function deviceKey(){
+- let k=await action('keys','readonly','get','main');
+- if(!k){
+-  k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+-  await action('keys','readwrite','put','main',k);
+- }
+- return k;
++ const cached=await action('keys','readonly','get','main');
++ if(cached)return cached;
++ const proposed=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
++ return putIfAbsent('keys','main',proposed);
+ }
+-async function setItem(name,value){
++async function putIfAbsent(store,name,value,check){
++ const db=await open();
++ if(check)await check();
++ return new Promise((resolve,reject)=>{
++  const tx=db.transaction(store,'readwrite'),values=tx.objectStore(store);
++  const lookup=values.get(name);
++  let existing;
++  lookup.onsuccess=()=>{
++   existing=lookup.result;
++   if(existing===undefined)values.add(value,name);
++  };
++  tx.oncomplete=()=>resolve(existing===undefined?value:existing);
++  tx.onabort=()=>reject(tx.error);
++ });
++}
++async function encrypt(value){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},
+   await deviceKey(),new TextEncoder().encode(String(value)));
+- await action('values','readwrite','put',name,{iv:Array.from(iv),data:Array.from(new Uint8Array(cipher))});
++ return {iv:Array.from(iv),data:Array.from(new Uint8Array(cipher))};
++}
++async function setItem(name,value){
++ await action('values','readwrite','put',name,await encrypt(value));
++}
++async function setItemIfAbsent(name,value,check){
++ if(await action('values','readonly','get',name))return false;
++ const data=await encrypt(value);
++ return await putIfAbsent('values',name,data,check)===data;
+ }
+ async function getItem(name){
+  const saved=await action('values','readonly','get',name);
+@@ -49,5 +70,5 @@ async function getItem(name){
+  }catch{await removeItem(name);return null}
+ }
+ const removeItem=name=>action('values','readwrite','delete',name);
+-globalThis.DemoSecureStorage=Object.freeze({getItem,setItem,removeItem});
+-})();
+\ No newline at end of file
++globalThis.DemoSecureStorage=Object.freeze({getItem,setItem,setItemIfAbsent,removeItem});
++})();
