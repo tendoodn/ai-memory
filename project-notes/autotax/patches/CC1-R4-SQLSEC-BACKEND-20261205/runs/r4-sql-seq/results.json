@@ -1,0 +1,166 @@
+{
+ "runtime": "postgres (PostgreSQL) 17.11",
+ "results": [
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q1",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q2",
+   "desc": "cc1/06-vault-truncate-restriction-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q3",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q3",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q3",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q4",
+   "desc": "cc1/04-truncate-epoch-guard.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q5",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q6",
+   "desc": "V2 owner upgrade works after the sequence (epoch 1->2)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q7",
+   "desc": "service_role TRUNCATE refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_mst_password_v118"
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q8",
+   "desc": "owner TRUNCATE refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "production-truncate-ops-sequence",
+   "id": "Q9",
+   "desc": "account deletion still cascades",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q1",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q2",
+   "desc": "cc1/06-vault-truncate-restriction-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q3",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q3",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q3",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q3",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q4",
+   "desc": "cc1/04-truncate-epoch-guard.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q5",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q6",
+   "desc": "V2 owner upgrade works after the sequence (epoch 1->2)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q7",
+   "desc": "service_role TRUNCATE refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_mst_password_v118"
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q8",
+   "desc": "owner TRUNCATE refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "staging-truncate-ops-sequence",
+   "id": "Q9",
+   "desc": "account deletion still cascades",
+   "status": "PASS",
+   "detail": ""
+  }
+ ]
+}

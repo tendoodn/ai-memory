@@ -1,0 +1,26 @@
+$ -X -q -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\setup.sql
+exit=0
+$ -X -q -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\production-body-fixture.sql
+exit=0
+$ -X -q -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\production-rpc-snapshot.sql
+exit=0
+$ -X -At -c select p.oid::regprocedure||' '||md5(pg_get_functiondef(p.oid)) from pg_proc p where p.proname in ('autotax_create_package_order_v200','autotax_create_cloud_order_v1','autotax_tendoo_checkout_v127','autotax_tendoo_checkout_v126','autotax_create_package_order_v123a') order by 1
+autotax_create_cloud_order_v1(text,text) 7e0d1c52927341f05f82cd55df30e091
+autotax_create_package_order_v123a(text,text,uuid,text) b41b57407855c819f65475a66feecec7
+autotax_create_package_order_v200(text,text,uuid,text) 3c66f78544396cf323cafeb93d0cd9ef
+autotax_tendoo_checkout_v126(text) 13281401312c9d972ad2fc7185c9a966
+autotax_tendoo_checkout_v127(text,text,uuid) cd1849f2a98acde5fe8c8f5edbf4c517
+exit=0
+$ -X -q -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\writer-audit-r2\src\tax-650c4fde-tendoo_checkout_v127.sql
+exit=0
+$ -X -At -c select p.oid::regprocedure||' '||md5(pg_get_functiondef(p.oid)) from pg_proc p where p.proname in ('autotax_create_package_order_v200','autotax_create_cloud_order_v1','autotax_tendoo_checkout_v127','autotax_tendoo_checkout_v126','autotax_create_package_order_v123a') order by 1
+autotax_create_cloud_order_v1(text,text) 7e0d1c52927341f05f82cd55df30e091
+autotax_create_package_order_v123a(text,text,uuid,text) b41b57407855c819f65475a66feecec7
+autotax_create_package_order_v200(text,text,uuid,text) 3c66f78544396cf323cafeb93d0cd9ef
+autotax_tendoo_checkout_v126(text) a517a9fc7a7a299d4c1ebd24c934f0ad
+autotax_tendoo_checkout_v127(text,text,uuid) 0f60543436ae29a1f66f208623c42379
+exit=0
+$ -D G:\AutoTax\work\cc1-pg17\out\legal-fp\data -m fast -w stop
+waiting for server to shut down.... done
+server stopped
+exit=0

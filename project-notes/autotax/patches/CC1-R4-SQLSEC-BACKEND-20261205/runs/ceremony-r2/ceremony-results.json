@@ -1,0 +1,800 @@
+[
+ {
+  "scenario": "production-ceremony",
+  "id": "C0",
+  "desc": "forward refuses a second apply (preimage guard)",
+  "status": "PASS",
+  "detail": "psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store.sql:42: ERROR:  CC1_CEREMONY_PREIMAGE: ceremony store already present\nCONTEXT:  PL/pgSQL function inline_code_block line 14 at RAISE"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C1",
+  "desc": "only autotax_vault_ceremony may execute the store RPC",
+  "status": "PASS",
+  "detail": "anon:false,authenticated:false,service_role:false,autotax_vault_broker:false,autotax_vault_ceremony:true"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C2",
+  "desc": "ceremony role has no direct table access and cannot call the broker",
+  "status": "PASS",
+  "detail": "ERROR:  permission denied for schema autotax_private\nLINE 1: select count(*) from autotax_private.mst_vault_ceremony_tick...\n                             ^ | ERROR:  permission denied for function autotax_vault_broker_v1"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C3",
+  "desc": "authenticator can SET ROLE to the NOLOGIN/NOINHERIT ceremony role (no inherit)",
+  "status": "PASS",
+  "detail": "autotax_vault_ceremony false|false|false|false|true"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C4",
+  "desc": "pendingBinding returns the exact tuple + broker challenge expiry (ms)",
+  "status": "PASS",
+  "detail": "{'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'enroll', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '12e56289-096e-4c12-9833-e97508ef615c', 'expiresAt': 1796460938100, 'publicKeyHash': '717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b'}"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C5",
+  "desc": "pendingBinding returns null for any mismatched/forged field",
+  "status": "PASS",
+  "detail": "[None, None, None, None, None, None, None, None]"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C6",
+  "desc": "pendingBinding null once the session is no longer AAL2",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C7",
+  "desc": "trustedCredentials: owner's active rows only, full eligibility fields, no key material",
+  "status": "PASS",
+  "detail": "[{'id': 'credA1', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'singleDevice', 'enrollmentTrust': 'independently-approved'}, {'id': 'credA2multi', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'multiDevice', 'enrollmentTrust': 'independently-approved'}, {'id': 'credA3backed', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': True, 'revision': 1, 'deviceType': 'singleDevice', 'enrollmentTrust':"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C8",
+  "desc": "credential returns Base64url COSE key (round-trips) + userHandle; foreign id -> null",
+  "status": "PASS",
+  "detail": "{'id': 'credA1', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'singleDevice', 'transports': ['internal'], 'userHandle': 'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA', 'cosePublicKey': 't_r3Kfk_VY-LRZJQ97OniRhorJRxnWo64KzC5fpY-Ry4Srry9ie597Y4hIe6u2UFYDJNme-b2PBvwkSxORNEBcArkmH0Qb3QiGK4jc4', 'enrollmentTrust': 'independently-approved'}"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C9",
+  "desc": "issue binds a ticket; read returns binding/challenge/expiresAt/credentials",
+  "status": "PASS",
+  "detail": "{'binding': {'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'enroll', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '12e56289-096e-4c12-9833-e97508ef615c', 'publicKeyHash': '717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b'}, 'challenge': 'tA2w1ItCUL215jImfiBg32GS3_rKK3fNQt-kBCGMgek', 'expiresAt': 1796460881340, 'credentials': [{'id': 'credA1', 'revision': 1}]}"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C10",
+  "desc": "issue refuses every out-of-contract ticket (TTL, credential, binding)",
+  "status": "PASS",
+  "detail": "{'ttl>45s': False, 'past': False, 'rev-mismatch': False, 'multiDevice': False, 'backedUp': False, 'inactive': False, 'unapproved': False, 'foreign-cred': False, 'dup-cred': False, 'empty': False, 'bad-challenge': False, 'wrong-session': False, 'wrong-epoch': False, 'wrong-hash': False}"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C11",
+  "desc": "refused issues leave the earlier ticket intact",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C12",
+  "desc": "re-issue for the same broker challenge supersedes the earlier ticket",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C13",
+  "desc": "duplicate ticket id on another challenge refused; original intact",
+  "status": "PASS",
+  "detail": "False"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C14",
+  "desc": "outstanding ticket limit per owner (4)",
+  "status": "PASS",
+  "detail": "[True, True, True, False]"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C15",
+  "desc": "consume with mismatched binding refused and burns the ticket",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C16",
+  "desc": "consume with credential outside the ticket refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C17",
+  "desc": "consume with non-increasing counter refused; counter unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C18",
+  "desc": "consume with stale previousCounter (CAS) refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C19",
+  "desc": "valid consume succeeds once, CAS-updates counter, ticket gone",
+  "status": "PASS",
+  "detail": "True 6"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C20",
+  "desc": "replay of a consumed ticket refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C21",
+  "desc": "credential revision change between issue and consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C22",
+  "desc": "credential deactivated between issue and consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C23",
+  "desc": "logout (session deleted) after issue: consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C24",
+  "desc": "session expiry after issue: consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C25",
+  "desc": "broker challenge gone after issue: ticket cascades, consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C26",
+  "desc": "expired ticket: read null, consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C27",
+  "desc": "Vault epoch changed after issue: consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C28",
+  "desc": "zero-counter authenticator: 0->0 accepted once, ticket replay refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C29",
+  "desc": "concurrent double consume: exactly one true, counter advanced once",
+  "status": "PASS",
+  "detail": "['false', 'true'] 7"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C30",
+  "desc": "store uses the shared per-owner advisory lock key",
+  "status": "PASS",
+  "detail": "1"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C31",
+  "desc": "unknown op / malformed args rejected without side effects",
+  "status": "PASS",
+  "detail": "('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE') ('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE')"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C32",
+  "desc": "account deletion cascades the owner's credentials and tickets",
+  "status": "PASS",
+  "detail": "0"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C33",
+  "desc": "burn by a different owner returns false and the ticket survives",
+  "status": "PASS",
+  "detail": "True False <class 'dict'>"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C34",
+  "desc": "owner burn consumes the ticket once (idempotent), read null, consumeAuthorized refused afterwards",
+  "status": "PASS",
+  "detail": "True False None False"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C35",
+  "desc": "burned ticket cannot advance the authenticator counter",
+  "status": "PASS",
+  "detail": "5"
+ },
+ {
+  "scenario": "production-ceremony",
+  "id": "C36",
+  "desc": "burn: malformed args -> false; not callable by authenticated/service_role/broker",
+  "status": "PASS",
+  "detail": "[False, False, False, False] [('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')]"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C0",
+  "desc": "forward refuses a second apply (preimage guard)",
+  "status": "PASS",
+  "detail": "psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store.sql:42: ERROR:  CC1_CEREMONY_PREIMAGE: ceremony store already present\nCONTEXT:  PL/pgSQL function inline_code_block line 14 at RAISE"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C1",
+  "desc": "only autotax_vault_ceremony may execute the store RPC",
+  "status": "PASS",
+  "detail": "anon:false,authenticated:false,service_role:false,autotax_vault_broker:false,autotax_vault_ceremony:true"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C2",
+  "desc": "ceremony role has no direct table access and cannot call the broker",
+  "status": "PASS",
+  "detail": "ERROR:  permission denied for schema autotax_private\nLINE 1: select count(*) from autotax_private.mst_vault_ceremony_tick...\n                             ^ | ERROR:  permission denied for function autotax_vault_broker_v1"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C3",
+  "desc": "authenticator can SET ROLE to the NOLOGIN/NOINHERIT ceremony role (no inherit)",
+  "status": "PASS",
+  "detail": "autotax_vault_ceremony false|false|false|false|true"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C4",
+  "desc": "pendingBinding returns the exact tuple + broker challenge expiry (ms)",
+  "status": "PASS",
+  "detail": "{'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'enroll', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '327ba5e0-d1bd-4a34-a84f-8102f0bd68d4', 'expiresAt': 1796460962312, 'publicKeyHash': '608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc'}"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C5",
+  "desc": "pendingBinding returns null for any mismatched/forged field",
+  "status": "PASS",
+  "detail": "[None, None, None, None, None, None, None, None]"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C6",
+  "desc": "pendingBinding null once the session is no longer AAL2",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C7",
+  "desc": "trustedCredentials: owner's active rows only, full eligibility fields, no key material",
+  "status": "PASS",
+  "detail": "[{'id': 'credA1', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'singleDevice', 'enrollmentTrust': 'independently-approved'}, {'id': 'credA2multi', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'multiDevice', 'enrollmentTrust': 'independently-approved'}, {'id': 'credA3backed', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': True, 'revision': 1, 'deviceType': 'singleDevice', 'enrollmentTrust':"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C8",
+  "desc": "credential returns Base64url COSE key (round-trips) + userHandle; foreign id -> null",
+  "status": "PASS",
+  "detail": "{'id': 'credA1', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'singleDevice', 'transports': ['internal'], 'userHandle': 'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA', 'cosePublicKey': '1OHXRwcl5efY9TVZ2UBM9YvbIeUwJM9OMf9Dok6b3onaSKVcRK_H4yd3DEB8dVu8KvZOy6RaqHPvburWrnzj3jzSZkchuWqsk0qwbYc', 'enrollmentTrust': 'independently-approved'}"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C9",
+  "desc": "issue binds a ticket; read returns binding/challenge/expiresAt/credentials",
+  "status": "PASS",
+  "detail": "{'binding': {'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'enroll', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '327ba5e0-d1bd-4a34-a84f-8102f0bd68d4', 'publicKeyHash': '608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc'}, 'challenge': 'vBlr4MCUYNhxi_-gNbuvBlXOuRvD_2oi9ZC-BcAwenM', 'expiresAt': 1796460905305, 'credentials': [{'id': 'credA1', 'revision': 1}]}"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C10",
+  "desc": "issue refuses every out-of-contract ticket (TTL, credential, binding)",
+  "status": "PASS",
+  "detail": "{'ttl>45s': False, 'past': False, 'rev-mismatch': False, 'multiDevice': False, 'backedUp': False, 'inactive': False, 'unapproved': False, 'foreign-cred': False, 'dup-cred': False, 'empty': False, 'bad-challenge': False, 'wrong-session': False, 'wrong-epoch': False, 'wrong-hash': False}"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C11",
+  "desc": "refused issues leave the earlier ticket intact",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C12",
+  "desc": "re-issue for the same broker challenge supersedes the earlier ticket",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C13",
+  "desc": "duplicate ticket id on another challenge refused; original intact",
+  "status": "PASS",
+  "detail": "False"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C14",
+  "desc": "outstanding ticket limit per owner (4)",
+  "status": "PASS",
+  "detail": "[True, True, True, False]"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C15",
+  "desc": "consume with mismatched binding refused and burns the ticket",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C16",
+  "desc": "consume with credential outside the ticket refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C17",
+  "desc": "consume with non-increasing counter refused; counter unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C18",
+  "desc": "consume with stale previousCounter (CAS) refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C19",
+  "desc": "valid consume succeeds once, CAS-updates counter, ticket gone",
+  "status": "PASS",
+  "detail": "True 6"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C20",
+  "desc": "replay of a consumed ticket refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C21",
+  "desc": "credential revision change between issue and consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C22",
+  "desc": "credential deactivated between issue and consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C23",
+  "desc": "logout (session deleted) after issue: consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C24",
+  "desc": "session expiry after issue: consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C25",
+  "desc": "broker challenge gone after issue: ticket cascades, consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C26",
+  "desc": "expired ticket: read null, consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C27",
+  "desc": "Vault epoch changed after issue: consume refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C28",
+  "desc": "zero-counter authenticator: 0->0 accepted once, ticket replay refused",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C29",
+  "desc": "concurrent double consume: exactly one true, counter advanced once",
+  "status": "PASS",
+  "detail": "['false', 'true'] 7"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C30",
+  "desc": "store uses the shared per-owner advisory lock key",
+  "status": "PASS",
+  "detail": "1"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C31",
+  "desc": "unknown op / malformed args rejected without side effects",
+  "status": "PASS",
+  "detail": "('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE') ('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE')"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C32",
+  "desc": "account deletion cascades the owner's credentials and tickets",
+  "status": "PASS",
+  "detail": "0"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C33",
+  "desc": "burn by a different owner returns false and the ticket survives",
+  "status": "PASS",
+  "detail": "True False <class 'dict'>"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C34",
+  "desc": "owner burn consumes the ticket once (idempotent), read null, consumeAuthorized refused afterwards",
+  "status": "PASS",
+  "detail": "True False None False"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C35",
+  "desc": "burned ticket cannot advance the authenticator counter",
+  "status": "PASS",
+  "detail": "5"
+ },
+ {
+  "scenario": "staging-ceremony",
+  "id": "C36",
+  "desc": "burn: malformed args -> false; not callable by authenticated/service_role/broker",
+  "status": "PASS",
+  "detail": "[False, False, False, False] [('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')]"
+ },
+ {
+  "scenario": "production-ceremony-rollback",
+  "id": "RB1",
+  "desc": "rollback (after use) restores the exact pre-ceremony schema/ACL/role digest",
+  "status": "PASS",
+  "detail": "d0681e86215b20d4691409ce7c3367bb d0681e86215b20d4691409ce7c3367bb"
+ },
+ {
+  "scenario": "production-ceremony-rollback",
+  "id": "RB2",
+  "desc": "ceremony role removed (no residual membership/USAGE)",
+  "status": "PASS",
+  "detail": "0"
+ },
+ {
+  "scenario": "production-ceremony-rollback",
+  "id": "RB3",
+  "desc": "second rollback refused by its preimage guard",
+  "status": "PASS",
+  "detail": "ax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store-rollback.sql:14: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present\nCONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE"
+ },
+ {
+  "scenario": "production-ceremony-rollback",
+  "id": "RB4",
+  "desc": "forward re-applies cleanly after rollback",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-rollback",
+  "id": "RB1",
+  "desc": "rollback (after use) restores the exact pre-ceremony schema/ACL/role digest",
+  "status": "PASS",
+  "detail": "d92881d4c03c0d37dd594156722bfbfe d92881d4c03c0d37dd594156722bfbfe"
+ },
+ {
+  "scenario": "staging-ceremony-rollback",
+  "id": "RB2",
+  "desc": "ceremony role removed (no residual membership/USAGE)",
+  "status": "PASS",
+  "detail": "0"
+ },
+ {
+  "scenario": "staging-ceremony-rollback",
+  "id": "RB3",
+  "desc": "second rollback refused by its preimage guard",
+  "status": "PASS",
+  "detail": "ax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store-rollback.sql:14: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present\nCONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE"
+ },
+ {
+  "scenario": "staging-ceremony-rollback",
+  "id": "RB4",
+  "desc": "forward re-applies cleanly after rollback",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT1",
+  "desc": "begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT2",
+  "desc": "complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT3",
+  "desc": "authenticator counter CAS-updated in the store (10 -> 11)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT4",
+  "desc": "replaying the same ticket+assertion is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT5",
+  "desc": "cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT5b",
+  "desc": "OBSERVATION: issuer-side rejection leaves the ticket live until expiry (CW1 hardening note)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT5c",
+  "desc": "ADAPTED wiring: store.burn after an issuer refusal removes the ticket; a retry on it is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT6",
+  "desc": "assertion over a different challenge is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT7",
+  "desc": "another account cannot complete the owner's ticket",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT8",
+  "desc": "a credential outside allowCredentials is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT9",
+  "desc": "logout between begin and complete denies the grant",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT10",
+  "desc": "credential revision change between begin and complete denies the grant",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT11",
+  "desc": "a synced/backed-up credential is not offered (begin denied)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT12",
+  "desc": "begin with a binding that does not match the pending broker challenge is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "IT13",
+  "desc": "once the broker challenge is consumed no new ceremony can start for it",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-ceremony-issuer-it",
+  "id": "ITZ",
+  "desc": "issuer integration script exited 0",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT1",
+  "desc": "begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT2",
+  "desc": "complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT3",
+  "desc": "authenticator counter CAS-updated in the store (10 -> 11)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT4",
+  "desc": "replaying the same ticket+assertion is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT5",
+  "desc": "cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT5b",
+  "desc": "OBSERVATION: issuer-side rejection leaves the ticket live until expiry (CW1 hardening note)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT5c",
+  "desc": "ADAPTED wiring: store.burn after an issuer refusal removes the ticket; a retry on it is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT6",
+  "desc": "assertion over a different challenge is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT7",
+  "desc": "another account cannot complete the owner's ticket",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT8",
+  "desc": "a credential outside allowCredentials is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT9",
+  "desc": "logout between begin and complete denies the grant",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT10",
+  "desc": "credential revision change between begin and complete denies the grant",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT11",
+  "desc": "a synced/backed-up credential is not offered (begin denied)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT12",
+  "desc": "begin with a binding that does not match the pending broker challenge is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "IT13",
+  "desc": "once the broker challenge is consumed no new ceremony can start for it",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-ceremony-issuer-it",
+  "id": "ITZ",
+  "desc": "issuer integration script exited 0",
+  "status": "PASS",
+  "detail": ""
+ }
+]

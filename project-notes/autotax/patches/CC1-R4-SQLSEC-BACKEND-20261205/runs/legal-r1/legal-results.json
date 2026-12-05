@@ -1,0 +1,145 @@
+{
+ "runtime": "postgres (PostgreSQL) 17.11",
+ "results": [
+  {
+   "scenario": "legal-forward",
+   "id": "L1",
+   "desc": "cc1/08 forward applies in one transaction",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L2",
+   "desc": "duplicate apply refused by preimage gate",
+   "status": "PASS",
+   "detail": "le-r4/cc1/08-legal-consent-backend.sql:58: ERROR:  CC1 08 preimage: legal backend already present\nCONTEXT:  PL/pgSQL function inline_code_block line 8 at RAISE\n"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L3",
+   "desc": "legacy checkout RPC bodies + ACL unchanged by forward",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L4",
+   "desc": "inert default: status RPC returns null for anon and authenticated (no policy enabled)",
+   "status": "PASS",
+   "detail": "NULL | 0000000-0000-4000-8000-0000000000c1\nNULL"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L5",
+   "desc": "inert default: quote refused legal_policy_not_current (nothing confirmable against a draft)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L6",
+   "desc": "old-client compatibility: legacy Tendoo checkout v127 still creates an order as authenticated",
+   "status": "PASS",
+   "detail": "00000000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\ntrue"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L7",
+   "desc": "old-client compatibility: legacy package order v200 still creates an order as authenticated",
+   "status": "PASS",
+   "detail": "00000000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\ntrue"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L8",
+   "desc": "role isolation: anon/service_role cannot quote/confirm; no API role reaches legal tables/record_checkout",
+   "status": "PASS",
+   "detail": "false,false,false,false,false,false,false"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L9",
+   "desc": "A6 production-body-tests.sql RAW against the CC1 migration (15 grouped cases)",
+   "status": "FAIL",
+   "detail": "psql:out/a6-sql-r2-adapted-src/production-body-tests.sql:9: ERROR:  duplicate key value violates unique constraint \"addon_package_catalog_pkey\"\nDETAIL:  Key (code)=(MST30) already exists.\n"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L10",
+   "desc": "status RPC exposes only the enabled version + hashes",
+   "status": "PASS",
+   "detail": "000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\nCC1-SYNTH-1"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L11",
+   "desc": "CC1 hardening: expired Auth session (not_after in the past) cannot quote",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L12",
+   "desc": "two concurrent confirms of one quote: one order, one receipt, both callers get the same receipt",
+   "status": "PASS",
+   "detail": "rids=['09e510bb-d2f2-410e-a55a-ebff5f6cd53a', '09e510bb-d2f2-410e-a55a-ebff5f6cd53a'] orders 1->2"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L13",
+   "desc": "policy registry immutable (hash rewrite refused)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L14",
+   "desc": "only one enabled policy at a time",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L15",
+   "desc": "rollback-before-use refuses once receipts exist (data-preserving)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L16",
+   "desc": "legitimate account deletion cascades the account's receipts/quotes; others untouched",
+   "status": "PASS",
+   "detail": "exit=0 left=0 "
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L17",
+   "desc": "disable (after use): status null, receipts kept, authenticated loses quote/confirm",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L18",
+   "desc": "after disable the legacy checkout path still works (clients fall back)",
+   "status": "PASS",
+   "detail": "00000000-0000-4000-8000-0000000000c2\n10000000-0000-4000-8000-0000000000c2\ntrue"
+  },
+  {
+   "scenario": "legal-forward",
+   "id": "L19",
+   "desc": "legacy checkout RPC bodies + ACL unchanged after disable",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "rollback_suite",
+   "id": "ERR",
+   "desc": "suite crashed",
+   "status": "FAIL",
+   "detail": "RuntimeError('evidence query failed: ERROR:  operator is not unique: text || \"char\"\\nLINE 4:  union all select \\'rel \\'||c.oid::regclass||\\' \\'||c.relkind||\\'...\\n                                                      ^\\nHINT:  Could not choose a best candidate operator. You might need to add explicit type casts.')"
+  }
+ ]
+}

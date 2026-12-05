@@ -1,0 +1,218 @@
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\staging\01-v129.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\staging\03-broker-acl-review.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\trial\staging\forward.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\cc1\04-truncate-epoch-guard.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\tools\trial-stubs.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('7a000000-0000-4000-8000-000000000001','new1@example.invalid'),('7a000000-0000-4000-8000-000000000002','  NEW2@Example.Invalid '),('7a000000-0000-4000-8000-000000000003','new2@example.invalid'),('7a000000-0000-4000-8000-000000000004','paid@example.invalid'),('7a000000-0000-4000-8000-000000000005','revoked@example.invalid'),('7a000000-0000-4000-8000-000000000006','mode@example.invalid'),('7a000000-0000-4000-8000-000000000007','auto@example.invalid'),('7a000000-0000-4000-8000-000000000008','admin@example.invalid'),('7a000000-0000-4000-8000-000000000009','race@example.invalid'),('7a000000-0000-4000-8000-000000000010','claimed@example.invalid'),('7a000000-0000-4000-8000-000000000011','catalog@example.invalid'),('7a000000-0000-4000-8000-000000000013','auto2@example.invalid'),('7a000000-0000-4000-8000-000000000012',null);
+SQL -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,grant_kind)
+ values ('7a000000-0000-4000-8000-000000000004','PAID1','invoice',10,10,1000,'paid');
+reset session_replication_role;
+insert into public.addon_package_revocations(user_id) values ('7a000000-0000-4000-8000-000000000005');
+insert into public.addon_usage_modes(user_id,mode) values ('7a000000-0000-4000-8000-000000000006','invoice');
+insert into public.addon_admins(user_id) values ('7a000000-0000-4000-8000-000000000008');
+insert into public.addon_trial_claims(user_id,email_normalized) values ('7a000000-0000-4000-8000-000000000010','old-claim@example.invalid');
+SQL -> exit 0
+$ psql <<SQL
+select pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()'));
+SQL -> exit 0
+CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); e text; v_mode text; expired timestamptz:=now()+interval '7 days';
+begin
+ if u is null then raise exception 'authentication_required'; end if;
+ select lower(btrim(email)) into e from auth.users where id=u;
+ if e is null or e='' then raise exception 'email_required'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));
+ perform pg_advisory_xact_lock(hashtextextended(u::text,0));
+ if exists(select 1 from public.addon_trial_email_registry where email_normalized=e)
+ then raise exception 'trial_email_already_used'; end if;
+ if exists(select 1 from public.addon_package_lots where user_id=u)
+ or exists(select 1 from public.addon_package_revocations where user_id=u)
+ then raise exception 'existing_package_account_not_eligible_for_trial'; end if;
+ if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')
+ or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')
+ then raise exception 'trial_catalog_package_missing'; end if;
+ insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);
+ insert into public.addon_package_lots
+  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values (u,'MST1','mst',1,1,0,now(),expired,'trial'),
+        (u,'T100','invoice',100,100,0,now(),expired,'trial');
+ insert into public.addon_usage_modes(user_id,mode) values(u,'mst')
+ on conflict(user_id) do nothing;
+ insert into public.addon_audit_logs(actor_id,target_user_id,action,details)
+ values(u,u,'trial_dual_started_v113',jsonb_build_object('mst_limit',1,'invoice_limit',100,'expires_at',expired));
+ select mode into strict v_mode from public.addon_usage_modes where user_id=u;
+ return jsonb_build_object('success',true,'mst_limit',1,'invoice_limit',100,
+  'expires_at',expired,'days',7,'mode',v_mode);
+end
+$function$
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+3d10432018228ecd91d798f385d18214
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); e text; v_mode text; expired timestamptz:=now()+interval '7 days';
+begin
+ if u is null then raise exception 'authentication_required'; end if;
+ select lower(btrim(email)) into e from auth.users where id=u;
+ if e is null or e='' then raise exception 'email_required'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));
+ perform pg_advisory_xact_lock(hashtextextended(u::text,0));
+ if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)
+ then raise exception 'trial_email_already_used'; end if;
+ if exists(select 1 from public.addon_package_lots where user_id=u)
+ or exists(select 1 from public.addon_package_revocations where user_id=u)
+ then raise exception 'existing_package_account_not_eligible_for_trial'; end if;
+ if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')
+ or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')
+ then raise exception 'trial_catalog_package_missing'; end if;
+ insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);
+ insert into public.addon_package_lots
+  (user_id,package_code,family,quantity,remaining,price_
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+e5388b8dedd16a22bc2d6b60025ae594
+cc1/09 built: preimage 3d10432018228ecd91d798f385d18214 postimage e5388b8dedd16a22bc2d6b60025ae594
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\staging\01-v129.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\staging\03-broker-acl-review.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\trial\staging\forward.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\cc1\04-truncate-epoch-guard.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\tools\trial-stubs.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('7a000000-0000-4000-8000-000000000001','new1@example.invalid'),('7a000000-0000-4000-8000-000000000002','  NEW2@Example.Invalid '),('7a000000-0000-4000-8000-000000000003','new2@example.invalid'),('7a000000-0000-4000-8000-000000000004','paid@example.invalid'),('7a000000-0000-4000-8000-000000000005','revoked@example.invalid'),('7a000000-0000-4000-8000-000000000006','mode@example.invalid'),('7a000000-0000-4000-8000-000000000007','auto@example.invalid'),('7a000000-0000-4000-8000-000000000008','admin@example.invalid'),('7a000000-0000-4000-8000-000000000009','race@example.invalid'),('7a000000-0000-4000-8000-000000000010','claimed@example.invalid'),('7a000000-0000-4000-8000-000000000011','catalog@example.invalid'),('7a000000-0000-4000-8000-000000000013','auto2@example.invalid'),('7a000000-0000-4000-8000-000000000012',null);
+SQL -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,grant_kind)
+ values ('7a000000-0000-4000-8000-000000000004','PAID1','invoice',10,10,1000,'paid');
+reset session_replication_role;
+insert into public.addon_package_revocations(user_id) values ('7a000000-0000-4000-8000-000000000005');
+insert into public.addon_usage_modes(user_id,mode) values ('7a000000-0000-4000-8000-000000000006','invoice');
+insert into public.addon_admins(user_id) values ('7a000000-0000-4000-8000-000000000008');
+insert into public.addon_trial_claims(user_id,email_normalized) values ('7a000000-0000-4000-8000-000000000010','old-claim@example.invalid');
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_trial_email_registry(email_normalized,first_user_id) values ('old-auto2@example.invalid','7a000000-0000-4000-8000-000000000013');
+SQL -> exit 0
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "7a000000-0000-4000-8000-000000000010", "role": "authenticated"}', true);
+select public.addon_start_dual_trial();
+rollback;
+commit;
+SQL -> exit 0
+{"sub": "7a000000-0000-4000-8000-000000000010", "role": "authenticated"}
+{"days": 7, "mode": "mst", "success": true, "mst_limit": 1, "expires_at": "2026-12-12T15:59:09.077778+07:00", "invoice_limit": 100}
+WARNING:  there is no transaction in progress
+### RESULT staging-trial-align TA0 PASS :: RAW staging: account with a Trial claim under another email gets a second Trial (drift reproduced) :: 1, "expires_at": "2026-12-12T15:59:09.077778+07:00", "invoice_limit": 100}
+WARNING:  there is no transaction in progress
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "7a000000-0000-4000-8000-000000000013", "role": "authenticated"}', true);
+select public.addon_start_dual_trial();
+rollback;
+commit;
+SQL -> exit 0
+{"sub": "7a000000-0000-4000-8000-000000000013", "role": "authenticated"}
+{"days": 7, "mode": "mst", "success": true, "mst_limit": 1, "expires_at": "2026-12-12T15:59:09.168247+07:00", "invoice_limit": 100}
+WARNING:  there is no transaction in progress
+### RESULT staging-trial-align TA1 PASS :: RAW staging: account already first_user_id in the registry (old email) gets a second Trial :: 1, "expires_at": "2026-12-12T15:59:09.168247+07:00", "invoice_limit": 100}
+WARNING:  there is no transaction in progress
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\cc1\09-staging-trial-eligibility-align.sql -> exit 0
+### RESULT staging-trial-align TA2 PASS :: cc1/09 applies; postimage md5 gate passed :: e5388b8dedd16a22bc2d6b60025ae594
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "7a000000-0000-4000-8000-000000000010", "role": "authenticated"}', true);
+select public.addon_start_dual_trial();
+commit;
+SQL -> exit 3
+{"sub": "7a000000-0000-4000-8000-000000000010", "role": "authenticated"}
+ERROR:  trial_email_already_used
+CONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE
+### RESULT staging-trial-align TA3 PASS :: after cc1/09: claim under another email refused (trial_email_already_used, as production) :: nticated"}
+ERROR:  trial_email_already_used
+CONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "7a000000-0000-4000-8000-000000000013", "role": "authenticated"}', true);
+select public.addon_start_dual_trial();
+commit;
+SQL -> exit 3
+{"sub": "7a000000-0000-4000-8000-000000000013", "role": "authenticated"}
+ERROR:  trial_email_already_used
+CONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE
+### RESULT staging-trial-align TA4 PASS :: after cc1/09: registry first_user_id under another email refused :: nticated"}
+ERROR:  trial_email_already_used
+CONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "7a000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+select public.addon_start_dual_trial()->>'success';
+commit;
+SQL -> exit 0
+{"sub": "7a000000-0000-4000-8000-000000000001", "role": "authenticated"}
+true
+### RESULT staging-trial-align TA5 PASS :: control: brand-new account still gets the Trial :: {"sub": "7a000000-0000-4000-8000-000000000001", "role": "authenticated"}
+true
+$ psql <<SQL
+select string_agg(package_code||':'||quantity||':'||grant_kind,',' order by package_code) from public.addon_package_lots where user_id='7a000000-0000-4000-8000-000000000001';
+SQL -> exit 0
+MST1:1:trial,T100:100:trial
+### RESULT staging-trial-align TA6 PASS :: control: Trial grant unchanged (1 MST + 100 invoices, trial) :: MST1:1:trial,T100:100:trial
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "7a000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+select public.addon_start_dual_trial();
+commit;
+SQL -> exit 3
+{"sub": "7a000000-0000-4000-8000-000000000001", "role": "authenticated"}
+ERROR:  trial_email_already_used
+CONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE
+### RESULT staging-trial-align TA7 PASS :: control: same account second attempt refused :: nticated"}
+ERROR:  trial_email_already_used
+CONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE
+$ psql <<SQL
+select string_agg(r||':'||has_function_privilege(r,'public.addon_start_dual_trial()','execute'),',') from unnest(array['anon','authenticated','service_role']) r;
+SQL -> exit 0
+anon:false,authenticated:true,service_role:true
+### RESULT staging-trial-align TA8 PASS :: ACL preserved (anon false, authenticated/service_role true) :: anon:false,authenticated:true,service_role:true
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\cc1\09-staging-trial-eligibility-align-rollback.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+3d10432018228ecd91d798f385d18214
+### RESULT staging-trial-align TA9 PASS :: rollback restores the exact reviewed staging Trial md5 :: 3d10432018228ecd91d798f385d18214
+$ psql <<SQL
+\i G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/09-staging-trial-eligibility-align-rollback.sql
+SQL -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/09-staging-trial-eligibility-align-rollback.sql:10: ERROR:  CC1 09 rollback_preimage: unexpected public.addon_start_dual_trial() definition
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+### RESULT staging-trial-align TA10 PASS :: second rollback refused by its preimage gate :: age: unexpected public.addon_start_dual_trial() definition
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+TOTAL 11/11 PASS

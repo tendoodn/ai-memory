@@ -1,0 +1,141 @@
+runtime: postgres (PostgreSQL) 17.11; bundle=bundle-r4; fixture=fixture; started 2026-12-05T15:51:55+0700
+
+================ SCENARIO production-truncate-ops-sequence ================
+$ psql <<SQL
+create database cc1_production;
+SQL -> exit 0
+$ psql -f fixture\production-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+insert into public.autotax_tendoo_identity_v1(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f bundle-r4\cc1\06-vault-truncate-restriction.sql -> exit 0
+### RESULT production-truncate-ops-sequence Q1 PASS :: cc1/06-vault-truncate-restriction.sql applies :: exit=0 
+$ psql -f bundle-r4\cc1\06-vault-truncate-restriction-rollback.sql -> exit 0
+### RESULT production-truncate-ops-sequence Q2 PASS :: cc1/06-vault-truncate-restriction-rollback.sql applies :: exit=0 
+$ psql -f bundle-r4\production\02-v2-and-fence-atomic.sql -> exit 0
+### RESULT production-truncate-ops-sequence Q3 PASS :: production/02-v2-and-fence-atomic.sql applies :: exit=0 
+$ psql -f bundle-r4\production\03-broker-acl-review.sql -> exit 0
+### RESULT production-truncate-ops-sequence Q3 PASS :: production/03-broker-acl-review.sql applies :: exit=0 
+$ psql -f bundle-r4\trial\production\forward.sql -> exit 0
+### RESULT production-truncate-ops-sequence Q3 PASS :: trial/production/forward.sql applies :: exit=0 
+$ psql -f bundle-r4\cc1\04-truncate-epoch-guard.sql -> exit 0
+### RESULT production-truncate-ops-sequence Q4 PASS :: cc1/04-truncate-epoch-guard.sql applies :: exit=0 
+$ psql -f bundle-r4\cc1\06-vault-truncate-restriction.sql -> exit 0
+### RESULT production-truncate-ops-sequence Q5 PASS :: cc1/06-vault-truncate-restriction.sql applies :: exit=0 
+$ psql <<SQL
+\set ON_ERROR_STOP on
+set statement_timeout = '8s';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}', true);
+select (public.autotax_vault_replace_v2(s, jsonb_build_array(
+        jsonb_build_object('mst','1234567890','iv','QUFBQUFBQUFBQUFB','ciphertext','Q0lQSEVSVEVYVF9GSVhUVVJFXzAy','identity_iv','QUFBQUFBQUFBQUFB','identity_ciphertext','Q0lQSEVSVEVYVF9GSVhUVVJFXzAy'),
+        jsonb_build_object('mst','1234567893','iv','QUFBQUFBQUFBQUFB','ciphertext','Q0lQSEVSVEVYVF9GSVhUVVJFXzAy')), false))->>'epoch'
+        from (select public.autotax_vault_snapshot_v2() s) x;
+commit;
+SQL -> exit 0
+{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}
+2
+### RESULT production-truncate-ops-sequence Q6 PASS :: V2 owner upgrade works after the sequence (epoch 1->2) :: {"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}
+2
+$ psql <<SQL
+\set ON_ERROR_STOP on
+set statement_timeout = '8s';
+begin;
+set local role service_role;
+select set_config('request.jwt.claims', '', true);
+truncate public.addon_mst_password_v118;
+commit;
+SQL -> exit 3
+ERROR:  permission denied for table addon_mst_password_v118
+### RESULT production-truncate-ops-sequence Q7 PASS :: service_role TRUNCATE refused :: exit=3 ERROR:  permission denied for table addon_mst_password_v118
+$ psql <<SQL
+truncate public.addon_profiles cascade;
+SQL -> exit 3
+ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN
+DETAIL:  public.addon_profiles
+CONTEXT:  PL/pgSQL function autotax_private.guard_mst_vault_truncate_v1() line 3 at RAISE
+### RESULT production-truncate-ops-sequence Q8 PASS :: owner TRUNCATE refused :: exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN
+$ psql <<SQL
+delete from auth.users where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+SQL -> exit 0
+### RESULT production-truncate-ops-sequence Q9 PASS :: account deletion still cascades :: 
+
+================ SCENARIO staging-truncate-ops-sequence ================
+$ psql <<SQL
+create database cc1_staging;
+SQL -> exit 0
+$ psql -f fixture\staging-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f bundle-r4\cc1\06-vault-truncate-restriction.sql -> exit 0
+### RESULT staging-truncate-ops-sequence Q1 PASS :: cc1/06-vault-truncate-restriction.sql applies :: exit=0 
+$ psql -f bundle-r4\cc1\06-vault-truncate-restriction-rollback.sql -> exit 0
+### RESULT staging-truncate-ops-sequence Q2 PASS :: cc1/06-vault-truncate-restriction-rollback.sql applies :: exit=0 
+$ psql -f bundle-r4\staging\01-v129.sql -> exit 0
+### RESULT staging-truncate-ops-sequence Q3 PASS :: staging/01-v129.sql applies :: exit=0 
+$ psql -f bundle-r4\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+### RESULT staging-truncate-ops-sequence Q3 PASS :: upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies :: exit=0 
+$ psql -f bundle-r4\staging\03-broker-acl-review.sql -> exit 0
+### RESULT staging-truncate-ops-sequence Q3 PASS :: staging/03-broker-acl-review.sql applies :: exit=0 
+$ psql -f bundle-r4\trial\staging\forward.sql -> exit 0
+### RESULT staging-truncate-ops-sequence Q3 PASS :: trial/staging/forward.sql applies :: exit=0 
+$ psql -f bundle-r4\cc1\04-truncate-epoch-guard.sql -> exit 0
+### RESULT staging-truncate-ops-sequence Q4 PASS :: cc1/04-truncate-epoch-guard.sql applies :: exit=0 
+$ psql -f bundle-r4\cc1\06-vault-truncate-restriction.sql -> exit 0
+### RESULT staging-truncate-ops-sequence Q5 PASS :: cc1/06-vault-truncate-restriction.sql applies :: exit=0 
+$ psql <<SQL
+\set ON_ERROR_STOP on
+set statement_timeout = '8s';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}', true);
+select (public.autotax_vault_replace_v2(s, jsonb_build_array(
+        jsonb_build_object('mst','1234567890','iv','QUFBQUFBQUFBQUFB','ciphertext','Q0lQSEVSVEVYVF9GSVhUVVJFXzAy'),
+        jsonb_build_object('mst','1234567893','iv','QUFBQUFBQUFBQUFB','ciphertext','Q0lQSEVSVEVYVF9GSVhUVVJFXzAy')), false))->>'epoch'
+        from (select public.autotax_vault_snapshot_v2() s) x;
+commit;
+SQL -> exit 0
+{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}
+2
+### RESULT staging-truncate-ops-sequence Q6 PASS :: V2 owner upgrade works after the sequence (epoch 1->2) :: {"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}
+2
+$ psql <<SQL
+\set ON_ERROR_STOP on
+set statement_timeout = '8s';
+begin;
+set local role service_role;
+select set_config('request.jwt.claims', '', true);
+truncate public.addon_mst_password_v118;
+commit;
+SQL -> exit 3
+ERROR:  permission denied for table addon_mst_password_v118
+### RESULT staging-truncate-ops-sequence Q7 PASS :: service_role TRUNCATE refused :: exit=3 ERROR:  permission denied for table addon_mst_password_v118
+$ psql <<SQL
+truncate public.addon_profiles cascade;
+SQL -> exit 3
+ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN
+DETAIL:  public.addon_profiles
+CONTEXT:  PL/pgSQL function autotax_private.guard_mst_vault_truncate_v1() line 3 at RAISE
+### RESULT staging-truncate-ops-sequence Q8 PASS :: owner TRUNCATE refused :: exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN
+$ psql <<SQL
+delete from auth.users where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+SQL -> exit 0
+### RESULT staging-truncate-ops-sequence Q9 PASS :: account deletion still cascades :: 
+TOTAL PASS=23 FAIL=0

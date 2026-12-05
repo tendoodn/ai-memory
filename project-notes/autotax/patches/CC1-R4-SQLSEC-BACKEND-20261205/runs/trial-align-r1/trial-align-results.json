@@ -1,0 +1,79 @@
+[
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA0",
+  "desc": "RAW staging: account with a Trial claim under another email gets a second Trial (drift reproduced)",
+  "status": "PASS",
+  "detail": "1, \"expires_at\": \"2026-12-12T15:59:09.077778+07:00\", \"invoice_limit\": 100}\nWARNING:  there is no transaction in progress"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA1",
+  "desc": "RAW staging: account already first_user_id in the registry (old email) gets a second Trial",
+  "status": "PASS",
+  "detail": "1, \"expires_at\": \"2026-12-12T15:59:09.168247+07:00\", \"invoice_limit\": 100}\nWARNING:  there is no transaction in progress"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA2",
+  "desc": "cc1/09 applies; postimage md5 gate passed",
+  "status": "PASS",
+  "detail": "e5388b8dedd16a22bc2d6b60025ae594"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA3",
+  "desc": "after cc1/09: claim under another email refused (trial_email_already_used, as production)",
+  "status": "PASS",
+  "detail": "nticated\"}\nERROR:  trial_email_already_used\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA4",
+  "desc": "after cc1/09: registry first_user_id under another email refused",
+  "status": "PASS",
+  "detail": "nticated\"}\nERROR:  trial_email_already_used\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA5",
+  "desc": "control: brand-new account still gets the Trial",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000001\", \"role\": \"authenticated\"}\ntrue"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA6",
+  "desc": "control: Trial grant unchanged (1 MST + 100 invoices, trial)",
+  "status": "PASS",
+  "detail": "MST1:1:trial,T100:100:trial"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA7",
+  "desc": "control: same account second attempt refused",
+  "status": "PASS",
+  "detail": "nticated\"}\nERROR:  trial_email_already_used\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA8",
+  "desc": "ACL preserved (anon false, authenticated/service_role true)",
+  "status": "PASS",
+  "detail": "anon:false,authenticated:true,service_role:true"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA9",
+  "desc": "rollback restores the exact reviewed staging Trial md5",
+  "status": "PASS",
+  "detail": "3d10432018228ecd91d798f385d18214"
+ },
+ {
+  "scenario": "staging-trial-align",
+  "id": "TA10",
+  "desc": "second rollback refused by its preimage gate",
+  "status": "PASS",
+  "detail": "age: unexpected public.addon_start_dual_trial() definition\nCONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE"
+ }
+]

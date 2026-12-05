@@ -1,0 +1,34 @@
+diff --git "a/G:\\AutoTax\\work\\cc1-pg17\\bundle-cc1r\\cc1\\05-vault-ceremony-store.sql" "b/G:\\AutoTax\\work\\cc1-pg17\\bundle-r4\\cc1\\05-vault-ceremony-store.sql"
+index af352ca75..b100dca83 100644
+--- "a/G:\\AutoTax\\work\\cc1-pg17\\bundle-cc1r\\cc1\\05-vault-ceremony-store.sql"
++++ "b/G:\\AutoTax\\work\\cc1-pg17\\bundle-r4\\cc1\\05-vault-ceremony-store.sql"
+@@ -7,6 +7,9 @@
+ -- consumeAuthorized deletes the ticket, rechecks live Auth + epoch + broker challenge and CAS-updates the
+ -- authenticator counter in ONE transaction under the same per-owner advisory lock used by the V2 writer and
+ -- the broker ('mst-vault:'||owner).
++-- r2 (CC1 r4 bundle): adds op burn [ticket, owner] = failed-ticket consumption. The issuer must call it whenever
++-- assertion verification or its own counter check refuses, so a refused ticket cannot be retried until expiry
++-- (CC1 IT5b / CW1 "burn ticket on issuer failure"). Owner-scoped, idempotent, same per-owner lock.
+ --
+ -- No enrollment API is created: credential provisioning ("independently-approved") stays a separately
+ -- reviewed path (A8/CW1). No PIN design (A4). Apply only after 02/03 (+ cc1/04) on a target that has the
+@@ -151,6 +154,19 @@ begin
+       'credentials', v_t.credentials);
+   end if;
+ 
++  -- ---------- burn: failed-ticket consumption (r2) ----------
++  if p_op = 'burn' then
++    if jsonb_array_length(p_args) <> 2 or jsonb_typeof(a) <> 'string' or (a #>> '{}') !~* uuid_re
++       or jsonb_typeof(p_args -> 1) <> 'string' or (p_args ->> 1) !~* uuid_re then
++      return 'false'::jsonb;
++    end if;
++    v_owner := (p_args ->> 1)::uuid;
++    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mst-vault:' || v_owner::text, 0));
++    delete from autotax_private.mst_vault_ceremony_tickets_v1
++      where ticket_id = (a #>> '{}')::uuid and user_id = v_owner;
++    return to_jsonb(found);
++  end if;
++
+   -- ---------- binding-scoped ops: parse and validate the six-field tuple ----------
+   if p_op not in ('pendingBinding', 'issue', 'consumeAuthorized') or jsonb_array_length(p_args) <> 1
+      or jsonb_typeof(a) <> 'object' then

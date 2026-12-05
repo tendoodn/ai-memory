@@ -1,0 +1,502 @@
+{
+ "runtime": "postgres (PostgreSQL) 17.11",
+ "results": [
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O0",
+   "desc": "preimage matches A8 live read: service_role holds TRUNCATE on every vault table",
+   "status": "PASS",
+   "detail": "true,true,true"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O0b",
+   "desc": "preimage gap: service_role TRUNCATE of v118 succeeds today (rolled back)",
+   "status": "PASS",
+   "detail": "WARNING:  there is no transaction in progress"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O1",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O2",
+   "desc": "cc1/06-vault-truncate-restriction.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:bundle-r4/cc1/06-vault-truncate-restriction.sql:33: ERROR:  CC1 06 preimage: operational TRUNCATE guard already present"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O3",
+   "desc": "service_role TRUNCATE addon_mst_password_v118 refused (privilege layer)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_mst_password_v118"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O4",
+   "desc": "service_role TRUNCATE addon_profiles CASCADE refused (privilege layer)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_profiles"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O5",
+   "desc": "service_role TRUNCATE autotax_tendoo_identity_v1 refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table autotax_tendoo_identity_v1"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O6",
+   "desc": "table owner TRUNCATE v118 refused (trigger layer)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O7",
+   "desc": "owner TRUNCATE auth.users CASCADE refused when it reaches vault tables",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O8",
+   "desc": "row counts unchanged after refused TRUNCATEs",
+   "status": "PASS",
+   "detail": "4/3/3"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O9",
+   "desc": "service_role cannot SET session_replication_role=replica (no trigger bypass)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied to set parameter \"session_replication_role\""
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O10",
+   "desc": "service_role cannot DISABLE the guard trigger (not table owner)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  must be owner of table addon_mst_password_v118"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O11",
+   "desc": "row-level semantics unchanged: same service_role row DELETE outcome before/after (rolled back)",
+   "status": "PASS",
+   "detail": "pre=0 post=0"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O12",
+   "desc": "legitimate account deletion (auth.users row DELETE) still cascades profile + vault rows",
+   "status": "PASS",
+   "detail": "exit=0 left=0 "
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O13",
+   "desc": "cc1/06-vault-truncate-restriction-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O14",
+   "desc": "after rollback service_role TRUNCATE stays refused (narrowed ACL retained, F3)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_mst_password_v118"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O15",
+   "desc": "after rollback owner TRUNCATE works again (proves the trigger was the owner-level control)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O16",
+   "desc": "rollback inventory = preimage except the intentionally narrowed vault-table ACL lines",
+   "status": "PASS",
+   "detail": "missing=['rel addon_mst_password_v118 authenticated=arwd/postgres,postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres', 'rel addon_profiles authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres', 'rel autotax_tendoo_identity_v1 authenticated=arwd/postgres,postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres'] extra=['rel addon_mst_password_v118 authenticated=arwd/postgres,postgres=arwdDxtm/postgres,service_role=arwdxtm/postgres', 'rel addon_profiles authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=arwdxtm/postgres', 'rel autotax_tendoo_id"
+  },
+  {
+   "scenario": "production-truncate-ops",
+   "id": "O17",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-chain",
+   "id": "K1",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-truncate-ops-chain",
+   "id": "K2",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:bundle-r4/production/02-v2-and-fence-atomic.sql:48: ERROR:  Unexpected legacy trigger"
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "F",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "R0",
+   "desc": "RAW original v128: concurrent v129 revoke of 1234567893 is silently re-granted (stale-list RED reproduced)",
+   "status": "PASS",
+   "detail": "state=1234567890=true,1234567891=true,1234567893=true v128=-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\ntrue"
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "R1",
+   "desc": "cc1/07-v128-owner-lock.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "R2",
+   "desc": "with cc1/07 owner-lock: revoke preserved (1234567893=false) and the new grant applied",
+   "status": "PASS",
+   "detail": "state=1234567890=true,1234567891=true,1234567893=false v128=-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\ntrue"
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "R3",
+   "desc": "account isolation: B's decision unaffected by A's lock/state",
+   "status": "PASS",
+   "detail": "{\"sub\": \"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\", \"role\": \"authenticated\"}\ntrue"
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "R4",
+   "desc": "cc1/07-v128-owner-lock-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-race",
+   "id": "R5",
+   "desc": "cc1/07 rollback restores the exact v128 preimage fingerprint fd05b501",
+   "status": "PASS",
+   "detail": "fd05b5018fb98cb405320f762ad9d1e8"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O0",
+   "desc": "preimage matches A8 live read: service_role holds TRUNCATE on every vault table",
+   "status": "PASS",
+   "detail": "true,true"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O0b",
+   "desc": "preimage gap: service_role TRUNCATE of v118 succeeds today (rolled back)",
+   "status": "PASS",
+   "detail": "WARNING:  there is no transaction in progress"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O1",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O2",
+   "desc": "cc1/06-vault-truncate-restriction.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:bundle-r4/cc1/06-vault-truncate-restriction.sql:33: ERROR:  CC1 06 preimage: operational TRUNCATE guard already present"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O3",
+   "desc": "service_role TRUNCATE addon_mst_password_v118 refused (privilege layer)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_mst_password_v118"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O4",
+   "desc": "service_role TRUNCATE addon_profiles CASCADE refused (privilege layer)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_profiles"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O6",
+   "desc": "table owner TRUNCATE v118 refused (trigger layer)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O7",
+   "desc": "owner TRUNCATE auth.users CASCADE refused when it reaches vault tables",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O8",
+   "desc": "row counts unchanged after refused TRUNCATEs",
+   "status": "PASS",
+   "detail": "4/3/3"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O9",
+   "desc": "service_role cannot SET session_replication_role=replica (no trigger bypass)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied to set parameter \"session_replication_role\""
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O10",
+   "desc": "service_role cannot DISABLE the guard trigger (not table owner)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  must be owner of table addon_mst_password_v118"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O11",
+   "desc": "row-level semantics unchanged: same service_role row DELETE outcome before/after (rolled back)",
+   "status": "PASS",
+   "detail": "pre=0 post=0"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O12",
+   "desc": "legitimate account deletion (auth.users row DELETE) still cascades profile + vault rows",
+   "status": "PASS",
+   "detail": "exit=0 left=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O13",
+   "desc": "cc1/06-vault-truncate-restriction-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O14",
+   "desc": "after rollback service_role TRUNCATE stays refused (narrowed ACL retained, F3)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_mst_password_v118"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O15",
+   "desc": "after rollback owner TRUNCATE works again (proves the trigger was the owner-level control)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O16",
+   "desc": "rollback inventory = preimage except the intentionally narrowed vault-table ACL lines",
+   "status": "PASS",
+   "detail": "missing=['rel addon_mst_password_v118 authenticated=arwd/postgres,postgres=arwdDxtm/postgres,service_role=arwdDxt/postgres', 'rel addon_profiles authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=arwdDxt/postgres'] extra=['rel addon_mst_password_v118 authenticated=arwd/postgres,postgres=arwdDxtm/postgres,service_role=arwdxt/postgres', 'rel addon_profiles authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=arwdxt/postgres']"
+  },
+  {
+   "scenario": "staging-truncate-ops",
+   "id": "O17",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K1",
+   "desc": "cc1/06-vault-truncate-restriction.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K2",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K2",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K2",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K2",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K2",
+   "desc": "cc1/04-truncate-epoch-guard.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K3",
+   "desc": "V2 owner upgrade works with both guards present (epoch 1->2)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K4",
+   "desc": "service_role TRUNCATE refused with both layers",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for table addon_mst_password_v118"
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K5",
+   "desc": "cc1/04-truncate-epoch-guard-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K6",
+   "desc": "cc1/04 rollback leaves cc1/06 enforcing (owner TRUNCATE still refused)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K7",
+   "desc": "cc1/06-vault-truncate-restriction-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K8",
+   "desc": "cc1/04-truncate-epoch-guard.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-truncate-ops-chain",
+   "id": "K9",
+   "desc": "account deletion of an upgraded account still cascades",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "F",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "R0",
+   "desc": "RAW original v128: concurrent v129 revoke of 1234567893 is silently re-granted (stale-list RED reproduced)",
+   "status": "PASS",
+   "detail": "state=1234567890=true,1234567891=true,1234567893=true v128=-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\ntrue"
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "R1",
+   "desc": "cc1/07-v128-owner-lock.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "R2",
+   "desc": "with cc1/07 owner-lock: revoke preserved (1234567893=false) and the new grant applied",
+   "status": "PASS",
+   "detail": "state=1234567890=true,1234567891=true,1234567893=false v128=-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\ntrue"
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "R3",
+   "desc": "account isolation: B's decision unaffected by A's lock/state",
+   "status": "PASS",
+   "detail": "{\"sub\": \"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\", \"role\": \"authenticated\"}\ntrue"
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "R4",
+   "desc": "cc1/07-v128-owner-lock-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-race",
+   "id": "R5",
+   "desc": "cc1/07 rollback restores the exact v128 preimage fingerprint fd05b501",
+   "status": "PASS",
+   "detail": "fd05b5018fb98cb405320f762ad9d1e8"
+  }
+ ]
+}

@@ -1,0 +1,1606 @@
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store.sql:42: ERROR:  CC1_CEREMONY_PREIMAGE: ceremony store already present
+CONTEXT:  PL/pgSQL function inline_code_block line 14 at RAISE
+### RESULT production-ceremony C0 PASS :: forward refuses a second apply (preimage guard) :: psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store.sql:42: ERROR:  CC1_CEREMONY_PREIMAGE: ceremony store already present
+CONTEXT:  PL/pgSQL function inline_code_block line 14 at RAISE
+$ psql <<SQL
+select string_agg(r||':'||has_function_privilege(r,'public.autotax_vault_ceremony_v1(text,jsonb)','execute'),',') from unnest(array['anon','authenticated','service_role','autotax_vault_broker','autotax_vault_ceremony']) r;
+SQL -> exit 0
+anon:false,authenticated:false,service_role:false,autotax_vault_broker:false,autotax_vault_ceremony:true
+### RESULT production-ceremony C1 PASS :: only autotax_vault_ceremony may execute the store RPC :: anon:false,authenticated:false,service_role:false,autotax_vault_broker:false,autotax_vault_ceremony:true
+$ psql <<SQL
+set role autotax_vault_ceremony; select count(*) from autotax_private.mst_vault_ceremony_tickets_v1;
+SQL -> exit 3
+ERROR:  permission denied for schema autotax_private
+LINE 1: select count(*) from autotax_private.mst_vault_ceremony_tick...
+                             ^
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_broker_v1('check',null,null,1,'{}');
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_broker_v1
+### RESULT production-ceremony C2 PASS :: ceremony role has no direct table access and cannot call the broker :: ERROR:  permission denied for schema autotax_private
+LINE 1: select count(*) from autotax_private.mst_vault_ceremony_tick...
+                             ^ | ERROR:  permission denied for function autotax_vault_broker_v1
+$ psql <<SQL
+set role authenticator; set role autotax_vault_ceremony; select current_user;
+SQL -> exit 0
+autotax_vault_ceremony
+$ psql <<SQL
+select r.rolcanlogin||'|'||r.rolinherit||'|'||r.rolbypassrls||'|'||m.inherit_option||'|'||m.set_option from pg_roles r join pg_auth_members m on m.roleid=r.oid and m.member='authenticator'::regrole where r.rolname='autotax_vault_ceremony';
+SQL -> exit 0
+false|false|false|false|true
+### RESULT production-ceremony C3 PASS :: authenticator can SET ROLE to the NOLOGIN/NOINHERIT ceremony role (no inherit) :: autotax_vault_ceremony false|false|false|false|true
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "12e56289-096e-4c12-9833-e97508ef615c", "purpose": "enroll", "public_key": "S7DofGtDA5etsCVa2ldkdoOr0IxPkTk7T+ot8j5h8CGKrSwUkQFXRwu1KqfSxMuf+k7RH69TpVucO8fJ2FXY2ggT8rDaFBfZEsh0QJiV5gh/3+BRBNgSfu5YQAdGNpFDAipsrGCNJirgPoime5GKk6X5i7E56DTkOcSOLJQ65kArKPJT5Psx/PlAf5RdNgs6Ef6ikegJgBL5NC53WUO+QbE+AG9JNLt+Qw7juIa/357/qPfljsxdz8CVTXOwd8ZlqaiSEKHAwjeGwXXHoT4066JkcT6Mr5YHO+RqK/pe8D2ZR0ZZ0bmWB2tE79S4Yt55Amb3PlKL+CB6AQops0tdSZcHWtes61VbBT+X+dZxx5WD+LOD2sP2pyLLCrbjEwzRlKv43tfz", "nonce_hash": "cfdbf29601c6be14e0385797868b4cb9facdfda17185a376accb3bb8e76f677e"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+{"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "12e56289-096e-4c12-9833-e97508ef615c", "expiresAt": 1796460938100, "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}
+$ psql <<SQL
+select floor(extract(epoch from expires_at)*1000)::bigint from autotax_private.mst_vault_challenges_v1 where challenge_id='12e56289-096e-4c12-9833-e97508ef615c';
+SQL -> exit 0
+1796460938100
+### RESULT production-ceremony C4 PASS :: pendingBinding returns the exact tuple + broker challenge expiry (ms) :: {'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'enroll', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '12e56289-096e-4c12-9833-e97508ef615c', 'expiresAt': 1796460938100, 'publicKeyHash': '717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b'}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "0000000000000000000000000000000000000000000000000000000000000000"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 2, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000b", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "37635135-eb4b-461f-8d9c-ce940c1ee010", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": "1", "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "x", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b", "extra": 1}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "0000000000000000000000000000000000000000000000000000000000000000"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 2, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000b", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "37635135-eb4b-461f-8d9c-ce940c1ee010", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": "1", "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "x", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b", "extra": 1}]'::jsonb);
+SQL -> exit 0
+null
+### RESULT production-ceremony C5 PASS :: pendingBinding returns null for any mismatched/forged field :: [None, None, None, None, None, None, None, None]
+$ psql <<SQL
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000f1','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000f1',1,'{"id": "77cf658c-b724-464b-a78e-b638096185dc", "purpose": "enroll", "public_key": "1bl9QaO4DvIx+B50AeHW8GZf3VNw4UATkmEtGpUMH5P8q7pi8xAL+J3SppiFN6Icb6/xN4pHFAn5WKMTHB99fRLZdjv9wFlmIk+PaogMxp5kzbNra/mS4aZVbTn5qct8Z+f6VhM6E2u+6UPMQC2BqsemffPGRN3MzZcbtiJzqZsmBh+0PmieBF2Dc13PC6+f3gpTc2eShlxj+FrLvBtCqeqyckw5pPSJ4/7Pxyk2clwE0o8wiifHuAjTn7DY9+PRTbNTf9X/eM2PwjMFT6OVXTsDPtYCj/a9pKG6tV/pXdXR/vitmrru+G1DRBwwuzI5ACDklkCrbIEm7Ikr1NQWui282tLa5bJJxTNhJBExn7R006K5+L8n3dhWYs/XUYdmRvrUUODv", "nonce_hash": "2278e7e98313705cf17f449e4295fbb7397fcec7463557437c6ac878ba31541d"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+update auth.sessions set aal='aal1' where id='ce5e5510-0000-4000-8000-0000000000f1';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "77cf658c-b724-464b-a78e-b638096185dc", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f1", "epoch": 1, "purpose": "enroll", "publicKeyHash": "2bd5e6ef9e349c218729455d32e2d420b94e74a0ae6b9ac74e6310af7e83b52f"}]'::jsonb);
+SQL -> exit 0
+null
+### RESULT production-ceremony C6 PASS :: pendingBinding null once the session is no longer AAL2 :: 
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA1',decode('b7faf729f93f558f8b459250f7b3a7891868ac94719d6a3ae0acc2e5fa58f91cb84abaf2f627b9f7b6388487babb650560324d99ef9bd8f06fc244b139134405c02b9261f441bdd08862b88dce','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA2multi',decode('1923399890938cc1169cd480eee5752afa8d7b2abdd68b11fa63afe1ba7a46e157073d56c8a0150e620723c926a02ade1aa9b33a5012b46f3ccfb1ea95ec57f55cc02d3ab323fba54ca1043948','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'multiDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA3backed',decode('e74ae96b408c909c305da4e9a563a4652ed38124baa72a0702e5514eabd44c8f2b85bc827d2c88b3694d5bbe2da2c844c4a0e2b355d633a0971084514638f3e171e5b9cf8a1955517eaf527a1b','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',true,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA4inactive',decode('c11ea4c481fd364a21f140fec47b0988703872e43623dc1914ebaa684dde318a9e157072de50510db2d62a749b532f3161fdad8ad08a6095051bf0f57cb8c6aef85dca56ee58618b65df8f2f79','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,false,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA5unapproved',decode('56ede0c85c06eecabeece37bf21011799acbb4aa40cb3bb71f09f9365fbf8c9071195c6587e0fc9f2b4284cd358e50a8eef8fd560d50aff489274abf6818e6ab35aef488e2866171eadc8800d2','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','unapproved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000b','credB1',decode('a9cd7d5edeedfb80b37b6c36b3f9d8ddae85ae1ae2e0b13bd41bca61cb4869f9a7e762a209a78f3cbae4c96b9f36025892b8ab7046fb8f8877a79bd39702c34c298e9acc55c6a4d2245f1b5759','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('trustedCredentials', '["ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+[{"id": "credA1", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": false, "revision": 1, "deviceType": "singleDevice", "enrollmentTrust": "independently-approved"}, {"id": "credA2multi", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": false, "revision": 1, "deviceType": "multiDevice", "enrollmentTrust": "independently-approved"}, {"id": "credA3backed", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": true, "revision": 1, "deviceType": "singleDevice", "enrollmentTrust": "independently-approved"}, {"id": "credA5unapproved", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": false, "revision": 1, "deviceType": "singleDevice", "enrollmentTrust": "unapproved"}]
+### RESULT production-ceremony C7 PASS :: trustedCredentials: owner's active rows only, full eligibility fields, no key material :: [{'id': 'credA1', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'singleDevice', 'enrollmentTrust': 'independently-approved'}, {'id': 'credA2multi', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'multiDevice', 'enrollmentTrust': 'independe
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('credential', '["ce000000-0000-4000-8000-00000000000a", "credA1"]'::jsonb);
+SQL -> exit 0
+{"id": "credA1", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": false, "revision": 1, "deviceType": "singleDevice", "transports": ["internal"], "userHandle": "Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA", "cosePublicKey": "t_r3Kfk_VY-LRZJQ97OniRhorJRxnWo64KzC5fpY-Ry4Srry9ie597Y4hIe6u2UFYDJNme-b2PBvwkSxORNEBcArkmH0Qb3QiGK4jc4", "enrollmentTrust": "independently-approved"}
+$ psql <<SQL
+select encode(cose_public_key,'hex') from autotax_private.mst_vault_device_credentials_v1 where credential_id='credA1';
+SQL -> exit 0
+b7faf729f93f558f8b459250f7b3a7891868ac94719d6a3ae0acc2e5fa58f91cb84abaf2f627b9f7b6388487babb650560324d99ef9bd8f06fc244b139134405c02b9261f441bdd08862b88dce
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('credential', '["ce000000-0000-4000-8000-00000000000a", "credB1"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('credential', '["ce000000-0000-4000-8000-00000000000a", "no/such"]'::jsonb);
+SQL -> exit 0
+null
+### RESULT production-ceremony C8 PASS :: credential returns Base64url COSE key (round-trips) + userHandle; foreign id -> null :: {'id': 'credA1', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'singleDevice', 'transports': ['internal'], 'userHandle': 'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA', 'cosePublicKey': 't_r3Kfk_VY-LRZJQ97OniRhorJRxnWo64KzC5fpY-Ry4Srry9ie597Y4hIe6u2UFYDJNme-b2PBvwkSxORNEBcArkmH0Qb3QiGK4jc4', 'enrollmentTrust': 'indepen
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "47444467-319e-470e-b29a-02f2012b6e9f", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "tA2w1ItCUL215jImfiBg32GS3_rKK3fNQt-kBCGMgek", "expiresAt": 1796460881340, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["47444467-319e-470e-b29a-02f2012b6e9f"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "12e56289-096e-4c12-9833-e97508ef615c", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "tA2w1ItCUL215jImfiBg32GS3_rKK3fNQt-kBCGMgek", "expiresAt": 1796460881340, "credentials": [{"id": "credA1", "revision": 1}]}
+### RESULT production-ceremony C9 PASS :: issue binds a ticket; read returns binding/challenge/expiresAt/credentials :: {'binding': {'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'enroll', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '12e56289-096e-4c12-9833-e97508ef615c', 'publicKeyHash': '717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b'}, 'challenge': 'tA2w1ItCUL215jImfiBg32GS3_rKK3fNQt-kBCGMgek', 'expiresAt': 1796460881340, 'credentials': [{'id': 'cre
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "4ab91b88-b376-4533-ac97-92e0d28af799", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "0Ov-qJAh_1FPwUlB1SOo_9tay3c5MDtRFDU_aJevzxk", "expiresAt": 1796460911630, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "83116919-b4bc-4ebd-9892-11a6b07b9bd9", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "GEKv3Zywul3yKQm4zwtG_DO8ZvfTbIyM0kRzkbDVMNw", "expiresAt": 1796460850726, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "460868b9-fca3-40d2-bee2-c9c0c3d1ca77", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "53HDY0gdV18I06Yn4r_isET5rVGjOFcvmxtO1NlKKtY", "expiresAt": 1796460881823, "credentials": [{"id": "credA1", "revision": 2}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "29e87c60-77fe-4b2d-977e-f0e6f12a9ef5", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "xWOLCciL-tSMSkLhYsK_gA38fbRh1e4ewV1xOihM-h0", "expiresAt": 1796460881921, "credentials": [{"id": "credA2multi", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "6e6b9174-3beb-49f0-a6fc-b3e033beb7ea", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "m6LCx2D04PYOcd1jQuSUArdgCDjGuT7V_fcL9h2urBU", "expiresAt": 1796460882012, "credentials": [{"id": "credA3backed", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "98ced2ae-081a-4642-811f-7ef74d940a6e", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "qKNPvp48pPHOarW-hWwG4jH8cYDYWxWfZo9Fxx4-71Y", "expiresAt": 1796460882231, "credentials": [{"id": "credA4inactive", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "8f431f01-1a9d-46d2-89ce-382cecc63398", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "dtJh9d1hQBM3O6FneC11DvgkJWGS0RbCSLCN7VCv-cM", "expiresAt": 1796460882315, "credentials": [{"id": "credA5unapproved", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "57461450-e371-4636-b318-ff148007de7c", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "eMgVNbBqo4YWFRnyNRe8KoxyQwUM5ggBrHNQBdhxD8Y", "expiresAt": 1796460882413, "credentials": [{"id": "credB1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "844f938d-d5b1-410e-ae82-c4f6a5f243bd", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "4cIuv7wuVVY1fNyhGJJ_Tfw_IJP_DQ5Y1563M9vIrxE", "expiresAt": 1796460882509, "credentials": [{"id": "credA1", "revision": 1}, {"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "3ca009c8-8ebf-442a-93c3-22c9aa1e2cae", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "U_kc5P2sx5fhp7G3yQBSkrWN2VstigbqTM3wKQWJBao", "expiresAt": 1796460882597, "credentials": []}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "c42cfa3a-ad3e-4685-9967-75e11ff63f41", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "short", "expiresAt": 1796460882687, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "0a368fc2-3dd8-426e-a5f2-62c9ba755c57", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "YgFaAYAZ4E3nEbb2GnFySdjITGquInkMm72wBpxdYxA", "expiresAt": 1796460882886, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "160f575a-3429-498e-ae61-ca07587114e5", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 2, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "M44KHU9SA9f0Erwm805OhqH5jrwfS6HbFPhB26cjz2o", "expiresAt": 1796460882983, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "486d5840-a20e-415d-9834-8ffd8a18facb", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}, "challenge": "EiZ1H2rNm-H_vOWrV3OHivA_bitL1mmnm3hpuUo_9qA", "expiresAt": 1796460883071, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C10 PASS :: issue refuses every out-of-contract ticket (TTL, credential, binding) :: {'ttl>45s': False, 'past': False, 'rev-mismatch': False, 'multiDevice': False, 'backedUp': False, 'inactive': False, 'unapproved': False, 'foreign-cred': False, 'dup-cred': False, 'empty': False, 'bad-challenge': False, 'wrong-session': False, 'wrong-epoch': False, 'wrong-hash': False}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["47444467-319e-470e-b29a-02f2012b6e9f"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "12e56289-096e-4c12-9833-e97508ef615c", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "tA2w1ItCUL215jImfiBg32GS3_rKK3fNQt-kBCGMgek", "expiresAt": 1796460881340, "credentials": [{"id": "credA1", "revision": 1}]}
+### RESULT production-ceremony C11 PASS :: refused issues leave the earlier ticket intact :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "c181bc18-cbf8-4b09-9c47-65207cf350e8", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "oZNJJOirkYLwq_UacW5NW_1c1lsnHXPEJXzbQzSb7_U", "expiresAt": 1796460883249, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["47444467-319e-470e-b29a-02f2012b6e9f"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["c181bc18-cbf8-4b09-9c47-65207cf350e8"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "12e56289-096e-4c12-9833-e97508ef615c", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "oZNJJOirkYLwq_UacW5NW_1c1lsnHXPEJXzbQzSb7_U", "expiresAt": 1796460883249, "credentials": [{"id": "credA1", "revision": 1}]}
+### RESULT production-ceremony C12 PASS :: re-issue for the same broker challenge supersedes the earlier ticket :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "a40f81b7-6f4c-4ff2-a29d-d0563f51aff7", "purpose": "enroll", "public_key": "DOzYtcixEPhR8kFQfEe+O7YImKac6uAYH6gqic+3wqawyBJNP3WI80b5R3d1h12oUzIjnG8W8cUjdyd8zzbx/i0ZgqP5dEGSp/CE5Kfa9rPOshePqVHjbB0sMKpfyzO+bGip24dyoNPxn4SY1Y6mUvVQ7LPBexvyfymjEFGaryAHe54dCwFMXa8vgkV/bGGJiHijvdpLE5mAvrUjpZtlfQNB1YLNtOXm8KyAVq8rrhpNru7AW6AYfQxw/AP4Dr7s6KMEjE+v2HCL6e61ISH7ZD8KdBBEuempNMZdvzE9OBqSj1pWf1SR7waq9Yq0Kn3mopYblTwGE+ZrsKx3JUaluk6PutCYfzDJH4odlFCEevClYBHDwOsr3iFwLl6jCE9yrx1tpve7", "nonce_hash": "382316fcaa3029b7f534e169a14ab1ebf54de0f11192668a87ac20c232c1e02f"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "c181bc18-cbf8-4b09-9c47-65207cf350e8", "binding": {"challenge": "a40f81b7-6f4c-4ff2-a29d-d0563f51aff7", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "60e86afc4d39d739b434dd46c3c9bcc40e46e13fa916ea5b105c58af168f7c8a"}, "challenge": "xLaIS0xomgMe1tpD-s7yXDnKZUEI-EBAaNbkbYIHH8A", "expiresAt": 1796460883715, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["c181bc18-cbf8-4b09-9c47-65207cf350e8"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "12e56289-096e-4c12-9833-e97508ef615c", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "oZNJJOirkYLwq_UacW5NW_1c1lsnHXPEJXzbQzSb7_U", "expiresAt": 1796460883249, "credentials": [{"id": "credA1", "revision": 1}]}
+### RESULT production-ceremony C13 PASS :: duplicate ticket id on another challenge refused; original intact :: False
+$ psql <<SQL
+delete from autotax_private.mst_vault_challenges_v1 where challenge_id in ('a40f81b7-6f4c-4ff2-a29d-d0563f51aff7');
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "7cccdec4-fde4-4792-b5e2-1067421feb41", "purpose": "enroll", "public_key": "WHIJEtxMaSss0Cw1odpDQgB0x8zoxPFn4qT7v6H2mxBLIvpZewu9M8EjTXIaf1zM/0WherOooXmjBpSrVLbesLrpcxCRZXcvM1gmw35wV+jguisaZQNY6i4hpQtTNgsM7GRXMQxJ4If64N33vAx55tRHHaW8y40I738JxAt7uR1psnNBSOUR/YWSRTV47dApZsCsYklay19Eb7/q17ytTK0GpTfYMhkksBT6ad0TKVS1CnS1t8jN2VJGwUP+ufJikNT1FJdgPIZR4CvUa85ivDuXjlBHAwoF0wEloTpzr7m+4E7iylb9jiGIv7/eDuq3fDLcObv1ncGTrXOXh8EgaL84XV62c6elJ4dgg1lmbQfjXFB48C3nTVj4yyOozC+uAr5titp/", "nonce_hash": "ba56da623b93625d182a251a0b9cf77d1dc7ba2fecbd1c523bc9dd2e61879028"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "7c12d10a-df6a-4db8-8033-6eba4a71dea4", "purpose": "enroll", "public_key": "MGejyAUoxHPgLAv2WvBtesswtYGwXNk03qX0FHT6O6pkAJ7lVvFN7f4Y+5hAfr59DWYLacMT/UQ9XJxAeHtg20pCEGyiVhA6fLZyAld2eMRfsH6rAp+NnAtlNgQg56MIz3XOyWaPCiX+TEx7fe3oGEVCcJaKFxOMwYl5A2xEVd7mCj3PdZ8M6Fke6dHtwwhn1bx5Isist8710/IAB4TBgw0WbJNrNh2pyHE1JojVYxB36/SaWczGRE404QwQHj48YDHZuR7LGkWWyi96/JXiUYtm3yPGXX75eZOThHIFH07amqUxNRHywCfghFkye2QtKZ2HuFaaeDM2ddBf1equWmGTTppAUILhOLgRvQubbV2hhlbEJ1aKY+w7FPy+dwg+/pnLX+xT", "nonce_hash": "7863b9c8702bc012dd8875c98899ba13ab6dd1fb5bbf8fbbf100d3982d2f9eda"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "83b81f52-17ad-4f65-8360-31c0b95955c4", "purpose": "enroll", "public_key": "r+ObUTSCnx2rHMDrn/cZKOLOO+WL6pG/+kKZcjz7IobRLJuaiOo/wozyPQMBg1Q3bC2KzHZlvyuSmauZykflWYNCnf4qQyO7KXYXuq1qCMH1ATNnGnpzhnSPsiimFltpxgZEPvBndDKxGUdLOdiG/LCiaLX36C0vLIBlq+U+GHw300ddya/xH8jNhZCOGXw2oxinuquhntYE2buj8fhwCCQ08FFbyNJfqSGCFw8P5JuwZfGoXtw0D2bjFXysGhbMJwJVhX2nzDBe0wcgeLcr3gqd5nmwc2iBdBc/OwwnVMSHIxBRd43Aj8Qiio9KxMoF5OozRXkeMJ6PFBGvJ66Gim4NaTtFxVTcDd/KJJLqivQK79cFxOtNB5fAWh7qkPQRWQT1DJwe", "nonce_hash": "85ee5cf7d588575f5e34c4a639b10a39646aa740856324a4e3b4096a9e968202"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "d55cf094-bd52-439f-adf4-b193780f87b6", "purpose": "enroll", "public_key": "418o7/ORA3FmFw+R1P56lqLzg+ldopw7O/EXa0EEWIaa5zad0UPrP8wGoAw5EB/QN5bLQ+rionX6zrH81MUvbb0zGxWOTK90XBgPOeOjmr2rgPux0UmBfC7fWY07BFCJDGKl+i2NsjSKcWi5AqI1uln9ThklbZ8D5LrW3kjHbigB/XpOnA3ypu3cyifVXsAKqmh61N03fkZQ6PHdqHQzpx1UiEih2kmSv3zQKbg7l9JVQ+CZFuTZm4uOWwDVZDLF2/v2rwwkJkNMo32pR+w2vSHUbxeLyBZV8IcqBN1Px3g5ZkZX2PxQyG47VybvfkD757huKMDl3W0HSqC4VdyBusblr1fRO97dAhCCBpb1Gnso9JvNlSoOEO3HX/VdstvZFFXs7t82", "nonce_hash": "d9021375f80aead8b5f97bf4259415a629d30823208e11050ea9f3c584202250"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "f4a381b7-4ac5-438b-98fd-bae7961a3022", "binding": {"challenge": "7cccdec4-fde4-4792-b5e2-1067421feb41", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "2f5a661204b8a68fcc1826f0b91439c33c453cd50d979e16cac1b3f81e57155a"}, "challenge": "-NafVKjHY5__mUh01nQcATrl4Mi06FS4JDuFh7aYHoU", "expiresAt": 1796460884448, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "56cccbdb-2ccd-46b7-ad9d-e3bfa0229b37", "binding": {"challenge": "7c12d10a-df6a-4db8-8033-6eba4a71dea4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "9772abc0e51e99a57eccae28e5d3b99e314d6db280f74002fec2c46213e69138"}, "challenge": "YB28n1HXY4RUGHmaNqh2D6kTDkOoSXPa0Qg7wrRVmhY", "expiresAt": 1796460884540, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "05d49f9b-b138-4c09-be27-db0490fac308", "binding": {"challenge": "83b81f52-17ad-4f65-8360-31c0b95955c4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "6fb81262c36442668f3432acc53964cd2102426fb28a5f14880d8b028a27fdbe"}, "challenge": "UHBhzLT7MatF8u7nPnsWRw0ilIf3th4Oe19YK0Rb4YU", "expiresAt": 1796460884634, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "ce05ac51-c17a-4f28-a65b-754cfc51b100", "binding": {"challenge": "d55cf094-bd52-439f-adf4-b193780f87b6", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "ff1a61b9bc80548ca5c6ac38a9015d747e63a3c4944ce35160e20a90e9cc5924"}, "challenge": "GaSjsEEQJO9eAqkInPb7dg_rXeoTRXHYBh_hzOt7g24", "expiresAt": 1796460884740, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C14 PASS :: outstanding ticket limit per owner (4) :: [True, True, True, False]
+$ psql <<SQL
+delete from autotax_private.mst_vault_challenges_v1 where challenge_id in ('7cccdec4-fde4-4792-b5e2-1067421feb41','7c12d10a-df6a-4db8-8033-6eba4a71dea4','83b81f52-17ad-4f65-8360-31c0b95955c4','d55cf094-bd52-439f-adf4-b193780f87b6');
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "c181bc18-cbf8-4b09-9c47-65207cf350e8", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "credentialId": "credA1", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["c181bc18-cbf8-4b09-9c47-65207cf350e8"]'::jsonb);
+SQL -> exit 0
+null
+### RESULT production-ceremony C15 PASS :: consume with mismatched binding refused and burns the ticket :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "edf9c59b-1935-40c1-a707-11c8540bb3b2", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "VY300iZ1EE5oFS3IB_zeSUsLvG_BSjsyyA-qmebDzJo", "expiresAt": 1796460885068, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "edf9c59b-1935-40c1-a707-11c8540bb3b2", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "credentialId": "credB1", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C16 PASS :: consume with credential outside the ticket refused :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "65d545e3-0f6b-4fb5-9fe0-24d241d88e67", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "f4wyiF2MWa05l5cEkiKqeJGVPx9Y_vlMUpV9JZUNXHw", "expiresAt": 1796460885249, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "65d545e3-0f6b-4fb5-9fe0-24d241d88e67", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "credentialId": "credA1", "revision": 1, "previousCounter": 5, "newCounter": 5}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credA1';
+SQL -> exit 0
+5
+### RESULT production-ceremony C17 PASS :: consume with non-increasing counter refused; counter unchanged :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "3eeb0492-5fa3-40f0-902f-067e73a9c7cf", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "MMIAw4qLT7bH0lFyT1qHFpCPKb9dd8iKrGVC9cdliCk", "expiresAt": 1796460885505, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "3eeb0492-5fa3-40f0-902f-067e73a9c7cf", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "credentialId": "credA1", "revision": 1, "previousCounter": 4, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C18 PASS :: consume with stale previousCounter (CAS) refused :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "33902154-2251-4658-8744-c2f5f2e2ba20", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "7igcGZ9SG0TwqHydk20DWmJiN0IWGpYy3dKcBeP8aWc", "expiresAt": 1796460885680, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "33902154-2251-4658-8744-c2f5f2e2ba20", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "credentialId": "credA1", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credA1';
+SQL -> exit 0
+6
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["33902154-2251-4658-8744-c2f5f2e2ba20"]'::jsonb);
+SQL -> exit 0
+null
+### RESULT production-ceremony C19 PASS :: valid consume succeeds once, CAS-updates counter, ticket gone :: True 6
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "33902154-2251-4658-8744-c2f5f2e2ba20", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C20 PASS :: replay of a consumed ticket refused :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "180e8810-764c-4d41-ac27-0f86a0804570", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "ZMZTJGCg7Ilb6_CxIecwxhhtoJCgoZHzP6AB2fbM2wI", "expiresAt": 1796460886101, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+update autotax_private.mst_vault_device_credentials_v1 set revision=2 where credential_id='credA1';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "180e8810-764c-4d41-ac27-0f86a0804570", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C21 PASS :: credential revision change between issue and consume refused :: 
+$ psql <<SQL
+update autotax_private.mst_vault_device_credentials_v1 set revision=1 where credential_id='credA1';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "653ee173-86d2-45dc-b348-74f7ac914193", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "challenge": "IxOZR-z9s9Ax1CsfH8EHxUBxNYgFqc6q0VrW0L0CiRw", "expiresAt": 1796460886437, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+update autotax_private.mst_vault_device_credentials_v1 set active=false where credential_id='credA1';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "653ee173-86d2-45dc-b348-74f7ac914193", "binding": {"challenge": "12e56289-096e-4c12-9833-e97508ef615c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "717b835de65a59175dcdf9726b9b34994fcd81cee187388746a94bcc65d85a7b"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C22 PASS :: credential deactivated between issue and consume refused :: 
+$ psql <<SQL
+update autotax_private.mst_vault_device_credentials_v1 set active=true where credential_id='credA1';
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000f2','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000f2',1,'{"id": "d94d660b-d816-4e4e-8e45-3a25b6c6cbbd", "purpose": "enroll", "public_key": "Z5GVYtxPepOd2rICCf4iVTeYVKr2+oqrqDJBaKUy83pREOkx66+YL6aEqsZBpJNbwYBnzQ0hpuaUKiilTt3oaS/+t7oU19hao63S8PgbFdveuz5BvyvFDbetg6kFLmQKiNwMcHa8GrbHMJOsM4bYYByBj2pz1csds6KE9W46tsPjSoAwoRRY4lwDvYOVf0M8HRSiuRLDSgBGbgDNkjYEA2D2LjH7uF1AC33mDcEZHLLjuCq/KGGqryRLV8KSDySh5hCcBGXQbO0jFM5U8gFEX7i9JoZNBymYF6m4eDQGq8uYmOrdermYnVM0EZu+yLVxEQb1gUu+VI9szWkRTHrbX+Lc9fKxxK1GDZ4XEM21z4UPwTZqy8ecc7m9HsQoZLRSeQ54/mf9", "nonce_hash": "5081dd95236c66301c2db379939d0e06a7a2e56110075dc6ae80c0ae64f7cad0"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "23f11e35-6ce0-484e-92bf-9d9299533ca7", "binding": {"challenge": "d94d660b-d816-4e4e-8e45-3a25b6c6cbbd", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "de90ea245f38c497ed28e874cfb108c3dc7d156b60845469685bb88fb5663e0c"}, "challenge": "yQul8bAYdhvjBsqGn8S5K5E3JcWB3tlUmy9tfH3-ve8", "expiresAt": 1796460886957, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+delete from auth.sessions where id='ce5e5510-0000-4000-8000-0000000000f2';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "23f11e35-6ce0-484e-92bf-9d9299533ca7", "binding": {"challenge": "d94d660b-d816-4e4e-8e45-3a25b6c6cbbd", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "de90ea245f38c497ed28e874cfb108c3dc7d156b60845469685bb88fb5663e0c"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C23 PASS :: logout (session deleted) after issue: consume refused :: 
+$ psql <<SQL
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000f3','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000f3',1,'{"id": "2fcbce7f-485e-4478-90a5-bc5819623524", "purpose": "enroll", "public_key": "NqDzM2+fepv+OLEpOCd8iWQnRZ24AwSh5dZzcPovfoRib/OFak60LBItLbavuZ1AnXU5a1g6PBxryMfQjAYLUYnzVZ+Toz3nbTCstPvN9eVApl7LI13B9dJWSunqawib4aqeUiFRb5cp0w+frxXMTHWHZ5BfsBaqRjYG2MM9OMpumeEFSnmVDTeeVH4jjl1ueVAAgSwGg8PQEaxiHZr/c1xLq5VgatMlEp+2Cgr+sTfYl0ctn7dQgVsn5NIItwUcVBsTU1pPEQXo+mul65Gy+WBtmF8tessebSAJzb9Jzvuc+EbECQdYz8J/qKhk9L79GBxakgwbn/G3NIAjylK+m+SklAsbaghJWmVgJznV3ZIYFjjiynGTyoDg6x6JlO2QXCaX0cGG", "nonce_hash": "4a33f6d389e8da80a150ce081392489622041420e945ba10e44d9115f5c20f59"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "3a01ef03-36f5-4d2b-8428-323e4732e507", "binding": {"challenge": "2fcbce7f-485e-4478-90a5-bc5819623524", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "b5bb855c8e197872c34863f8be98cce379381a171fb17751618f2a4c367b92e3"}, "challenge": "96xuJWgN-gWmV5IXmP__E0Ar-nS-FgopATx0u5HY1gI", "expiresAt": 1796460887367, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+update auth.sessions set not_after=clock_timestamp()-interval '1 second' where id='ce5e5510-0000-4000-8000-0000000000f3';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "3a01ef03-36f5-4d2b-8428-323e4732e507", "binding": {"challenge": "2fcbce7f-485e-4478-90a5-bc5819623524", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "b5bb855c8e197872c34863f8be98cce379381a171fb17751618f2a4c367b92e3"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C24 PASS :: session expiry after issue: consume refused :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "74273f5f-5ce8-4a90-b66a-4c6487e4ad96", "purpose": "enroll", "public_key": "n80bPs+vjKryeeTyJJTsmVwg/W0ARZC9W3QitVt4u0bXmyt7tARmtzLcWiMPnkjE1Dvvw/iykguWw20reHz+Tyo+6XejAJZ4pWqyfWX72gD1hm7Sc12Ondb10jC6ZycEsHj5905vlK8RLvd8tCh6CrSeN6jDMB+lOI8JiGzn1ISCPGATcTnIDTKisPcX1XT9TMdB4xP4X/aPZOb449dCeLhRHRkvZ8VUK4iZtNUs9JSWNz+U794yJrXv3BIdYdPPKby/errhUqhfj3/pcjZ6MkZIzvsxqTf/2cptYqTpILEnR8M6vcHay0UoKWdGDYLX9qSgdIlc+y3fJJyvYy6qVTC81H924IPrmaRvLn2m6TkzZZvop513pqsastxTzNyNKQ5ehtra", "nonce_hash": "8ca4e9e4957e534f6cfb1bc90a20b251d28b3ec3feabbc9a750e04a2a7c440b4"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "65602ff9-b910-49a6-a9dc-c9a3eca163a8", "binding": {"challenge": "74273f5f-5ce8-4a90-b66a-4c6487e4ad96", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "94e2c7fdad20dd8a6eab295423969708261c852ebe56959199505f0689da0dab"}, "challenge": "caPOppBbcaBGe27QjLVyBqLoquTjyvTHgxa-bCEFSMo", "expiresAt": 1796460887799, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+delete from autotax_private.mst_vault_challenges_v1 where challenge_id='74273f5f-5ce8-4a90-b66a-4c6487e4ad96';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["65602ff9-b910-49a6-a9dc-c9a3eca163a8"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "65602ff9-b910-49a6-a9dc-c9a3eca163a8", "binding": {"challenge": "74273f5f-5ce8-4a90-b66a-4c6487e4ad96", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "94e2c7fdad20dd8a6eab295423969708261c852ebe56959199505f0689da0dab"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C25 PASS :: broker challenge gone after issue: ticket cascades, consume refused :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "b62ccf1d-b913-4c3b-a978-aa1bef9a8671", "purpose": "enroll", "public_key": "ui/2UEd2atrAQX70+xMPtZcgeNOHEYg/MyIM5635ehJOZDAwtzljQW8iHPhWzMHlR+dsCrq92dUp2Sgmws7+hGKNEFkBZK0Wv9r+QYVh2MtLBoeUbH0QvIO1IXYkbRqW9MbEnnVGc3RuyotocW1P+tkhQjSz1+HRx/y6dqfhrC8RP/87r/BZAYMb7kR2J4iQVJ8Z26crMjxklbiQSqdOT7Vaj5FSGyA4AjWBPsQTcbp2yUaZ433hA7pcmLREohf8thMCAXZqQUK8uvsdJNc20ELG7JNhJ4yjiairK2IQRTW4zd1MylyhObRRkZSZFT5w2Nt450aTw8daBgLL8LW21d93YzH1boZktnGwb8uVHwJwJZK25XLsNV24pUP3mgIxlzjh0y/y", "nonce_hash": "22a2623000fa06c25758cbd453b38d072736e678931b3a789b25160cc2d2ff19"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "6742236e-47a0-4532-889c-03f8a63b067f", "binding": {"challenge": "b62ccf1d-b913-4c3b-a978-aa1bef9a8671", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "6c87c6613a79d4ba0ed6a4128e0139c0c9157aa1fbbc0e0c7ebec07e6323fe7c"}, "challenge": "lyJ2crRFl2wpJLQJS48OYeobHTTOME_1cvBcknCnq68", "expiresAt": 1796460859409, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["6742236e-47a0-4532-889c-03f8a63b067f"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "6742236e-47a0-4532-889c-03f8a63b067f", "binding": {"challenge": "b62ccf1d-b913-4c3b-a978-aa1bef9a8671", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "6c87c6613a79d4ba0ed6a4128e0139c0c9157aa1fbbc0e0c7ebec07e6323fe7c"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C26 PASS :: expired ticket: read null, consume refused :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "c6466a68-0967-4454-989e-cacd0361a646", "purpose": "enroll", "public_key": "vnaOaFSgDPJ8xsIo4Q723KAA+8V7Ew+ZiL0z8dqDVtM1+P4Cj7NG3I8ftHXbQRh/YFWZuPYmrDDlbaAWlIkhZESZxMF/bdKs7SXNm/h7u1rZdOnwWdPho9G+sW4vE86n8qf5whhkkiZKRx4YghAQlp2+IRZvyuXBfkY/Da+5izKCG2e/+Z8b6FDuIL+i2BluLBqUx/Vzg+40RkR0SoYnK6Fcq04bo1V9fVzyBOATFvyaIVK088UlXASFhT/ETzrbsQwoXl23DoPJEsd6RaGfKsgUWEs0u7290TmhLUPCesf5Zne3sRtMaup35c7mu1lWHzHljEAI0hcHR1/T35XGliODNslxUQ4qkjKati4atbI1heNjee3wmZb3vxVngjafbFI6fP1t", "nonce_hash": "baf6344837050cc655dbc178cf571202dd0f3402d42764b3929b76b8deaea836"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "28aea136-5419-47c1-8659-0a705331db59", "binding": {"challenge": "c6466a68-0967-4454-989e-cacd0361a646", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "ff3f70ae0fd86200b994984f43bc4c633ee9880cecacf707fa01c8f5a439169c"}, "challenge": "xMDl489KyCD-G7lorOQG2-MaG110rjWHGO-FWGff2-A", "expiresAt": 1796460890154, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set session_replication_role=replica; update public.addon_profiles set mst_vault_epoch=2 where user_id='ce000000-0000-4000-8000-00000000000a'; reset session_replication_role;
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "28aea136-5419-47c1-8659-0a705331db59", "binding": {"challenge": "c6466a68-0967-4454-989e-cacd0361a646", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "ff3f70ae0fd86200b994984f43bc4c633ee9880cecacf707fa01c8f5a439169c"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "c6466a68-0967-4454-989e-cacd0361a646", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "ff3f70ae0fd86200b994984f43bc4c633ee9880cecacf707fa01c8f5a439169c"}]'::jsonb);
+SQL -> exit 0
+null
+### RESULT production-ceremony C27 PASS :: Vault epoch changed after issue: consume refused :: 
+$ psql <<SQL
+set session_replication_role=replica; update public.addon_profiles set mst_vault_epoch=1 where user_id='ce000000-0000-4000-8000-00000000000a'; reset session_replication_role;
+SQL -> exit 0
+$ psql <<SQL
+delete from autotax_private.mst_vault_challenges_v1 where challenge_id in ('77cf658c-b724-464b-a78e-b638096185dc','d94d660b-d816-4e4e-8e45-3a25b6c6cbbd','2fcbce7f-485e-4478-90a5-bc5819623524','b62ccf1d-b913-4c3b-a978-aa1bef9a8671','c6466a68-0967-4454-989e-cacd0361a646');
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credZero',decode('4c36bc09d45cc16a167acfa75174e6f75cc3ac7b1af4a4f7544e966866cb73f19e433382a31a8203153debec22ed5764238765da6f1ebedb81552891eedf2a4cc6a2c7e76571951f72ee240035','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,0);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "1c1da48e-5912-4b4c-bc9e-3b9c67419179", "purpose": "enroll", "public_key": "cJN9jX/C0SKS4ije/NXVF+Ev35EoU3xSMK4KDAxYr6kF7ITnmzlBrT0+d0onHt7fWOEPjHtR7y4nnHN7SQJjuz8v/IjICL4QeSOJaIFImZuABZuGmReUfVi/5KiN2bVyvrv+uXkw5HdkDNZTON/FvLbH2GlubeUh1zzKXnM5SQ49h7R7hoeLOs/1vB2GkW0ScRGP5dSKZSY/Zsg7nkErb9jV9DNBhQ3+VZrJZNTOTRTU6eFTTKyMgdiqqi7YyhiP2wMlSBwO7RhTbxcxI8giIPAoXxoqoJwcLVGmwt+HrodT/QdY/vnGs2lZTQannhya6DGpY/EPh4UlDtj6TmVhZYQ63TDhd9zCpmhy5cGnZ+xn/aY5U/+W+jlWPOGkXlD73eLtNn8H", "nonce_hash": "e8097f9301862fdb9fe3e184c1d0824f15a3ca69e8e8e90883c6f36b0e66a42c"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "fda9d59a-1741-4639-a3d0-42f53806346b", "binding": {"challenge": "1c1da48e-5912-4b4c-bc9e-3b9c67419179", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "940fac81ac85367a126bbaf9e2ed8aee1de0a6af26adcc459ad53e40c6a3c62b"}, "challenge": "AzxbOn0RAjTQhwOxyRC9PF9TOnoWUjMiikMT85Jf3hc", "expiresAt": 1796460890840, "credentials": [{"id": "credZero", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "fda9d59a-1741-4639-a3d0-42f53806346b", "binding": {"challenge": "1c1da48e-5912-4b4c-bc9e-3b9c67419179", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "940fac81ac85367a126bbaf9e2ed8aee1de0a6af26adcc459ad53e40c6a3c62b"}, "credentialId": "credZero", "revision": 1, "previousCounter": 0, "newCounter": 0}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "fda9d59a-1741-4639-a3d0-42f53806346b", "binding": {"challenge": "1c1da48e-5912-4b4c-bc9e-3b9c67419179", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "940fac81ac85367a126bbaf9e2ed8aee1de0a6af26adcc459ad53e40c6a3c62b"}, "credentialId": "credZero", "revision": 1, "previousCounter": 0, "newCounter": 0}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C28 PASS :: zero-counter authenticator: 0->0 accepted once, ticket replay refused :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "9330be70-a20c-43ae-a78f-16ac335d8841", "purpose": "enroll", "public_key": "XhLmgb1hpApIwXpa3hcONV7siR04Qsursh9sOhr+ScMZDWQ5dACjJN3zdfS6KTFQdRuLsu0saK8y8UUyWLjMyNVMV4oYwGXlo2l8wv7+EuHztyz+enmYRlR1m5V/gC0WNdT3Cj3m2EWVeRmccnQyKdWyxz2CxUtt0h51Ue53wvexvRp9T1W7GCvCI1q3gtunfuRf632qdKnGFUntoKARbWv7R3CJA6nYJ66xk9vo6smXUCc/s1TXbZa0rIR40SbHMQWaoHAqK8sR85jGNFdUmmGYp8F87m/me0XrAR8Z/XsbFbPwW+PUSmwUOtOudFl+FUuIt7PcJXE2wTd6mD7XffLjxl5T7RkoEIR9Wm1xQLkgDHkt40BLIeq2z6UXj/PAOk+eAQzZ", "nonce_hash": "ce733246a744b59df147d4ae6306d35bc0ac3f370b5fef0853ab72e4cc439436"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "57aab02a-9b0f-4885-b889-3f1f2c1ce9a4", "binding": {"challenge": "9330be70-a20c-43ae-a78f-16ac335d8841", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "84faded6896ae4308417594e8cce9c9d6b7696a3450b3a90a7584aa406c39e74"}, "challenge": "z6SaQLjF5VjCSpZCgbkDwOHSa_qg5N_LMjHBPnGdUes", "expiresAt": 1796460891200, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credA1';
+SQL -> exit 0
+7
+### RESULT production-ceremony C29 PASS :: concurrent double consume: exactly one true, counter advanced once :: ['false', 'true'] 7
+$ psql <<SQL
+select count(*) from pg_proc where proname='autotax_vault_ceremony_v1' and prosrc like '%mst-vault:%';
+SQL -> exit 0
+1
+### RESULT production-ceremony C30 PASS :: store uses the shared per-owner advisory lock key :: 1
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('drop', '[{}]'::jsonb);
+SQL -> exit 3
+ERROR:  MST_DEVICE_INVALID_OPERATION
+CONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '["x"]'::jsonb);
+SQL -> exit 3
+ERROR:  MST_DEVICE_INVALID_OPERATION
+CONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE
+### RESULT production-ceremony C31 PASS :: unknown op / malformed args rejected without side effects :: ('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE') ('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE')
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000b','ce5e5510-0000-4000-8000-0000000000b2',1,'{"id": "9a70342b-1eae-49c1-a2c2-1e9b9c5f5afd", "purpose": "enroll", "public_key": "URVK857Bg9/luY7CGTyWngKKq39v0IXIkwwscVCD39/AqDkn6dOXzo45adG/7YRtU5hZvWKwGOD4/oYAJibV8nLuL/K42kio3GBGp1wUOHg0riQKySRJWdEkFy0B3toSmH6sGnTHfREyM/+geziWVcUW/Qjuhfr2gZzBg4Ilu6HNe+wJCxK7nbTdNCIK7PV1b8Otl1GelVDc4bVC5+y9xkJCAC5vgIGgCUSwXiwWkJvZaZc3GprUGLxk5FNSlcF6d4e6j6EpUhAO4G3CWLbkNiHjn9HqR+GnxEwgRGFIwemvVmRlS+QP/OpnHrQwQ3jJFzulZUpAsYXsyyNdQTwWEvKzWmdCrxgOcHge8/2CCbEpEgBwR6T1fI4sqPvWOWXVNJ0+1Fbu", "nonce_hash": "fe0acb1bfd3520cd5060c6b658f48694fd773a8c6e591078ce90f580b0485106"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "25ff3d6a-4af2-4587-9045-b250cf7be44f", "binding": {"challenge": "9a70342b-1eae-49c1-a2c2-1e9b9c5f5afd", "owner": "ce000000-0000-4000-8000-00000000000b", "session": "ce5e5510-0000-4000-8000-0000000000b2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "0ec7d1242b81c81cb1a017f0fc329fb2c60eb3dcc1a51184d716762fccaa2258"}, "challenge": "6pUy-iOa3v8Tw-gaT1gdB5j-7fqSB6jQ52qW7oGWo84", "expiresAt": 1796460893810, "credentials": [{"id": "credB1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+delete from auth.users where id='ce000000-0000-4000-8000-00000000000b';
+SQL -> exit 0
+$ psql <<SQL
+select (select count(*) from autotax_private.mst_vault_device_credentials_v1 where user_id='ce000000-0000-4000-8000-00000000000b')+(select count(*) from autotax_private.mst_vault_ceremony_tickets_v1 where user_id='ce000000-0000-4000-8000-00000000000b');
+SQL -> exit 0
+0
+### RESULT production-ceremony C32 PASS :: account deletion cascades the owner's credentials and tickets :: 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credBurn',decode('2176aba7fedc5290b100795fd19a6c5227f25ee15e011ecc5d6e2f4e9372fd7071ac2197a8dbf6c3f0966488d34b3ef9e80934f958c5d58d6ace8417ed533b330c3fe9108bb53f542a4014eb47','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "6ed39770-eb2f-4200-ac46-c66a1dbbf258", "purpose": "enroll", "public_key": "FRW4DJYGDBJRMB5cE9xbJBNmcvSbbbaw05V9Y5OUerC7T7BpuLESSWskaCKX4z8IoY3u3e34I+G34Z7565dSI89wU7TBZvgPj1dnD1/g2KQZWzCVzJtCaFh2PCaky2wf7dZVc+qPsETw76vvIzipSp7xg7rB77uACiN6Gt7QuAGzFNyj1PjVzjtZ8B9HHp2Zsw5UYemEeGYcZH/sIimnC7nL3mo7oypZrqJgXCDQGMLNoeWRmimVTuOsSHpauy4jzChuZVCfqsotcXCPkwYzb6DhVig7U5RkmHK3RA/MHyGiwHtv1iM8MFc7MjtQpCHCYltGzjy7+aUQN0hG89x5NzrYrIvgwxM4Q53HQ6Bph110lXkQ4LtNg3G21lf3eV0FxW4TGSa+", "nonce_hash": "cec07c5471efde3c68b002f5fb74e29c8770ba7a440f59355150c1779ab0ca4a"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "a5524b00-d7af-449d-8f64-6d6c2b4f5700", "binding": {"challenge": "6ed39770-eb2f-4200-ac46-c66a1dbbf258", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "0db65e851d95348cfe5da71b08c867ff21f8a8a004c4e10bb503695fd998f325"}, "challenge": "pBoamXiV9AbNUghvE1JCORMRwBaOgv8Z_FlIvpKTvCM", "expiresAt": 1796460894230, "credentials": [{"id": "credBurn", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700", "ce000000-0000-4000-8000-00000000000b"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "6ed39770-eb2f-4200-ac46-c66a1dbbf258", "publicKeyHash": "0db65e851d95348cfe5da71b08c867ff21f8a8a004c4e10bb503695fd998f325"}, "challenge": "pBoamXiV9AbNUghvE1JCORMRwBaOgv8Z_FlIvpKTvCM", "expiresAt": 1796460894230, "credentials": [{"id": "credBurn", "revision": 1}]}
+### RESULT production-ceremony C33 PASS :: burn by a different owner returns false and the ticket survives :: True False <class 'dict'>
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "a5524b00-d7af-449d-8f64-6d6c2b4f5700", "binding": {"challenge": "6ed39770-eb2f-4200-ac46-c66a1dbbf258", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "0db65e851d95348cfe5da71b08c867ff21f8a8a004c4e10bb503695fd998f325"}, "credentialId": "credBurn", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT production-ceremony C34 PASS :: owner burn consumes the ticket once (idempotent), read null, consumeAuthorized refused afterwards :: True False None False
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credBurn';
+SQL -> exit 0
+5
+### RESULT production-ceremony C35 PASS :: burned ticket cannot advance the authenticator counter :: 5
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["x", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700", "y"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '[{"t": "a5524b00-d7af-449d-8f64-6d6c2b4f5700"}, "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role authenticated; select public.autotax_vault_ceremony_v1('burn', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_ceremony_v1
+$ psql <<SQL
+set role service_role; select public.autotax_vault_ceremony_v1('burn', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_ceremony_v1
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_ceremony_v1('burn', '["a5524b00-d7af-449d-8f64-6d6c2b4f5700", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_ceremony_v1
+### RESULT production-ceremony C36 PASS :: burn: malformed args -> false; not callable by authenticated/service_role/broker :: [False, False, False, False] [('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')]
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store.sql:42: ERROR:  CC1_CEREMONY_PREIMAGE: ceremony store already present
+CONTEXT:  PL/pgSQL function inline_code_block line 14 at RAISE
+### RESULT staging-ceremony C0 PASS :: forward refuses a second apply (preimage guard) :: psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store.sql:42: ERROR:  CC1_CEREMONY_PREIMAGE: ceremony store already present
+CONTEXT:  PL/pgSQL function inline_code_block line 14 at RAISE
+$ psql <<SQL
+select string_agg(r||':'||has_function_privilege(r,'public.autotax_vault_ceremony_v1(text,jsonb)','execute'),',') from unnest(array['anon','authenticated','service_role','autotax_vault_broker','autotax_vault_ceremony']) r;
+SQL -> exit 0
+anon:false,authenticated:false,service_role:false,autotax_vault_broker:false,autotax_vault_ceremony:true
+### RESULT staging-ceremony C1 PASS :: only autotax_vault_ceremony may execute the store RPC :: anon:false,authenticated:false,service_role:false,autotax_vault_broker:false,autotax_vault_ceremony:true
+$ psql <<SQL
+set role autotax_vault_ceremony; select count(*) from autotax_private.mst_vault_ceremony_tickets_v1;
+SQL -> exit 3
+ERROR:  permission denied for schema autotax_private
+LINE 1: select count(*) from autotax_private.mst_vault_ceremony_tick...
+                             ^
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_broker_v1('check',null,null,1,'{}');
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_broker_v1
+### RESULT staging-ceremony C2 PASS :: ceremony role has no direct table access and cannot call the broker :: ERROR:  permission denied for schema autotax_private
+LINE 1: select count(*) from autotax_private.mst_vault_ceremony_tick...
+                             ^ | ERROR:  permission denied for function autotax_vault_broker_v1
+$ psql <<SQL
+set role authenticator; set role autotax_vault_ceremony; select current_user;
+SQL -> exit 0
+autotax_vault_ceremony
+$ psql <<SQL
+select r.rolcanlogin||'|'||r.rolinherit||'|'||r.rolbypassrls||'|'||m.inherit_option||'|'||m.set_option from pg_roles r join pg_auth_members m on m.roleid=r.oid and m.member='authenticator'::regrole where r.rolname='autotax_vault_ceremony';
+SQL -> exit 0
+false|false|false|false|true
+### RESULT staging-ceremony C3 PASS :: authenticator can SET ROLE to the NOLOGIN/NOINHERIT ceremony role (no inherit) :: autotax_vault_ceremony false|false|false|false|true
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "purpose": "enroll", "public_key": "x2nM8Gc0MNjRWYzWOzkAR0NWrpgCpXnJH7svn32cf+aWg0BwYnChjezadU/o5Rs7FqYZif2KAA7gh4QrmMe7Znz64n/WTccODotizDu7fGMqL3K8XQ9HTyxhP2efzyGcGz/GX92hqQABWUsscoF06Q+ZMXcNsNTekL+oIxdA4TBDKkxHJVB7IewazE7hgpv1nvzHlSAEb6LQ5tFpJ1wGbnNUGPCeLiLjzK9wyv5Z2UzlIrYlUBLQrjCH00S1diXNzv/F3n3M2ILipyzLirSE371Vlip2DYg37hLkayZnLHoQB7yS0mKwb+IaZj/NkW72gEIfUkNXofzCMUsQPmzzTvBqjJmlVkL9kLtqllydfWeKwUyalmA4iJarH+w34dt1FTEB8CEN", "nonce_hash": "d987c7ebe0a1780b3ca404cd3819e27a08d17ff67d001c55e8fbca8851ff94e3"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+{"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "expiresAt": 1796460962312, "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}
+$ psql <<SQL
+select floor(extract(epoch from expires_at)*1000)::bigint from autotax_private.mst_vault_challenges_v1 where challenge_id='327ba5e0-d1bd-4a34-a84f-8102f0bd68d4';
+SQL -> exit 0
+1796460962312
+### RESULT staging-ceremony C4 PASS :: pendingBinding returns the exact tuple + broker challenge expiry (ms) :: {'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'enroll', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '327ba5e0-d1bd-4a34-a84f-8102f0bd68d4', 'expiresAt': 1796460962312, 'publicKeyHash': '608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc'}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "0000000000000000000000000000000000000000000000000000000000000000"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 2, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000b", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "0de8759d-658d-48c8-90d2-e3646ceb2b34", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": "1", "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "x", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc", "extra": 1}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "0000000000000000000000000000000000000000000000000000000000000000"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 2, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000b", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "0de8759d-658d-48c8-90d2-e3646ceb2b34", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": "1", "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "x", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc", "extra": 1}]'::jsonb);
+SQL -> exit 0
+null
+### RESULT staging-ceremony C5 PASS :: pendingBinding returns null for any mismatched/forged field :: [None, None, None, None, None, None, None, None]
+$ psql <<SQL
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000f1','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000f1',1,'{"id": "8951dc0c-bbf3-4a9d-b9cc-67200d0fc2a1", "purpose": "enroll", "public_key": "O6pHzuqpAGrs8le31pySp+kwKnxsgwm48l54kV0SINbEjmRNXNaQjAqHDpBOBiY05sMQtbYEFBu0XqDKYViXo2chKRgrjeupMPTyTIosmK1e9loEIaq2np31N40/97k0GwBRuQoe+F+gitwLPzhiplc0kbExySfJxy7GlQ5JglMPL1Krwzg1O+igb+zx5w5sOldRcm2Pr5/JuRahbSyu9iFfLYmTwB0XoyIoLgn9Wy2Xj0lsRG3hOiZSevwK/7Z1zbC0QMuYHWmzuhIQmqwPqeTjVstDSa8hCJZIK2ONlHx+eC63oAX2SJOOBi/r4VVCHw6BtoRql+siuPtkHycZ0gxcPLJDHJ5kK8vmsJGmaPa7NKUpMgfh0TQum11ejaF+3d9tF7so", "nonce_hash": "734ff9369d71022d7367502c86ce083649af19a17301bb8ef0e9796a941822a7"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+update auth.sessions set aal='aal1' where id='ce5e5510-0000-4000-8000-0000000000f1';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "8951dc0c-bbf3-4a9d-b9cc-67200d0fc2a1", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f1", "epoch": 1, "purpose": "enroll", "publicKeyHash": "e23d49b235f76e2e068adb0ab4fe1c37949a394a0a7afc0d2c13ba6d01f30f08"}]'::jsonb);
+SQL -> exit 0
+null
+### RESULT staging-ceremony C6 PASS :: pendingBinding null once the session is no longer AAL2 :: 
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA1',decode('d4e1d7470725e5e7d8f53559d9404cf58bdb21e53024cf4e31ff43a24e9bde89da48a55c44afc7e327770c407c755bbc2af64ecba45aa873ef6eead6ae7ce3de3cd2664721b96aac934ab06d87','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA2multi',decode('3ae1ffe52ab68cbbca618498d2d4114da6577534f73d67308f23d29d2f810cfb0cc5e911da26bc051bf9c897428d86bc882a1812959806c9534b7de5f90123e41fb76c18496da3e68b7a1bc628','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'multiDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA3backed',decode('90b8cb2c9c40269a176cdc4f4f01e39784d538b6d585bea93ee9ec83fb3d5e197ac2d6fb920511263c499b9712bc99038ada8bbf1c213be0710bce4daac21b257cef68f7d7391a1608dc41e78d','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',true,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA4inactive',decode('ad9e91fc93e45615ef401a077806843b6583f228807a6bea24ccb4b974063500e4148d0374de6f7d1b1c8c0685aabd47c8ca43cb36ad5411ba0b8967d1745989bf9fbe1aba8f47c65a4a0714b3','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,false,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credA5unapproved',decode('260c6bf6942399e7f39d33839c9d9c7cfe5479cd456c91e952c2325bb1ba666c99c13b04fe31a8fce0961bb29bdf04c91a20c3edd718da9571b8865b88a066f78ae430f55845cb278832397532','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','unapproved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000b','credB1',decode('74758596719ec096a4eb3fb1b3ba0ff182eca84e77866f7163fc14f0f4f4ac106767d2ccbd514dbf547a8b45542ebabe3446ce470f8511f07195eeea1af40b4c82ba71013dc081d2305e21a462','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('trustedCredentials', '["ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+[{"id": "credA1", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": false, "revision": 1, "deviceType": "singleDevice", "enrollmentTrust": "independently-approved"}, {"id": "credA2multi", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": false, "revision": 1, "deviceType": "multiDevice", "enrollmentTrust": "independently-approved"}, {"id": "credA3backed", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": true, "revision": 1, "deviceType": "singleDevice", "enrollmentTrust": "independently-approved"}, {"id": "credA5unapproved", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": false, "revision": 1, "deviceType": "singleDevice", "enrollmentTrust": "unapproved"}]
+### RESULT staging-ceremony C7 PASS :: trustedCredentials: owner's active rows only, full eligibility fields, no key material :: [{'id': 'credA1', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'singleDevice', 'enrollmentTrust': 'independently-approved'}, {'id': 'credA2multi', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'multiDevice', 'enrollmentTrust': 'independe
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('credential', '["ce000000-0000-4000-8000-00000000000a", "credA1"]'::jsonb);
+SQL -> exit 0
+{"id": "credA1", "owner": "ce000000-0000-4000-8000-00000000000a", "active": true, "counter": 5, "backedUp": false, "revision": 1, "deviceType": "singleDevice", "transports": ["internal"], "userHandle": "Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA", "cosePublicKey": "1OHXRwcl5efY9TVZ2UBM9YvbIeUwJM9OMf9Dok6b3onaSKVcRK_H4yd3DEB8dVu8KvZOy6RaqHPvburWrnzj3jzSZkchuWqsk0qwbYc", "enrollmentTrust": "independently-approved"}
+$ psql <<SQL
+select encode(cose_public_key,'hex') from autotax_private.mst_vault_device_credentials_v1 where credential_id='credA1';
+SQL -> exit 0
+d4e1d7470725e5e7d8f53559d9404cf58bdb21e53024cf4e31ff43a24e9bde89da48a55c44afc7e327770c407c755bbc2af64ecba45aa873ef6eead6ae7ce3de3cd2664721b96aac934ab06d87
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('credential', '["ce000000-0000-4000-8000-00000000000a", "credB1"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('credential', '["ce000000-0000-4000-8000-00000000000a", "no/such"]'::jsonb);
+SQL -> exit 0
+null
+### RESULT staging-ceremony C8 PASS :: credential returns Base64url COSE key (round-trips) + userHandle; foreign id -> null :: {'id': 'credA1', 'owner': 'ce000000-0000-4000-8000-00000000000a', 'active': True, 'counter': 5, 'backedUp': False, 'revision': 1, 'deviceType': 'singleDevice', 'transports': ['internal'], 'userHandle': 'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA', 'cosePublicKey': '1OHXRwcl5efY9TVZ2UBM9YvbIeUwJM9OMf9Dok6b3onaSKVcRK_H4yd3DEB8dVu8KvZOy6RaqHPvburWrnzj3jzSZkchuWqsk0qwbYc', 'enrollmentTrust': 'indepen
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "fd850a26-28a7-43ac-8489-173caba19c8b", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "vBlr4MCUYNhxi_-gNbuvBlXOuRvD_2oi9ZC-BcAwenM", "expiresAt": 1796460905305, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["fd850a26-28a7-43ac-8489-173caba19c8b"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "vBlr4MCUYNhxi_-gNbuvBlXOuRvD_2oi9ZC-BcAwenM", "expiresAt": 1796460905305, "credentials": [{"id": "credA1", "revision": 1}]}
+### RESULT staging-ceremony C9 PASS :: issue binds a ticket; read returns binding/challenge/expiresAt/credentials :: {'binding': {'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'enroll', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '327ba5e0-d1bd-4a34-a84f-8102f0bd68d4', 'publicKeyHash': '608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc'}, 'challenge': 'vBlr4MCUYNhxi_-gNbuvBlXOuRvD_2oi9ZC-BcAwenM', 'expiresAt': 1796460905305, 'credentials': [{'id': 'cre
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "ceed4d05-a29b-4359-ab26-ed0c2351d154", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "k0zvS0qwcfRyq_7_eQfLDEAwEyMFXz9SeNzrt9mZahg", "expiresAt": 1796460935501, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "2566bcab-04f4-4342-ad19-228159a02025", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "BHAKc_lvnV2iFUMcz5pxmcQkFdH57B-oLEq_KgIjPC8", "expiresAt": 1796460874707, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "208348b3-368b-460b-88a2-7ca31393a763", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "HeO0-qnDwO6depwjbESlQ8NLHmoJJ7NrANhp02kzU4M", "expiresAt": 1796460905794, "credentials": [{"id": "credA1", "revision": 2}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "18ddc65a-40c0-4642-b045-47827c97b12a", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "TLomzWz68bYrpHzCT7PE4HjM7xJdpN6b-QhdAJ7h5po", "expiresAt": 1796460905881, "credentials": [{"id": "credA2multi", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "2bc6f29a-a895-4b6c-bfd4-db04749e7b6b", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "gIq10buoIjAWw758ViGb6d0EJzLyGBTA8jH3RmhbsRM", "expiresAt": 1796460905979, "credentials": [{"id": "credA3backed", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "d8fb25de-4ca7-4e17-8919-a74d7cd83021", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "JYxbisOwXLzf2r0o5TNP0tNUIiBeTm43Ty6sq3Z3t6s", "expiresAt": 1796460906070, "credentials": [{"id": "credA4inactive", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "a5fda119-a0e4-4a49-9b18-e0ecfca5922b", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "5CH5UL11EMbpJcxDbMcsjTX9DVsFGYzVcD-Jx8lKUj4", "expiresAt": 1796460906155, "credentials": [{"id": "credA5unapproved", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "f24404ce-0c63-4675-8a1e-3442f4990bdc", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "6M0hJxHEQI1Qm9uRwoLGnuuDwF_88g_hb0zgODPtb3A", "expiresAt": 1796460906357, "credentials": [{"id": "credB1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "00399660-479d-4f58-9f3d-49533e708b59", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "jDU2b4q3h8qlSSiUtE-S5540QAz5SKoIRCA9rfDmFlw", "expiresAt": 1796460906447, "credentials": [{"id": "credA1", "revision": 1}, {"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "35ee81ea-dfbb-4e8b-a198-3c1a91cacc21", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "OZffZgTCy4RzeULLeQaWrGJqRTYC6m4UH1-iRXgQeis", "expiresAt": 1796460906537, "credentials": []}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "aba86676-0d07-4227-ba57-432effe3019d", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "short", "expiresAt": 1796460906626, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "e545abd2-94f8-45c7-b576-fbcf4099201d", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "l-Z9sR7IyYK5dcrMVbzZh-3hyXao9c9OfNUuXlTtROw", "expiresAt": 1796460906811, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "c960ac59-1c03-41dc-82ee-801ea91cd4c1", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 2, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "ccYJjGnfopEMbh2h8lcbjcfP3kM0-H7oTRvvW79AjHc", "expiresAt": 1796460906898, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "cc7f5540-e07b-4277-8b88-e683bfe57689", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}, "challenge": "jK_GqTTgXa4desZo914mZurjZvk7j-wzrHqQDMEX3NU", "expiresAt": 1796460906982, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C10 PASS :: issue refuses every out-of-contract ticket (TTL, credential, binding) :: {'ttl>45s': False, 'past': False, 'rev-mismatch': False, 'multiDevice': False, 'backedUp': False, 'inactive': False, 'unapproved': False, 'foreign-cred': False, 'dup-cred': False, 'empty': False, 'bad-challenge': False, 'wrong-session': False, 'wrong-epoch': False, 'wrong-hash': False}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["fd850a26-28a7-43ac-8489-173caba19c8b"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "vBlr4MCUYNhxi_-gNbuvBlXOuRvD_2oi9ZC-BcAwenM", "expiresAt": 1796460905305, "credentials": [{"id": "credA1", "revision": 1}]}
+### RESULT staging-ceremony C11 PASS :: refused issues leave the earlier ticket intact :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "96f6202c-7742-4115-ae79-49f541b0933f", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "96uldIQ1AkPXmBJKrR7ruzys5jXPfgPglOKbKdcWgO4", "expiresAt": 1796460907139, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["fd850a26-28a7-43ac-8489-173caba19c8b"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["96f6202c-7742-4115-ae79-49f541b0933f"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "96uldIQ1AkPXmBJKrR7ruzys5jXPfgPglOKbKdcWgO4", "expiresAt": 1796460907139, "credentials": [{"id": "credA1", "revision": 1}]}
+### RESULT staging-ceremony C12 PASS :: re-issue for the same broker challenge supersedes the earlier ticket :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "131df330-d7bc-44d6-babb-da3569bdc6b7", "purpose": "enroll", "public_key": "u/rf/wlYzcDucruhMi+m06ZsG244gZxvO5zNieawpUjL3SH5N46v79YSiSnwGik84LP8V7xKbiyqHTltrsFk36czfAGptuHG5EAaebhRYkpio4hjKOutN00qXnXipsAaB05Fi0LL/sLoGkA2kWIDM97TLo25kIG0qOu4Wk/Frqj1At/04Ma5k/0BYoxNJsggiMSzMrz3/MBL3LBfJSjCVh+oaXxbvNEL4XS7P038XCOmTGoNSRDLMsB53w5FDygMgqM84kq82A2vWJa9DeorsoTKdgsWeNA0iotbiIY8ci/i0y1+79acpOpwIQaRvg5P3YIO6qzJrI+SpUA3EOINIp0fkjPBp9JmKEj4JcqkW2GGzVWjEVev/4unx0MMYShNwSh4D2S6", "nonce_hash": "e2f37f57a2ccb41ab887ab89c858490ae5761003f29f42b6c2248353e6707b92"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "96f6202c-7742-4115-ae79-49f541b0933f", "binding": {"challenge": "131df330-d7bc-44d6-babb-da3569bdc6b7", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "5083ebdb0acaa6704bef47497cd0044cbc05aabded1621d2c07449b343ebad88"}, "challenge": "LhsLRKp2J91M189LFEW8R0i8q1FBRUu30FNBe3PUz04", "expiresAt": 1796460907480, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["96f6202c-7742-4115-ae79-49f541b0933f"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "96uldIQ1AkPXmBJKrR7ruzys5jXPfgPglOKbKdcWgO4", "expiresAt": 1796460907139, "credentials": [{"id": "credA1", "revision": 1}]}
+### RESULT staging-ceremony C13 PASS :: duplicate ticket id on another challenge refused; original intact :: False
+$ psql <<SQL
+delete from autotax_private.mst_vault_challenges_v1 where challenge_id in ('131df330-d7bc-44d6-babb-da3569bdc6b7');
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "a6c0b6f7-5147-45fc-b8ce-bd7e489ed407", "purpose": "enroll", "public_key": "gmpH+XnXBmIOfSS8C3Gbh2lM3sAkKC6yQC7bHCCN6Jd0bx7zwA0DCrYcwfHTO2hTq/y3WhcULlF6iRIeQC2kIHxUi1vaCCEm9kNndPCdK5OlfFHzmD0s+YjsLlMSsWt9wjkJ4tC70Eubtry76br4qZtVjNxWUWnkKNtdIEVSbLjDbqcQkB7Q5YOcrjdATrpEXz60rWA0JSw31RsUnsvidS9I7H0/v3eCDwSjRIV/iNSir8HewPKiQhQUlne2Sb1dr1shEYSz4JNaURJUF7oO/ZoNeQNFwrjrWoIyViMQeYq3KdfJ7g0kDu9gSPCV0WWS3gMbPmPC7vSkRtaFIkkJ3DLPGn/dFs+oG0PMhF9y/+4dfexYUH1pyH26ZWqQm36a7ryDtMI8", "nonce_hash": "a46f3b325a737eabfebab07981b07220dcf1cab08f3920ec66c2e4acd87df4db"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "629ea307-be77-4ac9-b11f-7e211a62e3ea", "purpose": "enroll", "public_key": "sIaLG7bzmMCREKEmixiPb2ah6BJT02xgHveVeJ2QWwESm+qhkmCHyvb8O+la6NM3+P7+HJUKyRWqfBKEa8C72RPZ8/Q1RmFCa9LyCdW4WZcM54LnJVXZfooyorbi9Ll16io8oHGJ5A2iTNb0JMurptxW00JDUqj6uAwUYo+4qpGRrxI/GX6EDJn5EMaiLg06QeWFFRU3ry6ua8FJ/6XLpVdnWrhaTsZCYeGRof+upPDomnM6nZztYindapyq1QVuv5aeJz1LFedD7CB5wwW43gVNd81y+rqfAAibfGlIN+jzyEYk6dca2hdyoufm17L4SEwuiquKJTR1mXBw/f+JyIDrtERJxkcVB2P103WdRVcFT7uLkoRUWndPIXciXMHIiW02wsYq", "nonce_hash": "1ee0610584983632663658d3dce47e13ce91ce2715ef988a73d49fb20ad894b9"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "2ba17e7b-688d-48af-b0f7-1b3378887a95", "purpose": "enroll", "public_key": "OIT8VAqnLc96DloJHDkk064yki7dGzxlFpEDbF2zFgrVjmpYXiTV9mTE46DEs9y6wh/h2uCEmgLRtZwxYB89mKYhycjnpOGB5ThJfDmbJT1vbjd8xv6lqpbUobAKqXQF0BSVzYNq9ThgmpFNXB8xOIIJcXcE8llK+4cZq8xIGlxqJS7K883h1rZHr+nZbgmg6wV9PQzDnSL4L7hd2pIxjsgcfqsFpzDCsu/22zZZ4n90GNJ291rFMj1oFyU7ujsuruVFtMsiJBF+A+VK4FrwsVLq3Nx2RgSsiAp4oDUKu09GxNPcuUxlmd8Gmn3oFXfdueMskiKKgk0JvBt29H3w4Ri2mIRQWFEVQATim/OIe0Yhfc5FJ9Wn1AiijVJDz02ZPdzAJbXb", "nonce_hash": "f9f8dd6d609624cfd3f9567f942dfdfc7d93bf6814142533ff6a029356a858d3"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "faef1eb0-7bf4-4756-b1e3-7b85e876da4e", "purpose": "enroll", "public_key": "mvOEre2XZ5c/748mbln1ShYij5hTjM2fkry7BQejMSnGpw0jpqJ8I9SpZ7qs5vOYtdDCXwgtnl3AFdy8iSQ/9nNCMKeznc5xyWcuGriXlYm5b2FpU9WHDKmnimYAW2Gws9G9vUxwEUq/cWc01LrCQRmKCGS5zWGCTOUAwgqr6kJgZF7ShWXDsacJV7MOP/5FSKFBGpATyIdKhYaTXq1Ncqz5PZkggcxeMocp29WyfTA0z7r5ATo8BjwnHlM+rRg0dgoS/DgtzrPACVM4BKUBz2k/iuUtVouKzlKkeYVLi7H23XvLUlnSN0TKINdQIf5wXtkFvsDD551bNMvSroWI49wGi/SwDaHBWmxvgSFU50K85XpJu+UD70RLQb0W76P53zpi+KGN", "nonce_hash": "9b28dbc08a746af25ae83f6079c607168b4430d07b87f0a7ecb0c8a2a483b7bf"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "50eb7c36-f2cd-4e21-982e-ddebf205c4f9", "binding": {"challenge": "a6c0b6f7-5147-45fc-b8ce-bd7e489ed407", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "01cccde2a7203a779fb09ec97a7becbe3cc76c5c7458f3bf2e55012cb56f965b"}, "challenge": "FzfKsTK2xYLcyLmiduLB4FSpG5rN9PisZz0RHoSkr9g", "expiresAt": 1796460908096, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "b8a9438b-0e6e-4738-a30d-f5009483364c", "binding": {"challenge": "629ea307-be77-4ac9-b11f-7e211a62e3ea", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "89230dab01e3e02cefbdd6e48756578c8e67ab3398bf503a526b0fcd29786e15"}, "challenge": "GQKcbqLxYlR7G6pGGSOx0iZgKbKKv86lDCdL3IezOR0", "expiresAt": 1796460908199, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "eb634eeb-63f0-4953-96db-3245a5d9a263", "binding": {"challenge": "2ba17e7b-688d-48af-b0f7-1b3378887a95", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "34ba591d02b5723ab579a98eed4b11de0e6e6d299ce8555645c4f45be4a136ec"}, "challenge": "qTppf3gzoI-s6vDPj_M3FQzvA86BZorPlG_frmL2jW8", "expiresAt": 1796460908301, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "de1d7489-85e4-4ae2-aa58-80aa008c329a", "binding": {"challenge": "faef1eb0-7bf4-4756-b1e3-7b85e876da4e", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "c6ce66fba7e79d16dc0900dce2998d9349b081cf033befb5d23553e4f994b2bd"}, "challenge": "KfpZKE2lfpv_Cph5YQD0rBWc_1R1ONwRybBjPFBJrUk", "expiresAt": 1796460908413, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C14 PASS :: outstanding ticket limit per owner (4) :: [True, True, True, False]
+$ psql <<SQL
+delete from autotax_private.mst_vault_challenges_v1 where challenge_id in ('a6c0b6f7-5147-45fc-b8ce-bd7e489ed407','629ea307-be77-4ac9-b11f-7e211a62e3ea','2ba17e7b-688d-48af-b0f7-1b3378887a95','faef1eb0-7bf4-4756-b1e3-7b85e876da4e');
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "96f6202c-7742-4115-ae79-49f541b0933f", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "credentialId": "credA1", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["96f6202c-7742-4115-ae79-49f541b0933f"]'::jsonb);
+SQL -> exit 0
+null
+### RESULT staging-ceremony C15 PASS :: consume with mismatched binding refused and burns the ticket :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "47bdf634-d28b-4610-8893-163d979c0422", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "50-rm0cX-5g-lXlAKMIb5vedDZI7nFS7rhb28sKVibA", "expiresAt": 1796460908768, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "47bdf634-d28b-4610-8893-163d979c0422", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "credentialId": "credB1", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C16 PASS :: consume with credential outside the ticket refused :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "cd524b14-50d0-4bf9-be17-8091913fd771", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "CFOJ1Hf06y0LE8DYc7TIjmWgAvDrU6X3cxCf4athcy0", "expiresAt": 1796460908964, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "cd524b14-50d0-4bf9-be17-8091913fd771", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "credentialId": "credA1", "revision": 1, "previousCounter": 5, "newCounter": 5}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credA1';
+SQL -> exit 0
+5
+### RESULT staging-ceremony C17 PASS :: consume with non-increasing counter refused; counter unchanged :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "f6dc93d1-aba2-472a-bcd3-934f4c49ff9b", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "TwGX0ap-mtpIIliC5I3fHqc_tAy5Ndu2AW85BEcgZwg", "expiresAt": 1796460909208, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "f6dc93d1-aba2-472a-bcd3-934f4c49ff9b", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "credentialId": "credA1", "revision": 1, "previousCounter": 4, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C18 PASS :: consume with stale previousCounter (CAS) refused :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "e765d621-82d7-46ea-845c-decf82e93d5e", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "4DhRKw1EHqkSB9iLahJcZ_Gyw9qx5ZC-EcyM-HsnAgs", "expiresAt": 1796460909391, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "e765d621-82d7-46ea-845c-decf82e93d5e", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "credentialId": "credA1", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credA1';
+SQL -> exit 0
+6
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["e765d621-82d7-46ea-845c-decf82e93d5e"]'::jsonb);
+SQL -> exit 0
+null
+### RESULT staging-ceremony C19 PASS :: valid consume succeeds once, CAS-updates counter, ticket gone :: True 6
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "e765d621-82d7-46ea-845c-decf82e93d5e", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C20 PASS :: replay of a consumed ticket refused :: 
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "2102b84f-87d5-426c-a113-5a7f3aafc3cb", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "ex0lNqLrUR-Devv8rzh15YDynEdwgkAhp0l16eU86Ks", "expiresAt": 1796460909826, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+update autotax_private.mst_vault_device_credentials_v1 set revision=2 where credential_id='credA1';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "2102b84f-87d5-426c-a113-5a7f3aafc3cb", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C21 PASS :: credential revision change between issue and consume refused :: 
+$ psql <<SQL
+update autotax_private.mst_vault_device_credentials_v1 set revision=1 where credential_id='credA1';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "0b0188ea-9857-4a07-9376-8c5ab7cb33bd", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "challenge": "ntx6N99EAMyctEjPhgq3d0EKbh4zB6-TmCbPPVFSKUk", "expiresAt": 1796460910269, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+update autotax_private.mst_vault_device_credentials_v1 set active=false where credential_id='credA1';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "0b0188ea-9857-4a07-9376-8c5ab7cb33bd", "binding": {"challenge": "327ba5e0-d1bd-4a34-a84f-8102f0bd68d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "608fd868b16224781eaf300b16fdea18ba8b195c5c5ea2280345187702a477cc"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C22 PASS :: credential deactivated between issue and consume refused :: 
+$ psql <<SQL
+update autotax_private.mst_vault_device_credentials_v1 set active=true where credential_id='credA1';
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000f2','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000f2',1,'{"id": "d5074f6e-30a2-4db1-9ad4-e06df07dd5da", "purpose": "enroll", "public_key": "B3P9CDnC13cXtjDj9gqCoh4k0zS/Z6KuV0CPTKobyYb1q15wxsyJbWmMxt+/8j9ii9LsPAgWa6o6u0HdFAlWfPnHtrEfjEe8UlnMdKWkymU1mE74V432g48j0lyi+0ygHlwPlIM6s/MhRrFA+VKSLgxiHrUuWRiqRZCxmv34N3aV5Emg0Utsv8oo2/cJGLI3i28v4qBRBATLK4g5Ch/13N77BZ4mDqm1ZZST207glmc2/u7zjhOBjoCt4qXltJgzpAyPzxwKTQ+MKZlZfK1BP41SOkXHOw1fMbMKmGrRf3xrqxy1SMSdVcfNx4SWRbPVC75hPUI3RFrkKciivM6ddGIFp573a+9C0KtCCjZI11bSW5I2LRIuvWbPkfI5Fmm5gMJP2k0Y", "nonce_hash": "01a97b19df9e94f7f06a20de7479ab70ee11abbe2cd8185d94f4e8cea28211e3"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "c03ceb69-32ae-469e-80d5-1be06b642e4f", "binding": {"challenge": "d5074f6e-30a2-4db1-9ad4-e06df07dd5da", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "995d94da23247bf3c3417ff7939b0b4c6074ec12b2a59e5ba3dd62b0c36e3f5b"}, "challenge": "dwkuxpYBQBuodhY39TmXp_OTN2kOx0MuZkkyyoqkChc", "expiresAt": 1796460910771, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+delete from auth.sessions where id='ce5e5510-0000-4000-8000-0000000000f2';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "c03ceb69-32ae-469e-80d5-1be06b642e4f", "binding": {"challenge": "d5074f6e-30a2-4db1-9ad4-e06df07dd5da", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "995d94da23247bf3c3417ff7939b0b4c6074ec12b2a59e5ba3dd62b0c36e3f5b"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C23 PASS :: logout (session deleted) after issue: consume refused :: 
+$ psql <<SQL
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000f3','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000f3',1,'{"id": "f66ec7af-654a-4e90-b0ba-101553facba4", "purpose": "enroll", "public_key": "6qlTl6nVOyjkj+NEGQmxJtd6CFpMDX92ltkVWWcj+3ea7O1untx/Uriyi7l8YjYfuCHo3XpnxcR1cSOF83zjkOWaOZ7bZdaAKFzwhDbkGTURnH7pao0uq2cRXfhDVmpaPTnN7ELdQnWfELuhWTE4+zsUtBfih+FfwWlUmAYC135zIerr5zFIYJ0q5nHEA7fkWNZ/bMwy4ojpk+irfzIHnKpm2Er9YNr/x1EhZoVYNjBihxgWCPQmtfF4pwQWl1/l86cT1CY8JPJuHyxCy3iM7bnOIMTmdq5PPzutgZrHOGPwDlcwU5L9SCAPzbeWeVX3NgsyAbkuw4GA5stKdwaRYXkH9Pv+KL+KyUoGGyIEk76x0OQOcYPChWosoz8BmBFcPjFtQ9xm", "nonce_hash": "e5e6686cd0ef9f69e80a137d4f126a484168e8cb83c14ca998cb54b781094508"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "c57de1a7-ce77-4600-9f15-32508febc509", "binding": {"challenge": "f66ec7af-654a-4e90-b0ba-101553facba4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "97173d44bdacd687c8d61f5bc0e7b28ec3cd39b281a953a581e198765afd6ca9"}, "challenge": "Lw52c5cm01ke-pp5LTIdbMITknfEVyNjrvgcOfW-Cxw", "expiresAt": 1796460911224, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+update auth.sessions set not_after=clock_timestamp()-interval '1 second' where id='ce5e5510-0000-4000-8000-0000000000f3';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "c57de1a7-ce77-4600-9f15-32508febc509", "binding": {"challenge": "f66ec7af-654a-4e90-b0ba-101553facba4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000f3", "epoch": 1, "purpose": "enroll", "publicKeyHash": "97173d44bdacd687c8d61f5bc0e7b28ec3cd39b281a953a581e198765afd6ca9"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C24 PASS :: session expiry after issue: consume refused :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "23cb4fea-6fee-4a45-a026-2a2e2999ec1d", "purpose": "enroll", "public_key": "/PhlU1E4oBejnowDyYrbGlVBdmrOT8eoro+DLL0LdNyGe3TH/CQ3I6VguRAA4IB5OqBnNk4+sS8unra2AD3d6lpMawm7Mbnse1jlUgi2tSO6WmGYECxqPpk8+Gs4N5EsWXFKnLKXuk3rbRux2U0LZlj6+8YPY06UFVbv6uBI58DOTr2iI8XZlE4F0eow0cszd8Q1aXfMF5UjRCyGwitnQf35H/p/U6qyr9cr6Pc4nTIiCLRflAUVRMrerCiZFtvjM7j3YuQkhSs8G91Fh68q6wu42nbu1CIBXQXceRwijgepnDxLJbCOQea1/6Ol9EwJ3+klvv2a4Lr7kdjt6XZMPvRmcKdAqftUP195YBpAWfw2RxoIW/hU4i532r8T72E0j2z8VRNy", "nonce_hash": "fb158b80426acbf93f3db906be4a74f92e04e5f21b9d21eb458ad7d2ae1730e0"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "2839726c-e226-4260-aa0d-9bf357cf1384", "binding": {"challenge": "23cb4fea-6fee-4a45-a026-2a2e2999ec1d", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "af492d2afd85405315cf3a8954adac940cbaf749bdbbdd9b18407c50c5edd6ad"}, "challenge": "2-ujqPS69RXdKShumvCNjhHh1QxLn3gOw1snUlLOAL4", "expiresAt": 1796460911621, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+delete from autotax_private.mst_vault_challenges_v1 where challenge_id='23cb4fea-6fee-4a45-a026-2a2e2999ec1d';
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["2839726c-e226-4260-aa0d-9bf357cf1384"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "2839726c-e226-4260-aa0d-9bf357cf1384", "binding": {"challenge": "23cb4fea-6fee-4a45-a026-2a2e2999ec1d", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "af492d2afd85405315cf3a8954adac940cbaf749bdbbdd9b18407c50c5edd6ad"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C25 PASS :: broker challenge gone after issue: ticket cascades, consume refused :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "96e21ce3-c8c6-4e47-82b2-5b228270167f", "purpose": "enroll", "public_key": "pOEaoPVcrxWtq9I85ELHQWFF64+ZmI5CFG1mfOTtQK4cBkGxPQfdf8woNBjg/Z+groOVTW+3zyG8/jtxhO5coPj0C0xfjF4GqFB2vqD1STwM9DtNdoQUpUrZOm5sJpQRRXXWdW3DlQGIHyP49ZncpTqJJZe0pGy7g/YnjW8E3nXKuYJI/cRBxsCrjUuOW2r+InregDEtf9Nd9jPYFfuOeFdtA7kT3CRU816qLAdGKNfpAH7mCgK2W7NR9IPsXw1jq1v4fuViFYNqUyDoSf8zGjdjo9Uoly/jZLNwC1g0OgtwQw6nPeBpybX1ElmumijTkoEOpcrem1pBVkQVY5wQouPSGm8pS7pfkB2hDARJyxVwH666RW2AaN2fh0ZqmdIKskVZynaH", "nonce_hash": "fcbfbe44c0f1ffc9e3a16317798fe3adacce647cfe5c5641991f71867297cfb1"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "42af9dff-25a5-4d65-9378-2d728919400f", "binding": {"challenge": "96e21ce3-c8c6-4e47-82b2-5b228270167f", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "9a2cb615003233c318d2c927612bd1b1a93b1d326c3855271a5bd579bc13132a"}, "challenge": "iT6tf_hl-CciM_P9EQXut9aUbPPLZ8vegjrnm-eGRus", "expiresAt": 1796460883254, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["42af9dff-25a5-4d65-9378-2d728919400f"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "42af9dff-25a5-4d65-9378-2d728919400f", "binding": {"challenge": "96e21ce3-c8c6-4e47-82b2-5b228270167f", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "9a2cb615003233c318d2c927612bd1b1a93b1d326c3855271a5bd579bc13132a"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C26 PASS :: expired ticket: read null, consume refused :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "3caf9ff8-dd39-4610-8ff8-0dff7892ed60", "purpose": "enroll", "public_key": "a7tXaFIxROIsF5mJZvRcvX3T04iqFK5Gn+EgN90JIiv4rAAKxV8W82UAE4OvqrSkAk/mAE7zfYreaMm9VW+84fcgbkgwtIpoLA9skax/P+c+VIAi0UcYVy3nvOo4jaHMx1yxScSKkUOwYLfhxZmxjnZntmCaqJQggToShRq79+bSP086AwV7pVFHNPdJXfCJUMKdZ8FlRj8y19FRVXXu9UEATYW6ri864dxS+8ea5yz5QJQXExdGTKiLwZs2ndAPpu7z0G9Me5yMVZcx6AK1aiIJKauY99RXAUTQQ/CXjyk46GR68IHnYttNDKyTMtFE+7R8TQ7ZpWsVnVsZhcNnil1rArOoGqcAMcqRXC32vI0byepIhMzLN1K3RgL57Xq93XvhqxsW", "nonce_hash": "cb1f8820ac4a592e7de6e09b35dbf88aceb28622ef29be1b291700321a61674e"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "bed10e0c-fd2f-41d9-8835-9b8964d146c3", "binding": {"challenge": "3caf9ff8-dd39-4610-8ff8-0dff7892ed60", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "2898956d5d73b43ac6e6b4f1d58a7800744aad5fdb1d29068ad2f95e5d2d9ef4"}, "challenge": "-1kO7IYATyaMgE1FGAGCzr98SugoFM7rg5qxiL1OT7s", "expiresAt": 1796460914038, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set session_replication_role=replica; update public.addon_profiles set mst_vault_epoch=2 where user_id='ce000000-0000-4000-8000-00000000000a'; reset session_replication_role;
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "bed10e0c-fd2f-41d9-8835-9b8964d146c3", "binding": {"challenge": "3caf9ff8-dd39-4610-8ff8-0dff7892ed60", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "2898956d5d73b43ac6e6b4f1d58a7800744aad5fdb1d29068ad2f95e5d2d9ef4"}, "credentialId": "credA1", "revision": 1, "previousCounter": 6, "newCounter": 7}]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('pendingBinding', '[{"challenge": "3caf9ff8-dd39-4610-8ff8-0dff7892ed60", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "2898956d5d73b43ac6e6b4f1d58a7800744aad5fdb1d29068ad2f95e5d2d9ef4"}]'::jsonb);
+SQL -> exit 0
+null
+### RESULT staging-ceremony C27 PASS :: Vault epoch changed after issue: consume refused :: 
+$ psql <<SQL
+set session_replication_role=replica; update public.addon_profiles set mst_vault_epoch=1 where user_id='ce000000-0000-4000-8000-00000000000a'; reset session_replication_role;
+SQL -> exit 0
+$ psql <<SQL
+delete from autotax_private.mst_vault_challenges_v1 where challenge_id in ('8951dc0c-bbf3-4a9d-b9cc-67200d0fc2a1','d5074f6e-30a2-4db1-9ad4-e06df07dd5da','f66ec7af-654a-4e90-b0ba-101553facba4','96e21ce3-c8c6-4e47-82b2-5b228270167f','3caf9ff8-dd39-4610-8ff8-0dff7892ed60');
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credZero',decode('ff245b89671ba9a48d06a46ae1828e071ebe6fb98a3a37c7b27264560369b38e5ba25913ff5c12d9ec5217a57c945191ea3921d633720f5e8171e4de1fe62664a3b63af730c5b3da0406ae8847','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,0);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "8883b765-0182-4ca2-9bd1-14d0a27f04d4", "purpose": "enroll", "public_key": "nma4AMa2ASgKQ7y21wLExU3jJsFa+6l7WIgxsQcHNWpZjm0J0zfw5vlyX1QcClY6e+8srGOypsonpGRsjeU09lrI3F5ZA+0g8nfBg7HAUgMSevFV7Wg++pRqUOjK5ZSMCAqYwINTOO6KPObUI2V+qc0tduLI8p3FAgvFgs4EkWnNg26c71km7fyU6LtwZmyS32rblAZ98U0iIsQS3o0nN/3H3TkJQTevQ0as2AWhDp1mCSSn2gsA2UqrBE951opTnQEUzrG4hadMM8uyf86Rip0G43EcexQr8LMjvI1rBdavLxBEJhH6obtKHeiNLn/8P7nTau3aVEiG1HQ0xD8/W3siCBOV2TG0TORVrz05JV9esRp3NG/W7kmeI5kocQzSOAbacty9", "nonce_hash": "00ed154f3fedae9b8b5b7dbd3f6bf460b8deb1f04a336263af58b449c1b73cca"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "8b203a10-207a-479b-89a6-d3401e822856", "binding": {"challenge": "8883b765-0182-4ca2-9bd1-14d0a27f04d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "9bd0b12e3e9e2583a31182564511dc6b8af3f22a8342b50fcbcad4bea61d0342"}, "challenge": "2aoZxM7PGgmUzSrYN4Y_-_hL9z-SCLHOFXSSgoJShpo", "expiresAt": 1796460914938, "credentials": [{"id": "credZero", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "8b203a10-207a-479b-89a6-d3401e822856", "binding": {"challenge": "8883b765-0182-4ca2-9bd1-14d0a27f04d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "9bd0b12e3e9e2583a31182564511dc6b8af3f22a8342b50fcbcad4bea61d0342"}, "credentialId": "credZero", "revision": 1, "previousCounter": 0, "newCounter": 0}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "8b203a10-207a-479b-89a6-d3401e822856", "binding": {"challenge": "8883b765-0182-4ca2-9bd1-14d0a27f04d4", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "9bd0b12e3e9e2583a31182564511dc6b8af3f22a8342b50fcbcad4bea61d0342"}, "credentialId": "credZero", "revision": 1, "previousCounter": 0, "newCounter": 0}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C28 PASS :: zero-counter authenticator: 0->0 accepted once, ticket replay refused :: 
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "15dba74c-016c-4f3d-b9a7-eb638f08501b", "purpose": "enroll", "public_key": "bmkkL6ATtKRMlGCWwoa8x+P5KaZ+0N8QXFP3CcdbYWOKvIAb4bowAEtsQNL6H9dSjHp0e3VzRu8qXqvVuqSJM+c9egd2wGJ9mgan+k87Wl5TxNQLz4ry4xEG5hImVDylaZlz728m8Kc5cbK+gI7PyNELtVA6pVK36KbKeHINdz3VqUe2BLcdNEsm7HHUwFfEdRQM2IGWOOanUGqSZNzjZTdeYqx0DNxOKTOFKFQAW7vjSnxHg8+wZcBzj8eNbvL+OD0lP2eUp/PFfl/CdjAgC15CrUPsxWblqFtWbWrJm2Ta7kiWezr75PBO5jODctoVu68r6o4s8oS7+7cHmzQZqHhsKgVKzlTDAeDStnCk4KQoaUvMPVv5iISYQJ9OFHmL3FfN7l0B", "nonce_hash": "2de50f01108a73bf060c39b1928a5f212d5e5d93d45077d0173266652676c67a"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "0d9ef350-dfca-4189-8605-31c9eb4319df", "binding": {"challenge": "15dba74c-016c-4f3d-b9a7-eb638f08501b", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "2d52fe94876e2b79407cf2be50e45360687f21bbebfcde0882d3d609dba92449"}, "challenge": "cKcSr1i_bb2n7noTyuJGH9p3_m3-fWw80P0kmSIm6Io", "expiresAt": 1796460915411, "credentials": [{"id": "credA1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credA1';
+SQL -> exit 0
+7
+### RESULT staging-ceremony C29 PASS :: concurrent double consume: exactly one true, counter advanced once :: ['false', 'true'] 7
+$ psql <<SQL
+select count(*) from pg_proc where proname='autotax_vault_ceremony_v1' and prosrc like '%mst-vault:%';
+SQL -> exit 0
+1
+### RESULT staging-ceremony C30 PASS :: store uses the shared per-owner advisory lock key :: 1
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('drop', '[{}]'::jsonb);
+SQL -> exit 3
+ERROR:  MST_DEVICE_INVALID_OPERATION
+CONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '["x"]'::jsonb);
+SQL -> exit 3
+ERROR:  MST_DEVICE_INVALID_OPERATION
+CONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE
+### RESULT staging-ceremony C31 PASS :: unknown op / malformed args rejected without side effects :: ('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE') ('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 80 at RAISE')
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000b','ce5e5510-0000-4000-8000-0000000000b2',1,'{"id": "04250f2b-ec79-4774-ace0-cad94ed2b9c4", "purpose": "enroll", "public_key": "tXHieciKdq5vUoVVBVVDnXAZ9ap4lFeiXgwtQ1DfQcqKcau/TERMR72FzkKh5Z6M1OjKuL8QBt7zdlyDN6DCJq+GLYuFInd+ybiUvycFvjF5/PG4wkwhso3GulitjnM3FxrY4hms4HVjvX36Kf8q0dCx4oMWHW9/STJF8PYAb7JGukslHbibf/grEkUd9qNEYV1fGXeYvuDcKKqFQYekfcbcma7Qfn8ZY2wiyMugfk1NN86IFYdt4bRHhMoFH9/UWCSE69E/uiKo9NfoG4ftF4GnTUx81RlrWvrhOLIFroJ2NawILRBkXpbxrESZ+8EomnO4fvRJ8ItS8ZonQNv1Sgan2630lghKSjT38NJnpiJAqJSbtJhAkPiFmdZs4CTj8woxzkS/", "nonce_hash": "c99e406ac930e3cf1feed8f9659542dc30299ed0ed52d0eef796cdb700ed9370"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "5c01016a-eb0e-42e3-8e18-b3b52728a2c2", "binding": {"challenge": "04250f2b-ec79-4774-ace0-cad94ed2b9c4", "owner": "ce000000-0000-4000-8000-00000000000b", "session": "ce5e5510-0000-4000-8000-0000000000b2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "d4bd7cf502e6341210af99eee2c736d95c93bfa5df10b4de2015c38276b65708"}, "challenge": "V2l_h9YRl9MkyBao5yE0-gPTptNCW_-OggOuBv5Wi7Q", "expiresAt": 1796460918020, "credentials": [{"id": "credB1", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+delete from auth.users where id='ce000000-0000-4000-8000-00000000000b';
+SQL -> exit 0
+$ psql <<SQL
+select (select count(*) from autotax_private.mst_vault_device_credentials_v1 where user_id='ce000000-0000-4000-8000-00000000000b')+(select count(*) from autotax_private.mst_vault_ceremony_tickets_v1 where user_id='ce000000-0000-4000-8000-00000000000b');
+SQL -> exit 0
+0
+### RESULT staging-ceremony C32 PASS :: account deletion cascades the owner's credentials and tickets :: 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credBurn',decode('df8b61e87f8c5dafed987861712c1fd3b202e13da5762f659d87b4391045e908354ae8579690e365de06e92b45a6226eb3a8bc6fe5e000179ab324f3c5417a0b9bbd8ee2a2757c3c0817990a11','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "99b299a0-ab46-4975-a826-857030dd16d8", "purpose": "enroll", "public_key": "S7dNs3PtNkDoeSGYLAYTz+I1IMt1EmS8gYoDu0ji+fYS5n3+E5jvpI2jNcWjukj23ZPlJ8yuDCeESUj1Ftr6i3F01WZejZoYpMvBfu69Pcmw8Q6qy20tpAsQE6ibNwIK6286Wkqm2udjK5Y3dAzeXa3NY3QPr1wGRdvqwfW0ddKgnPfSPv/6l3eJ2cQ2zsHBg3yy7BUSbFNZAjq5m1UnvSWy4Wpjeq4JEPRGRlDP8F/qy41t8XYWkQANFRMUW3Ycvj3J/MjqsqiwMRvbzvnMRN6VHhQ1OYLkdrbahiC9N7hYxgdSnH283tN0S5zQDjyz38XrYM/aObDUSV5MJOxSncKqabU4jDe4ugx0kgol5WklO+z3aWV2DqKn9i1i49OHo2hymsy4", "nonce_hash": "e5b3c299ede488afec6c28f2c7e53a719ebf411519e0ddad0f8dea0d48380b73"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "binding": {"challenge": "99b299a0-ab46-4975-a826-857030dd16d8", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "a7f104ee33bddce4874a39665f85ae1048fe45673a650cbcff066806fb854de2"}, "challenge": "LDgJsFLcqRCmrPvrCcvTmGO6z9hHCLLIEWFyAGz7y9o", "expiresAt": 1796460918437, "credentials": [{"id": "credBurn", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "ce000000-0000-4000-8000-00000000000b"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6"]'::jsonb);
+SQL -> exit 0
+{"binding": {"epoch": 1, "owner": "ce000000-0000-4000-8000-00000000000a", "purpose": "enroll", "session": "ce5e5510-0000-4000-8000-0000000000a2", "challenge": "99b299a0-ab46-4975-a826-857030dd16d8", "publicKeyHash": "a7f104ee33bddce4874a39665f85ae1048fe45673a650cbcff066806fb854de2"}, "challenge": "LDgJsFLcqRCmrPvrCcvTmGO6z9hHCLLIEWFyAGz7y9o", "expiresAt": 1796460918437, "credentials": [{"id": "credBurn", "revision": 1}]}
+### RESULT staging-ceremony C33 PASS :: burn by a different owner returns false and the ticket survives :: True False <class 'dict'>
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6"]'::jsonb);
+SQL -> exit 0
+null
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "binding": {"challenge": "99b299a0-ab46-4975-a826-857030dd16d8", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "a7f104ee33bddce4874a39665f85ae1048fe45673a650cbcff066806fb854de2"}, "credentialId": "credBurn", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+false
+### RESULT staging-ceremony C34 PASS :: owner burn consumes the ticket once (idempotent), read null, consumeAuthorized refused afterwards :: True False None False
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credBurn';
+SQL -> exit 0
+5
+### RESULT staging-ceremony C35 PASS :: burned ticket cannot advance the authenticator counter :: 5
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["x", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "y"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('burn', '[{"t": "53e0f8d3-1c7e-47bf-a527-cd851f9951f6"}, "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 0
+false
+$ psql <<SQL
+set role authenticated; select public.autotax_vault_ceremony_v1('burn', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_ceremony_v1
+$ psql <<SQL
+set role service_role; select public.autotax_vault_ceremony_v1('burn', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_ceremony_v1
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_ceremony_v1('burn', '["53e0f8d3-1c7e-47bf-a527-cd851f9951f6", "ce000000-0000-4000-8000-00000000000a"]'::jsonb);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_ceremony_v1
+### RESULT staging-ceremony C36 PASS :: burn: malformed args -> false; not callable by authenticated/service_role/broker :: [False, False, False, False] [('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')]
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credRB',decode('479071f52f3dad81fb9c91799ec78b0bb1713d67a0367d5e85bbe17f83d360c702fccf11440f544406efbbf2d7f5752950c3674bc0ac9011e65750365d73456776dd441a1b026dfd13dac6b983','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "d3caffe6-2e8c-480d-8e4a-2a6c1d704e6d", "purpose": "enroll", "public_key": "7vr6abw70dnP3gX5CsDrS5jyl1hZV+Xyk/4lTVR+SPoxcbW4VzOuhGesaaQkekx0eHR0+633/s87G9f0nGCk34BqaJBoGzR8FVcvO7PgCxmDW+i92VZUUHq0qaKaqgqskMlLoIcqVy6kLL1vYmqgOzIgWvOWNWXGHQFsXcnZNJgmM1jBTd9J5xSLv+sYUdq9hG9rPCPw4xHkzRY/M2qF6Mr/LZTaDxZBu0j1eT/XwKYfBxVUtn0aLlN9i30bYC9z5TVcMuSEGbs1YoUZMcyWOjlV0Nmsljxb9xOrs5Q1OOCsnF+iarpNyS5imrzm2zQJK4Qe7S3oaIX+ozKD/x+FB9HXb+cuCspWlXz1sEg+lE3z8jODO8Nv8i9UxQZZixHYNwX1L8Hj", "nonce_hash": "9bc40d6a20911d9500c01a70e29bec45ff86f5a398611d03c8b3857046964604"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "e2480ad2-3bf9-413a-8532-f3b3b52f06ee", "binding": {"challenge": "d3caffe6-2e8c-480d-8e4a-2a6c1d704e6d", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "893bd8f9178a9153dc181a8de04f7cecb82a58bec2ae916962ba63faec42ce69"}, "challenge": "Bb6J09AGIFOj72Lel0K6asqiranFNMp53471Qe9oSaw", "expiresAt": 1796460926656, "credentials": [{"id": "credRB", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql -f cc1/05-vault-ceremony-store-rollback.sql -> exit 0
+$ psql <<SQL
+delete from auth.sessions where user_id='ce000000-0000-4000-8000-00000000000a'; delete from public.addon_profiles where user_id in ('ce000000-0000-4000-8000-00000000000a','ce000000-0000-4000-8000-00000000000b'); delete from autotax_private.mst_vault_challenges_v1; delete from auth.users where id in ('ce000000-0000-4000-8000-00000000000a','ce000000-0000-4000-8000-00000000000b');
+SQL -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+### RESULT production-ceremony-rollback RB1 PASS :: rollback (after use) restores the exact pre-ceremony schema/ACL/role digest :: d0681e86215b20d4691409ce7c3367bb d0681e86215b20d4691409ce7c3367bb
+$ psql <<SQL
+select count(*) from pg_roles where rolname='autotax_vault_ceremony';
+SQL -> exit 0
+0
+### RESULT production-ceremony-rollback RB2 PASS :: ceremony role removed (no residual membership/USAGE) :: 0
+$ psql -f cc1/05-vault-ceremony-store-rollback.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store-rollback.sql:14: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present
+CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
+### RESULT production-ceremony-rollback RB3 PASS :: second rollback refused by its preimage guard :: ax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store-rollback.sql:14: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present
+CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+### RESULT production-ceremony-rollback RB4 PASS :: forward re-applies cleanly after rollback :: 
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credRB',decode('f1c63b7dc56bae5cc87be123886224b8f3215b91364b340d87883acb1cd03987982aed9705331bf9b38fd187055efbce8b1f462d362e996e2bedc5a6a33eb647083b0f284f1b8d5907f6677970','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "c11d8c5b-5616-418b-9de6-7ac5652e66ea", "purpose": "enroll", "public_key": "d5eU7S87yVfZq/8AKg/idSf3Xnsu/9Eu7n+qMJgJRYglBPIrztlZAD7QS/JSQFIUSn5jpeGxFnpXPgVcpFwXhXQ/8e1UU+m7wDkspMzQ/ez/QqhGoiHxhdN7nLjm2r7zQ8FskSmOZuPDyvLvedYBov2DR2hln8RsfAYaTZ8QvRZ7OovDjIzhvuYzskkP1RIVH7bxbuIX4OQua4H5/fhJWMwCPbtcfM+VC/0VR9LCE8Qgw26WE1QTcloToI4+ZZx1zZ+7Z6g+sqouQlt+Epu2ioKNXu1gvsDBN2M0rcZ8LeuvR2b2tSm6PgMd1kBpSCaNChGCPSH6IXBlAzFcTFRNt1Gc5MZakxBnyin5h7P/efZ/Jv6E5U44OGgCMgs5LQKS6LBXJRdP", "nonce_hash": "ecc27d056606a05a28c01799ff26d1c6b958c3e489859513c5f6a135afaf6f1a"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "6e87979b-79aa-44ba-b891-721150782463", "binding": {"challenge": "c11d8c5b-5616-418b-9de6-7ac5652e66ea", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "984bcf52c218f7d18258f83840b5c6a643c47e558f663f150fa41fcc1dcf13be"}, "challenge": "pNiIAtMGv8HI6SXUQ2oRJTm58LN9CFxyFF9ZG5E0_-k", "expiresAt": 1796460933811, "credentials": [{"id": "credRB", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql -f cc1/05-vault-ceremony-store-rollback.sql -> exit 0
+$ psql <<SQL
+delete from auth.sessions where user_id='ce000000-0000-4000-8000-00000000000a'; delete from public.addon_profiles where user_id in ('ce000000-0000-4000-8000-00000000000a','ce000000-0000-4000-8000-00000000000b'); delete from autotax_private.mst_vault_challenges_v1; delete from auth.users where id in ('ce000000-0000-4000-8000-00000000000a','ce000000-0000-4000-8000-00000000000b');
+SQL -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+### RESULT staging-ceremony-rollback RB1 PASS :: rollback (after use) restores the exact pre-ceremony schema/ACL/role digest :: d92881d4c03c0d37dd594156722bfbfe d92881d4c03c0d37dd594156722bfbfe
+$ psql <<SQL
+select count(*) from pg_roles where rolname='autotax_vault_ceremony';
+SQL -> exit 0
+0
+### RESULT staging-ceremony-rollback RB2 PASS :: ceremony role removed (no residual membership/USAGE) :: 0
+$ psql -f cc1/05-vault-ceremony-store-rollback.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store-rollback.sql:14: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present
+CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
+### RESULT staging-ceremony-rollback RB3 PASS :: second rollback refused by its preimage guard :: ax/work/cc1-pg17/bundle-r4/cc1/05-vault-ceremony-store-rollback.sql:14: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present
+CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+### RESULT staging-ceremony-rollback RB4 PASS :: forward re-applies cleanly after rollback :: 
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+node exit 0
+IT IT1 PASS begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s
+IT IT2 PASS complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s)
+IT IT3 PASS authenticator counter CAS-updated in the store (10 -> 11)
+IT IT4 PASS replaying the same ticket+assertion is denied
+IT IT5 PASS cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged
+IT IT5b PASS OBSERVATION: issuer-side rejection leaves the ticket live until expiry (CW1 hardening note)
+IT IT5c PASS ADAPTED wiring: store.burn after an issuer refusal removes the ticket; a retry on it is denied
+IT IT6 PASS assertion over a different challenge is denied
+IT IT7 PASS another account cannot complete the owner's ticket
+IT IT8 PASS a credential outside allowCredentials is denied
+IT IT9 PASS logout between begin and complete denies the grant
+IT IT10 PASS credential revision change between begin and complete denies the grant
+IT IT11 PASS a synced/backed-up credential is not offered (begin denied)
+IT IT12 PASS begin with a binding that does not match the pending broker challenge is denied
+IT IT13 PASS once the broker challenge is consumed no new ceremony can start for it
+### RESULT production-ceremony-issuer-it IT1 PASS :: begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s :: 
+### RESULT production-ceremony-issuer-it IT2 PASS :: complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s) :: 
+### RESULT production-ceremony-issuer-it IT3 PASS :: authenticator counter CAS-updated in the store (10 -> 11) :: 
+### RESULT production-ceremony-issuer-it IT4 PASS :: replaying the same ticket+assertion is denied :: 
+### RESULT production-ceremony-issuer-it IT5 PASS :: cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged :: 
+### RESULT production-ceremony-issuer-it IT5b PASS :: OBSERVATION: issuer-side rejection leaves the ticket live until expiry (CW1 hardening note) :: 
+### RESULT production-ceremony-issuer-it IT5c PASS :: ADAPTED wiring: store.burn after an issuer refusal removes the ticket; a retry on it is denied :: 
+### RESULT production-ceremony-issuer-it IT6 PASS :: assertion over a different challenge is denied :: 
+### RESULT production-ceremony-issuer-it IT7 PASS :: another account cannot complete the owner's ticket :: 
+### RESULT production-ceremony-issuer-it IT8 PASS :: a credential outside allowCredentials is denied :: 
+### RESULT production-ceremony-issuer-it IT9 PASS :: logout between begin and complete denies the grant :: 
+### RESULT production-ceremony-issuer-it IT10 PASS :: credential revision change between begin and complete denies the grant :: 
+### RESULT production-ceremony-issuer-it IT11 PASS :: a synced/backed-up credential is not offered (begin denied) :: 
+### RESULT production-ceremony-issuer-it IT12 PASS :: begin with a binding that does not match the pending broker challenge is denied :: 
+### RESULT production-ceremony-issuer-it IT13 PASS :: once the broker challenge is consumed no new ceremony can start for it :: 
+### RESULT production-ceremony-issuer-it ITZ PASS :: issuer integration script exited 0 :: 
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+node exit 0
+IT IT1 PASS begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s
+IT IT2 PASS complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s)
+IT IT3 PASS authenticator counter CAS-updated in the store (10 -> 11)
+IT IT4 PASS replaying the same ticket+assertion is denied
+IT IT5 PASS cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged
+IT IT5b PASS OBSERVATION: issuer-side rejection leaves the ticket live until expiry (CW1 hardening note)
+IT IT5c PASS ADAPTED wiring: store.burn after an issuer refusal removes the ticket; a retry on it is denied
+IT IT6 PASS assertion over a different challenge is denied
+IT IT7 PASS another account cannot complete the owner's ticket
+IT IT8 PASS a credential outside allowCredentials is denied
+IT IT9 PASS logout between begin and complete denies the grant
+IT IT10 PASS credential revision change between begin and complete denies the grant
+IT IT11 PASS a synced/backed-up credential is not offered (begin denied)
+IT IT12 PASS begin with a binding that does not match the pending broker challenge is denied
+IT IT13 PASS once the broker challenge is consumed no new ceremony can start for it
+### RESULT staging-ceremony-issuer-it IT1 PASS :: begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s :: 
+### RESULT staging-ceremony-issuer-it IT2 PASS :: complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s) :: 
+### RESULT staging-ceremony-issuer-it IT3 PASS :: authenticator counter CAS-updated in the store (10 -> 11) :: 
+### RESULT staging-ceremony-issuer-it IT4 PASS :: replaying the same ticket+assertion is denied :: 
+### RESULT staging-ceremony-issuer-it IT5 PASS :: cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged :: 
+### RESULT staging-ceremony-issuer-it IT5b PASS :: OBSERVATION: issuer-side rejection leaves the ticket live until expiry (CW1 hardening note) :: 
+### RESULT staging-ceremony-issuer-it IT5c PASS :: ADAPTED wiring: store.burn after an issuer refusal removes the ticket; a retry on it is denied :: 
+### RESULT staging-ceremony-issuer-it IT6 PASS :: assertion over a different challenge is denied :: 
+### RESULT staging-ceremony-issuer-it IT7 PASS :: another account cannot complete the owner's ticket :: 
+### RESULT staging-ceremony-issuer-it IT8 PASS :: a credential outside allowCredentials is denied :: 
+### RESULT staging-ceremony-issuer-it IT9 PASS :: logout between begin and complete denies the grant :: 
+### RESULT staging-ceremony-issuer-it IT10 PASS :: credential revision change between begin and complete denies the grant :: 
+### RESULT staging-ceremony-issuer-it IT11 PASS :: a synced/backed-up credential is not offered (begin denied) :: 
+### RESULT staging-ceremony-issuer-it IT12 PASS :: begin with a binding that does not match the pending broker challenge is denied :: 
+### RESULT staging-ceremony-issuer-it IT13 PASS :: once the broker challenge is consumed no new ceremony can start for it :: 
+### RESULT staging-ceremony-issuer-it ITZ PASS :: issuer integration script exited 0 :: 
+TOTAL 114/114 PASS

@@ -1,0 +1,44 @@
+{
+ "cw1_269222ff_rows": 260,
+ "cw1_status": {
+  "PASS": 260
+ },
+ "cc1_r4_rows": 266,
+ "cc1_r4_status": {
+  "PASS": 266
+ },
+ "only_in_cc1_r4": [
+  [
+   "production-forward",
+   "G1",
+   "OPEN GAP observed: service_role TRUNCATE bypasses row fence (A4 residual)"
+  ],
+  [
+   "production-cc1-guard",
+   "T0",
+   "baseline without guard: service_role can rewrite epoch (rolled back; proves the gap)"
+  ],
+  [
+   "production-cc1-guard",
+   "T22",
+   "after guard rollback the TRUNCATE gap reappears (proves the guard is what blocked it)"
+  ],
+  [
+   "staging-forward",
+   "G1",
+   "OPEN GAP observed: service_role TRUNCATE bypasses row fence (A4 residual)"
+  ],
+  [
+   "staging-cc1-guard",
+   "T0",
+   "baseline without guard: service_role can rewrite epoch (rolled back; proves the gap)"
+  ],
+  [
+   "staging-cc1-guard",
+   "T22",
+   "after guard rollback the TRUNCATE gap reappears (proves the guard is what blocked it)"
+  ]
+ ],
+ "only_in_cw1": [],
+ "id_set_equal_except_historical_controls": true
+}
