@@ -1,0 +1,605 @@
+runtime: postgres (PostgreSQL) 17.11; bundle=G:\AutoTax\work\cc1-pg17\bundle; fixture=G:\AutoTax\work\cc1-pg17\fixture; started 2026-12-05T11:11:11+0700
+
+================ SCENARIO production-forward ================
+$ psql <<SQL
+create database cc1_production;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+insert into public.autotax_tendoo_identity_v1(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+reset session_replication_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.autotax_tendoo_identity_v1),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+39c1f1ce4450e0a4f9c5c816ec1926af/b9e7535a25bb0ba59777568ffcca7835/eab128460d9964e59a887d5dc6bf7d8a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+pre legacy/schema digest ('39c1f1ce4450e0a4f9c5c816ec1926af/b9e7535a25bb0ba59777568ffcca7835/eab128460d9964e59a887d5dc6bf7d8a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2', 'ERROR:  operator is not unique: text || "char"\nLINE 8: ...select \'trg \'||tgrelid::regclass||\'.\'||tgname||\' \'||tgenable...\n                                                             ^\nHINT:  Could not choose a best candidate operator. You might need to add explicit type casts.')
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\01-v129.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/staging/01-v129.sql:13: ERROR:  v129 already present
+CONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.autotax_tendoo_identity_v1),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+39c1f1ce4450e0a4f9c5c816ec1926af/b9e7535a25bb0ba59777568ffcca7835/eab128460d9964e59a887d5dc6bf7d8a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT production-forward X1 PASS :: staging/01-v129.sql refused on production and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/01-v129.sql:13: ERROR:  v129 already present
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence
+CONTEXT:  PL/pgSQL function inline_code_block line 24 at RAISE
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.autotax_tendoo_identity_v1),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+39c1f1ce4450e0a4f9c5c816ec1926af/b9e7535a25bb0ba59777568ffcca7835/eab128460d9964e59a887d5dc6bf7d8a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT production-forward X2 PASS :: upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused on production and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:10: ERROR:  AutoTax vault broker requires the approved Vault V2 writer fence
+CONTEXT:  PL/pgSQL function inline_code_block line 5 at RAISE
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.autotax_tendoo_identity_v1),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+39c1f1ce4450e0a4f9c5c816ec1926af/b9e7535a25bb0ba59777568ffcca7835/eab128460d9964e59a887d5dc6bf7d8a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT production-forward X3 PASS :: staging/03-broker-acl-review.sql refused on production and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:10: ERROR:  AutoTax vault broker requires the approved Vault V2 writer fence
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\trial\staging\forward.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/trial/staging/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.autotax_tendoo_identity_v1),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+39c1f1ce4450e0a4f9c5c816ec1926af/b9e7535a25bb0ba59777568ffcca7835/eab128460d9964e59a887d5dc6bf7d8a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT production-forward X4 PASS :: trial/staging/forward.sql refused on production and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/trial/staging/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\rollback\staging-before-use-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/rollback/staging-before-use-review.sql:6: ERROR:  relation "autotax_private.mst_vault_writer_fence_v1" does not exist
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.autotax_tendoo_identity_v1),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+39c1f1ce4450e0a4f9c5c816ec1926af/b9e7535a25bb0ba59777568ffcca7835/eab128460d9964e59a887d5dc6bf7d8a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT production-forward X5 PASS :: rollback/staging-before-use-review.sql refused on production and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/rollback/staging-before-use-review.sql:6: ERROR:  relation "autotax_private.mst_vault_writer_fence_v1" does not exist
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\02-v2-and-fence-atomic.sql -> exit 0
+### RESULT production-forward F1 PASS :: production/02-v2-and-fence-atomic.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\02-v2-and-fence-atomic.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/production/02-v2-and-fence-atomic.sql:48: ERROR:  V2 already present or partial
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+### RESULT production-forward D1 PASS :: production/02-v2-and-fence-atomic.sql refused (duplicate apply) :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/02-v2-and-fence-atomic.sql:48: ERROR:  V2 already present or partial
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  "pg_toast_16479_index" is not a sequence
+CONTEXT:  SQL expression "exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not like 'pg_%' and c.relkind='S' and has_schema_privilege(role_oid,n.oid,'USAGE') and has_sequence_privilege(role_oid,c.oid,'USAGE,SELECT,UPDATE'))"
+PL/pgSQL function inline_code_block line 13 at IF
+### RESULT production-forward F2 FAIL :: production/03-broker-acl-review.sql applies :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  "pg_toast_16479_index" is not a sequence
+
+================ SCENARIO production-concurrency ================
+$ psql <<SQL
+create database cc1_production;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+insert into public.autotax_tendoo_identity_v1(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\02-v2-and-fence-atomic.sql -> exit 0
+### RESULT production-concurrency F PASS :: production/02-v2-and-fence-atomic.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  "pg_toast_16479_index" is not a sequence
+CONTEXT:  SQL expression "exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not like 'pg_%' and c.relkind='S' and has_schema_privilege(role_oid,n.oid,'USAGE') and has_sequence_privilege(role_oid,c.oid,'USAGE,SELECT,UPDATE'))"
+PL/pgSQL function inline_code_block line 13 at IF
+### RESULT production-concurrency F FAIL :: production/03-broker-acl-review.sql applies :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  "pg_toast_16479_index" is not a sequence
+
+================ SCENARIO production-rollback ================
+$ psql <<SQL
+create database cc1_production;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+insert into public.autotax_tendoo_identity_v1(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+reset session_replication_role;
+SQL -> exit 0
+$ psql <<SQL
+select x from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s order by x;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at),';' order by user_id,mst) from public.autotax_tendoo_identity_v1),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+420eeef740c3d559e8ef847a25e8018d/62362f9d2697bd65bf07b29ee534b840/b63c6809c6a27cdb76211332353a0a6e/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\02-v2-and-fence-atomic.sql -> exit 0
+### RESULT production-rollback F PASS :: production/02-v2-and-fence-atomic.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  "pg_toast_16479_index" is not a sequence
+CONTEXT:  SQL expression "exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not like 'pg_%' and c.relkind='S' and has_schema_privilege(role_oid,n.oid,'USAGE') and has_sequence_privilege(role_oid,c.oid,'USAGE,SELECT,UPDATE'))"
+PL/pgSQL function inline_code_block line 13 at IF
+### RESULT production-rollback F FAIL :: production/03-broker-acl-review.sql applies :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  "pg_toast_16479_index" is not a sequence
+
+================ SCENARIO production-after-use ================
+$ psql <<SQL
+create database cc1_production;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+insert into public.autotax_tendoo_identity_v1(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\02-v2-and-fence-atomic.sql -> exit 0
+### RESULT production-after-use F PASS :: production/02-v2-and-fence-atomic.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  "pg_toast_16479_index" is not a sequence
+CONTEXT:  SQL expression "exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not like 'pg_%' and c.relkind='S' and has_schema_privilege(role_oid,n.oid,'USAGE') and has_sequence_privilege(role_oid,c.oid,'USAGE,SELECT,UPDATE'))"
+PL/pgSQL function inline_code_block line 13 at IF
+### RESULT production-after-use F FAIL :: production/03-broker-acl-review.sql applies :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  "pg_toast_16479_index" is not a sequence
+
+================ SCENARIO staging-forward ================
+$ psql <<SQL
+create database cc1_staging;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+reset session_replication_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at,identity_iv,identity_ciphertext),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at,mst_vault_epoch),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+8e9c1da98574e266e3a82922d2866d8d/323b330c4f019b5afecfa2a15603682d/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+pre legacy/schema digest ('8e9c1da98574e266e3a82922d2866d8d/323b330c4f019b5afecfa2a15603682d/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2', 'ERROR:  operator is not unique: text || "char"\nLINE 8: ...select \'trg \'||tgrelid::regclass||\'.\'||tgname||\' \'||tgenable...\n                                                             ^\nHINT:  Could not choose a best candidate operator. You might need to add explicit type casts.')
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\01-v2-prerequisite.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/production/01-v2-prerequisite.sql:5: ERROR:  relation "public.autotax_tendoo_identity_v1" does not exist
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at,identity_iv,identity_ciphertext),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at,mst_vault_epoch),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+8e9c1da98574e266e3a82922d2866d8d/323b330c4f019b5afecfa2a15603682d/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT staging-forward X1 PASS :: production/01-v2-prerequisite.sql refused on staging and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/01-v2-prerequisite.sql:5: ERROR:  relation "public.autotax_tendoo_identity_v1" does not exist
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\02-v2-and-fence-atomic.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/production/02-v2-and-fence-atomic.sql:5: ERROR:  relation "public.autotax_tendoo_identity_v1" does not exist
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at,identity_iv,identity_ciphertext),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at,mst_vault_epoch),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+8e9c1da98574e266e3a82922d2866d8d/323b330c4f019b5afecfa2a15603682d/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT staging-forward X2 PASS :: production/02-v2-and-fence-atomic.sql refused on staging and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/02-v2-and-fence-atomic.sql:5: ERROR:  relation "public.autotax_tendoo_identity_v1" does not exist
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\production\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:10: ERROR:  AutoTax vault broker requires the approved Vault V2 writer fence
+CONTEXT:  PL/pgSQL function inline_code_block line 5 at RAISE
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at,identity_iv,identity_ciphertext),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at,mst_vault_epoch),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+8e9c1da98574e266e3a82922d2866d8d/323b330c4f019b5afecfa2a15603682d/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT staging-forward X3 PASS :: production/03-broker-acl-review.sql refused on staging and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:10: ERROR:  AutoTax vault broker requires the approved Vault V2 writer fence
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\trial\production\forward.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/trial/production/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at,identity_iv,identity_ciphertext),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at,mst_vault_epoch),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+8e9c1da98574e266e3a82922d2866d8d/323b330c4f019b5afecfa2a15603682d/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT staging-forward X4 PASS :: trial/production/forward.sql refused on staging and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/trial/production/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\rollback\production-before-use-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/rollback/production-before-use-review.sql:6: ERROR:  relation "public.autotax_tendoo_identity_v1" does not exist
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at,identity_iv,identity_ciphertext),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at,mst_vault_epoch),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+8e9c1da98574e266e3a82922d2866d8d/323b330c4f019b5afecfa2a15603682d/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+### RESULT staging-forward X5 PASS :: rollback/production-before-use-review.sql refused on staging and state unchanged :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/rollback/production-before-use-review.sql:6: ERROR:  relation "public.autotax_tendoo_identity_v1" does not exist
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\01-v129.sql -> exit 0
+### RESULT staging-forward F1 PASS :: staging/01-v129.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\01-v129.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/staging/01-v129.sql:13: ERROR:  v129 already present
+CONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE
+### RESULT staging-forward D1 PASS :: staging/01-v129.sql refused (duplicate apply) :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/01-v129.sql:13: ERROR:  v129 already present
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+### RESULT staging-forward F2 PASS :: upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence
+CONTEXT:  PL/pgSQL function inline_code_block line 24 at RAISE
+### RESULT staging-forward D2 PASS :: upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (duplicate apply) :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  "addon_usage_modes" is not a sequence
+CONTEXT:  SQL expression "exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not like 'pg_%' and c.relkind='S' and has_schema_privilege(role_oid,n.oid,'USAGE') and has_sequence_privilege(role_oid,c.oid,'USAGE,SELECT,UPDATE'))"
+PL/pgSQL function inline_code_block line 13 at IF
+### RESULT staging-forward F3 FAIL :: staging/03-broker-acl-review.sql applies :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  "addon_usage_modes" is not a sequence
+
+================ SCENARIO staging-concurrency ================
+$ psql <<SQL
+create database cc1_staging;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\01-v129.sql -> exit 0
+### RESULT staging-concurrency F PASS :: staging/01-v129.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+### RESULT staging-concurrency F PASS :: upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  "addon_usage_modes" is not a sequence
+CONTEXT:  SQL expression "exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not like 'pg_%' and c.relkind='S' and has_schema_privilege(role_oid,n.oid,'USAGE') and has_sequence_privilege(role_oid,c.oid,'USAGE,SELECT,UPDATE'))"
+PL/pgSQL function inline_code_block line 13 at IF
+### RESULT staging-concurrency F FAIL :: staging/03-broker-acl-review.sql applies :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  "addon_usage_modes" is not a sequence
+
+================ SCENARIO staging-rollback ================
+$ psql <<SQL
+create database cc1_staging;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+reset session_replication_role;
+SQL -> exit 0
+$ psql <<SQL
+select x from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(p.proacl) a),'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private') and p.prokind='f'
+ union all select 'col '||c.oid::regclass||'.'||a.attname||' '||format_type(a.atttypid,a.atttypmod)||' '||a.attnotnull||' '||coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+ from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+ where n.nspname in ('public','autotax_private') and c.relkind='r' and a.attnum>0 and not a.attisdropped
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenabled from pg_trigger where not tgisinternal
+ union all select 'pol '||schemaname||'.'||tablename||'.'||policyname||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+ union all select 'rel '||c.oid::regclass||' '||coalesce((select string_agg(a::text,',' order by a::text) from unnest(c.relacl) a),'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind='r'
+ union all select 'role '||rolname from pg_roles where rolname like 'autotax%'
+) s order by x;
+SQL -> exit 3
+ERROR:  operator is not unique: text || "char"
+LINE 8: ...select 'trg '||tgrelid::regclass||'.'||tgname||' '||tgenable...
+                                                             ^
+HINT:  Could not choose a best candidate operator. You might need to add explicit type casts.
+$ psql <<SQL
+select md5(coalesce((select string_agg(concat_ws('|',user_id,mst,iv,ciphertext,key_version,updated_at,identity_iv,identity_ciphertext),';' order by user_id,mst) from public.addon_mst_password_v118),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,email,display_name,created_at,mst_vault_epoch),';' order by user_id) from public.addon_profiles),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',id,user_id,mst,mst_allowed),';' order by id) from public.addon_mst_assignments),''))
+ ||'/'||md5(coalesce((select string_agg(concat_ws('|',user_id,mst,choice),';' order by user_id,mst) from public.autotax_mst_consent_v128),''));
+SQL -> exit 0
+d4814f37b24409d063fe3df8b7e1d2ae/8f0023cb188294a4a4e3a57f4a593726/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\01-v129.sql -> exit 0
+### RESULT staging-rollback F PASS :: staging/01-v129.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+### RESULT staging-rollback F PASS :: upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  "addon_usage_modes" is not a sequence
+CONTEXT:  SQL expression "exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not like 'pg_%' and c.relkind='S' and has_schema_privilege(role_oid,n.oid,'USAGE') and has_sequence_privilege(role_oid,c.oid,'USAGE,SELECT,UPDATE'))"
+PL/pgSQL function inline_code_block line 13 at IF
+### RESULT staging-rollback F FAIL :: staging/03-broker-acl-review.sql applies :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  "addon_usage_modes" is not a sequence
+
+================ SCENARIO staging-after-use ================
+$ psql <<SQL
+create database cc1_staging;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\01-v129.sql -> exit 0
+### RESULT staging-after-use F PASS :: staging/01-v129.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+### RESULT staging-after-use F PASS :: upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle\staging\03-broker-acl-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  "addon_usage_modes" is not a sequence
+CONTEXT:  SQL expression "exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not like 'pg_%' and c.relkind='S' and has_schema_privilege(role_oid,n.oid,'USAGE') and has_sequence_privilege(role_oid,c.oid,'USAGE,SELECT,UPDATE'))"
+PL/pgSQL function inline_code_block line 13 at IF
+### RESULT staging-after-use F FAIL :: staging/03-broker-acl-review.sql applies :: exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  "addon_usage_modes" is not a sequence
+TOTAL PASS=25 FAIL=8

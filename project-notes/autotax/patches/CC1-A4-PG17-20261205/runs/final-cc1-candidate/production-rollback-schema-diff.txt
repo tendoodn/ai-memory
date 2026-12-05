@@ -1,0 +1,9 @@
+# present before forward, absent after rollback
+fn public.autotax_order_cancelled_at_v136() ff5b80d0f2e53dceb91eb8cb7be596b8 =X/postgres,anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_tracuu_no_mst_reset_v2() 426f5cf4fea09579c8f40654bffe7424 =X/postgres,anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+# present after rollback, absent before forward
+fn public.autotax_order_cancelled_at_v136() ff5b80d0f2e53dceb91eb8cb7be596b8 anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_tracuu_no_mst_reset_v2() 426f5cf4fea09579c8f40654bffe7424 anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+# classification
+acl_narrowed_retained fn public.autotax_order_cancelled_at_v136() ff5b80d0f2e53dceb91eb8cb7be596b8 removed=['=X/postgres']
+acl_narrowed_retained fn public.autotax_tracuu_no_mst_reset_v2() 426f5cf4fea09579c8f40654bffe7424 removed=['=X/postgres']

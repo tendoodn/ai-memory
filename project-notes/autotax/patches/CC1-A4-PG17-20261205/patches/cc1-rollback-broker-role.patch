@@ -1,0 +1,28 @@
+diff --git a/rollback/production-before-use-review.sql b/rollback/production-before-use-review.sql
+index 50c28f4..170c6df 100644
+--- a/rollback/production-before-use-review.sql
++++ b/rollback/production-before-use-review.sql
+@@ -15,6 +15,9 @@ revoke execute on function public.autotax_vault_broker_v1(text,uuid,uuid,integer
+ revoke autotax_vault_broker from authenticator;
+ drop function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb);
+ drop table autotax_private.mst_vault_challenges_v1,autotax_private.mst_vault_envelopes_v1;
++-- CC1: remove the last grant and the role so production/03 can be re-applied after a before-use rollback.
++revoke usage on schema public from autotax_vault_broker;
++drop role autotax_vault_broker;
+ -- Keep unused role dormant unless complete external dependency inventory explicitly permits its removal.
+ drop trigger autotax_mst_vault_writer_fence_v1 on public.addon_mst_password_v118;
+ do $legacy$ begin if to_regclass('public.autotax_tendoo_identity_v1') is not null then execute 'drop trigger autotax_mst_vault_writer_fence_v1 on public.autotax_tendoo_identity_v1'; end if; end $legacy$;
+diff --git a/rollback/staging-before-use-review.sql b/rollback/staging-before-use-review.sql
+index 12a5728..b32925c 100644
+--- a/rollback/staging-before-use-review.sql
++++ b/rollback/staging-before-use-review.sql
+@@ -14,6 +14,9 @@ revoke execute on function public.autotax_vault_broker_v1(text,uuid,uuid,integer
+ revoke autotax_vault_broker from authenticator;
+ drop function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb);
+ drop table autotax_private.mst_vault_challenges_v1,autotax_private.mst_vault_envelopes_v1;
++-- CC1: remove the last grant and the role so staging/03 can be re-applied after a before-use rollback.
++revoke usage on schema public from autotax_vault_broker;
++drop role autotax_vault_broker;
+ -- Keep unused role dormant unless complete external dependency inventory explicitly permits its removal.
+ drop trigger autotax_mst_vault_writer_fence_v1 on public.addon_mst_password_v118;
+ do $legacy$ begin if to_regclass('public.autotax_tendoo_identity_v1') is not null then execute 'drop trigger autotax_mst_vault_writer_fence_v1 on public.autotax_tendoo_identity_v1'; end if; end $legacy$;

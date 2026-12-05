@@ -1,0 +1,236 @@
+{
+ "runtime": "postgres (PostgreSQL) 17.11",
+ "results": [
+  {
+   "scenario": "production-forward",
+   "id": "X1",
+   "desc": "staging/01-v129.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/01-v129.sql:13: ERROR:  v129 already present"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "X2",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "X3",
+   "desc": "staging/03-broker-acl-review.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:10: ERROR:  AutoTax vault broker requires the approved Vault V2 writer fence"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "X4",
+   "desc": "trial/staging/forward.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/trial/staging/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "X5",
+   "desc": "rollback/staging-before-use-review.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/rollback/staging-before-use-review.sql:6: ERROR:  relation \"autotax_private.mst_vault_writer_fence_v1\" does not exist"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "F1",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-forward",
+   "id": "D1",
+   "desc": "production/02-v2-and-fence-atomic.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/02-v2-and-fence-atomic.sql:48: ERROR:  V2 already present or partial"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "F2",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  \"pg_toast_16479_index\" is not a sequence"
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  \"pg_toast_16479_index\" is not a sequence"
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  \"pg_toast_16479_index\" is not a sequence"
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:173: ERROR:  \"pg_toast_16479_index\" is not a sequence"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X1",
+   "desc": "production/01-v2-prerequisite.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/01-v2-prerequisite.sql:5: ERROR:  relation \"public.autotax_tendoo_identity_v1\" does not exist"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X2",
+   "desc": "production/02-v2-and-fence-atomic.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/02-v2-and-fence-atomic.sql:5: ERROR:  relation \"public.autotax_tendoo_identity_v1\" does not exist"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X3",
+   "desc": "production/03-broker-acl-review.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/production/03-broker-acl-review.sql:10: ERROR:  AutoTax vault broker requires the approved Vault V2 writer fence"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X4",
+   "desc": "trial/production/forward.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/trial/production/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X5",
+   "desc": "rollback/production-before-use-review.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/rollback/production-before-use-review.sql:6: ERROR:  relation \"public.autotax_tendoo_identity_v1\" does not exist"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "F1",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "D1",
+   "desc": "staging/01-v129.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/01-v129.sql:13: ERROR:  v129 already present"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "F2",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "D2",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "F3",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  \"addon_usage_modes\" is not a sequence"
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  \"addon_usage_modes\" is not a sequence"
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  \"addon_usage_modes\" is not a sequence"
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "FAIL",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle/staging/03-broker-acl-review.sql:201: ERROR:  \"addon_usage_modes\" is not a sequence"
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+﻿PASS production-forward X1 staging/01-v129.sql refused on production and state unchanged
+PASS production-forward X2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused on production and state unchanged
+PASS production-forward X3 staging/03-broker-acl-review.sql refused on production and state unchanged
+PASS production-forward X4 trial/staging/forward.sql refused on production and state unchanged
+PASS production-forward X5 rollback/staging-before-use-review.sql refused on production and state unchanged
+PASS production-forward F1 production/02-v2-and-fence-atomic.sql applies
+PASS production-forward D1 production/02-v2-and-fence-atomic.sql refused (duplicate apply)
+FAIL production-forward F2 production/03-broker-acl-review.sql applies
+PASS production-concurrency F production/02-v2-and-fence-atomic.sql applies
+FAIL production-concurrency F production/03-broker-acl-review.sql applies
+PASS production-rollback F production/02-v2-and-fence-atomic.sql applies
+FAIL production-rollback F production/03-broker-acl-review.sql applies
+PASS production-after-use F production/02-v2-and-fence-atomic.sql applies
+FAIL production-after-use F production/03-broker-acl-review.sql applies
+PASS production-broker F production/02-v2-and-fence-atomic.sql applies
+FAIL production-broker F production/03-broker-acl-review.sql applies
+PASS production-broker-lock F production/02-v2-and-fence-atomic.sql applies
+FAIL production-broker-lock F production/03-broker-acl-review.sql applies
+PASS staging-forward X1 production/01-v2-prerequisite.sql refused on staging and state unchanged
+PASS staging-forward X2 production/02-v2-and-fence-atomic.sql refused on staging and state unchanged
+PASS staging-forward X3 production/03-broker-acl-review.sql refused on staging and state unchanged
+PASS staging-forward X4 trial/production/forward.sql refused on staging and state unchanged
+PASS staging-forward X5 rollback/production-before-use-review.sql refused on staging and state unchanged
+PASS staging-forward F1 staging/01-v129.sql applies
+PASS staging-forward D1 staging/01-v129.sql refused (duplicate apply)
+PASS staging-forward F2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-forward D2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (duplicate apply)
+FAIL staging-forward F3 staging/03-broker-acl-review.sql applies
+PASS staging-concurrency F staging/01-v129.sql applies
+PASS staging-concurrency F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+FAIL staging-concurrency F staging/03-broker-acl-review.sql applies
+PASS staging-rollback F staging/01-v129.sql applies
+PASS staging-rollback F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+FAIL staging-rollback F staging/03-broker-acl-review.sql applies
+PASS staging-after-use F staging/01-v129.sql applies
+PASS staging-after-use F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+FAIL staging-after-use F staging/03-broker-acl-review.sql applies
+PASS staging-broker F staging/01-v129.sql applies
+PASS staging-broker F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+FAIL staging-broker F staging/03-broker-acl-review.sql applies
+PASS staging-broker-lock F staging/01-v129.sql applies
+PASS staging-broker-lock F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+FAIL staging-broker-lock F staging/03-broker-acl-review.sql applies
+TOTAL PASS=31 FAIL=12

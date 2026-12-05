@@ -1,0 +1,110 @@
+﻿PASS production-forward X1 staging/01-v129.sql refused on production and state unchanged
+PASS production-forward X2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused on production and state unchanged
+PASS production-forward X3 staging/03-broker-acl-review.sql refused on production and state unchanged
+PASS production-forward X4 trial/staging/forward.sql refused on production and state unchanged
+PASS production-forward X5 rollback/staging-before-use-review.sql refused on production and state unchanged
+PASS production-forward F1 production/02-v2-and-fence-atomic.sql applies
+PASS production-forward D1 production/02-v2-and-fence-atomic.sql refused (duplicate apply)
+PASS production-forward F2 production/03-broker-acl-review.sql applies
+PASS production-forward D2 production/03-broker-acl-review.sql refused (duplicate apply)
+PASS production-forward F3 trial/production/forward.sql applies
+PASS production-forward D3 trial/production/forward.sql refused (duplicate apply)
+PASS production-forward D9 production/01-v2-prerequisite.sql refused (01 after atomic 02)
+PASS production-forward D10 upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (upstream fence must not be stacked on 02)
+PASS production-forward L1 legacy row bytes preserved across forward (original columns)
+PASS production-forward ACL1 checks/broker-effective-acl.sql (ACL-delta applied) passes
+PASS production-forward B1 owner A snapshot: epoch 1, own 2 rows, legacy identity rows visible
+PASS production-forward B2 owner B snapshot contains only B rows (no cross-owner leak)
+PASS production-forward B3 anon cannot execute snapshot
+PASS production-forward B4 A direct UPDATE of B row affects 0 rows (RLS)
+PASS production-forward B5 pre-upgrade legacy client write (key_version 1) still allowed for owner
+PASS production-forward B6 legacy direct write of V2 identity fields refused
+PASS production-forward B7 replace_v2 with stale expected snapshot refused
+PASS production-forward B8 first upgrade that drops legacy identity refused
+FAIL production-forward B9 B cannot write a password for an MST it does not own
+PASS production-forward B10 owner first V2 upgrade succeeds, epoch 1->2
+PASS production-forward B11 fence sealed after V2 replace
+PASS production-forward B12 sealed owner: legacy client UPDATE refused
+PASS production-forward B13 sealed owner: service_role direct UPDATE refused by fence
+PASS production-forward B14 sealed owner: legacy tendoo identity write refused by fence
+PASS production-forward B15 owner change of a vault row refused
+PASS production-forward B16 account deletion FK cascade still works through fence
+PASS production-forward G1 OPEN GAP observed: service_role TRUNCATE bypasses row fence (A4 residual)
+PASS production-concurrency F production/02-v2-and-fence-atomic.sql applies
+PASS production-concurrency F production/03-broker-acl-review.sql applies
+PASS production-concurrency F trial/production/forward.sql applies
+PASS production-concurrency C0 session 1 holds owner A vault lock (snapshot in open txn)
+PASS production-concurrency C1 concurrent legacy write fails fast with MST_VAULT_WRITE_CONFLICT (no blind overwrite)
+PASS production-concurrency C2 concurrent second V2 writer does not proceed while lock held
+PASS production-concurrency C3 other owner B unaffected by A lock
+PASS production-concurrency C4 after release, owner A legacy write proceeds (pre-upgrade)
+PASS production-rollback F production/02-v2-and-fence-atomic.sql applies
+PASS production-rollback F production/03-broker-acl-review.sql applies
+PASS production-rollback F trial/production/forward.sql applies
+PASS production-rollback R1 trial/production/rollback.sql applies
+PASS production-rollback R2 rollback/production-before-use-review.sql applies
+PASS production-rollback R9 legacy row bytes identical after forward+rollback-before-use
+PASS production-rollback R10 schema after rollback equals preimage (diff listed in rollback-schema-diff.txt)
+PASS production-after-use F production/02-v2-and-fence-atomic.sql applies
+PASS production-after-use F production/03-broker-acl-review.sql applies
+PASS production-after-use F trial/production/forward.sql applies
+PASS production-after-use U1 V2 used (owner A upgraded)
+PASS production-after-use U2 rollback/production-before-use-review.sql refuses after V2 use
+PASS production-after-use U3 rollback/operational-stop.sql applies after use
+PASS production-after-use U4 after operational stop, ciphertext + epoch retained and readable by owner
+PASS staging-forward X1 production/01-v2-prerequisite.sql refused on staging and state unchanged
+PASS staging-forward X2 production/02-v2-and-fence-atomic.sql refused on staging and state unchanged
+PASS staging-forward X3 production/03-broker-acl-review.sql refused on staging and state unchanged
+PASS staging-forward X4 trial/production/forward.sql refused on staging and state unchanged
+PASS staging-forward X5 rollback/production-before-use-review.sql refused on staging and state unchanged
+PASS staging-forward F1 staging/01-v129.sql applies
+PASS staging-forward D1 staging/01-v129.sql refused (duplicate apply)
+PASS staging-forward F2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-forward D2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (duplicate apply)
+PASS staging-forward F3 staging/03-broker-acl-review.sql applies
+PASS staging-forward D3 staging/03-broker-acl-review.sql refused (duplicate apply)
+PASS staging-forward F4 trial/staging/forward.sql applies
+PASS staging-forward D4 trial/staging/forward.sql refused (duplicate apply)
+PASS staging-forward L1 legacy row bytes preserved across forward (original columns)
+PASS staging-forward ACL1 checks/broker-effective-acl.sql (ACL-delta applied) passes
+PASS staging-forward B1 owner A snapshot: epoch 1, own 2 rows, legacy identity rows visible
+PASS staging-forward B2 owner B snapshot contains only B rows (no cross-owner leak)
+PASS staging-forward B3 anon cannot execute snapshot
+PASS staging-forward B4 A direct UPDATE of B row affects 0 rows (RLS)
+PASS staging-forward B5 pre-upgrade legacy client write (key_version 1) still allowed for owner
+PASS staging-forward B6 legacy direct write of V2 identity fields refused
+PASS staging-forward B7 replace_v2 with stale expected snapshot refused
+FAIL staging-forward B9 B cannot write a password for an MST it does not own
+PASS staging-forward B10 owner first V2 upgrade succeeds, epoch 1->2
+PASS staging-forward B11 fence sealed after V2 replace
+PASS staging-forward B12 sealed owner: legacy client UPDATE refused
+PASS staging-forward B13 sealed owner: service_role direct UPDATE refused by fence
+PASS staging-forward B15 owner change of a vault row refused
+PASS staging-forward B16 account deletion FK cascade still works through fence
+PASS staging-forward G1 OPEN GAP observed: service_role TRUNCATE bypasses row fence (A4 residual)
+PASS staging-concurrency F staging/01-v129.sql applies
+PASS staging-concurrency F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-concurrency F staging/03-broker-acl-review.sql applies
+PASS staging-concurrency F trial/staging/forward.sql applies
+PASS staging-concurrency C0 session 1 holds owner A vault lock (snapshot in open txn)
+PASS staging-concurrency C1 concurrent legacy write fails fast with MST_VAULT_WRITE_CONFLICT (no blind overwrite)
+PASS staging-concurrency C2 concurrent second V2 writer does not proceed while lock held
+PASS staging-concurrency C3 other owner B unaffected by A lock
+PASS staging-concurrency C4 after release, owner A legacy write proceeds (pre-upgrade)
+PASS staging-rollback F staging/01-v129.sql applies
+PASS staging-rollback F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-rollback F staging/03-broker-acl-review.sql applies
+PASS staging-rollback F trial/staging/forward.sql applies
+PASS staging-rollback R1 trial/staging/rollback.sql applies
+FAIL staging-rollback R2 rollback/staging-before-use-review.sql applies
+PASS staging-rollback R9 legacy row bytes identical after forward+rollback-before-use
+PASS staging-rollback R10 schema after rollback equals preimage (diff listed in rollback-schema-diff.txt)
+PASS staging-after-use F staging/01-v129.sql applies
+PASS staging-after-use F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-after-use F staging/03-broker-acl-review.sql applies
+PASS staging-after-use F trial/staging/forward.sql applies
+PASS staging-after-use U1 V2 used (owner A upgraded)
+PASS staging-after-use U2 rollback/staging-before-use-review.sql refuses after V2 use
+PASS staging-after-use U3 rollback/operational-stop.sql applies after use
+PASS staging-after-use U4 after operational stop, ciphertext + epoch retained and readable by owner
+TOTAL PASS=106 FAIL=3

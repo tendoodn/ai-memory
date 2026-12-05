@@ -1,0 +1,21 @@
+# present before forward, absent after rollback
+fn public.autotax_admin_customer_activity_v209(p_user_id uuid, p_page integer, p_filter text) 23f6eb8c52fc41ddac6eb35c65b643f1 =X/postgres,anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_admin_customer_consumption_v206(p_user_id uuid, p_page integer) 5249d34c31ab722c669e3c5950c69bdd =X/postgres,anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_admin_hard_delete_v211(p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean) b16b8756d459269e5832b79f8322891f =X/postgres,anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_order_cancelled_at_v136() ff5b80d0f2e53dceb91eb8cb7be596b8 =X/postgres,anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_tracuu_no_mst_reset_v2() b8fd87d03b62c05ca451ca7f63c4d448 =X/postgres,anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_vault_write_guard_v2() e64d995037a7dbdc86cf2b76d926e0af =X/postgres,anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+# present after rollback, absent before forward
+fn public.autotax_admin_customer_activity_v209(p_user_id uuid, p_page integer, p_filter text) 23f6eb8c52fc41ddac6eb35c65b643f1 authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_admin_customer_consumption_v206(p_user_id uuid, p_page integer) 5249d34c31ab722c669e3c5950c69bdd authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_admin_hard_delete_v211(p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean) b16b8756d459269e5832b79f8322891f postgres=X/postgres,service_role=X/postgres
+fn public.autotax_order_cancelled_at_v136() ff5b80d0f2e53dceb91eb8cb7be596b8 anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_tracuu_no_mst_reset_v2() b8fd87d03b62c05ca451ca7f63c4d448 anon=X/postgres,authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn public.autotax_vault_write_guard_v2() e64d995037a7dbdc86cf2b76d926e0af authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+# classification
+acl_narrowed_retained fn public.autotax_admin_customer_activity_v209(p_user_id uuid, p_page integer, p_filter text) 23f6eb8c52fc41ddac6eb35c65b643f1 removed=['=X/postgres', 'anon=X/postgres']
+acl_narrowed_retained fn public.autotax_admin_customer_consumption_v206(p_user_id uuid, p_page integer) 5249d34c31ab722c669e3c5950c69bdd removed=['=X/postgres', 'anon=X/postgres']
+acl_narrowed_retained fn public.autotax_admin_hard_delete_v211(p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean) b16b8756d459269e5832b79f8322891f removed=['=X/postgres', 'anon=X/postgres', 'authenticated=X/postgres']
+acl_narrowed_retained fn public.autotax_order_cancelled_at_v136() ff5b80d0f2e53dceb91eb8cb7be596b8 removed=['=X/postgres']
+acl_narrowed_retained fn public.autotax_tracuu_no_mst_reset_v2() b8fd87d03b62c05ca451ca7f63c4d448 removed=['=X/postgres']
+acl_narrowed_retained fn public.autotax_vault_write_guard_v2() e64d995037a7dbdc86cf2b76d926e0af removed=['=X/postgres', 'anon=X/postgres']
