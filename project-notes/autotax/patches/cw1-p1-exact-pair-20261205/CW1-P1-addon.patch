@@ -1,0 +1,338 @@
+From a9b5c020b83fee8993eb06167510b799ff2a1c33 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 12:08:50 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Assemble exact P1 addon with
+ approved A8 UI
+
+---
+ addon-theme.js               | 15 --------
+ background.js                |  9 +++--
+ datepicker.js                | 21 +++++-----
+ index.html                   | 18 ++-------
+ panel.css                    | 74 +++++++-----------------------------
+ web/interactive-hover-v1.css | 10 +++--
+ 6 files changed, 40 insertions(+), 107 deletions(-)
+
+diff --git a/addon-theme.js b/addon-theme.js
+index 08c5276..b5e38a1 100644
+--- a/addon-theme.js
++++ b/addon-theme.js
+@@ -8,13 +8,11 @@
+   const valid = value => value === 'light' || value === 'dark';
+   let selected = 'light';
+   let revision = 0;
+-  let toggle;
+ 
+   function apply(value) {
+     selected = valid(value) ? value : 'light';
+     root.dataset.autotaxAddonTheme = selected;
+     root.dataset.atTheme = selected;
+-    toggle?.setAttribute('aria-checked', String(selected === 'dark'));
+   }
+ 
+   function remember(value) {
+@@ -23,19 +21,6 @@
+ 
+   try { apply(localStorage.getItem(key)); } catch { apply('light'); }
+ 
+-  document.addEventListener('DOMContentLoaded', () => {
+-    toggle = document.getElementById('autotaxAddonThemeToggle');
+-    if (!toggle) return;
+-    apply(selected);
+-    toggle.addEventListener('click', () => {
+-      ++revision;
+-      const next = selected === 'dark' ? 'light' : 'dark';
+-      apply(next);
+-      remember(next);
+-      storage?.local?.set({ [key]: next })?.catch(() => {});
+-    });
+-  }, { once: true });
+-
+   // The Chrome change event also updates already-open extension views.
+   storage?.onChanged?.addListener((changes, area) => {
+     if (area !== 'local' || !(key in changes)) return;
+diff --git a/background.js b/background.js
+index 0a7f773..5c57835 100644
+--- a/background.js
++++ b/background.js
+@@ -35,7 +35,8 @@ function configureGlobalSidePanel(){
+   console.warn('[AutoTax] Cannot set global panel:',e.message));
+  chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:true}).catch(()=>{});
+ }
+-configureGlobalSidePanel();
++// The manifest supplies the global default. Do not reset options on each
++// MV3 worker wake: keep the existing window panel and its state intact.
+ chrome.runtime.onInstalled.addListener(configureGlobalSidePanel);
+ chrome.runtime.onStartup.addListener(configureGlobalSidePanel);
+ 
+@@ -2445,8 +2446,10 @@ async function autotaxWebBridgeQueue(msg){
+ function autotaxWebBridgeOpen(msg,sender,reply){
+  let opened;
+  try{
+-  opened=Number.isInteger(sender?.tab?.id)&&chrome.sidePanel?.open?
+-   chrome.sidePanel.open({tabId:sender.tab.id}):Promise.reject(Error('Không hỗ trợ Side Panel'));
++  // Use the sender's window, not a tab-scoped open. Keep AutoTax available
++  // when the user switches tabs in that same window.
++  opened=Number.isInteger(sender?.tab?.windowId)&&sender.tab.windowId>=0&&chrome.sidePanel?.open?
++   chrome.sidePanel.open({windowId:sender.tab.windowId}):Promise.reject(Error('Không hỗ trợ Side Panel'));
+  }catch(error){opened=Promise.reject(error)}
+  // A user click should open a real Add-on UI even if Chrome sidePanel
+  // rejects activation. NEVER open the invoice document viewer here.
+diff --git a/datepicker.js b/datepicker.js
+index ecde1ae..0bc96a8 100644
+--- a/datepicker.js
++++ b/datepicker.js
+@@ -60,19 +60,15 @@ export function createRangePicker({from,to,fromText,toText,anchor,maxTo,limits=(
+     if (!active) return;
+     const pop = active.pop;
+     const { left, top, bottom } = active.input.getBoundingClientRect();
+-    const apply = dialog?.querySelector('#dateRangeApply')?.getBoundingClientRect();
+     const gap = 8;
+-    const availableAbove = Math.max(0, top - 2 * gap);
+-    // Reserve the Apply button when it is visible in the modal viewport.
+-    const belowEdge = apply && apply.top > bottom && apply.top < innerHeight
+-      ? apply.top : innerHeight;
+-    const availableBelow = Math.max(0, belowEdge - bottom - 2 * gap);
+-    const desiredHeight = pop.scrollHeight;
+-    const above = availableBelow < desiredHeight && availableAbove > availableBelow;
+-    const height = above ? availableAbove : availableBelow;
+-    pop.style.maxHeight = Math.max(64, height) + 'px';
+-    pop.style.left = Math.min(Math.max(gap, left), innerWidth - pop.offsetWidth - gap) + 'px';
+-    pop.style.top = (above ? Math.max(gap, top - pop.offsetHeight - gap) : bottom + gap) + 'px';
++    // Fit the complete calendar into the viewport, even when neither side of
++    // the field has enough room. The top-layer popover may cover the form;
++    // its own Close button returns the user to Apply without scrolling.
++    const width = pop.offsetWidth, height = pop.offsetHeight;
++    const below = bottom + gap, above = top - height - gap;
++    const preferred = below + height <= innerHeight - gap ? below : above >= gap ? above : (innerHeight - height) / 2;
++    pop.style.left = Math.max(gap, Math.min(left, innerWidth - width - gap)) + 'px';
++    pop.style.top = Math.max(gap, Math.min(preferred, innerHeight - height - gap)) + 'px';
+   }
+   function close(){const old=active;active=null;if(!old)return;closing=true;try{old.input.classList.remove('picking');old.input.setAttribute('aria-expanded','false');if(old.pop.matches(':popover-open'))old.pop.hidePopover();}finally{closing=false;}}
+   function closeAndFocus(item){close();closing=true;try{item.input.focus({preventScroll:true});}finally{closing=false;}}
+@@ -102,6 +98,7 @@ export function createRangePicker({from,to,fromText,toText,anchor,maxTo,limits=(
+   }
+   function open(which){const item=items.find(i=>i.which===which);if(closing||!item||active===item||dialog&&!dialog.open)return;close();active=item;item.level='days';item.view=monthStart(clamp(item,parseIso(item.el.value)||new Date()));item.input.classList.add('picking');item.input.setAttribute('aria-expanded','true');item.pop.showPopover();render(item);}
+   function refresh(force=false){for(const item of items){if(force||document.activeElement!==item.input)item.input.value=toVN(item.el.value);item.input.classList.remove('bad');}if(active){
++    const {min,max}=bounds(active);
+     // Preserve the original circle and month animation during synchronous change callbacks.
+     if(active.grid.querySelector('[data-date="'+active.el.value+'"]')){for(const b of active.grid.querySelectorAll('[data-date]')){const on=b.dataset.date===active.el.value;b.disabled=b.dataset.date<min||b.dataset.date>max;b.setAttribute('aria-selected',String(on));b.tabIndex=on&&!b.disabled?0:-1;}if(!active.grid.querySelector('[tabindex="0"]')){const first=active.grid.querySelector('[data-date]:not(:disabled)');if(first)first.tabIndex=0;}moveSel(active,false);}else render(active);}}
+   for(const [which,input,el] of [['from',fromText,from],['to',toText,to]]){
+diff --git a/index.html b/index.html
+index 20769eb..ec675ad 100644
+--- a/index.html
++++ b/index.html
+@@ -65,19 +65,9 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+   <div class="license-head">
+     <div class="license-primary">
+       <strong id="lic-header-email" class="license-header-email" hidden>Xin chào bạn</strong>
+-      <div id="lic-account-quick-actions" class="license-buttons license-main-actions" hidden>
+-       <a id="lic-renew-now" class="license-account-link" href="https://tracuuhoadon.top/?panel=plans" target="_blank" rel="noopener noreferrer" hidden>Gia hạn gói</a>
+-       <a id="lic-manage-account" class="license-account-link" href="https://tracuuhoadon.top/?panel=share" target="_blank" rel="noopener noreferrer" hidden>Chia sẻ MST</a>
+-       <div class="at-addon-switch"><div class="ux u447">
+-  <button type="button" id="autotaxAddonThemeToggle" class="u447-b" role="switch" aria-checked="false" aria-label="Chế độ tối">
+-    <span class="u447-sky"></span>
+-    <span class="u447-ngt"></span>
+-    <svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true"><path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z"/><path d="M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z"/><path d="M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z"/><path d="M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/><circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/><circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/></svg>
+-    <span class="u447-halo"><i></i><i></i><i></i></span>
+-    <svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true"><g fill="#CFE7FF"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g><g fill="#FFFFFF"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g></svg>
+-    <span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>
+-  </button>
+-</div></div>
++      <div id="lic-account-quick-actions" class="license-buttons" hidden>
++       <a id="lic-renew-now" class="license-account-link" href="https://tracuuhoadon.top/?panel=plans" target="_blank" rel="noopener noreferrer" hidden>Mua gói</a>
++       <a id="lic-manage-account" class="license-account-link" href="https://tracuuhoadon.top/?panel=share" target="_blank" rel="noopener noreferrer" hidden>Chia sẻ</a>
+        <button id="lic-logout" type="button" class="license-header-logout" hidden>Đăng xuất</button>
+       </div>
+ 
+@@ -502,7 +492,7 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+   <script src="./secure-storage.js?v=20261204-p1p2-final1"></script>
+   <script src="./mst-vault-v2.js?v=20261205-auto-vault1"></script>
+   <script src="./vault-proof-transport.js?v=20261205-auto-vault1"></script>
+-  <script src="./mst-sync.js?v=20261205-auto-vault1"></script>
++  <script src="./mst-sync.js?v=20261205-final-core1"></script>
+   <script src="./download-folder.js"></script>
+   <script src="./account-flow.js"></script>
+   <script src="./mst-share-v1.js"></script>
+diff --git a/panel.css b/panel.css
+index 4e77fb6..ccc90bc 100644
+--- a/panel.css
++++ b/panel.css
+@@ -414,10 +414,6 @@ button.chip{width:100%;min-width:0;min-height:34px;height:auto;padding:4px 2px;f
+ .sheet-opts .sheet-grid .check[hidden]{display:none!important}
+ .sheet-opts .sheet-grid .check:has(input:checked){background:var(--accent-soft);border-color:var(--accent-line)}
+ /* Gia hạn + Quà tặng: deliberately adjacent on one row. */
+-.license-main-actions{display:grid;grid-template-columns:1fr 1fr;margin-top:9px;gap:6px}
+-.license-main-actions button{min-width:0;flex:auto}
+-.license-main-actions #lic-password-open{grid-column:1/-1}
+-.license-main-actions #lic-gift-open{border-color:var(--accent-line);background:#fff;color:var(--accent-strong);font-weight:700}
+ /* Native modal, no inline unlock entry on the customer card. */
+ .license-gift-dialog{box-sizing:border-box;width:min(400px,calc(100vw - 28px));max-width:calc(100vw - 28px);
+   padding:20px;border:1px solid var(--accent-line);border-radius:16px;background:var(--surface);color:var(--fg);
+@@ -489,12 +485,10 @@ button.chip{width:100%;min-width:0;min-height:34px;height:auto;padding:4px 2px;f
+ .license-primary>strong{display:block;font-size:15.6px;color:var(--accent-strong)}
+ .license-head-actions{order:1;flex:1 1 100%;justify-content:flex-end}
+ .license-primary .license-mode{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px;row-gap:3px;margin-top:6px}
+-.license-primary .license-mode[hidden],.license-main-actions[hidden]{display:none!important}
++.license-primary .license-mode[hidden]{display:none!important}
+ .license-primary .license-mode label{margin:0;white-space:nowrap;font-weight:750}
+ .license-primary .license-mode select{width:100%;min-width:0;max-width:100%;font-size:13.2px}
+ .license-primary .license-mode small{grid-column:1/-1;font-size:12px;line-height:1.35}
+-.license-primary .license-main-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+-.license-primary .license-main-actions button,.license-primary .license-main-actions #lic-password-open{grid-column:auto;min-width:0;padding:6px 3px;font-size:12px;line-height:1.25;white-space:nowrap}
+ 
+ /* 3.3.5: four download formats in one row, even in a narrow Chrome sidepanel. */
+ .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+@@ -567,18 +561,13 @@ button.chip{width:100%;min-width:0;min-height:34px;height:auto;padding:4px 2px;f
+ #license-card .license-head-actions{flex:0 0 auto;order:0;align-self:flex-start;width:auto;min-width:0}
+ #lic-header-email{display:block;font-size:16.8px;font-weight:800;color:#154f48;line-height:1.3;text-align:left;white-space:normal;overflow-wrap:anywhere}
+ #lic-header-email[hidden]{display:none!important}
+-#lic-account-quick-actions .license-account-link{background:#fff;border:1px solid #bed3cb;color:#0b665b}
+ 
+ #lic-mode-wrap[hidden]{display:none!important}
+ 
+-/* 4-option compact account toolbar, preceding the conditional mode selector. */
+-.license-primary .license-main-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}
+-.license-primary .license-main-actions>button,.license-primary .license-main-actions>a{box-sizing:border-box;min-width:0;max-width:100%;font-size:12px;line-height:1.2;padding:9px 2px;text-align:center;white-space:normal;align-self:stretch;display:flex;align-items:center;justify-content:center;border-radius:8px}
+ 
+ 
+ #lic-signup-mail-link{display:block;color:#065f46;background:#eefdf5;border:1px solid #34d399;border-radius:8px;padding:9px;font-size:13.2px;line-height:1.5;margin:8px 0}
+ #lic-signup-mail-link[hidden],#lic-logout[hidden]{display:none!important}
+-@media(max-width:340px){.license-primary .license-main-actions>button,.license-primary .license-main-actions>a{font-size:10.8px;padding:8px 1px}}
+ 
+ 
+ 
+@@ -716,13 +705,13 @@ body.autotax-scanning>.topbar,body.autotax-scanning>main,body.autotax-scanning>.
+ .autotax-auth-dialog .license-buttons button.primary{background:#c12c43!important;color:#fff!important}
+ @media(max-width:430px){.autotax-auth-dialog{padding:15px 14px!important}}
+ 
+-/* Account toolbar: one layout, approved theme switch beside logout. */
+-#lic-account-quick-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;width:100%;min-width:0;align-items:center}
++/* Account toolbar: exactly three actions in one row. */
++#lic-account-quick-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;min-width:0;align-items:stretch}
+ #lic-account-quick-actions[hidden],#lic-account-quick-actions>button[hidden],#lic-account-quick-actions>a[hidden]{display:none!important}
+ #lic-account-quick-actions>button,#lic-account-quick-actions>a{box-sizing:border-box!important;display:flex!important;align-items:center;justify-content:center;width:100%;min-width:0!important;max-width:none!important;margin:0!important;min-height:35px;padding:6px 2px!important;text-align:center;text-decoration:none;font-weight:800!important;font-size:clamp(8px,2.6vw,11px)!important;letter-spacing:0!important;line-height:1.12!important;white-space:normal!important;overflow-wrap:normal;border-radius:8px}
+ #lic-account-quick-actions #lic-renew-now{background:#dc2626;color:#fff;border:1px solid #ef4444}
+ #lic-account-quick-actions #lic-manage-account{background:#fff7f7;color:#a1122a;border:1px solid #fecdd3}
+-#lic-account-quick-actions>#lic-logout{border-radius:999px;height:38px;width:min(100%,92px);justify-self:center;background:#e00024;color:#fff;border:0}
++#lic-account-quick-actions>#lic-logout{background:#e00024;color:#fff;border:0}
+ 
+ 
+ /* Signup must be compact, scrollable, and dismissible in a narrow side panel. */
+@@ -1010,10 +999,10 @@ body #downloadFormatTiles.autotax-formats-four>.tile span{
+ }
+ 
+ 
+-/* Approved u431/u447 components. */
++/* Approved u431 calendar component. */
+ .u431{position:relative;width:min(340px,calc(100vw - 16px));height:auto;display:grid;place-items:center}
+-.u431-c{width:292px;max-width:100%;padding:12px 12px 10px;border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
+-.u431-hd{display:flex;align-items:center;height:32px;padding:0 2px 0 8px}
++.u431-c{width:292px;max-width:100%;padding:var(--calendar-pad) var(--calendar-pad) calc(var(--calendar-pad) - 2px);border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
++.u431-hd{display:flex;align-items:center;height:var(--day-size);padding:0 2px 0 8px}
+ .u431-hd .u431-title{flex:1;font-size:15px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+ .u431-nav{width:30px;height:30px;padding:0;border:0;border-radius:9px;display:grid;place-items:center;background:none;color:var(--ux-ink-2);transform:scale(var(--k,1));transition:background-color .15s,color .15s,opacity .15s,transform .4s cubic-bezier(.34,1.7,.5,1)}
+ .u431-nav:hover:not(:disabled){background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));color:var(--ux-ink)}
+@@ -1022,9 +1011,9 @@ body #downloadFormatTiles.autotax-formats-four>.tile span{
+ .u431-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+ .u431-wk,.u431-g{display:grid;grid-template-columns:repeat(7,1fr)}
+ .u431-wk{margin-top:4px}
+-.u431-wk span{height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ux-ink-3)}
++.u431-wk span{height:min(24px,var(--day-size));display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ux-ink-3)}
+ .u431-gw{position:relative;overflow:hidden}
+-.u431-g{position:relative;grid-template-rows:repeat(6,32px)}
++.u431-g{position:relative;grid-template-rows:repeat(6,var(--day-size))}
+ .u431-g.is-l{animation:u431-l .42s cubic-bezier(.25,1,.4,1)}
+ .u431-g.is-r{animation:u431-r .42s cubic-bezier(.25,1,.4,1)}
+ @keyframes u431-l{from{opacity:0;transform:translateX(44px)}}
+@@ -1041,49 +1030,14 @@ body #downloadFormatTiles.autotax-formats-four>.tile span{
+ .u431 .u431-d:focus-visible,.u431 .u431-nav:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+ .u431-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ 
+-.at-calendar-pop{--day-size:min(32px,calc((100vw - 64px)/7));position:fixed;inset:auto;margin:0;border:0;padding:4px 8px 10px;overflow:visible;background:transparent;color:var(--ux-ink);max-height:calc(100dvh - 16px);overflow-y:auto;z-index:30}
+-.at-calendar-pop:not(:popover-open){display:none}.at-calendar-pop .u431-title{height:32px;border:0;padding:0 4px;background:none;text-align:left;color:var(--ux-ink)}
++.at-calendar-pop{--calendar-pad:clamp(4px,2dvh,12px);--day-size:min(32px,calc((100vw - 64px)/7),max(18px,calc((100dvh - 108px)/8)));position:fixed;inset:auto;margin:0;border:0;padding:4px 8px 6px;overflow:visible;background:transparent;color:var(--ux-ink);max-height:none;z-index:30}
++.at-calendar-pop:not(:popover-open){display:none}.at-calendar-pop .u431-title{height:var(--day-size);border:0;padding:0 4px;background:none;text-align:left;color:var(--ux-ink)}
+ .at-calendar-pop .u431-d.is-out{opacity:.48}.at-calendar-pop .u431-d.is-out[aria-selected=true]{opacity:1}
+-.at-calendar-pop .u431-choices{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,38px);gap:4px}.at-calendar-pop .u431-choice{height:auto;padding:0 3px;background:var(--ux-surface-2);border:0;color:var(--ux-ink)}
++.at-calendar-pop .u431-choices{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,min(38px,calc(var(--day-size) + 6px)));gap:4px}.at-calendar-pop .u431-choice{height:auto;padding:0 3px;background:var(--ux-surface-2);border:0;color:var(--ux-ink)}
+ .at-calendar-pop .u431-foot{display:flex;justify-content:flex-end;gap:8px;padding:3px 8px;background:var(--ux-surface);border-radius:9px}.at-calendar-pop .u431-foot button{height:28px;border:0;background:none;color:var(--ux-ink-2);padding:0 7px}
+ .at-calendar-pop .u431-nav,.at-calendar-pop .u431-d{border:0;padding:0;background:none}.at-calendar-pop .u431-d:hover:not(:disabled):not([aria-selected=true]){background:color-mix(in srgb,var(--ux-ink) 7%,transparent)}
+ .at-calendar-pop [hidden]{display:none!important}
+-.at-calendar-pop,.at-addon-switch{--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1);--ux-accent:#e60026}
++.at-calendar-pop{--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1);--ux-accent:#e60026}
+ .at-calendar-pop{color-scheme:light;--ux-surface:#fff;--ux-surface-2:#f8fafc;--ux-surface-3:#edf1f6;--ux-ink:#192233;--ux-ink-2:#475569;--ux-ink-3:#64748b;--ux-line-2:#c5cfdd;--ux-accent-ink:#fff;--ux-shadow-strong:rgba(16,24,40,.30)}
+ html[data-autotax-addon-theme=dark] .at-calendar-pop{color-scheme:dark;--ux-surface:#1f2229;--ux-surface-2:#242832;--ux-surface-3:#303541;--ux-ink:#f1f3f8;--ux-ink-2:#c6cbd6;--ux-ink-3:#9ba6b7;--ux-line-2:#535d6e;--ux-accent-ink:#fff;--ux-shadow-strong:rgba(0,0,0,.72)}
+-.at-addon-switch{width:90.38px;height:38px;position:relative;flex:none;justify-self:center}.at-addon-switch .u447-b{width:176px;height:74px;min-height:74px;border:0;padding:0;border-radius:37px;background:#4FA8F7}
+-@media(prefers-reduced-motion:reduce){.at-calendar-pop *,.at-addon-switch *,.at-addon-switch *::before{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+-.u447{position:relative;width:176px;height:74px;transform:scale(.5135135135);transform-origin:top left}
+-.u447-b{position:relative;width:176px;height:74px;padding:0;border:0;border-radius:37px;overflow:hidden;isolation:isolate;background:#4FA8F7;box-shadow:inset 0 3px 7px rgba(0,0,0,.28),inset 0 -1px 2px rgba(255,255,255,.25),0 0 0 1px rgba(0,0,0,.06),0 10px 24px -14px rgba(20,40,90,.55);transition:transform .45s var(--ux-spring)}
+-.u447-b:active{transform:scale(.97)}
+-.u447 .u447-b:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+-.u447-b>*{position:absolute;pointer-events:none}
+-.u447-sky{inset:0;background:linear-gradient(180deg,#3E97EC,#86C8FF);transition:opacity .6s}
+-.u447-ngt{inset:0;opacity:0;background:linear-gradient(180deg,#151840,#2C3170);transition:opacity .6s}
+-.u447-halo{left:6px;top:6px;width:62px;height:62px;transition:transform .75s var(--ux-spring)}
+-.u447-halo i{position:absolute;left:50%;top:50%;border-radius:50%;background:rgba(255,255,255,.12);transform:translate(-50%,-50%)}
+-.u447-halo i:nth-child(1){width:96px;height:96px}
+-.u447-halo i:nth-child(2){width:132px;height:132px;background:rgba(255,255,255,.09)}
+-.u447-halo i:nth-child(3){width:170px;height:170px;background:rgba(255,255,255,.06)}
+-.u447-cl{right:-14px;bottom:-16px;width:136px;height:68px;transition:transform .6s var(--ux-ease) .05s}
+-.u447-cl g{animation:u447-drift 7s ease-in-out infinite alternate}
+-.u447-cl g+g{animation-duration:5.5s}
+-@keyframes u447-drift{to{transform:translateX(-5px)}}
+-.u447-sr{left:16px;top:8px;width:90px;height:58px;opacity:0;transform:translateY(-36px);transition:transform .6s var(--ux-ease),opacity .4s}
+-.u447-sr path,.u447-sr circle{fill:#FFFFFF;transform-box:fill-box;transform-origin:center;animation:u447-tw 2.4s ease-in-out infinite}
+-.u447-sr :nth-child(2n){animation-delay:-.8s}
+-.u447-sr :nth-child(3n){animation-delay:-1.6s}
+-@keyframes u447-tw{50%{opacity:.45;transform:scale(.7)}}
+-.u447-th{left:6px;top:6px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE27A,#FFC21F 60%,#F2A900);box-shadow:0 4px 8px rgba(0,0,0,.28),inset -3px -4px 6px rgba(190,110,0,.35),inset 3px 3px 5px rgba(255,255,255,.45);transition:transform .75s var(--ux-spring)}
+-.u447-th::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F4F3FA,#D6D3E6 65%,#B9B5CF);box-shadow:inset -3px -4px 6px rgba(70,64,110,.35),inset 3px 3px 5px rgba(255,255,255,.6);opacity:0;transition:opacity .45s .1s}
+-.u447-th svg{position:absolute;inset:0;width:62px;height:62px}
+-.u447-th circle{fill:#A9A4C4;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(0);transition:opacity .3s,transform .5s var(--ux-spring)}
+-.u447-th circle:nth-child(2){transition-delay:.06s}
+-.u447-th circle:nth-child(3){transition-delay:.12s}
+-.u447-b[aria-checked="true"] .u447-ngt{opacity:1}
+-.u447-b[aria-checked="true"] .u447-halo{transform:translateX(102px)}
+-.u447-b[aria-checked="true"] .u447-th{transform:translateX(102px) rotate(200deg)}
+-.u447-b[aria-checked="true"] .u447-th::before{opacity:1}
+-.u447-b[aria-checked="true"] .u447-th circle{opacity:1;transform:none;transition-delay:.25s}
+-.u447-b[aria-checked="true"] .u447-cl{transform:translateY(56px);transition-delay:0s}
+-.u447-b[aria-checked="true"] .u447-sr{opacity:1;transform:none;transition-delay:.15s}
++@media(prefers-reduced-motion:reduce){.at-calendar-pop *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+diff --git a/web/interactive-hover-v1.css b/web/interactive-hover-v1.css
+index 0f64e0b..f897aa1 100644
+--- a/web/interactive-hover-v1.css
++++ b/web/interactive-hover-v1.css
+@@ -8,13 +8,17 @@
+ :where(html[data-at-theme="dark"] body.at-autotax-hover,#at-mini-menu[data-at-theme="dark"],#at-mini-pdf[data-at-theme="dark"]){--at-menu-hover-bg:var(--at-query-bg,var(--at-bg,#1f2229))}
+ :where(body.at-autotax-hover) :is(.at-ledger-menu,.at-ledger-choice-pop,.at-side-submenu) :is(button,label,a,.at-ledger-choice),:where(#at-mini-menu) label{border-radius:var(--at-hover-radius)!important}
+ @media (hover:hover) and (pointer:fine){
+- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):not(.at-calendar-pop button):not(.at-addon-switch button),summary,a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice,#at-mini-menu label){
++ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):not(.at-calendar-pop button),summary:not(.history-card>summary):not(#licEntitlementsDisclosure>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice,#at-mini-menu label){
+   transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease,border-color .16s ease!important;
+  }
+- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):not(.at-calendar-pop button):not(.at-addon-switch button),summary,a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice):not([aria-disabled="true"]):not(:has(input:disabled)):hover,
++ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):not(.at-calendar-pop button),summary:not(.history-card>summary):not(#licEntitlementsDisclosure>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice):not([aria-disabled="true"]):not(:has(input:disabled)):hover,
+  #at-mini-menu label:not(:has(input:disabled)):hover{
+   transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important;outline-offset:0!important;filter:brightness(1.04);
+  }
++ /* History is a single card; avoid a raised inner title overlapping its own border. */
++ body.at-autotax-hover .history-card{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
++ body.at-autotax-hover .history-card:not([open]):has(>summary:hover){transform:translateY(var(--at-hover-lift));box-shadow:var(--at-hover-shadow);border-color:var(--at-hover-line)}
++ body.at-autotax-hover .history-card[open]:has(>summary:hover){border-color:var(--at-hover-line)}
+  /* Menu rows and their higher-specificity ledger styles share this same lift. */
+  body.at-autotax-hover #results :is(.at-ledger-toolbar,.at-ledger-choice-pop,.at-ledger-menu) :is(button:not(:disabled),summary,label):not(:has(input:disabled)):hover{
+   transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important;outline-offset:0!important;
+@@ -24,7 +28,7 @@
+   transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important;
+  }
+  body.at-autotax-hover #atSidebar .at-side-nav :is(button:not(:disabled),summary,a):hover{position:relative;z-index:501!important;transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important}
+- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button,summary,a,label):active:not(:disabled):not(.at-calendar-pop button):not(.at-addon-switch button){transform:translateY(0)!important;box-shadow:none!important}
++ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button,summary:not(.history-card>summary):not(#licEntitlementsDisclosure>summary),a,label):active:not(:disabled):not(.at-calendar-pop button){transform:translateY(0)!important;box-shadow:none!important}
+  body.at-autotax-hover #searchBtn:hover:not(:disabled){background:#16a34a!important;border-color:#22c55e!important;color:#fff!important;filter:none!important}
+ }
+ @supports (appearance:base-select){
+-- 
+2.56.1
+
