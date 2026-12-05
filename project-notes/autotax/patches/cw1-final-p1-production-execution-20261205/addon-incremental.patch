@@ -1,0 +1,870 @@
+From b5498cb1d483cd5b0e5b35a1b0adde9a2613c3c3 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 13:14:09 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Fence XML, Tendoo and export work
+ to its current account
+
+---
+ background.js          |  12 ++---
+ index.html             |   8 +--
+ license.js             |  37 +++++++++----
+ local-xml-bridge.js    |  48 +++++++++++++----
+ local-xml-offscreen.js |  10 +++-
+ native-runner.js       |  85 +++++++++++++++---------------
+ panel.js               | 116 +++++++++++++++++++++++++++++++++--------
+ tendoo-ai-core.js      |   2 +-
+ tendoo-direct-api.js   | 102 ++++++++++++++++++++----------------
+ web/local-xml-v1.js    |  20 ++++---
+ 10 files changed, 292 insertions(+), 148 deletions(-)
+
+diff --git a/background.js b/background.js
+index 5c57835..6b6deb4 100644
+--- a/background.js
++++ b/background.js
+@@ -282,7 +282,7 @@ async function tendooWorkerAuthority(){
+ function sameTendooWorkerAuthority(a,b){
+  return !!a&&!!b&&a.ownerId===b.ownerId&&a.epoch===b.epoch&&a.active===b.active;
+ }
+-function withTendooWorkerAuthority(expected,task){
++function withWorkerAuthority(expected,task){
+  const run=async()=>{
+   if(!sameTendooWorkerAuthority(expected,await tendooWorkerAuthority()))return null;
+   return task();
+@@ -338,7 +338,7 @@ function tendooTicketIntent(binding,job,authority){
+   expectedTicketId:binding.ticketId,expectedInvoiceKey:job.invoiceKey,
+   expectedTicketStoreId:job.storeId,expectedBusinessId:job.businessId,
+   ticketIntentGuard:guard,
+-  ticketIntentDispatch:async(current,start,check)=>!!await withTendooWorkerAuthority(authority,()=>
++  ticketIntentDispatch:async(current,start,check)=>!!await withWorkerAuthority(authority,()=>
+    navigator.locks.request('autotax-tendoo-ai-journal',async()=>{
+     await check();
+     if(!await guard(current))return false;
+@@ -374,7 +374,7 @@ async function tendooPanelJournal(msg,sender){
+   if(tab?.url!=='https://seller-v3.tendoo.vn/ai-import-stock/ticket/'+ticketId&&
+      tab?.pendingUrl!=='https://seller-v3.tendoo.vn/ai-import-stock/ticket/'+ticketId)return {ok:false};
+  }
+- const result=await withTendooWorkerAuthority(authority,()=>globalThis.AutoTaxAiJournal.update(msg.jobKey,current=>{
++ const result=await withWorkerAuthority(authority,()=>globalThis.AutoTaxAiJournal.update(msg.jobKey,current=>{
+   if(current&&(current.userId!==msg.userId||current.mst!==msg.mst||String(current.invoiceKey??'')!==identity[2]))return null;
+   if(operation==='reserve'){
+    return !current||current.state==='CANCELLED'||
+@@ -1915,7 +1915,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+     // login. Mutating supplier APIs still call assertVerifiedIdentity.
+     if(job.userId!==authority.ownerId)return {ok:false,error:'Phiên AutoTax đã đổi.'};
+     if(isOrder&&job.tabId!==tab.id){
+-     const updated=await withTendooWorkerAuthority(authority,()=>globalThis.AutoTaxAiJournal.update(found[0],current=>
++     const updated=await withWorkerAuthority(authority,()=>globalThis.AutoTaxAiJournal.update(found[0],current=>
+       sameTendooJournalVersion(current,job)?{...current,tabId:tab.id}:null));
+      if(!updated?.applied)return {ok:false,error:'Trạng thái phiếu đã đổi.'};
+     }
+@@ -2045,7 +2045,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+      change.intent='CANCEL';change.state='CANCEL_UNVERIFIED';
+     }else if(stage==='PENDING_TICKET'&&job.state==='UPLOADING')change.state='PENDING_TICKET';
+     else return {ok:false};
+-    const committed=await withTendooWorkerAuthority(authority,()=>globalThis.AutoTaxAiJournal.update(id,current=>
++    const committed=await withWorkerAuthority(authority,()=>globalThis.AutoTaxAiJournal.update(id,current=>
+      sameTendooJournalVersion(current,job)?{...current,...change}:null));
+     if(!committed?.applied)return {ok:false,error:'Trạng thái phiếu đã đổi, hãy kiểm tra lại.'};
+     const update=committed.job;
+@@ -2514,7 +2514,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+ // Navigate the ticket tab to the exact NH created from that ticket.
+ async function autotaxOpenTicketNh(binding,jobKey,result,authority,originalJob){
+  try{
+-  return !!await withTendooWorkerAuthority(authority,async()=>{
++  return !!await withWorkerAuthority(authority,async()=>{
+    const job=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1?.[jobKey];
+    const poId=String(result?.poId||''),poCode=String(result?.poCode||'');
+    if(!sameTendooJobBinding(job,originalJob)||job.userId!==authority.ownerId||job.tabId!==binding.tabId||
+diff --git a/index.html b/index.html
+index ec675ad..085c9f5 100644
+--- a/index.html
++++ b/index.html
+@@ -497,7 +497,7 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+   <script src="./account-flow.js"></script>
+   <script src="./mst-share-v1.js"></script>
+   <script src="./mst-grant-dialog.js"></script>
+-  <script src="./license.js?v=20261204-p1p2-final1"></script>
++  <script src="./license.js?v=20261205-final-p1"></script>
+   <script src="./mst-marquee.js"></script>
+   <script src="./native-auth.js?v=20261204-p1p2-final1"></script>
+   <script src="./mst-quick-import.js?v=20261204-p1p2-final1"></script>
+@@ -507,15 +507,15 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+   <script src="./web/cloud-xml-addon-v1.js"></script>
+ 
+    <script src="./issuer-reference-v1.js"></script>
+-  <script src="./native-runner.js?v=20261204-p1p2-final1"></script>
++  <script src="./native-runner.js?v=20261205-final-p1"></script>
+   <script src="./password-toggle.js"></script>
+   <script src="./tendoo-ai-tab-refresh.js"></script>
+   <script src="./tendoo-ai-money-r8.js"></script>
+   <script src="./tendoo-ai-journal.js"></script>
+-  <script src="./tendoo-ai-core.js?v=20261204-p1p2-final1"></script>
++  <script src="./tendoo-ai-core.js?v=20261205-final-p1"></script>
+   <script src="./web/pdf-viewer-gestures.js"></script>
+   <script src="./web/pdf-pan-viewer.js"></script>
+-  <script type="module" src="./panel.js?v=20261204-p1p2-final1"></script>
++  <script type="module" src="./panel.js?v=20261205-final-p1"></script>
+   <script src="./release-notice-v120.js"></script>
+ <script src="./brand-contrast-v126.js"></script>
+ </body>
+diff --git a/license.js b/license.js
+index 9e57606..09a24cc 100644
+--- a/license.js
++++ b/license.js
+@@ -1,3 +1,21 @@
++// Per-owner invoice history. Legacy unscoped records are retained without attribution.
++function invoiceHistoryStoreKey(owner){
++ return 'autotax_invoice_history_v2:'+owner;
++}
++async function editInvoiceHistory(owner,isCurrent,edit){
++ if(!owner||!isCurrent())return false;
++ const key=invoiceHistoryStoreKey(owner);
++ return navigator.locks.request(key,async()=>{
++  if(!isCurrent())return false;
++  const stored=(await chrome.storage.local.get(key))[key];
++  const records=stored?.owner===owner?stored.records:{};
++  if(!records||!isCurrent())return false;
++  const next=edit(records);
++  if(!isCurrent())return false;
++  if(next)await chrome.storage.local.set({[key]:{version:2,owner,records:next}});
++  return isCurrent();
++ });
++}
+ (() => {
+  const CONTRACT=globalThis.AutoTaxContract;
+  const BASE=CONTRACT?.supabase.url||'https://lggtdlxztweyyzdcjkbg.supabase.co';
+@@ -887,17 +905,16 @@
+      ...shared.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean),...shareMsts])];
+    const removed=profileMsts.filter(m=>!nextProfiles.includes(m));
+    if(removed.length&&session.user?.id){
+-    const historyKey='autotax_invoice_history_v1';
+-    const stored=await chrome.storage.local.get(historyKey);
+-    const history=stored[historyKey];
+-    if(history?.records){
+-     for(const [key,value] of Object.entries(history.records))
+-      if(removed.includes(String(value.mst||key.split('|')[0])))
+-       delete history.records[key];
+-     await chrome.storage.local.set({[historyKey]:history});
+-    }
++    const operationEpoch=authActionEpoch;
++    const current=()=>session?.user?.id===requestedUserId&&authActionEpoch===operationEpoch&&!pendingLogout;
++    await editInvoiceHistory(requestedUserId,current,records=>{
++     const keep=Object.entries(records).filter(([key,row])=>!removed.includes(String(row.mst||key.split('|')[0])));
++     return keep.length===Object.keys(records).length?null:Object.fromEntries(keep);
++    });
++    if(!current())return;
+     for(const mst of removed)
+-     await globalThis.DemoSecureStorage?.removeItem('gdt:'+session.user.id+':'+mst).catch(()=>{});
++     await globalThis.DemoSecureStorage?.removeItem('gdt:'+requestedUserId+':'+mst).catch(()=>{});
++    if(!current())return;
+    }
+    profileMsts=nextProfiles;
+    void migratePreviousMstPasswords(nextProfiles);
+diff --git a/local-xml-bridge.js b/local-xml-bridge.js
+index b3e100d..55ad22a 100644
+--- a/local-xml-bridge.js
++++ b/local-xml-bridge.js
+@@ -3,17 +3,16 @@
+  */
+ (()=>{'use strict';
+  const TYPE='autotax-local-xml-external-v1',OFF='local-xml-offscreen.html',contract=globalThis.AutoTaxContract;
+- let opening=null;const checks=new Map();
+- const current=async()=>((await chrome.storage.local.get(contract.auth.sessionKey))[contract.auth.sessionKey]);
++ let opening=null;const checks=new Map(),leases=new Map();
+  const bearer=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{20,8192}$/.test(v);
+  const sameSession=(a,b)=>a?.user?.id===b?.user?.id&&a?.access_token===b?.access_token;
+  async function api(token,path,body){
+   const r=await fetch(contract.supabase.url+path,{method:body===undefined?'GET':'POST',headers:{apikey:contract.supabase.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+   if(!r.ok)throw Error('local_xml_access_denied');return r.json();
+  }
+- async function authorized(scope,webToken,session){
++ async function authorized(scope,webToken,session,epoch){
+   if(!bearer(webToken)||!bearer(session?.access_token)||session.user?.id!==scope.userId)throw Error('local_xml_account_mismatch');
+-  const fingerprint=await globalThis.AutoTaxLocalXml.hash(new TextEncoder().encode(JSON.stringify([scope.userId,scope.mst,webToken,session.access_token])));
++  const fingerprint=await globalThis.AutoTaxLocalXml.hash(new TextEncoder().encode(JSON.stringify([scope.userId,scope.mst,epoch,webToken,session.access_token])));
+   const now=Date.now();for(const [k,v] of checks)if(v.expires<=now)checks.delete(k);
+   const prior=checks.get(fingerprint);if(prior){await prior.promise;return;}
+   // Brief, bounded cache to avoid multiplying Supabase calls during a batch.
+@@ -34,6 +33,14 @@
+    if(!present)await chrome.offscreen.createDocument({url:OFF,reasons:['DOM_PARSER'],justification:'Verify original invoice XML with the existing local parser for same-account Web and Add-on storage.'});
+   })();try{await opening;}finally{opening=null;}
+  }
++ // Offscreen checks the same canonical session immediately before OPFS commits.
++ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
++  if(msg?.type!=='autotax-local-xml-fence-v1'||sender.id!==chrome.runtime.id||
++     sender.tab||sender.url!==chrome.runtime.getURL(OFF))return false;
++  const check=leases.get(msg.lease);
++  if(!check){reply({ok:false});return false;}
++  check().then(()=>reply({ok:true}),()=>reply({ok:false}));return true;
++ });
+  chrome.runtime.onMessageExternal.addListener((msg,sender,reply)=>{
+   if(msg?.type!==TYPE)return false;
+   let origin;try{origin=new URL(String(sender?.url||sender?.origin||'')).origin;}catch{return false;}
+@@ -43,12 +50,35 @@
+    if(!scope||!/^\d{10}$|^\d{12}$|^\d{13}$/.test(String(scope.mst||''))||!['get','put','clear'].includes(msg.op))throw Error('invalid_scope');
+    if(msg.op!=='clear'&&!cache.identity(scope,msg.row))throw Error('invalid_invoice_identity');
+    if(msg.op==='put')cache.decode(msg.xmlBase64); // reject oversized/invalid transport before auth/network
+-   const session=await current();await authorized(scope,msg.webToken,session);
+-   if(!sameSession(session,await current()))throw Error('local_xml_account_changed');
++   const initial=await nativeAuthorityWithLogout({});
++   const authority=initial.authority,session=initial.session;
++   if(!initial.ok||initial.pendingLogout||authority.state!=='signed_in'||
++      authority.ownerId!==scope.userId||!authority.epoch)throw Error('local_xml_account_changed');
++   const check=async()=>{
++    const live=await nativeAuthorityWithLogout({});
++    if(!live.ok||live.pendingLogout||live.authority.state!=='signed_in'||
++       live.authority.ownerId!==scope.userId||live.authority.epoch!==authority.epoch||
++       live.authority.active!==authority.active||!sameSession(session,live.session)||
++       session.refresh_token!==live.session?.refresh_token)throw Error('local_xml_account_changed');
++   };
++   await authorized(scope,msg.webToken,session,authority.epoch);
++   await check();
+    await offscreen();
+-   const result=await chrome.runtime.sendMessage({type:'autotax-local-xml-offscreen-v1',op:msg.op,scope,row:msg.row,xmlBase64:msg.op==='put'?msg.xmlBase64:undefined});
+-   if(!sameSession(session,await current()))throw Error('local_xml_account_changed');
+-   return result||{ok:false,error:'local_xml_unverified'};
++   // Mutations share the Auth writer queue until the offscreen operation has committed.
++   const dispatch=async()=>{
++    await check();
++    const lease=crypto.randomUUID();
++    leases.set(lease,check);
++    try{
++     const result=await chrome.runtime.sendMessage({type:'autotax-local-xml-offscreen-v1',lease,op:msg.op,scope,row:msg.row,xmlBase64:msg.op==='put'?msg.xmlBase64:undefined});
++     await check();
++     return result||{ok:false,error:'local_xml_unverified'};
++    }finally{leases.delete(lease);}
++   };
++   if(msg.op==='get')return dispatch();
++   const result=await withWorkerAuthority(authority,dispatch);
++   if(!result)throw Error('local_xml_account_changed');
++   return result;
+   })().then(reply,e=>reply({ok:false,error:String(e?.message||'local_xml_unavailable').slice(0,100)}));return true;
+  });
+ })();
+diff --git a/local-xml-offscreen.js b/local-xml-offscreen.js
+index 72fc22a..18e6b51 100644
+--- a/local-xml-offscreen.js
++++ b/local-xml-offscreen.js
+@@ -4,16 +4,22 @@
+   if(msg?.type!=='autotax-local-xml-offscreen-v1'||sender.id!==chrome.runtime.id||sender.tab|| (sender.url&&!sender.url.startsWith(chrome.runtime.getURL(''))))return false;
+   (async()=>{
+    const cache=globalThis.AutoTaxLocalXml;
++   const check=async()=>{
++    const result=await chrome.runtime.sendMessage({type:'autotax-local-xml-fence-v1',lease:msg.lease});
++    if(result?.ok!==true)throw Error('local_xml_account_changed');
++   };
++   await check();
+    if(msg.op==='get'){
+     const b=await cache.read(msg.scope,msg.row);if(!b)return {ok:true,found:false};
++    await check();
+     if(!cache.parse(msg.scope,msg.row,b))throw Error('local_xml_invalid');
+     return {ok:true,found:true,xmlBase64:cache.encode(b),sha256:await cache.hash(b)};
+    }
+    if(msg.op==='put'){
+     const b=cache.decode(msg.xmlBase64);if(!cache.parse(msg.scope,msg.row,b))throw Error('xml_identity_mismatch');
+-    return cache.write(msg.scope,msg.row,b);
++    return cache.write(msg.scope,msg.row,b,{check});
+    }
+-   if(msg.op==='clear')return {ok:await cache.clear(msg.scope.userId,msg.scope.mst)};
++   if(msg.op==='clear')return {ok:await cache.clear(msg.scope.userId,msg.scope.mst,check)};
+    throw Error('invalid_local_xml_operation');
+   })().then(reply,()=>reply({ok:false,error:'local_xml_unverified'}));return true;
+  });
+diff --git a/native-runner.js b/native-runner.js
+index 21c8345..6704538 100644
+--- a/native-runner.js
++++ b/native-runner.js
+@@ -24,7 +24,6 @@ const isoOf = (vn) => vn.split('/').reverse().join('-'); // dd/mm/yyyy → yyyy-
+ const DOWNLOAD_ROOT = 'HoaDon'; // Legacy naming only; files now go directly to user-selected folder.
+ const ZIP_PART_BYTES = 40 * 1024 * 1024; // ~40 MB/zip: data URL base64 còn ~55 MB, dưới giới hạn 64 MB của tin nhắn Chrome
+ 
+-const HISTORY_KEY = 'autotax_invoice_history_v1';
+ const HISTORY_LIMIT = 20000;
+ const legacyInvoiceHistoryKey = (r, mst) => [mst || '', r.kind || '', r.form || '', r.khmshdon || '', r.khhdon || '', r.shdon || ''].join('|');
+ const historySellerMst = value => {
+@@ -36,44 +35,44 @@ const invoiceHistorySeller = (r, mst) => historySellerMst(r.nbmst) ||
+ const invoiceHistoryKey = (r, mst) => `${legacyInvoiceHistoryKey(r, mst)}|seller:${invoiceHistorySeller(r, mst) || 'unknown'}`;
+ // Team-first, idempotent counted-invoice authorization is handled by autotax_claim_invoice_quota_v118.
+ // MST mode does not deduct invoice quota; repeated reads use backend deduplication.
+-async function updateInvoiceHistory(rows, mst, mode, formats = {}) {
++async function updateInvoiceHistory(owner, isCurrent, rows, mst, mode, formats = {}) {
+   if (!rows?.length) return;
+-  const stored = await chrome.storage.local.get(HISTORY_KEY);
+-  const db = stored[HISTORY_KEY] || { version: 1, records: {} };
+-  const now = new Date().toISOString();
+-  for (const r of rows) {
+-    const key = invoiceHistoryKey(r, mst);
+-    const legacyKey = legacyInvoiceHistoryKey(r, mst);
+-    const seller = invoiceHistorySeller(r, mst);
+-    const legacy = db.records[legacyKey];
+-    // Move only the exact legacy record with explicit matching seller and scope.
+-    // Unknown or conflicting records remain untouched; past overwritten records cannot be recovered here.
+-    const migrate = !Object.hasOwn(db.records, key) && !!seller && !!legacy &&
+-      legacy.key === legacyKey && legacy.mst === (mst || '') &&
+-      legacy.kind === (r.kind || '') && legacy.form === (r.form || '') &&
+-      legacy.template === (r.khmshdon || '') && legacy.series === (r.khhdon || '') &&
+-      String(legacy.invoiceNo ?? '') === String(r.shdon ?? '') && historySellerMst(legacy.sellerTax) === seller;
+-    const old = db.records[key] || (migrate ? legacy : {});
+-    const rec = {
+-      ...old,
+-      key, mst: mst || '', kind: r.kind || '', form: r.form || '',
+-      invoiceNo: String(r.shdon ?? ''), series: r.khhdon || '', template: r.khmshdon || '',
+-      sellerTax: r.nbmst || seller || '', sellerName: r.nbten || '',
+-      buyerTax: r.nmmst || '', buyerName: r.nmten || '',
+-      totalAmount: r.tgtttbso!==null&&r.tgtttbso!==undefined&&r.tgtttbso!==''&&Number.isFinite(Number(r.tgtttbso))?Number(r.tgtttbso):(old.totalAmount??null), currency: r.dvtte||old.currency||'VND',
+-      date: r.tdlap || '', status: r.tthai ?? null, processing: r.ttxly ?? null,
+-      firstSeenAt: old.firstSeenAt || now,
+-      lastSearchedAt: mode === 'searched' ? now : (old.lastSearchedAt || ''),
+-      searchedCount: (old.searchedCount || 0) + (mode === 'searched' ? 1 : 0),
+-      downloadedAt: mode === 'downloaded' ? now : (old.downloadedAt || ''),
+-      downloadedFormats: mode === 'downloaded' ? [...new Set([...(old.downloadedFormats || []), ...Object.keys(formats[key] || {}).filter(k => formats[key][k])])] : (old.downloadedFormats || []),
+-    };
+-    db.records[key] = rec;
+-    if (migrate) delete db.records[legacyKey];
+-  }
+-  const entries = Object.entries(db.records).sort((a,b) => (b[1].lastSearchedAt || b[1].firstSeenAt).localeCompare(a[1].lastSearchedAt || a[1].firstSeenAt));
+-  db.records = Object.fromEntries(entries.slice(0, HISTORY_LIMIT));
+-  await chrome.storage.local.set({ [HISTORY_KEY]: db });
++  const written = await editInvoiceHistory(owner, isCurrent, records => {
++    const now = new Date().toISOString();
++    for (const r of rows) {
++      const key = invoiceHistoryKey(r, mst);
++      const legacyKey = legacyInvoiceHistoryKey(r, mst);
++      const seller = invoiceHistorySeller(r, mst);
++      const legacy = records[legacyKey];
++      // Move only the exact legacy record with explicit matching seller and scope.
++      // Unknown or conflicting records remain untouched; past overwritten records cannot be recovered here.
++      const migrate = !Object.hasOwn(records, key) && !!seller && !!legacy &&
++        legacy.key === legacyKey && legacy.mst === (mst || '') &&
++        legacy.kind === (r.kind || '') && legacy.form === (r.form || '') &&
++        legacy.template === (r.khmshdon || '') && legacy.series === (r.khhdon || '') &&
++        String(legacy.invoiceNo ?? '') === String(r.shdon ?? '') && historySellerMst(legacy.sellerTax) === seller;
++      const old = records[key] || (migrate ? legacy : {});
++      const rec = {
++        ...old,
++        key, mst: mst || '', kind: r.kind || '', form: r.form || '',
++        invoiceNo: String(r.shdon ?? ''), series: r.khhdon || '', template: r.khmshdon || '',
++        sellerTax: r.nbmst || seller || '', sellerName: r.nbten || '',
++        buyerTax: r.nmmst || '', buyerName: r.nmten || '',
++        totalAmount: r.tgtttbso!==null&&r.tgtttbso!==undefined&&r.tgtttbso!==''&&Number.isFinite(Number(r.tgtttbso))?Number(r.tgtttbso):(old.totalAmount??null), currency: r.dvtte||old.currency||'VND',
++        date: r.tdlap || '', status: r.tthai ?? null, processing: r.ttxly ?? null,
++        firstSeenAt: old.firstSeenAt || now,
++        lastSearchedAt: mode === 'searched' ? now : (old.lastSearchedAt || ''),
++        searchedCount: (old.searchedCount || 0) + (mode === 'searched' ? 1 : 0),
++        downloadedAt: mode === 'downloaded' ? now : (old.downloadedAt || ''),
++        downloadedFormats: mode === 'downloaded' ? [...new Set([...(old.downloadedFormats || []), ...Object.keys(formats[key] || {}).filter(k => formats[key][k])])] : (old.downloadedFormats || []),
++      };
++      records[key] = rec;
++      if (migrate) delete records[legacyKey];
++    }
++    const entries = Object.entries(records).sort((a,b) => (b[1].lastSearchedAt || b[1].firstSeenAt).localeCompare(a[1].lastSearchedAt || a[1].firstSeenAt));
++    return Object.fromEntries(entries.slice(0, HISTORY_LIMIT));
++  });
++  if(!written)throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+ }
+ 
+ async function save(bytes,mime,filename,identity='',batchToken,sourceKind=''){
+@@ -272,7 +271,7 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+   // Read history is shared across modes. MST reads cost zero but must be remembered.
+   rows=await claimInvoiceQuota(rows,profile.mst,send);
+   if(!exportScopeCurrent())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+-  await updateInvoiceHistory(rows, profile.mst, 'searched');
++  await updateInvoiceHistory(exportContext.ownerId,exportScopeCurrent,rows,profile.mst,'searched');
+   send({type:'log',level:'ok',text:'Thời gian lên danh sách: '+Math.round(perfClock()-listStarted)+
+     ' ms ('+(res.cached?'bộ nhớ cục bộ':'Cổng Thuế')+'; '+rows.length+' hóa đơn đã xác minh quyền).'});
+   if(usedFreshCache)send({type:'status',text:'Đang dùng dữ liệu hóa đơn cục bộ đã xác minh quyền; chi tiết/XML sẽ lấy từ cache nếu đã có.'});
+@@ -609,11 +608,13 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+   if(!exportScopeCurrent())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+   if(!wantPdf)for(const flags of Object.values(formatsInZip))delete flags.pdf;
+   const downloadedRows=rows.filter(row=>Object.hasOwn(formatsInZip,invoiceHistoryKey(row,profile.mst)));
+-  if(downloadedRows.length)await updateInvoiceHistory(downloadedRows,profile.mst,'downloaded',formatsInZip);
++  if(downloadedRows.length)await updateInvoiceHistory(exportContext.ownerId,exportScopeCurrent,downloadedRows,profile.mst,'downloaded',formatsInZip);
++  const xmlMissing=formats.xml?rows.filter(row=>formatsInZip[invoiceHistoryKey(row,profile.mst)]?.xml!==true).length:0;
++  if(xmlMissing)send({type:'log',level:'warn',text:`Thiếu XML gốc: ${xmlMissing}/${rows.length} hóa đơn. Các tệp đã xác minh vẫn được lưu.`});
+   if(zipResult.count)send({type:'log',level:'ok',text:(zipResult.archive?'Đã lưu 1 ZIP: ':'Đã lưu Excel độc lập: ')+zipResult.name+
+     (zipResult.archive?' ('+zipResult.count+' tệp, phân nhóm theo MST và định dạng).':' (không nén).')});
+-  else send({type:'log',level:'ok',text:'Không yêu cầu file xuất bổ sung; nhập kho thực hiện theo từng hóa đơn trên Side Panel.'});
+-  send({ type: 'done', total: rows.length, saved:zipResult.count, errors, stopped: stopFlag || res.stopped, dir:window.AutoTaxDownloadFolder?.label||'' });
++  else if(!xmlMissing)send({type:'log',level:'ok',text:'Không yêu cầu file xuất bổ sung; nhập kho thực hiện theo từng hóa đơn trên Side Panel.'});
++  send({ type: 'done', total: rows.length, saved:zipResult.count, errors, xmlMissing, stopped: stopFlag || res.stopped, dir:window.AutoTaxDownloadFolder?.label||'' });
+ }
+ 
+ // The job runs in the GDT page's content script, independent of sidepanel life.
+diff --git a/panel.js b/panel.js
+index 1172ed5..996a8d2 100644
+--- a/panel.js
++++ b/panel.js
+@@ -188,10 +188,10 @@ function beginScanScreen(){
+ function endScanScreen(result){
+  scanFinished=true;
+  if(scanQuotaTimer){clearInterval(scanQuotaTimer);scanQuotaTimer=null}
+- const stoppedNow=!!result?.stopped||stopped;
++ const stoppedNow=!!result?.stopped||stopped,missing=result?.xmlMissing||0;
+  const total=scanNum(result?.total),saved=scanNum(result?.saved),errors=scanNum(result?.errors);
+  setScanState(stoppedNow?'STOPPED':'DONE',
+-  stoppedNow?'Đã dừng. Dữ liệu tải được vẫn được lưu.':'Đã hoàn tất phiên quét.');
++  stoppedNow?'Đã dừng. Dữ liệu tải được vẫn được lưu.':missing?`Đã lưu phần dữ liệu có sẵn. Thiếu XML gốc của ${missing} hóa đơn.`:'Đã hoàn tất phiên quét.');
+  $('autotaxScanStop').hidden=false;
+  {const b=$('autotaxScanStop');b.dataset.mode='back';b.textContent='Quay lại';b.disabled=false;}
+  $('autotaxScanProgressBar').style.width=stoppedNow?
+@@ -199,7 +199,7 @@ function endScanScreen(result){
+  if(!stoppedNow){
+   $('autotaxScanGreetingDetails').textContent=
+    'Đã xử lý '+total.toLocaleString('vi-VN')+' hóa đơn, lưu '+
+-    saved.toLocaleString('vi-VN')+' tệp'+(errors?' · '+errors+' lỗi.':'.');
++    saved.toLocaleString('vi-VN')+' tệp'+(errors?' · '+errors+' lỗi':'')+(missing?' · thiếu XML gốc của '+missing+' hóa đơn.':'.');
+   $('autotaxScanGreeting').hidden=false;
+  }
+  addScanConsoleLine(stoppedNow?'Đã dừng. Đã lưu phần tải thành công.':'Đã hoàn tất phiên quét.','system');
+@@ -1166,15 +1166,27 @@ async function openCancelOrdersDialog(queue){
+  if(!dialog.open)dialog.showModal();
+ }
+ $('tendooCancelClose').addEventListener('click',()=>$('tendooCancelDialog').close());
++function samePanelSession(expected){
++ const live=globalThis.License?.getSessionContext?.();
++ return !!expected?.ownerId&&!!expected.epoch&&live?.ownerId===expected.ownerId&&
++  live.epoch===expected.epoch&&live.generation===expected.generation;
++}
++async function panelSessionCurrent(expected){
++ if(!samePanelSession(expected))return false;
++ const r=await chrome.runtime.sendMessage({type:'autotax-p0-native-authority-v1'});
++ return r?.ok===true&&!r.pendingLogout&&r.authority?.state==='signed_in'&&
++  r.authority.ownerId===expected.ownerId&&r.authority.epoch===expected.epoch&&samePanelSession(expected);
++}
+ let autotaxAiPdfBlobUrl='';
+ let autotaxAiPdfFilename='';
++let autotaxAiPdfScope=null;
+ let autotaxAiPdfViewer=null;
+ let autotaxAiPdfRequest=0;
+ const aiPdfViewer=()=>autotaxAiPdfViewer||=globalThis.AutoTaxPdfPan.mount({viewport:$('autotaxAiPdfViewport'),stage:$('autotaxAiPdfZoomCanvas'),frame:$('autotaxAiPdfPages'),output:$('autotaxAiPdfZoomValue')});
+ function resetAiPdfPreview(){
+  ++autotaxAiPdfRequest;autotaxAiPdfViewer?.clear();
+  if(autotaxAiPdfBlobUrl){URL.revokeObjectURL(autotaxAiPdfBlobUrl);autotaxAiPdfBlobUrl='';}
+- autotaxAiPdfFilename='';
++ autotaxAiPdfFilename='';autotaxAiPdfScope=null;
+ }
+ function closeAiPdfPreview(){
+  resetAiPdfPreview();const dialog=$('autotaxAiPdfDialog');if(dialog?.open)dialog.close();
+@@ -1183,15 +1195,28 @@ async function showAiPdfPreview(invoice,queue){
+  const dialog=$('autotaxAiPdfDialog'),frame=$('autotaxAiPdfPages');
+  if(!dialog||!frame)throw Error('Chưa tìm thấy trình xem PDF trong Add-on.');
+  const row=invoice.row;
+- resetAiPdfPreview();const request=autotaxAiPdfRequest;
++ resetAiPdfPreview();
++ const request=autotaxAiPdfRequest,session=globalThis.License?.getSessionContext?.();
++ const current=()=>request===autotaxAiPdfRequest&&dialog.open;
++ const assertScope=async()=>{
++  if(!await panelSessionCurrent(session)||session.ownerId!==queue?.userId||stockMst()!==queue.mst)
++   throw Error('Phiên nhập hàng đã thay đổi.');
++  await assertCurrentStockQueue(queue);
++  if(!samePanelSession(session)||stockMst()!==queue.mst)throw Error('Phiên nhập hàng đã thay đổi.');
++ };
++ autotaxAiPdfScope={session,queue,assertScope};
+  if(!dialog.open)dialog.showModal();
+  $('autotaxAiPdfTitle').textContent='PDF dựng · '+[row.khhdon,row.shdon].filter(Boolean).join(' / ');
+  $('autotaxAiPdfInfo').textContent='Đang dựng PDF từ dữ liệu hóa đơn…';
+  try{
+-  const q=await assertCurrentStockQueue(queue);
++  await assertScope();
++  const q=queue;
+   await assertPackageAccessForMst(q.mst);
++  await assertScope();
++  if(!current())return;
+   const full=await HDDT.fetchInvoice(row,undefined,undefined,{scope:{userId:q.userId,mst:q.mst},requirePdfDetail:true});
+-  await assertCurrentStockQueue(q);
++  await assertScope();
++  if(!current())return;
+   if(!globalThis.AutoTaxInvoiceCache?.sufficient(full,row,{requirePdfDetail:true}))
+    throw Error('Thiếu dữ liệu chi tiết gốc hoặc định danh hóa đơn không khớp; không dựng PDF.');
+   const seller=String(full.head.nbmst||row.nbmst||'').replace(/\D/g,'');
+@@ -1199,21 +1224,50 @@ async function showAiPdfPreview(invoice,queue){
+   const bytes=await Pdf.buildInvoicePdf(safeRow,full,HDDT.originalLookup(row,full.head));
+   if(!bytes||bytes.length<64||bytes.length>8*1024*1024||
+     String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('PDF dựng không hợp lệ.');
+-  await assertCurrentStockQueue(q);
+-  if(!dialog.open||request!==autotaxAiPdfRequest)return;
++  await assertScope();
++  if(!current())return;
+   if(autotaxAiPdfBlobUrl)URL.revokeObjectURL(autotaxAiPdfBlobUrl);
+   autotaxAiPdfBlobUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+   autotaxAiPdfFilename=globalThis.AutoTaxPdfNames.name(safeRow,full.head,'dung_lai');
+   const opened=await aiPdfViewer().open(autotaxAiPdfBlobUrl,bytes);
+-  if(!opened||!dialog.open||request!==autotaxAiPdfRequest)return;
++  await assertScope();
++  if(!opened||!current())return;
+   $('autotaxAiPdfInfo').textContent='Bản PDF dựng AutoTax, không phải PDF gốc nhà phát hành.';
+- }catch(error){if(dialog.open&&request===autotaxAiPdfRequest)$('autotaxAiPdfInfo').textContent='Không xem được PDF: '+String(error.message||error)}
++ }catch(error){
++  if(current()){
++   resetAiPdfPreview();
++   $('autotaxAiPdfInfo').textContent='Không xem được PDF: '+String(error.message||error);
++  }
++ }
+ }
+-$('autotaxAiPdfDownload')?.addEventListener('click',()=>{
+- if(!autotaxAiPdfBlobUrl||!autotaxAiPdfFilename)return;
++$('autotaxAiPdfDownload')?.addEventListener('click',async()=>{
++ const scope=autotaxAiPdfScope;
++ if(!scope||!autotaxAiPdfBlobUrl||!autotaxAiPdfFilename)return;
++ try{await scope.assertScope();}
++ catch{if(scope===autotaxAiPdfScope)closeAiPdfPreview();return;}
++ if(scope!==autotaxAiPdfScope||!$('autotaxAiPdfDialog').open)return;
+  const link=document.createElement('a');link.href=autotaxAiPdfBlobUrl;
+  link.download=autotaxAiPdfFilename;link.click();
+ });
++for(const event of ['autotax-license-change','autotax-gdt-selected-mst','autotax-demo-gdt-state'])
++ document.addEventListener(event,()=>{
++  const scope=autotaxAiPdfScope;
++  if(scope&&(!samePanelSession(scope.session)||stockMst()!==scope.queue?.mst))closeAiPdfPreview();
++ });
++chrome.storage.onChanged.addListener((changes,area)=>{
++ if(area==='session'&&changes[STOCK_QUEUE_SESSION]&&autotaxAiPdfScope){
++  const next=changes[STOCK_QUEUE_SESSION].newValue,q=autotaxAiPdfScope.queue;
++  if(next?.createdAt!==q?.createdAt||next?.mst!==q?.mst||next?.userId!==q?.userId)closeAiPdfPreview();
++ }
++ if(area==='local'){
++  const change=changes.autotax_p0_authority_v1,next=change?.newValue;
++  const scopeExpired=session=>change&&(!next||next.state!=='signed_in'||
++   session.ownerId!==next.ownerId||session.epoch!==next.epoch);
++  const pending=changes.autotax_native_logout_pending_v1?.newValue;
++  if(autotaxAiPdfScope&&(pending||scopeExpired(autotaxAiPdfScope.session)))closeAiPdfPreview();
++  if(pending||historySession&&scopeExpired(historySession))clearInvoiceHistoryView();
++ }
++});
+ function importDateKey(value){const text=String(value||'');const a=/^(\d{4})-(\d{2})-(\d{2})/.exec(text),b=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(text);return a?a[1]+a[2]+a[3]:b?b[3]+b[2]+b[1]:'99999999';}
+ function oldestInvoices(invoices){return [...invoices].sort((a,b)=>importDateKey(a.row?.tdlap).localeCompare(importDateKey(b.row?.tdlap)));}
+ async function showStockQueueScreen(){
+@@ -1525,10 +1579,11 @@ function onJobMessage(m) {
+   }
+   if(m.type==='done'){
+     void updateIssuerPending();
++    const partial=m.xmlMissing?`Đã kết thúc phiên xuất. Thiếu XML gốc của ${m.xmlMissing} hóa đơn.`:'';
+     $('status').textContent=m.stopped?'Đã dừng – đã lưu phần dữ liệu tải được':
+-      (m.saved?`Hoàn tất. Tệp xuất nằm trong thư mục ${m.dir||'đã chọn'}/`:'Đã kết thúc phiên nhập hàng. Không có tệp xuất bổ sung.');
++      (partial||(m.saved?`Hoàn tất. Tệp xuất nằm trong thư mục ${m.dir||'đã chọn'}/`:'Đã kết thúc phiên nhập hàng. Không có tệp xuất bổ sung.'));
+     endScanScreen(m);
+-    log(m.stopped?'Đã dừng quét và lưu các phần hoàn tất.':'Đã hoàn tất xử lý, tệp xuất đã được ghi.',m.stopped?'warn':'ok');
++    log(m.stopped?'Đã dừng quét và lưu các phần hoàn tất.':(partial||'Đã hoàn tất xử lý, tệp xuất đã được ghi.'),m.stopped||partial?'warn':'ok');
+     if(!m.stopped&&!stopped&&m.total)showDone(m);
+   }
+   if(m.type==='idle'){
+@@ -1549,7 +1604,7 @@ function onJobMessage(m) {
+ 
+ function showDone(m) {
+   $('doneText').textContent = `Đã xử lý ${m.total} hóa đơn, lưu ${m.saved} tệp vào thư mục ${m.dir || 'đã chọn'}/`
+-    + (m.errors ? ` (${m.errors} hóa đơn lỗi – xem nhật ký).` : '.');
++    + (m.errors ? ` · ${m.errors} lỗi` : '') + (m.xmlMissing ? ` · thiếu XML gốc của ${m.xmlMissing} hóa đơn.` : '.');
+   // Same friendly completion greeting, presented directly inside the
+   // full-screen Console. Original dialog remains for users who returned
+   // to the normal search screen before scanning finished.
+@@ -1719,12 +1774,12 @@ document.addEventListener('autotax-mst-profiles',e=>{
+ });
+ 
+ 
+-const HISTORY_KEY = 'autotax_invoice_history_v1';
+-let historyRecords = [];
++let historyRecords = [], historySession=null, historyLoad=0;
+ let historyPage=1;
+ const HISTORY_PAGE_SIZE=10;
+ const historyDate = value => { if(!value) return ''; const d=new Date(value); return Number.isNaN(d.getTime()) ? String(value).slice(0,10) : d.toLocaleDateString('vi-VN'); };
+ function renderHistory() {
++  if(!samePanelSession(historySession))historyRecords=[];
+   const q=($('historySearch')?.value||'').trim().toLocaleLowerCase('vi');
+   const f=$('historyFilter')?.value||'all';
+   const selectedMst=$('historyMst')?.value||'';
+@@ -1754,9 +1809,23 @@ function renderHistory() {
+   }
+   body.append(fragment);
+ }
++function clearInvoiceHistoryView(){
++  ++historyLoad;
++  historySession=null;historyRecords=[];historyPage=1;
++  $('historyMst').replaceChildren(new Option('Tất cả MST',''));
++  $('historySearch').value='';
++  renderHistory();
++}
+ async function loadHistory(){
+-  const data=await chrome.storage.local.get(HISTORY_KEY);
+-  historyRecords=Object.values(data[HISTORY_KEY]?.records||{}).sort((a,b)=>(b.lastSearchedAt||b.firstSeenAt||'').localeCompare(a.lastSearchedAt||a.firstSeenAt||''));
++  if(!samePanelSession(historySession))clearInvoiceHistoryView();
++  const request=++historyLoad,session=globalThis.License?.getSessionContext?.();
++  if(!await panelSessionCurrent(session))return;
++  const key=invoiceHistoryStoreKey(session.ownerId);
++  const stored=(await chrome.storage.local.get(key))[key];
++  if(!await panelSessionCurrent(session)||request!==historyLoad)return;
++  historySession=session;
++  historyRecords=Object.values(stored?.owner===session.ownerId?stored.records||{}:{})
++   .sort((a,b)=>(b.lastSearchedAt||b.firstSeenAt||'').localeCompare(a.lastSearchedAt||a.firstSeenAt||''));
+   const mstFilter=$('historyMst');
+   const previous=mstFilter.value;
+   const ids=[...new Set(historyRecords.map(r=>normalizeMst(r.mst)).filter(Boolean))].sort();
+@@ -1776,7 +1845,12 @@ $('historyMst')?.addEventListener('change',()=>{historyPage=1;renderHistory()});
+ $('historyPrev')?.addEventListener('click',()=>{historyPage=Math.max(1,historyPage-1);renderHistory()});
+ $('historyNext')?.addEventListener('click',()=>{historyPage++;renderHistory()});
+ $('historyRefresh')?.addEventListener('click',()=>loadHistory().catch(e=>log('Không đọc được lịch sử: '+e.message,'error')));
+-$('historyExport')?.addEventListener('click',()=>{
++document.addEventListener('autotax-license-change',()=>{
++  if(!samePanelSession(historySession))void loadHistory().catch(e=>log('Không đọc được lịch sử: '+e.message,'error'));
++});
++$('historyExport')?.addEventListener('click',async()=>{
++  const session=historySession;
++  if(!await panelSessionCurrent(session).catch(()=>false)||historySession!==session||!historyRecords.length)return;
+   const cols=['mst','kind','form','date','series','invoiceNo','template','sellerTax','sellerName','buyerTax','buyerName','totalAmount','currency','lastSearchedAt','searchedCount','downloadedAt','downloadedFormats'];
+   const csv=[cols.join(','),...historyRecords.map(r=>cols.map(k=>'"'+String(Array.isArray(r[k])?r[k].join('|'):(r[k]??'')).replace(/"/g,'""')+'"').join(','))];
+   const blob=new Blob(['\uFEFF'+csv.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+diff --git a/tendoo-ai-core.js b/tendoo-ai-core.js
+index a9625b0..d62d628 100644
+--- a/tendoo-ai-core.js
++++ b/tendoo-ai-core.js
+@@ -165,7 +165,7 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
+  show(dialog,'Đang xác thực ảnh PNG độ nét cao và trích xuất AI Tendoo trong nền…');
+  try{
+   const result=await chrome.runtime.sendMessage({type:'autotax-ai-headless-start',
+-   userId:q.userId,mst:q.mst,jobKey:key,name:filename,pngBase64:pack(bytes),...target});
++   userId:q.userId,mst:q.mst,jobKey:key,epoch,name:filename,pngBase64:pack(bytes),...target});
+   if(!result?.ok||!result.ticketId)
+    throw Error(result?.error||'Tendoo chưa xác nhận ticket. Không tự gửi lại PDF để tránh trùng.');
+   const allLinked=Number.isInteger(result.totalProducts)&&result.totalProducts>0&&
+diff --git a/tendoo-direct-api.js b/tendoo-direct-api.js
+index c09878e..4f6ce66 100644
+--- a/tendoo-direct-api.js
++++ b/tendoo-direct-api.js
+@@ -494,12 +494,12 @@
+   async function aiHeadlessStart(msg){
+     requireServerMutation();
+     const key=String(msg.jobKey||''),uid=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,'');
+-    const logged=(await chrome.storage.local.get('autotax_license_session_v1')).autotax_license_session_v1?.user?.id;
+-    if(!key||key.length>1000||logged!==uid||!/^[0-9a-f-]{36}$/i.test(uid))
++    const data=await chrome.storage.local.get([...aiAuthorityKeys,AI_JOB_STORE]);
++    const authority=aiAuthoritySnapshot(data,uid);
++    if(!key||key.length>1000||!/^[0-9a-f-]{36}$/i.test(uid)||msg.epoch!==authority.epoch)
+       throw Error('Phiên AutoTax hoặc định danh AI không hợp lệ.');
+-    const all=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]||{};
+-    const job=all[key];
+-    if(!job||job.userId!==uid||job.mst!==mst||job.state!=='UPLOADING'||job.ticketId)
++    const job=data[AI_JOB_STORE]?.[key];
++    if(!job||job.userId!==uid||job.mst!==mst||job.state!=='UPLOADING'||job.ticketId||job.poId||job.createNhAttempt)
+       throw Error('Phiên AI đã thay đổi hoặc đã có ticket. Không upload trùng.');
+     if(aiRunning.has(key))throw Error('Tác vụ AI này đang chạy.');
+     const b64=String(msg.pngBase64||'');
+@@ -518,38 +518,37 @@
+     if(!globalThis.AutoTaxPdfNames?.parsePng?.(filename)||filename!==job.fileName)
+       throw Error('Tên PNG không khớp hóa đơn được chọn.');
+     aiRunning.add(key);
+-    let submitted=false,startedUpload=false,definitelyRejected=false;
++    let submitted=false,startedUpload=false,definitelyRejected=false,current=job;
++    const setState=async patch=>{
++      const result=await aiReadbackCAS(key,current,authority,x=>({...x,...patch,updatedAt:Date.now()}),true);
++      if(!result.applied)throw Error('Journal đã thay đổi; không ghi đè tác vụ khác.');
++      current=result.job;
++    };
++    const requirePermission=()=>globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
+     try{
+-      await globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
++      await requirePermission();
+       const auth=await requireFreshAuth();
+       const live=await assertVerifiedIdentity({userId:uid,mst},auth);
+       assertBatchStore(msg,live);
+-      await aiModify(key,old=>({...old,storeId:live.storeId,businessId:live.businessId,
+-       state:'VALIDATING_PDF'}));
+-      const form=()=>{const f=new FormData();f.append('files',new Blob([bytes],{type:'image/png'}),filename);return f};
+-      // TEST27: the successful Nov 20 Tendoo recording uploads the PNG
+-      // directly to ai-extractions/upload without a validate-files request.
+-      // A previous validation response must not prevent this explicit upload.
+-      // The authenticated upload response, NOT file-extension speculation,
+-      // determines whether a ticket can be created.
+-      await aiModify(key,()=>({state:'UPLOADING_AI'}));
+-      startedUpload=true;
+-      // Exactly one multipart upload; no automatic retry on ambiguous replies.
+-      const received=await aiFetch(auth,live,'POST',AI_UPLOAD,form());
++      await setState({storeId:live.storeId,businessId:live.businessId,
++       state:'UPLOADING_AI',headlessAttemptId:crypto.randomUUID()});
++      const form=new FormData();
++      form.append('files',new Blob([bytes],{type:'image/png'}),filename);
++      // Mark the request only at the guarded fetch boundary. A lost reply never triggers a retry.
++      const upload=aiMutationTransport(null,key,current,authority,auth,live,()=>{startedUpload=true;},true);
++      const received=await aiFetch(auth,live,'POST',AI_UPLOAD,form,upload);
+       const proof=globalThis.AutoTaxTendooAiUploadContract?.interpret(received);
+       if(!proof)throw Error('Thiếu bộ xác minh upload PNG của AutoTax.');
+       if(proof.state==='rejected')definitelyRejected=true;
+       if(proof.state!=='accepted')throw Error(proof.reason||'Chưa xác nhận upload PNG.');
+-      // Only an HTTPS URL returned by the authenticated Tendoo upload may
+-      // be sent to the first-party ticket endpoint, without fetching it.
+-      await assertVerifiedIdentity({userId:uid,mst},auth,live);
+-      await aiModify(key,()=>({state:'CREATING_TICKET'}));
+-      submitted=true;
++      await setState({state:'CREATING_TICKET'});
++      const dispatch=aiMutationTransport(null,key,current,authority,auth,live,()=>{submitted=true;},true);
+       const created=await aiFetch(auth,live,'POST',AI_VOUCHERS,
+-       globalThis.AutoTaxTendooAiUploadContract.makeTicketBody(proof));
++       globalThis.AutoTaxTendooAiUploadContract.makeTicketBody(proof),dispatch);
+       const ticketId=aiVoucherId(created.voucherId||created.data?.voucherId);
+       if(!ticketId)throw Error('Tendoo đã nhận lệnh trích xuất nhưng chưa trả ID ticket. Không tự gửi lại.');
+-      await aiModify(key,()=>({state:'TICKET_CREATED',ticketId,storeId:live.storeId,businessId:live.businessId}));
++      await requirePermission();
++      await setState({state:'TICKET_CREATED',ticketId});
+       // A successfully issued ticket is journaled BEFORE polling, so network
+       // loss or service worker suspension can never cause a second ticket.
+       for(let step=0;step<48;step++){
+@@ -563,9 +562,9 @@
+         const counts=await aiSettledLinkage(auth,live,ticketId,result);
+         const {total,linked,valid}=counts;
+         const missing=valid&&linked<total;
+-        await aiModify(key,x=>x.ticketId===ticketId&&!x.poId&&!x.createNhAttempt?{
+-         state:valid?(missing?'LINKING_REQUIRED':'TICKET_READY'):'TICKET_CREATED',ticketId,
+-         manualLinkRequired:missing,totalProducts:total,linkedProducts:linked}:null);
++        await requirePermission();
++        await setState({state:valid?(missing?'LINKING_REQUIRED':'TICKET_READY'):'TICKET_CREATED',
++         manualLinkRequired:missing,totalProducts:total,linkedProducts:linked});
+         return {ok:true,ticketId,totalProducts:valid?total:null,linkedProducts:valid?linked:null};
+        }
+        if(['ERROR','FAILED','FAILURE'].includes(status))
+@@ -574,14 +573,18 @@
+       }
+       throw Error('Tendoo chưa trích xuất xong ticket #'+ticketId+'. Có thể mở lại ticket, không upload lại.');
+     }catch(error){
+-      const saved=await aiModify(key,x=>x.userId!==uid||x.mst!==mst||x.poId||x.createNhAttempt||
+-        (x.ticketId&&x.state!=='TICKET_CREATED')?null:{
++      // Keep the reservation intact if the owner/epoch/journal changed. It
++      // already blocks explicit as well as automatic retry after a send.
++      const saved=await aiReadbackCAS(key,current,authority,x=>({...x,
+         state:x.ticketId?'TICKET_CREATED':submitted?'EXTRACTION_UNCERTAIN':
+           (startedUpload&&!definitelyRejected)?'UPLOAD_UNCERTAIN':'PNG_REJECTED',
+-        diagnostic:redactError(error).slice(0,170)
+-      }).catch(()=>null);
+-      if(saved?.userId===uid&&saved.mst===mst&&saved.state==='TICKET_CREATED'&&saved.ticketId)
+-       return {ok:true,ticketId:saved.ticketId};
++        diagnostic:redactError(error).slice(0,170),updatedAt:Date.now()
++      }),true).catch(()=>null);
++      if(saved?.applied&&saved.job.ticketId){
++       await requirePermission();
++       await aiCheckCurrent(key,saved.job,authority);
++       return {ok:true,ticketId:saved.job.ticketId};
++      }
+       throw error;
+     }finally{aiRunning.delete(key)}
+   }
+@@ -607,7 +610,8 @@
+   }
+   function aiIntentSnapshot(x){
+     return {userId:x.userId,mst:x.mst,ticketId:x.ticketId,invoiceKey:x.invoiceKey,storeId:x.storeId,businessId:x.businessId,
+-      updatedAt:x.updatedAt??null,checkedAt:x.checkedAt??null,invoiceCurrency:x.invoiceCurrency??null,
++      createdAt:x.createdAt??null,updatedAt:x.updatedAt??null,checkedAt:x.checkedAt??null,
++      headlessAttemptId:x.headlessAttemptId??null,fileName:x.fileName??null,invoiceCurrency:x.invoiceCurrency??null,
+       createTicket:x.createNhAttempt?.ticketId??null,apiPoId:x.apiAttempt?.poId??null,intent:x.intent??null,
+       supplierName:x.supplierName??null,state:x.state,poId:x.poId??null,poCode:x.poCode??null,
+       createStamp:x.createNhAttempt?.stamp??null,createStatus:x.createNhAttempt?.status??null,
+@@ -668,10 +672,12 @@
+       throw Error('Quyền giao dịch ticket đã đổi.');
+     await aiCheckCurrent(key,job,authority);
+   }
+-  function aiMutationTransport(intent,key,job,authority,auth,live,onSent){
++  function aiMutationTransport(intent,key,job,authority,auth,live,onSent,ordered=false){
+     return async send=>{
++      const verify=()=>assertVerifiedIdentity({userId:job.userId,mst:job.mst},auth,live);
++      if(ordered)await verify();
+       await globalThis.AutoTaxTendooFeatureGate.requirePermission(job.userId,job.mst);
+-      await assertVerifiedIdentity({userId:job.userId,mst:job.mst},auth,live);
++      if(!ordered)await verify();
+       await aiAssertScope(intent,key,job,authority);
+       let started=false,closed=false,response;
+       const start=()=>{
+@@ -685,11 +691,13 @@
+           if(await intent.ticketIntentDispatch(aiIntentSnapshot(job),start,()=>aiCheckCurrent(key,job,authority))!==true||!started)
+             throw Error('Cổng giao dịch không xác nhận gửi.');
+         }else{
+-          // Legacy callers retain their path, but serialize final journal read + synchronous send.
+-          // This is not an Auth-writer lock; A2 must finish the canonical combined gate.
+-          await navigator.locks.request('autotax-tendoo-ai-journal',async()=>{
+-            await aiCheckCurrent(key,job,authority);start();
++          const dispatch=()=>navigator.locks.request('autotax-tendoo-ai-journal',async()=>{
++            await aiCheckCurrent(key,job,authority);start();return true;
+           });
++          if(ordered){
++            if(!await withWorkerAuthority(authority,dispatch)||!started)
++              throw Error('Phiên đã đổi; không gửi lệnh.');
++          }else await dispatch();
+         }
+       }finally{closed=true;}
+       return response;
+@@ -722,12 +730,13 @@
+       throw Error('Lần xác minh native không còn đúng phiên hoặc phiếu.');
+     return true;
+   }
+-  async function aiReadbackCAS(key,job,authority,apply){
++  async function aiReadbackCAS(key,job,authority,apply,requireNotSkipped=false){
+     // Reuse the worker's single Auth queue. Do not invoke the external guard
+     // while holding it: that guard may use the very same queue. GET and UI
+     // work remain outside this section; journal.update takes its own lock.
+     const task=async()=>{
+-      await aiAssertReadback(null,key,job,authority);
++      if(requireNotSkipped)await aiCheckCurrent(key,job,authority);
++      else await aiAssertReadback(null,key,job,authority);
+       return globalThis.AutoTaxAiJournal.update(key,current=>aiIntentSame(current,job)?apply(current):null);
+     };
+     const result=authWriteQueue.then(task,task);
+@@ -1482,7 +1491,10 @@
+       return globalThis.AutoTaxTendooIdentity.verify(uid,mst,live,live.activeBusinessId,provided);
+     }
+     if(msg.type==='autotax-ai-api-finalize')return aiApiFinalize(msg);
+-    if(msg.type==='autotax-ai-headless-start')return aiHeadlessStart(msg);
++    if(msg.type==='autotax-ai-headless-start'){
++      if(!nativeCredentialSender(sender))throw Error('Chỉ Side Panel AutoTax mới được yêu cầu nhập kho.');
++      return aiHeadlessStart(msg);
++    }
+     if(msg.type==='autotax-ai-create-nh')return aiCreateNH(msg);
+     if(msg.type==='autotax-ai-resume-existing-nh')return aiResumeExistingNH(msg);
+     if(msg.type==='autotax-ai-supplier-resolve')return aiResolveSupplier(msg);
+diff --git a/web/local-xml-v1.js b/web/local-xml-v1.js
+index b25e091..8687bb7 100644
+--- a/web/local-xml-v1.js
++++ b/web/local-xml-v1.js
+@@ -29,17 +29,20 @@
+    return {...parsed,source:'xml',xml:b,files:{'invoice.xml':b}};
+   }catch{return null;}
+  }
+- async function scopeDir(scope){const userId=text(scope?.userId).toLowerCase(),owner=mst(scope?.mst);if(!uuid(userId)||!validMst(owner)||!navigator.storage?.getDirectory)throw Error('local_xml_unavailable');const top=await navigator.storage.getDirectory();const root=await top.getDirectoryHandle(ROOT,{create:true});const user=await root.getDirectoryHandle(userId,{create:true});return user.getDirectoryHandle(owner,{create:true});}
+- async function location(scope,row){const i=identity(scope,row);if(!i)throw Error('local_xml_unavailable');return {dir:await scopeDir(scope),name:(await key(i))+'.xml'};}
++ async function scopeDir(scope,create=true){const userId=text(scope?.userId).toLowerCase(),owner=mst(scope?.mst);if(!uuid(userId)||!validMst(owner)||!navigator.storage?.getDirectory)throw Error('local_xml_unavailable');const top=await navigator.storage.getDirectory();const root=await top.getDirectoryHandle(ROOT,{create});const user=await root.getDirectoryHandle(userId,{create});return user.getDirectoryHandle(owner,{create});}
++ async function location(scope,row){const i=identity(scope,row);if(!i)throw Error('local_xml_unavailable');return {dir:await scopeDir(scope,false),name:(await key(i))+'.xml'};}
+  async function readFile(dir,name){try{const f=await (await dir.getFileHandle(name)).getFile();if(!f.size||f.size>MAX)throw Error('invalid_xml_size');return new Uint8Array(await f.arrayBuffer());}catch(e){if(e?.name==='NotFoundError')return null;throw e;}}
+- async function read(scope,row){const {dir,name}=await location(scope,row);return readFile(dir,name);}
++ async function read(scope,row){
++  try{const {dir,name}=await location(scope,row);return await readFile(dir,name);}
++  catch(e){if(e?.name==='NotFoundError')return null;throw e;}
++ }
+  async function write(scope,row,b,cloudGuard=null){
+   if(!(b instanceof Uint8Array)||!b.length||b.length>MAX)throw Error('invalid_xml_size');
+   const i=identity(scope,row);if(!i||!navigator.locks)throw Error('local_xml_lock_unavailable');
+   const name=(await key(i))+'.xml';
+   return navigator.locks.request(ROOT+':'+i.userId,{mode:'shared'},()=>navigator.locks.request(ROOT+':'+name,async()=>{
+    await cloudGuard?.check();const dir=await scopeDir(scope);
+-   if(cloudGuard&&await generationRead(dir)!==cloudGuard.generation)throw Error('cloud_local_cleared');
++   if(cloudGuard&&Object.hasOwn(cloudGuard,'generation')&&await generationRead(dir)!==cloudGuard.generation)throw Error('cloud_local_cleared');
+    const expected=await hash(b),existing=await readFile(dir,name);
+    if(existing){if(await hash(existing)!==expected)return {ok:false,conflict:true};return {ok:true,sha256:expected,existing:true};}
+    const file=await dir.getFileHandle(name,{create:true}),out=await file.createWritable();
+@@ -125,15 +128,16 @@
+   }catch{return null;}
+  }
+  // Explicit scoped cleanup; no global origin erase and no credential data.
+- async function clear(userId,ownerMst=''){
++ async function clear(userId,ownerMst='',check=null){
+   userId=text(userId).toLowerCase();ownerMst=mst(ownerMst);
+   if(!uuid(userId)||(ownerMst&&!validMst(ownerMst))||!navigator.storage?.getDirectory)throw Error('invalid_clear_scope');
+   if(!navigator.locks)throw Error('local_xml_lock_unavailable');
+   return navigator.locks.request(ROOT+':'+userId,async()=>{
+-  const root=await (await navigator.storage.getDirectory()).getDirectoryHandle(ROOT,{create:true});
++  await check?.();
+   try{
+-   if(!ownerMst){await root.removeEntry(userId,{recursive:true});return true;}
+-   const user=await root.getDirectoryHandle(userId);await user.removeEntry(ownerMst,{recursive:true});return true;
++   const root=await (await navigator.storage.getDirectory()).getDirectoryHandle(ROOT);
++   if(!ownerMst){await check?.();await root.removeEntry(userId,{recursive:true});return true;}
++   const user=await root.getDirectoryHandle(userId);await check?.();await user.removeEntry(ownerMst,{recursive:true});return true;
+   }catch(e){if(e?.name==='NotFoundError')return true;throw e;}
+   });
+  }
+-- 
+2.56.1
+

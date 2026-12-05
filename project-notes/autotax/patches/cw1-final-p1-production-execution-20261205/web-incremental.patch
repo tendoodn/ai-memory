@@ -1,0 +1,56 @@
+From 488ede640c5afd971bb4f9f1d808dd0dbf511152 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 13:14:09 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Restrict Lite offline asset cache
+ to declared revisions
+
+---
+ docs/lite/sw.js | 15 +++++++--------
+ 1 file changed, 7 insertions(+), 8 deletions(-)
+
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index 8cc0fddd..51278eb4 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -1,7 +1,7 @@
+ /* AutoTax Lite PWA static accelerator v1.2.4.
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+-const STATIC_CACHE='autotax-lite-static-v312-20261205-final-core1';
++const STATIC_CACHE='autotax-lite-static-v313-20261205-final-p1';
+ const STATIC_ASSETS=['/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261204-p1p2-final1','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261205-final-core1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261205-final-core1','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261205-team3-cloud1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261205-final-core1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
+@@ -47,6 +47,8 @@ const STATIC_ASSETS=['/web/issuer-reference-provider-registry.js?v=20261118stand
+  '/apple-touch-icon.png?v=12441'
+ ];
+ 
++const STATIC_URLS=new Set(STATIC_ASSETS.map(path=>new URL(path,self.location.origin).href));
++
+ self.addEventListener('install',event=>{
+  self.skipWaiting();
+  event.waitUntil((async()=>{
+@@ -77,16 +79,13 @@ self.addEventListener('fetch',event=>{
+   event.respondWith(fetch(req,{cache:'no-store'}).catch(offlinePage));
+   return;
+  }
+- // Only cache same-origin public static files. API/data requests always bypass SW.
+- if(url.origin!==self.location.origin||url.pathname.startsWith('/vault-proof/')||
+-    url.pathname.startsWith('/vault-device-proof-'))return;
+- if(!/\.(?:m?js|css|svg|png|ico|ttf|webmanifest)$/.test(url.pathname))return;
++ // Only exact public asset URLs are eligible. Unknown paths and revisions
++ // remain ordinary browser requests and cannot accumulate in this cache.
++ if(!STATIC_URLS.has(url.href))return;
+  event.respondWith((async()=>{
+   const cache=await caches.open(STATIC_CACHE);
+   const hit=await cache.match(req);
+-  if(hit&&url.searchParams.has('v')&&STATIC_ASSETS.some(item=>new URL(item,self.location.origin).href===url.href))return hit;
+-  // Network-first for scripts and styles: no stale CSS/JS on an online PWA.
+-  // Previously cache-first returned an old file even after a successful deploy.
++  if(hit&&url.searchParams.has('v'))return hit;
+   const fresh=await fetch(req,{cache:'no-cache'}).then(res=>{
+    if(res.ok)event.waitUntil(cache.put(req,res.clone()));
+    return res;
+-- 
+2.56.1
+
