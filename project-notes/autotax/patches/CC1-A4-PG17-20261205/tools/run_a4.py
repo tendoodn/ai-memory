@@ -589,6 +589,99 @@ def scenario_broker_lock(target):
         c.stop()
 
 
+GUARD_FWD, GUARD_RB = "cc1/04-truncate-epoch-guard.sql", "cc1/04-truncate-epoch-guard-rollback.sql"
+D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+
+
+def v2_replace(c, db, target, rotate=False):
+    ident = f",'identity_iv','{IV}','identity_ciphertext','{CT2}'" if target == "production" else ""
+    return c.as_user(db, A, f"""select (public.autotax_vault_replace_v2(s, jsonb_build_array(
+        jsonb_build_object('mst','1234567890','iv','{IV}','ciphertext','{CT2}'{ident}),
+        jsonb_build_object('mst','1234567893','iv','{IV}','ciphertext','{CT2}')), {str(rotate).lower()}))->>'epoch'
+        from (select public.autotax_vault_snapshot_v2() s) x;""")
+
+
+def scenario_guard(target):
+    """CC1 proposal cc1/04: TRUNCATE and direct epoch guard. Adversarial checks with legitimate controls."""
+    scn = f"{target}-cc1-guard"
+    if not os.path.exists(bpath(*GUARD_FWD.split("/"))):
+        record(scn, "T", "cc1/04 guard not in this bundle", False, "NOT_RUN")
+        return
+    c, db = fresh(scn, target)
+    counts = ("select (select count(*) from public.addon_mst_password_v118)||'/'||(select count(*) from public.addon_profiles)"
+              "||'/'||(select count(*) from auth.users);")
+    try:
+        for rel in FORWARD[target]:
+            if not expect_ok(scn, c, db, "F", rel):
+                return
+        pre_list = must(c, db, SCHEMA_LIST).splitlines()
+        r = c.as_user(db, None, f"update public.addon_profiles set mst_vault_epoch=5 where user_id='{A}' returning mst_vault_epoch;\nrollback;",
+                      role="service_role")
+        record(scn, "T0", "baseline without guard: service_role can rewrite epoch (rolled back; proves the gap)",
+               r[0] == 0 and "5" in r[1].splitlines(), r[1][-80:])
+        if not expect_ok(scn, c, db, "T1", GUARD_FWD):
+            return
+        expect_refused(scn, c, db, "T2", GUARD_FWD, "duplicate apply")
+        base = must(c, db, counts)
+        check_err(scn, "T3", "service_role TRUNCATE addon_mst_password_v118 refused",
+                  c.as_user(db, None, "truncate public.addon_mst_password_v118;", role="service_role"), "MST_VAULT_TRUNCATE_FORBIDDEN")
+        check_err(scn, "T4", "service_role TRUNCATE addon_profiles ... CASCADE refused",
+                  c.as_user(db, None, "truncate public.addon_profiles cascade;", role="service_role"), "MST_VAULT_TRUNCATE_FORBIDDEN")
+        if target == "production":
+            check_err(scn, "T5", "service_role TRUNCATE autotax_tendoo_identity_v1 refused",
+                      c.as_user(db, None, "truncate public.autotax_tendoo_identity_v1;", role="service_role"),
+                      "MST_VAULT_TRUNCATE_FORBIDDEN")
+        check_err(scn, "T6", "owner-level TRUNCATE auth.users CASCADE refused when it reaches vault tables",
+                  c.sql(db, "truncate auth.users cascade;"), "MST_VAULT_TRUNCATE_FORBIDDEN")
+        after = must(c, db, counts)
+        record(scn, "T7", "row counts unchanged after refused TRUNCATEs", after == base, f"{base} -> {after}")
+        check_err(scn, "T8", "service_role cannot pre-raise epoch 1->5 (would seal owner / forge broker epoch)",
+                  c.as_user(db, None, f"update public.addon_profiles set mst_vault_epoch=5 where user_id='{A}';", role="service_role"),
+                  "MST_VAULT_EPOCH_IMMUTABLE")
+        r = v2_replace(c, db, target)
+        record(scn, "T9", "legitimate owner V2 upgrade still raises epoch 1->2", r[0] == 0 and r[1].splitlines()[-1:] == ["2"], r[1][-80:])
+        check_err(scn, "T10", "service_role cannot lower epoch 2->1 (would unseal legacy writers / revive epoch-1 envelopes)",
+                  c.as_user(db, None, f"update public.addon_profiles set mst_vault_epoch=1 where user_id='{A}';", role="service_role"),
+                  "MST_VAULT_EPOCH_IMMUTABLE")
+        check_err(scn, "T11", "service_role cannot delete the profile of a live upgraded account (epoch reset)",
+                  c.as_user(db, None, f"delete from public.addon_profiles where user_id='{A}';", role="service_role"),
+                  "MST_VAULT_EPOCH_IMMUTABLE")
+        check_err(scn, "T12", "service_role cannot move an upgraded profile to another user_id",
+                  c.as_user(db, None, f"update public.addon_profiles set user_id='{C}' where user_id='{A}';", role="service_role"),
+                  "MST_VAULT_OWNER_IMMUTABLE")
+        c.sql(db, f"insert into auth.users(id,email,email_confirmed_at) values ('{D}','fixture-d@example.invalid',now());")
+        check_err(scn, "T13", "new profile with forged epoch 3 refused",
+                  c.as_user(db, None, f"insert into public.addon_profiles(user_id,email,mst_vault_epoch) values ('{D}','fixture-d@example.invalid',3);",
+                            role="service_role"), "MST_VAULT_EPOCH_IMMUTABLE")
+        r = c.as_user(db, None, f"insert into public.addon_profiles(user_id,email) values ('{D}','fixture-d@example.invalid');", role="service_role")
+        record(scn, "T14", "control: new profile at default epoch 1 allowed", r[0] == 0, r[1][-120:])
+        r = c.as_user(db, None, f"update public.addon_profiles set email='fixture-a2@example.invalid' where user_id='{A}' returning mst_vault_epoch;",
+                      role="service_role")
+        record(scn, "T15", "control: non-epoch profile update of an upgraded account allowed", r[0] == 0 and r[1].splitlines()[-1:] == ["2"], r[1][-80:])
+        r = c.as_user(db, None, f"delete from public.addon_profiles where user_id='{D}' returning 1;", role="service_role")
+        record(scn, "T16", "control: deleting an epoch-1 unsealed profile still allowed", r[0] == 0, r[1][-80:])
+        r = v2_replace(c, db, target, rotate=True)
+        record(scn, "T17", "legitimate rotation still raises epoch 2->3", r[0] == 0 and r[1].splitlines()[-1:] == ["3"], r[1][-80:])
+        r = c.as_user(db, B, f"insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('{B}','1234567891','{IV}','{CT}');")
+        record(scn, "T18", "control: pre-upgrade legacy client write of another owner still allowed", r[0] == 0, r[1][-120:])
+        code, out = c.sql(db, f"delete from auth.users where id='{A}';")
+        _, left = c.sql(db, f"select (select count(*) from public.addon_profiles where user_id='{A}')"
+                            f"+(select count(*) from public.addon_mst_password_v118 where user_id='{A}');")
+        record(scn, "T19", "account deletion still cascades profile and vault rows through both guards",
+               code == 0 and left == "0", f"exit={code} left={left} " + out[-120:])
+        if not expect_ok(scn, c, db, "T20", GUARD_RB):
+            return
+        post_list = must(c, db, SCHEMA_LIST).splitlines()
+        missing, extra = sorted(set(pre_list) - set(post_list)), sorted(set(post_list) - set(pre_list))
+        record(scn, "T21", "guard rollback restores the exact pre-guard schema inventory", not missing and not extra,
+               f"missing={missing[:3]} extra={extra[:3]}")
+        r = c.as_user(db, None, "truncate public.addon_mst_password_v118;", role="service_role")
+        record(scn, "T22", "after guard rollback the TRUNCATE gap reappears (proves the guard is what blocked it)",
+               r[0] == 0, r[1][-120:])
+    finally:
+        c.stop()
+
+
 V128_SIG = "public.autotax_mst_consent_decide_v128(text,boolean)"
 
 
@@ -638,7 +731,7 @@ def main():
         plan += [(f"{t}-forward", scenario_forward, t), (f"{t}-concurrency", scenario_concurrency, t),
                  (f"{t}-rollback", scenario_rollback, t), (f"{t}-after-use", scenario_after_use, t),
                  (f"{t}-broker", scenario_broker, t), (f"{t}-broker-lock", scenario_broker_lock, t),
-                 (f"{t}-v128-lock", scenario_v128_lock, t)]
+                 (f"{t}-v128-lock", scenario_v128_lock, t), (f"{t}-cc1-guard", scenario_guard, t)]
     for name, fn, t in plan:
         if ONLY and name not in ONLY:
             continue

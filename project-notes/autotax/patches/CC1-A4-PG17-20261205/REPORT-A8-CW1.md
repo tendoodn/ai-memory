@@ -1,6 +1,6 @@
 # REPORT A8 + CODEX CW1 · CC1 (Claude Code Desktop, local Windows) · 05/12/2026
 
-**A4 SQL đã được replay thật trên PostgreSQL 17.11 cô lập. Bundle A4 nguyên bản FAIL ở bước 03 trên cả hai target; ứng viên CC1 (A4 + ACL d0a6389c0 + 2 delta CC1) đạt 214/214 trong phạm vi fixture. TEST-NO-GO. Không phải nghiệm thu, không SQL live, không merge, không deploy.**
+**A4 SQL đã được replay thật trên PostgreSQL 17.11 cô lập. Bundle A4 nguyên bản FAIL ở bước 03 trên cả hai target; ứng viên CC1 (A4 + ACL d0a6389c0 + 2 delta CC1) đạt 214/214 trong phạm vi fixture. Cập nhật r2: thêm delta CC1 thứ ba vá TRUNCATE/epoch (F4), toàn bộ 266/266 PASS (mục 9). TEST-NO-GO. Không phải nghiệm thu, không SQL live, không merge, không deploy.**
 
 ## 1. Vai trò, nguồn nhận và môi trường
 
@@ -24,7 +24,7 @@
 | F1 | **Lỗi A4, chặn** | Gate ACL broker dùng `c.relkind='S' and … has_sequence_privilege(role_oid,c.oid,…)`. PostgreSQL không bảo đảm thứ tự đánh giá AND, nên `has_sequence_privilege` bị gọi trên quan hệ không phải sequence → `ERROR: "<relation>" is not a sequence`. Có trong bundle gốc: `production/03` dòng 168, `staging/03` dòng 196, `checks/broker-effective-acl.sql` dòng 15 — **không do** delta ACL d0a6389c0. Tên quan hệ đổi theo plan (`users_pkey`, `addon_package_lots`, `pg_toast_*_index`, `addon_usage_modes`). | Delta CC1 `patches/cc1-broker-sequence-gate.patch` (CASE guard). Đề xuất, chờ review. |
 | F2 | **Lỗi A4, rollback** | `rollback/{production,staging}-before-use-review.sql` thu hồi EXECUTE và membership `authenticator` nhưng để lại role cluster-wide `autotax_vault_broker` và `GRANT USAGE ON SCHEMA public`. Forward lại sau rollback FAIL: `role "autotax_vault_broker" already exists` (R12). | Delta CC1 `patches/cc1-rollback-broker-role.patch` (revoke usage + drop role). R11/R12 PASS với delta. Đề xuất, chờ review. |
 | F3 | Residual có chủ đích | Rollback trước-khi-dùng không hoàn lại PUBLIC/anon EXECUTE đã thu hồi theo README A4 dòng 8 (production: 2 trigger function; staging: 6 hàm gồm admin hard-delete). Runner phân loại chặt: chỉ chấp nhận ACL hẹp hơn với cùng md5 thân hàm (`*-rollback-schema-diff.txt`). | Giữ, cần A8 xác nhận đây là chủ đích. |
-| F4 | **OPEN, chưa sửa** | `service_role` TRUNCATE `addon_mst_password_v118` vượt qua row fence (G1, cả hai target). Đúng residual A4 "privileged TRUNCATE/epoch". | Chưa có patch; cần thiết kế (statement trigger BEFORE TRUNCATE hoặc revoke TRUNCATE). |
+| F4 | Residual A4, **đã có đề xuất vá** | `service_role` TRUNCATE `addon_mst_password_v118` vượt qua row fence (G1, cả hai target). Ngoài ra `service_role` sửa trực tiếp được `addon_profiles.mst_vault_epoch` (T0), tức đổi được trạng thái seal và hiệu lực challenge/envelope của broker. Đúng residual A4 "privileged TRUNCATE/direct epoch". | Delta CC1 thứ ba `patches/cc1-truncate-epoch-guard.patch` (mục 9). Đề xuất, chờ review. |
 | F5 | Lỗi runner CC1, đã sửa | Ở run2, truy vấn digest schema lỗi (`text || "char"` với `tgenabled`) nên R10 và "state unchanged" của X1–X5 so sánh hai thông báo lỗi giống nhau → PASS giả. Đã sửa (`tgenabled::text`), mọi truy vấn bằng chứng giờ abort nếu lỗi. Log run1/run2 giữ nguyên trong `runs/` làm lịch sử, **không dùng làm bằng chứng PASS**. | Đã sửa từ run3. |
 
 ## 4. Kết quả cuối (PG17.11 cô lập, fixture catalog-faithful)
@@ -51,13 +51,14 @@ Raw log: `runs/*/raw-run.log` (toàn bộ lệnh psql và output), kết quả m
 | --- | --- | --- |
 | `patches/cc1-broker-sequence-gate.patch` | `fe47eff858d8ebce8d6e4f6888dd35b29f3086ca7a1264334bb22fbe8bee66a8` | bundle A4 + `a4-d0a6389c0-acl-schema-scope.patch`; `git apply -p1` trong thư mục bundle |
 | `patches/cc1-rollback-broker-role.patch` | `e27ededc9479ff4ba70789cd623e545023c7754f99d1d609aa9a73e7c34d9672` | sau patch trên |
+| `patches/cc1-truncate-epoch-guard.patch` (r2) | `eee5e0ab2e4050d454c457bcdf4cb4bd8ea88fcee4a4868599235a02b321eb09` | sau hai patch trên; thêm thư mục `cc1/` |
 
-Thứ tự tái tạo ứng viên: bundle A4 (25/25) → `review-only/acl-schema-scope.patch` (d0a6389c0) → hai patch CC1. Bundle A4 gốc trong AI Memory **không bị sửa**. Theo quy tắc không tự nghiệm thu: cần CW1 hoặc A8 review độc lập các delta này và A3-style đối chiếu postimage trước khi bất kỳ ai chạy trên môi trường thật.
+Thứ tự tái tạo ứng viên: bundle A4 (25/25) → `review-only/acl-schema-scope.patch` (d0a6389c0) → ba patch CC1. Bundle A4 gốc trong AI Memory **không bị sửa**. Theo quy tắc không tự nghiệm thu: cần CW1 hoặc A8 review độc lập các delta này và A3-style đối chiếu postimage trước khi bất kỳ ai chạy trên môi trường thật.
 
 ## 6. NOT_RUN / BLOCKED (nêu rõ, không suy diễn PASS)
 
 - PostgREST/Supabase Auth thật, JWT ES256/issuer thật, AAL2 thật: NOT_RUN (auth.sessions là dữ liệu tổng hợp; broker được gọi bằng `SET ROLE`).
-- TRUNCATE/privileged epoch guard (F4): OPEN, chưa có patch.
+- TRUNCATE/privileged epoch guard (F4): có đề xuất vá và PASS trên fixture (mục 9); chưa review độc lập, chưa chạy trên Supabase thật.
 - Kiểm thử chức năng Trial (bắt đầu trial, giới hạn MST/hóa đơn, registry): chỉ forward/duplicate/rollback đã chạy; hành vi Trial NOT_RUN.
 - v115/v129 ở mức RPC (ngoài chuỗi lock đã kiểm ở V3, C1–C4): NOT_RUN. Kiểm kê all-writer bên ngoài DB (Edge/Worker/Add-on): NOT_RUN.
 - Harness Linux của CW1 (`qa/vault/exact-rpc/run-exact.sh`, `run-trial.sh`) và runtime Debian `dd94c26e`: NOT_RUN trên Windows; fixture broker của CW1 chưa chạy chéo với SQL A4/CC1.
@@ -67,9 +68,30 @@ Thứ tự tái tạo ứng viên: bundle A4 (25/25) → `review-only/acl-schema
 
 ## 7. Việc tiếp theo đề xuất cho A8
 
-1. CW1 review hai patch CC1 (F1, F2) và xác nhận F3 là chủ đích.
-2. A8 quyết định thiết kế cho F4 (TRUNCATE) — CC1 có thể soạn patch + test PG17 khi được giao.
+1. CW1 review ba patch CC1 (F1, F2, F4) và xác nhận F3 là chủ đích.
+2. A8 xác nhận chính sách của F4: TRUNCATE bị cấm cả với owner `postgres`; xóa profile của tài khoản còn sống đã nâng V2 bị từ chối (xóa tài khoản qua `auth.users` vẫn cascade).
 3. CC1 tiếp: kiểm thử chức năng Trial, v115/v129 RPC, chạy chéo fixture broker của CW1 với ứng viên CC1, rồi A6 pháp lý và review chéo CW1.
+
+## 9. Cập nhật r2 — vá F4 (TRUNCATE / epoch trực tiếp)
+
+Patch `patches/cc1-truncate-epoch-guard.patch` SHA256 `eee5e0ab2e4050d454c457bcdf4cb4bd8ea88fcee4a4868599235a02b321eb09` thêm 2 file mới `cc1/04-truncate-epoch-guard.sql` và `cc1/04-truncate-epoch-guard-rollback.sql`. Áp sau `03-broker-acl-review.sql` của từng target; cùng một file cho production và staging. Không đổi file A4 nào. Đã kiểm `git apply` trên bundle chưa có guard tái tạo đúng byte.
+
+Thiết kế:
+- Guard forward kiểm md5 của fence/replace sau forward (`guard_mst_vault_legacy_write_v1` `778d7dd8…`, `lock_mst_vault_writer_v1` `c931845f…`, `public.autotax_vault_replace_v2` `35af252c…`, `autotax_private.autotax_vault_replace_v2` `ff7ee062…`) và broker phải tồn tại; áp lại bị từ chối.
+- Trigger `BEFORE TRUNCATE FOR EACH STATEMENT` trên `addon_mst_password_v118`, `addon_profiles`, và `autotax_tendoo_identity_v1` nếu có → `PT409 MST_VAULT_TRUNCATE_FORBIDDEN`. Chặn cả TRUNCATE lan qua `auth.users … CASCADE` và cả owner `postgres`. Không đổi ACL.
+- Trigger row `autotax_mst_vault_epoch_guard_v1` trên `addon_profiles`: INSERT phải có epoch 1; UPDATE epoch chỉ được tăng và chỉ trong giao dịch có `fence.replace_xid = pg_current_xact_id()` (đường V2 replace); đổi `user_id` của profile đã nâng/đã seal bị từ chối; DELETE profile của tài khoản còn sống đã nâng/đã seal bị từ chối, nhưng cascade khi xóa `auth.users` vẫn được phép (cùng mẫu với row fence A4). Lỗi `PT409 MST_VAULT_EPOCH_IMMUTABLE` / `MST_VAULT_OWNER_IMMUTABLE`.
+- Hàm `SECURITY DEFINER`, `search_path=''`, revoke khỏi PUBLIC/anon/authenticated/service_role. Postimage kiểm số trigger.
+- Rollback chỉ xóa trigger + hàm, không động dữ liệu, dùng được trước hoặc sau khi dùng V2; kiểm không có trigger lạ nào dùng hai hàm này.
+- Theo catalog: chỉ `service_role` có TRUNCATE trên các bảng này; `authenticated` chỉ có SELECT trên `addon_profiles`; hard-delete `v211` chỉ `DELETE FROM auth.users`, nên guard không chặn luồng xóa tài khoản hiện có.
+
+Kết quả `runs/final-cc1-candidate-r2/` (ứng viên = A4 + d0a6389c0 + 3 delta CC1): **266 PASS / 0 FAIL**, gồm toàn bộ 214 ca trước (không hồi quy) và kịch bản mới `*-cc1-guard` production 26/26, staging 26/26:
+- T0 trạng thái chưa vá: `service_role` sửa được epoch (giao dịch rollback) → chứng minh lỗ hổng có thật.
+- T1/T2 forward, áp lại bị guard từ chối. T3–T6 TRUNCATE v118 / profiles CASCADE / tendoo (prod) / `auth.users CASCADE` bởi owner đều bị từ chối; T7 số dòng không đổi.
+- T8 nâng epoch giả 1→5 bị từ chối; T9 nâng V2 hợp lệ 1→2 vẫn chạy; T10 hạ epoch 2→1 bị từ chối; T11 xóa profile tài khoản đã nâng bị từ chối; T12 chuyển profile sang user khác bị từ chối; T13 tạo profile mới với epoch 3 bị từ chối.
+- Đối chứng hợp lệ: T14 tạo profile epoch 1, T15 sửa cột khác của profile đã nâng, T16 xóa profile epoch 1 chưa seal, T17 xoay khóa 2→3, T18 ghi legacy của owner chưa nâng, T19 xóa tài khoản vẫn cascade profile + vault.
+- T20/T21 rollback guard trả đúng inventory schema trước guard; T22 sau rollback TRUNCATE lại được → chứng minh chính guard là thứ chặn.
+
+Giới hạn: kiểm trên fixture với role tổng hợp; quyền thực tế của `supabase_admin`/owner trên Supabase thật và các job bảo trì có dùng TRUNCATE hay không: NOT_RUN, cần A8/CW1 xác nhận trước khi chấp nhận chính sách chặn cả owner.
 
 ## 8. Ràng buộc
 
