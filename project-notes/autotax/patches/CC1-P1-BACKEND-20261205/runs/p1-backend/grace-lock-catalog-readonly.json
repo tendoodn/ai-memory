@@ -1,0 +1,68 @@
+{
+  "purpose": "Read-only transitive grace-lock helper and schema access metadata for R5. No user rows or function invocation.",
+  "query": "BEGIN READ ONLY;\nSELECT current_setting('transaction_read_only') AS ro,n.nspname AS schema,p.proname AS name,pg_get_function_identity_arguments(p.oid) AS args,md5(pg_get_functiondef(p.oid)) AS md5,p.proacl::text AS acl,pg_get_functiondef(p.oid) AS body,has_schema_privilege('anon',n.oid,'USAGE') AS anon_schema_usage,has_schema_privilege('authenticated',n.oid,'USAGE') AS authenticated_schema_usage,has_function_privilege('anon',p.oid,'EXECUTE') AS anon_execute,has_function_privilege('authenticated',p.oid,'EXECUTE') AS authenticated_execute FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='autotax_cloud_private' AND p.proname IN ('grace_lock','track_mst_grace') ORDER BY p.proname;\nROLLBACK;",
+  "targets": {
+    "production": {
+      "project_id": "lggtdlxztweyyzdcjkbg",
+      "rows": [
+        {
+          "ro": "on",
+          "schema": "autotax_cloud_private",
+          "name": "grace_lock",
+          "args": "p_user uuid, p_mst text",
+          "md5": "61ead0de360ab22e90f96a8cb281db7c",
+          "acl": "{postgres=X/postgres}",
+          "body": "CREATE OR REPLACE FUNCTION autotax_cloud_private.grace_lock(p_user uuid, p_mst text)\n RETURNS void\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\n select pg_advisory_xact_lock(hashtextextended('autotax_cloud_grace|'||p_user::text||'|'||p_mst, 0));\n$function$\n",
+          "anon_schema_usage": false,
+          "authenticated_schema_usage": true,
+          "anon_execute": false,
+          "authenticated_execute": false
+        },
+        {
+          "ro": "on",
+          "schema": "autotax_cloud_private",
+          "name": "track_mst_grace",
+          "args": "",
+          "md5": "b7019ff79b82b85f782feec37ec31bb5",
+          "acl": null,
+          "body": "CREATE OR REPLACE FUNCTION autotax_cloud_private.track_mst_grace()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid := coalesce(new.user_id, old.user_id);\n m text := coalesce(new.mst, old.mst);\n enrolled boolean;\nbegin\n perform autotax_cloud_private.grace_lock(u, m);\n select exists(select 1 from autotax_cloud_private.paid_entitlements e where e.user_id=u) into enrolled;\n if tg_op in ('INSERT','UPDATE') and new.mst_allowed is true then\n  delete from autotax_cloud_private.mst_grace g\n  where g.user_id=new.user_id and g.mst=new.mst and g.purged_at is null and g.claim_id is null;\n elsif enrolled and ((tg_op='UPDATE' and old.mst_allowed is true and new.mst_allowed is not true)\n       or (tg_op='DELETE' and old.mst_allowed is true)) then\n  insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason)\n  values (u, m, now(), now()+interval '7 days', case when tg_op='DELETE' then 'profile_deleted' else 'grant_revoked' end)\n  on conflict (user_id,mst) do update\n   set revoked_at=excluded.revoked_at, delete_at=excluded.delete_at, reason=excluded.reason,\n       purged_at=null, claim_id=null, claimed_at=null, fenced_at=null\n   where autotax_cloud_private.mst_grace.purged_at is not null;\n end if;\n return null;\nend\n$function$\n",
+          "anon_schema_usage": false,
+          "authenticated_schema_usage": true,
+          "anon_execute": true,
+          "authenticated_execute": true
+        }
+      ]
+    },
+    "staging": {
+      "project_id": "vzunqerkttcctnxzmfot",
+      "rows": [
+        {
+          "ro": "on",
+          "schema": "autotax_cloud_private",
+          "name": "grace_lock",
+          "args": "p_user uuid, p_mst text",
+          "md5": "61ead0de360ab22e90f96a8cb281db7c",
+          "acl": "{postgres=X/postgres}",
+          "body": "CREATE OR REPLACE FUNCTION autotax_cloud_private.grace_lock(p_user uuid, p_mst text)\n RETURNS void\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\n select pg_advisory_xact_lock(hashtextextended('autotax_cloud_grace|'||p_user::text||'|'||p_mst, 0));\n$function$\n",
+          "anon_schema_usage": false,
+          "authenticated_schema_usage": true,
+          "anon_execute": false,
+          "authenticated_execute": false
+        },
+        {
+          "ro": "on",
+          "schema": "autotax_cloud_private",
+          "name": "track_mst_grace",
+          "args": "",
+          "md5": "b7019ff79b82b85f782feec37ec31bb5",
+          "acl": null,
+          "body": "CREATE OR REPLACE FUNCTION autotax_cloud_private.track_mst_grace()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid := coalesce(new.user_id, old.user_id);\n m text := coalesce(new.mst, old.mst);\n enrolled boolean;\nbegin\n perform autotax_cloud_private.grace_lock(u, m);\n select exists(select 1 from autotax_cloud_private.paid_entitlements e where e.user_id=u) into enrolled;\n if tg_op in ('INSERT','UPDATE') and new.mst_allowed is true then\n  delete from autotax_cloud_private.mst_grace g\n  where g.user_id=new.user_id and g.mst=new.mst and g.purged_at is null and g.claim_id is null;\n elsif enrolled and ((tg_op='UPDATE' and old.mst_allowed is true and new.mst_allowed is not true)\n       or (tg_op='DELETE' and old.mst_allowed is true)) then\n  insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason)\n  values (u, m, now(), now()+interval '7 days', case when tg_op='DELETE' then 'profile_deleted' else 'grant_revoked' end)\n  on conflict (user_id,mst) do update\n   set revoked_at=excluded.revoked_at, delete_at=excluded.delete_at, reason=excluded.reason,\n       purged_at=null, claim_id=null, claimed_at=null, fenced_at=null\n   where autotax_cloud_private.mst_grace.purged_at is not null;\n end if;\n return null;\nend\n$function$\n",
+          "anon_schema_usage": false,
+          "authenticated_schema_usage": true,
+          "anon_execute": true,
+          "authenticated_execute": true
+        }
+      ]
+    }
+  }
+}

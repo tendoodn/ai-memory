@@ -1,0 +1,583 @@
+[
+ {
+  "scenario": "pre",
+  "id": "T0-autotax_cloud_private.grace_lock",
+  "desc": "[RAW-BODY] autotax_cloud_private.grace_lock reproduces live md5 61ead0de",
+  "status": "PASS",
+  "detail": "got 61ead0de360ab22e90f96a8cb281db7c"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-autotax_cloud_private.track_mst_grace",
+  "desc": "[RAW-BODY] autotax_cloud_private.track_mst_grace reproduces live md5 b7019ff7",
+  "status": "PASS",
+  "detail": "got b7019ff79b82b85f782feec37ec31bb5"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.addon_admin_adjust_package_lot_v32",
+  "desc": "[RAW-BODY] public.addon_admin_adjust_package_lot_v32 reproduces live md5 15d588d2",
+  "status": "PASS",
+  "detail": "got 15d588d27c76871e0c1bf5c860ef3b9d"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.addon_admin_grant_package_v32",
+  "desc": "[RAW-BODY] public.addon_admin_grant_package_v32 reproduces live md5 ca4a72c9",
+  "status": "PASS",
+  "detail": "got ca4a72c90cd429336f28ed200a556195"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.addon_is_admin",
+  "desc": "[RAW-BODY] public.addon_is_admin reproduces live md5 d1d72be9",
+  "status": "PASS",
+  "detail": "got d1d72be99afc04d9ffcee123e14c87e9"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_admin_grant_selected_msts_v127",
+  "desc": "[RAW-BODY] public.autotax_admin_grant_selected_msts_v127 reproduces live md5 577f1f4b",
+  "status": "PASS",
+  "detail": "got 577f1f4bce5beb7d3ef375189f987b04"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_admin_hard_delete_v211",
+  "desc": "[RAW-BODY] public.autotax_admin_hard_delete_v211 reproduces live md5 b16b8756",
+  "status": "PASS",
+  "detail": "got b16b8756d459269e5832b79f8322891f"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_allocate_mst_renewal_v120",
+  "desc": "[RAW-BODY] public.autotax_allocate_mst_renewal_v120 reproduces live md5 0ac117aa",
+  "status": "PASS",
+  "detail": "got 0ac117aa032044907588c0ac943633b1"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_apply_package_validity_v118",
+  "desc": "[RAW-BODY] public.autotax_apply_package_validity_v118 reproduces live md5 4d172610",
+  "status": "PASS",
+  "detail": "got 4d1726108320d6c2ce115dc99cc3acd7"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_cloud_claim_purges_v2",
+  "desc": "[RAW-BODY] public.autotax_cloud_claim_purges_v2 reproduces live md5 b078caa4",
+  "status": "PASS",
+  "detail": "got b078caa46889d868185858bc0a72d83c"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_cloud_fence_purge_v2",
+  "desc": "[RAW-BODY] public.autotax_cloud_fence_purge_v2 reproduces live md5 93d32e7b",
+  "status": "PASS",
+  "detail": "got 93d32e7b42e4768dfab0e91f91cb7348"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_cloud_mark_purged_v2",
+  "desc": "[RAW-BODY] public.autotax_cloud_mark_purged_v2 reproduces live md5 bf506ed5",
+  "status": "PASS",
+  "detail": "got bf506ed5218bc43648a0fd2c41e387d2"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_combo_companion_lot_v118",
+  "desc": "[RAW-BODY] public.autotax_combo_companion_lot_v118 reproduces live md5 a575be71",
+  "status": "PASS",
+  "detail": "got a575be71eb4a24e57ed4296696e76e1d"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-public.autotax_combo_suspend_companion_v118",
+  "desc": "[RAW-BODY] public.autotax_combo_suspend_companion_v118 reproduces live md5 ad8dbb79",
+  "status": "PASS",
+  "detail": "got ad8dbb798dfb8f41b808da556fd92ab7"
+ },
+ {
+  "scenario": "pre",
+  "id": "T0-triggers",
+  "desc": "[RAW-BODY] all 5 live trigger definitions + enabled state reproduced exactly on the fixture",
+  "status": "PASS",
+  "detail": "{'autotax_cloud_mst_grace': True, 'autotax_apply_package_validity_v118': True, 'autotax_combo_companion_lot_v118': True, 'autotax_combo_suspend_companion_v118': True, 'zz_autotax_allocate_mst_renewal_v120': True}"
+ },
+ {
+  "scenario": "pre",
+  "id": "T1a",
+  "desc": "[RAW-BODY] effective EXECUTE for anon/authenticated/service_role equals the live catalog for every captured routine",
+  "status": "PASS",
+  "detail": "{'autotax_cloud_private.track_mst_grace()': True, 'addon_admin_grant_package_v32(uuid,text)': True, 'autotax_admin_grant_selected_msts_v127(uuid,text,text[])': True, 'autotax_allocate_mst_renewal_v120()': True, 'autotax_apply_package_validity_v118()': True, 'autotax_combo_companion_lot_v118()': True, 'autotax_combo_suspend_companion_v118()': True, 'autotax_cloud_private.grace_lock(uuid,text)': True, 'addon_admin_adjust_package_lot_v32(uuid,text,text)': True, 'autotax_cloud_claim_purges_v2(integer)': True, 'autotax_cloud_fence_purge_v2(uuid,text,uuid)': True, 'autotax_cloud_mark_purged_v2(uuid,"
+ },
+ {
+  "scenario": "pre",
+  "id": "T1b",
+  "desc": "authenticated cannot call autotax_cloud_private.grace_lock (live ACL postgres-only)",
+  "status": "PASS",
+  "detail": "ERROR:  permission denied for function grace_lock"
+ },
+ {
+  "scenario": "pre",
+  "id": "T1c",
+  "desc": "anon: track_mst_grace not reachable (no USAGE on autotax_cloud_private) despite default EXECUTE",
+  "status": "PASS",
+  "detail": "ERROR:  permission denied for schema autotax_cloud_private\nLINE 1: select autotax_cloud_private.track_mst_grace();\n               ^"
+ },
+ {
+  "scenario": "pre",
+  "id": "T1d",
+  "desc": "authenticated has schema USAGE + default EXECUTE but track_mst_grace is trigger-only (not RPC-callable)",
+  "status": "PASS",
+  "detail": "ERROR:  trigger functions can only be called as triggers\nCONTEXT:  compilation of PL/pgSQL function \"track_mst_grace\" near line 1"
+ },
+ {
+  "scenario": "pre",
+  "id": "T1e",
+  "desc": "lot trigger functions: anon and authenticated get permission denied (live ACL postgres/service_role)",
+  "status": "PASS",
+  "detail": "[]"
+ },
+ {
+  "scenario": "pre",
+  "id": "T1f-autotax_cloud_claim_purges_v2",
+  "desc": "[SRC-BODY] autotax_cloud_claim_purges_v2: anon/authenticated refused, service_role only",
+  "status": "PASS",
+  "detail": "[True, True]"
+ },
+ {
+  "scenario": "pre",
+  "id": "T1f-autotax_cloud_fence_purge_v2",
+  "desc": "[SRC-BODY] autotax_cloud_fence_purge_v2: anon/authenticated refused, service_role only",
+  "status": "PASS",
+  "detail": "[True, True]"
+ },
+ {
+  "scenario": "pre",
+  "id": "T1f-autotax_cloud_mark_purged_v2",
+  "desc": "[SRC-BODY] autotax_cloud_mark_purged_v2: anon/authenticated refused, service_role only",
+  "status": "PASS",
+  "detail": "[True, True]"
+ },
+ {
+  "scenario": "pre",
+  "id": "R0",
+  "desc": "[RAW-BODY] COMBO1 lot insert: validity trigger sets 365 d, companion trigger adds invoice lot (50, 30 d, same grant_kind) + link",
+  "status": "PASS",
+  "detail": "{'lots': [{'id': 'df8cb6a0-b16e-4df3-9637-039804bac7f1', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:32:46.36912+07:00', 'order': None}, {'id': 'cd40625d-a0b0-4434-8bdf-0e5aa1cb2e8a', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T19:32:46.36912+07:00', 'order': None}], 'links': 1, 'susp': [], 'alloc': 0, 'grace': [], 'audit': [], 'allowed': [], 'writes': ['public.addon_package_lots:INSERT', 'public.autotax_combo_lot_links_v118:INSERT']}"
+ },
+ {
+  "scenario": "pre",
+  "id": "R1",
+  "desc": "[SRC-BODY] admin revoke of a combo primary: revocation row, primary deleted, link cascaded, companion suspended (rem 0, expired), suspension row",
+  "status": "PASS",
+  "detail": "{'out': '{\"action\": \"revoke\", \"lot_id\": \"df8cb6a0-b16e-4df3-9637-039804bac7f1\", \"success\": true, \"package_code\": \"COMBO1\"}', 'lots': [{'id': 'cd40625d-a0b0-4434-8bdf-0e5aa1cb2e8a', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 0, 'days': 0, 'exp': '2026-12-05T19:32:46.773695+07:00', 'order': None}], 'links': 0, 'susp': [{'primary': 'df8cb6a0-b16e-4df3-9637-039804bac7f1', 'restored': False}], 'alloc': 0, 'grace': [], 'audit': ['admin_package_revoked_v32'], 'allowed': [], 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_package_lots:DELETE', 'public.addon_packa"
+ },
+ {
+  "scenario": "pre",
+  "id": "R2",
+  "desc": "[SRC-BODY] restore: same primary id + original expiry (validity skip), companion remaining/expiry restored, link recreated, suspension marked restored",
+  "status": "PASS",
+  "detail": "{'out': '{\"action\": \"restore\", \"lot_id\": \"df8cb6a0-b16e-4df3-9637-039804bac7f1\", \"success\": true, \"package_code\": \"COMBO1\"}', 'lots': [{'id': 'df8cb6a0-b16e-4df3-9637-039804bac7f1', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:32:46.36912+07:00', 'order': None}, {'id': 'cd40625d-a0b0-4434-8bdf-0e5aa1cb2e8a', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T19:32:46.36912+07:00', 'order': None}], 'links': 1, 'susp': [{'primary': 'df8cb6a0-b16e-4df3-9637-039804bac7f1', 'restored': "
+ },
+ {
+  "scenario": "pre",
+  "id": "R3a",
+  "desc": "[RAW-BODY] paid duration order (qty 2): renewal trigger extends the existing lot by 365 d (1 allocation) and inserts the 1-unit remainder",
+  "status": "PASS",
+  "detail": "{'lots': [{'id': 'd0d93437-9fc5-42a2-b94e-597aa9be994d', 'code': 'MST1', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 730, 'exp': '2028-12-03T19:32:47.441732+07:00', 'order': None}, {'id': '3b3f9f4a-579a-4aad-a23e-e0badb43eb83', 'code': 'MSTDUR', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:32:47.458173+07:00', 'order': '0d000000-0000-4000-8000-0000000000d1'}], 'links': 0, 'susp': [], 'alloc': 1, 'grace': [], 'audit': [], 'allowed': [], 'writes': ['public.addon_orders:INSERT', 'public.addon_package_catalog:UPDATE', 'public.addon_package_lo"
+ },
+ {
+  "scenario": "pre",
+  "id": "R3b",
+  "desc": "revoke + restore of the paid duration remainder lot restores that lot and does NOT renew again (allocations stay 1, base expiry unchanged)",
+  "status": "FAIL",
+  "detail": "{'revoke': '{\"action\": \"revoke\", \"lot_id\": \"3b3f9f4a-579a-4aad-a23e-e0badb43eb83\", \"success\": true, \"package_code\": \"MSTDUR\"}', 'restore': '{\"action\": \"restore\", \"lot_id\": \"3b3f9f4a-579a-4aad-a23e-e0badb43eb83\", \"success\": true, \"package_code\": \"MSTDUR\"}', 'base_expiry_before': '2028-12-03T19:32:47.441732+07:00', 'base_expiry_after': '2029-12-03T19:32:47.441732+07:00', 'restored_lot_present': False, 'alloc': 2, 'lots': [{'id': 'd0d93437-9fc5-42a2-b94e-597aa9be994d', 'code': 'MST1', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 1095, 'exp': '2029-12-03T19:32:47.441732+07:00', 'orde"
+ },
+ {
+  "scenario": "pre",
+  "id": "S0",
+  "desc": "v211 hard delete md5 is the expected b16b8756 (live capture b16b8756 unless patched)",
+  "status": "PASS",
+  "detail": "b16b8756d459269e5832b79f8322891f"
+ },
+ {
+  "scenario": "pre",
+  "id": "S1a",
+  "desc": "v211 of an enrolled Cloud user with allowed MSTs + plain MST lot + pending grace row (no combo): deletion completes and no row with the user id remains",
+  "status": "PASS",
+  "detail": "{'out': '{\"deleted\": true, \"preview\": false, \"package_lots_removed\": 1, \"auto_tax_orders_removed\": 0}', 'residual': []}"
+ },
+ {
+  "scenario": "pre",
+  "id": "S1b",
+  "desc": "v211 of a user owning one combo MST lot (companion + link), nothing else: deletion completes and no row with the user id remains",
+  "status": "FAIL",
+  "detail": "{'out': 'ERROR:  tuple to be updated was already modified by an operation triggered by the current command\\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\\nCONTEXT:  SQL statement \"DELETE FROM public.addon_package_lots WHERE user_id=p_target\"\\nPL/pgSQL function public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 79 at SQL statement', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_package_lots.user_id']}"
+ },
+ {
+  "scenario": "pre",
+  "id": "S1c",
+  "desc": "v211 of an enrolled user with allowed MSTs + combo lot + plain lot + pending grace: deletion completes and no row with the user id remains",
+  "status": "FAIL",
+  "detail": "{'out': 'ERROR:  tuple to be updated was already modified by an operation triggered by the current command\\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\\nCONTEXT:  SQL statement \"DELETE FROM public.addon_package_lots WHERE user_id=p_target\"\\nPL/pgSQL function public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 79 at SQL statement', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_package_lots.user_id', 'autotax_cloud_private.paid_entitlements.user_id', 'autotax_cloud_private.mst_gra"
+ },
+ {
+  "scenario": "pre",
+  "id": "S2a",
+  "desc": "plain auth.users delete (Auth admin path) of an enrolled user with an allowed MST + plain lot: deletion completes and no row with the user id remains",
+  "status": "PASS",
+  "detail": "{'out': '', 'residual': []}"
+ },
+ {
+  "scenario": "pre",
+  "id": "S2b",
+  "desc": "plain auth.users delete of an enrolled user with an allowed MST + combo lot: deletion completes and no row with the user id remains",
+  "status": "FAIL",
+  "detail": "{'out': 'ERROR:  tuple to be updated was already modified by an operation triggered by the current command\\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\\nCONTEXT:  SQL statement \"DELETE FROM ONLY \"public\".\"addon_package_lots\" WHERE $1 OPERATOR(pg_catalog.=) \"user_id\"\"', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_package_lots.user_id', 'autotax_cloud_private.paid_entitlements.user_id']}"
+ },
+ {
+  "scenario": "pre",
+  "id": "W1",
+  "desc": "[RAW-BODY] v127 MST1: validity trigger keeps 365 d, no renewal/combo side writes; write-set {lots INSERT, audit INSERT, assignments UPDATE}",
+  "status": "PASS",
+  "detail": "{'lots': [{'id': '4dab90da-2635-4ad8-8ab7-d7ad27b58c73', 'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:32:53.662338+07:00', 'order': None}], 'links': 0, 'susp': [], 'alloc': 0, 'grace': [], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']}"
+ },
+ {
+  "scenario": "pre",
+  "id": "W2",
+  "desc": "[RAW-BODY] v127 COMBO1: indirect companion invoice lot (gift, 50, 30 d) + link via trigger; capacity counts mst only; write-set adds links INSERT",
+  "status": "PASS",
+  "detail": "{'lots': [{'id': '9a9d7d04-7a8f-421d-a537-4d08eb9ffc42', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:32:54.00495+07:00', 'order': None}, {'id': '8ec2a13b-a616-413a-9aa9-9d6a4acfcd88', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T19:32:54.00495+07:00', 'order': None}], 'links': 1, 'susp': [], 'alloc': 0, 'grace': [], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_"
+ },
+ {
+  "scenario": "pre",
+  "id": "W3",
+  "desc": "capacity overflow on a combo grant rolls back primary + trigger-created companion + link + audit atomically",
+  "status": "PASS",
+  "detail": "{'out': 'ity_reached\\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 67 at RAISE', 'lots': [], 'links': 0, 'susp': [], 'alloc': 0, 'grace': [], 'audit': [], 'allowed': ['0100000001', '0100000002'], 'writes': []}"
+ },
+ {
+  "scenario": "pre",
+  "id": "W4",
+  "desc": "OBSERVATION (OBS-1b): owner v129 refusal schedules Cloud deletion (mst_grace grant_revoked); admin v127 re-grant silently deletes that schedule while consent stays false",
+  "status": "PASS",
+  "detail": "{'after_owner_refusal': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': False}], 'after_admin': [], 'consent': 'false'}"
+ },
+ {
+  "scenario": "pre",
+  "id": "W5",
+  "desc": "after the purge claim (due), an admin re-grant no longer cancels deletion (claimed row kept, v2 race rule); MST allowed again",
+  "status": "PASS",
+  "detail": "{'claimed': '1', 'grace': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': True}], 'allowed': ['0100000001']}"
+ },
+ {
+  "scenario": "pre",
+  "id": "L1",
+  "desc": "v127 re-grant holds owner + grace(M1); purge claim waits on grace(M1) then skips the re-granted MST (only M2 claimed); no deadlock",
+  "status": "PASS",
+  "detail": "{'claim_dt': 1.43, 'grace': [{'mst': '0100000002', 'reason': 'grant_revoked', 'claimed': True}], 'o2': '1'}"
+ },
+ {
+  "scenario": "pre",
+  "id": "L2",
+  "desc": "claim first then v127 re-grant on M1: grant waits on grace(M1), commits, claimed rows are kept (deletion proceeds by v2 rule); no deadlock",
+  "status": "PASS",
+  "detail": "{'grant_dt': 1.44, 'grace': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': True}, {'mst': '0100000002', 'reason': 'grant_revoked', 'claimed': True}], 'allowed': ['0100000001']}"
+ },
+ {
+  "scenario": "pre",
+  "id": "L3",
+  "desc": "[ADAPTED timing pin] v127 multi-MST re-grant (grace locks in row order) vs purge claim (grace locks in delete_at order): no deadlock in either order",
+  "status": "FAIL",
+  "detail": "[{'claim_first_lock': '0100000002', 'grant': (3, 'RUE\\n   WHERE user_id=p_user_id AND mst=ANY(v_selected) AND mst_allowed IS DISTINCT FROM TRUE\"\\nPL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 68 at SQL statement'), 'claim': (0, '2'), 'deadlock': True}, {'claim_first_lock': '0100000001', 'grant': (0, '0100000001\", \"0100000002\"], \"family\": \"mst\", \"lot_id\": \"81c500a6-558f-43c4-abef-6eead318bece\", \"success\": true, \"quantity\": 3, \"expires_at\": \"2027-12-05T19:33:04.332572+07:00\", \"package_code\": \"MST3\"}'), 'claim': (0, '2'), 'deadlock': False}]"
+ },
+ {
+  "scenario": "pre",
+  "id": "L4",
+  "desc": "[SRC-BODY] admin revoke (lock 774219 then owner) vs v127 (owner): v127 waits, both commit, no deadlock",
+  "status": "PASS",
+  "detail": "{'grant_dt': 1.52, 'o1': '{\"action\": \"revoke\", \"lot_id\": \"1a000000-0000-4000-8000-0000000000a1\", \"success\": true, \"package_code\": \"MST1\"}', 'o2': '8374d0006f68\", \"success\": true, \"quantity\": 1, \"expires_at\": \"2027-12-05T19:33:06.204862+07:00\", \"package_code\": \"MST1\"}'}"
+ },
+ {
+  "scenario": "pre",
+  "id": "S2c",
+  "desc": "Auth cascade delete of a user with a live combo lot AND an earlier admin-revoked combo (revocation + suspension rows): completes, no residual row outside the admin audit log",
+  "status": "FAIL",
+  "detail": "{'revoke': '{\"action\": \"revoke\", \"lot_id\": \"2b000000-0000-4000-8000-0000000000b1\", \"success\": true, \"package_code\": \"COMBO1\"}', 'out': 'o be updated was already modified by an operation triggered by the current command\\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\\nCONTEXT:  SQL statement \"DELETE FROM ONLY \"public\".\"addon_package_lots\" WHERE $1 OPERATOR(pg_catalog.=) \"user_id\"\"', 'residual': ['auth.users.id', 'public.addon_audit_logs.target_user_id', 'public.addon_mst_assignments.user_id', 'public.addon_package_lots.user_id', 'public.ad"
+ },
+ {
+  "scenario": "gate",
+  "id": "G1",
+  "desc": "forward refuses on a drifted preimage (CC1_P1_PREIMAGE_MISMATCH) and changes nothing (single transaction)",
+  "status": "PASS",
+  "detail": "{'out': 'psql:bundle-p1/cc1/10-p1-backend-red2-red3-l3.sql:13: ERROR:  CC1_P1_PREIMAGE_MISMATCH public.autotax_allocate_mst_renewal_v120()\\nCONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE', 'after': {'suspend': 'ad8dbb798dfb8f41b808da556fd92ab7', 'renewal': '4b30a6c4e583c226ae7936ba32ae49e5', 'v211': 'b16b8756d459269e5832b79f8322891f', 'claim': 'b078caa46889d868185858bc0a72d83c', 'grace_lock': '61ead0de360ab22e90f96a8cb281db7c', 'grace_try_lock': 'absent', 'adjust': '15d588d27c76871e0c1bf5c860ef3b9d', 'fks': ''}}"
+ },
+ {
+  "scenario": "fwd",
+  "id": "F1",
+  "desc": "forward applies on the exact live preimage; replaces suspend/renewal/claim/v211, adds grace_try_lock + 2 NOT VALID FKs; adjust v32 / grace_lock untouched",
+  "status": "PASS",
+  "detail": "{'out': '', 'live': {'suspend': 'ad8dbb798dfb8f41b808da556fd92ab7', 'renewal': '0ac117aa032044907588c0ac943633b1', 'v211': 'b16b8756d459269e5832b79f8322891f', 'claim': 'b078caa46889d868185858bc0a72d83c', 'grace_lock': '61ead0de360ab22e90f96a8cb281db7c', 'grace_try_lock': 'absent', 'adjust': '15d588d27c76871e0c1bf5c860ef3b9d', 'fks': ''}, 'post': {'suspend': 'fd51fc1a0e05cd8ddcfa830d9d2c1b2e', 'renewal': '9b0c8a6b650286ac6bbd6afec30e720f', 'v211': '65ed68b67e5924235c7f7bdd6348467d', 'claim': '1578b27e68826e0c92c435068f71fc72', 'grace_lock': '61ead0de360ab22e90f96a8cb281db7c', 'grace_try_lock': "
+ },
+ {
+  "scenario": "fwd",
+  "id": "F2",
+  "desc": "owner postgres, SECURITY DEFINER and search_path='' preserved on replaced functions; grace_try_lock not callable by authenticated",
+  "status": "PASS",
+  "detail": "{'own': 'autotax_admin_hard_delete_v211:postgres:true:search_path=\"\" autotax_allocate_mst_renewal_v120:postgres:true:search_path=\"\" autotax_cloud_claim_purges_v2:postgres:true:search_path=\"\" autotax_combo_suspend_companion_v118:postgres:true:search_path=\"\" grace_try_lock:postgres:false:search_path=\"\"', 'try_lock_auth': 'ERROR:  permission denied for function grace_try_lock'}"
+ },
+ {
+  "scenario": "post",
+  "id": "T0-triggers",
+  "desc": "[RAW-BODY] all 5 live trigger definitions + enabled state reproduced exactly on the fixture",
+  "status": "PASS",
+  "detail": "{'autotax_cloud_mst_grace': True, 'autotax_apply_package_validity_v118': True, 'autotax_combo_companion_lot_v118': True, 'autotax_combo_suspend_companion_v118': True, 'zz_autotax_allocate_mst_renewal_v120': True}"
+ },
+ {
+  "scenario": "post",
+  "id": "T1a",
+  "desc": "[RAW-BODY] effective EXECUTE for anon/authenticated/service_role equals the live catalog for every captured routine",
+  "status": "PASS",
+  "detail": "{'autotax_cloud_private.track_mst_grace()': True, 'addon_admin_grant_package_v32(uuid,text)': True, 'autotax_admin_grant_selected_msts_v127(uuid,text,text[])': True, 'autotax_allocate_mst_renewal_v120()': True, 'autotax_apply_package_validity_v118()': True, 'autotax_combo_companion_lot_v118()': True, 'autotax_combo_suspend_companion_v118()': True, 'autotax_cloud_private.grace_lock(uuid,text)': True, 'addon_admin_adjust_package_lot_v32(uuid,text,text)': True, 'autotax_cloud_claim_purges_v2(integer)': True, 'autotax_cloud_fence_purge_v2(uuid,text,uuid)': True, 'autotax_cloud_mark_purged_v2(uuid,"
+ },
+ {
+  "scenario": "post",
+  "id": "T1b",
+  "desc": "authenticated cannot call autotax_cloud_private.grace_lock (live ACL postgres-only)",
+  "status": "PASS",
+  "detail": "ERROR:  permission denied for function grace_lock"
+ },
+ {
+  "scenario": "post",
+  "id": "T1c",
+  "desc": "anon: track_mst_grace not reachable (no USAGE on autotax_cloud_private) despite default EXECUTE",
+  "status": "PASS",
+  "detail": "ERROR:  permission denied for schema autotax_cloud_private\nLINE 1: select autotax_cloud_private.track_mst_grace();\n               ^"
+ },
+ {
+  "scenario": "post",
+  "id": "T1d",
+  "desc": "authenticated has schema USAGE + default EXECUTE but track_mst_grace is trigger-only (not RPC-callable)",
+  "status": "PASS",
+  "detail": "ERROR:  trigger functions can only be called as triggers\nCONTEXT:  compilation of PL/pgSQL function \"track_mst_grace\" near line 1"
+ },
+ {
+  "scenario": "post",
+  "id": "T1e",
+  "desc": "lot trigger functions: anon and authenticated get permission denied (live ACL postgres/service_role)",
+  "status": "PASS",
+  "detail": "[]"
+ },
+ {
+  "scenario": "post",
+  "id": "T1f-autotax_cloud_claim_purges_v2",
+  "desc": "[SRC-BODY] autotax_cloud_claim_purges_v2: anon/authenticated refused, service_role only",
+  "status": "PASS",
+  "detail": "[True, True]"
+ },
+ {
+  "scenario": "post",
+  "id": "T1f-autotax_cloud_fence_purge_v2",
+  "desc": "[SRC-BODY] autotax_cloud_fence_purge_v2: anon/authenticated refused, service_role only",
+  "status": "PASS",
+  "detail": "[True, True]"
+ },
+ {
+  "scenario": "post",
+  "id": "T1f-autotax_cloud_mark_purged_v2",
+  "desc": "[SRC-BODY] autotax_cloud_mark_purged_v2: anon/authenticated refused, service_role only",
+  "status": "PASS",
+  "detail": "[True, True]"
+ },
+ {
+  "scenario": "post",
+  "id": "R0",
+  "desc": "[RAW-BODY] COMBO1 lot insert: validity trigger sets 365 d, companion trigger adds invoice lot (50, 30 d, same grant_kind) + link",
+  "status": "PASS",
+  "detail": "{'lots': [{'id': '625a5b16-f6bc-4ff6-bcad-1c5394540c33', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:33:13.208729+07:00', 'order': None}, {'id': 'd307b32d-c136-4afe-9a57-0c3fbd37d1fc', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T19:33:13.208729+07:00', 'order': None}], 'links': 1, 'susp': [], 'alloc': 0, 'grace': [], 'audit': [], 'allowed': [], 'writes': ['public.addon_package_lots:INSERT', 'public.autotax_combo_lot_links_v118:INSERT']}"
+ },
+ {
+  "scenario": "post",
+  "id": "R1",
+  "desc": "[SRC-BODY] admin revoke of a combo primary: revocation row, primary deleted, link cascaded, companion suspended (rem 0, expired), suspension row",
+  "status": "PASS",
+  "detail": "{'out': '{\"action\": \"revoke\", \"lot_id\": \"625a5b16-f6bc-4ff6-bcad-1c5394540c33\", \"success\": true, \"package_code\": \"COMBO1\"}', 'lots': [{'id': 'd307b32d-c136-4afe-9a57-0c3fbd37d1fc', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 0, 'days': 0, 'exp': '2026-12-05T19:33:13.559161+07:00', 'order': None}], 'links': 0, 'susp': [{'primary': '625a5b16-f6bc-4ff6-bcad-1c5394540c33', 'restored': False}], 'alloc': 0, 'grace': [], 'audit': ['admin_package_revoked_v32'], 'allowed': [], 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_package_lots:DELETE', 'public.addon_packa"
+ },
+ {
+  "scenario": "post",
+  "id": "R2",
+  "desc": "[SRC-BODY] restore: same primary id + original expiry (validity skip), companion remaining/expiry restored, link recreated, suspension marked restored",
+  "status": "PASS",
+  "detail": "{'out': '{\"action\": \"restore\", \"lot_id\": \"625a5b16-f6bc-4ff6-bcad-1c5394540c33\", \"success\": true, \"package_code\": \"COMBO1\"}', 'lots': [{'id': '625a5b16-f6bc-4ff6-bcad-1c5394540c33', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:33:13.208729+07:00', 'order': None}, {'id': 'd307b32d-c136-4afe-9a57-0c3fbd37d1fc', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T19:33:13.208729+07:00', 'order': None}], 'links': 1, 'susp': [{'primary': '625a5b16-f6bc-4ff6-bcad-1c5394540c33', 'restored'"
+ },
+ {
+  "scenario": "post",
+  "id": "R3a",
+  "desc": "[RAW-BODY] paid duration order (qty 2): renewal trigger extends the existing lot by 365 d (1 allocation) and inserts the 1-unit remainder",
+  "status": "PASS",
+  "detail": "{'lots': [{'id': 'd1aba041-1821-4e2c-b5ef-fb03fa7931bd', 'code': 'MST1', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 730, 'exp': '2028-12-03T19:33:14.081322+07:00', 'order': None}, {'id': '473d0b74-b90c-48af-bbc7-9a95dd2e1fe0', 'code': 'MSTDUR', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:33:14.095432+07:00', 'order': '0d000000-0000-4000-8000-0000000000d1'}], 'links': 0, 'susp': [], 'alloc': 1, 'grace': [], 'audit': [], 'allowed': [], 'writes': ['public.addon_orders:INSERT', 'public.addon_package_catalog:UPDATE', 'public.addon_package_lo"
+ },
+ {
+  "scenario": "post",
+  "id": "R3b",
+  "desc": "revoke + restore of the paid duration remainder lot restores that lot and does NOT renew again (allocations stay 1, base expiry unchanged)",
+  "status": "PASS",
+  "detail": "{'revoke': '{\"action\": \"revoke\", \"lot_id\": \"473d0b74-b90c-48af-bbc7-9a95dd2e1fe0\", \"success\": true, \"package_code\": \"MSTDUR\"}', 'restore': '{\"action\": \"restore\", \"lot_id\": \"473d0b74-b90c-48af-bbc7-9a95dd2e1fe0\", \"success\": true, \"package_code\": \"MSTDUR\"}', 'base_expiry_before': '2028-12-03T19:33:14.081322+07:00', 'base_expiry_after': '2028-12-03T19:33:14.081322+07:00', 'restored_lot_present': True, 'alloc': 1, 'lots': [{'id': 'd1aba041-1821-4e2c-b5ef-fb03fa7931bd', 'code': 'MST1', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 730, 'exp': '2028-12-03T19:33:14.081322+07:00', 'order'"
+ },
+ {
+  "scenario": "post",
+  "id": "S0",
+  "desc": "v211 hard delete md5 is the expected 65ed68b6 (live capture b16b8756 unless patched)",
+  "status": "PASS",
+  "detail": "65ed68b67e5924235c7f7bdd6348467d"
+ },
+ {
+  "scenario": "post",
+  "id": "S1a",
+  "desc": "v211 of an enrolled Cloud user with allowed MSTs + plain MST lot + pending grace row (no combo): deletion completes and no row with the user id remains",
+  "status": "PASS",
+  "detail": "{'out': '{\"deleted\": true, \"preview\": false, \"package_lots_removed\": 1, \"auto_tax_orders_removed\": 0}', 'residual': []}"
+ },
+ {
+  "scenario": "post",
+  "id": "S1b",
+  "desc": "v211 of a user owning one combo MST lot (companion + link), nothing else: deletion completes and no row with the user id remains",
+  "status": "PASS",
+  "detail": "{'out': '{\"deleted\": true, \"preview\": false, \"package_lots_removed\": 2, \"auto_tax_orders_removed\": 0}', 'residual': []}"
+ },
+ {
+  "scenario": "post",
+  "id": "S1c",
+  "desc": "v211 of an enrolled user with allowed MSTs + combo lot + plain lot + pending grace: deletion completes and no row with the user id remains",
+  "status": "PASS",
+  "detail": "{'out': '{\"deleted\": true, \"preview\": false, \"package_lots_removed\": 3, \"auto_tax_orders_removed\": 0}', 'residual': []}"
+ },
+ {
+  "scenario": "post",
+  "id": "S2a",
+  "desc": "plain auth.users delete (Auth admin path) of an enrolled user with an allowed MST + plain lot: deletion completes and no row with the user id remains",
+  "status": "PASS",
+  "detail": "{'out': '', 'residual': []}"
+ },
+ {
+  "scenario": "post",
+  "id": "S2b",
+  "desc": "plain auth.users delete of an enrolled user with an allowed MST + combo lot: deletion completes and no row with the user id remains",
+  "status": "PASS",
+  "detail": "{'out': '', 'residual': []}"
+ },
+ {
+  "scenario": "post",
+  "id": "W1",
+  "desc": "[RAW-BODY] v127 MST1: validity trigger keeps 365 d, no renewal/combo side writes; write-set {lots INSERT, audit INSERT, assignments UPDATE}",
+  "status": "PASS",
+  "detail": "{'lots': [{'id': '90a5de52-ba5f-42b8-aac2-d616431fa14e', 'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:33:19.722741+07:00', 'order': None}], 'links': 0, 'susp': [], 'alloc': 0, 'grace': [], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']}"
+ },
+ {
+  "scenario": "post",
+  "id": "W2",
+  "desc": "[RAW-BODY] v127 COMBO1: indirect companion invoice lot (gift, 50, 30 d) + link via trigger; capacity counts mst only; write-set adds links INSERT",
+  "status": "PASS",
+  "detail": "{'lots': [{'id': 'ba0b13f3-91c2-441e-90ce-bb310d8d47e1', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T19:33:19.99544+07:00', 'order': None}, {'id': '56f6cfea-f8c9-4173-b1d1-9c9e0ef3184e', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T19:33:19.99544+07:00', 'order': None}], 'links': 1, 'susp': [], 'alloc': 0, 'grace': [], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_"
+ },
+ {
+  "scenario": "post",
+  "id": "W3",
+  "desc": "capacity overflow on a combo grant rolls back primary + trigger-created companion + link + audit atomically",
+  "status": "PASS",
+  "detail": "{'out': 'ity_reached\\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 67 at RAISE', 'lots': [], 'links': 0, 'susp': [], 'alloc': 0, 'grace': [], 'audit': [], 'allowed': ['0100000001', '0100000002'], 'writes': []}"
+ },
+ {
+  "scenario": "post",
+  "id": "W4",
+  "desc": "OBSERVATION (OBS-1b): owner v129 refusal schedules Cloud deletion (mst_grace grant_revoked); admin v127 re-grant silently deletes that schedule while consent stays false",
+  "status": "PASS",
+  "detail": "{'after_owner_refusal': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': False}], 'after_admin': [], 'consent': 'false'}"
+ },
+ {
+  "scenario": "post",
+  "id": "W5",
+  "desc": "after the purge claim (due), an admin re-grant no longer cancels deletion (claimed row kept, v2 race rule); MST allowed again",
+  "status": "PASS",
+  "detail": "{'claimed': '1', 'grace': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': True}], 'allowed': ['0100000001']}"
+ },
+ {
+  "scenario": "post",
+  "id": "L1",
+  "desc": "v127 re-grant holds owner + grace(M1); purge claim waits on grace(M1) then skips the re-granted MST (only M2 claimed); no deadlock",
+  "status": "PASS",
+  "detail": "{'claim_dt': 0.1, 'grace': [{'mst': '0100000002', 'reason': 'grant_revoked', 'claimed': True}], 'o2': '1'}"
+ },
+ {
+  "scenario": "post",
+  "id": "L2",
+  "desc": "claim first then v127 re-grant on M1: grant waits on grace(M1), commits, claimed rows are kept (deletion proceeds by v2 rule); no deadlock",
+  "status": "PASS",
+  "detail": "{'grant_dt': 1.39, 'grace': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': True}, {'mst': '0100000002', 'reason': 'grant_revoked', 'claimed': True}], 'allowed': ['0100000001']}"
+ },
+ {
+  "scenario": "post",
+  "id": "L3",
+  "desc": "[ADAPTED timing pin] v127 multi-MST re-grant (grace locks in row order) vs purge claim (grace locks in delete_at order): no deadlock in either order",
+  "status": "PASS",
+  "detail": "[{'claim_first_lock': '0100000002', 'grant': (0, '0100000001\", \"0100000002\"], \"family\": \"mst\", \"lot_id\": \"6cbb8023-06f5-471f-b4d0-c939311b086d\", \"success\": true, \"quantity\": 3, \"expires_at\": \"2027-12-05T19:33:27.275314+07:00\", \"package_code\": \"MST3\"}'), 'claim': (0, '1'), 'deadlock': False}, {'claim_first_lock': '0100000001', 'grant': (0, '0100000001\", \"0100000002\"], \"family\": \"mst\", \"lot_id\": \"fddf4611-4a3b-40f8-bf65-3bc511ceb554\", \"success\": true, \"quantity\": 3, \"expires_at\": \"2027-12-05T19:33:29.169879+07:00\", \"package_code\": \"MST3\"}'), 'claim': (0, '2'), 'deadlock': False}]"
+ },
+ {
+  "scenario": "post",
+  "id": "L4",
+  "desc": "[SRC-BODY] admin revoke (lock 774219 then owner) vs v127 (owner): v127 waits, both commit, no deadlock",
+  "status": "PASS",
+  "detail": "{'grant_dt': 1.51, 'o1': '{\"action\": \"revoke\", \"lot_id\": \"1a000000-0000-4000-8000-0000000000a1\", \"success\": true, \"package_code\": \"MST1\"}', 'o2': 'd08ab2b8e79f\", \"success\": true, \"quantity\": 1, \"expires_at\": \"2027-12-05T19:33:31.083045+07:00\", \"package_code\": \"MST1\"}'}"
+ },
+ {
+  "scenario": "post",
+  "id": "S2c",
+  "desc": "Auth cascade delete of a user with a live combo lot AND an earlier admin-revoked combo (revocation + suspension rows): completes, no residual row outside the admin audit log",
+  "status": "PASS",
+  "detail": "{'revoke': '{\"action\": \"revoke\", \"lot_id\": \"2b000000-0000-4000-8000-0000000000b1\", \"success\": true, \"package_code\": \"COMBO1\"}', 'out': '', 'residual': ['public.addon_audit_logs.target_user_id']}"
+ },
+ {
+  "scenario": "post",
+  "id": "S2d",
+  "desc": "OBSERVATION (policy, A8/Owner): Auth-path deletion keeps admin audit rows that name the user UUID (v211 deletes them explicitly; no FK on addon_audit_logs)",
+  "status": "PASS",
+  "detail": "{'audit_residual': ['public.addon_audit_logs.target_user_id']}"
+ },
+ {
+  "scenario": "post",
+  "id": "V211-neg",
+  "desc": "v211 gates unchanged: non-admin actor, email mismatch, missing confirmation refused; preview deletes nothing; anon/authenticated cannot execute",
+  "status": "PASS",
+  "detail": "{'nonadmin': 'nction public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 11 at RAISE', 'mismatch': 'nction public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 18 at RAISE', 'preview': 'abase n\u00e0y.\", \"package_lots\": 2, \"soft_deleted\": false, \"auto_tax_orders\": 0, \"paid_tendoo_orders\": 0, \"paid_auto_tax_orders\": 0, \"linked_admin_audit_events\": 0}', 'noconfirm': 'nction public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 52 at RAISE', 'lots_kept': '2', 'acl_refused': [True, True]}"
+ },
+ {
+  "scenario": "post",
+  "id": "L3c",
+  "desc": "claim with try-lock: a busy row is skipped without waiting (only the free row claimed), and the next run claims it",
+  "status": "PASS",
+  "detail": "{'first': '0100000002', 'first_s': 0.08, 'second': '0100000001'}"
+ },
+ {
+  "scenario": "post",
+  "id": "V1",
+  "desc": "no Vault table written in the final probe window",
+  "status": "PASS",
+  "detail": "[]"
+ },
+ {
+  "scenario": "rb",
+  "id": "RB1",
+  "desc": "rollback restores the exact live md5 of all replaced functions, drops grace_try_lock and both FKs",
+  "status": "PASS",
+  "detail": "{'out': '', 'rb': {'suspend': 'ad8dbb798dfb8f41b808da556fd92ab7', 'renewal': '0ac117aa032044907588c0ac943633b1', 'v211': 'b16b8756d459269e5832b79f8322891f', 'claim': 'b078caa46889d868185858bc0a72d83c', 'grace_lock': '61ead0de360ab22e90f96a8cb281db7c', 'grace_try_lock': 'absent', 'adjust': '15d588d27c76871e0c1bf5c860ef3b9d', 'fks': ''}}"
+ },
+ {
+  "scenario": "rb",
+  "id": "RB2",
+  "desc": "forward re-applies after rollback to the identical postimage; a second forward is refused and changes nothing",
+  "status": "PASS",
+  "detail": "{'reapply': '', 'second': 'psql:bundle-p1/cc1/10-p1-backend-red2-red3-l3.sql:13: ERROR:  CC1_P1_PREIMAGE_MISMATCH public.autotax_combo_suspend_companion_v118()\\nCONTEXT:  PL/pgSQL function inline_code_block line 2 at RAISE'}"
+ }
+]

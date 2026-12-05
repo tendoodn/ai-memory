@@ -1,0 +1,59 @@
+[
+ {
+  "file": "netlog-1.json",
+  "sha256": "b55da07682622b41210f892be0f5f527eb94a29193cb35fd3a6b92ead3a7e1a8",
+  "bytes": 3314527,
+  "events": 21327,
+  "tcpConnectTargets": [
+   "127.0.0.1:8443"
+  ],
+  "nonLoopbackTcp": [],
+  "udpConnectTargets": [
+   "[2001:4860:4860::8888]:443"
+  ],
+  "udpPayloadBytesToThoseTargets": 0,
+  "hostsResolvedOrRefused": [
+   "127.0.0.1",
+   "~NOTFOUND",
+   "~notfound"
+  ]
+ },
+ {
+  "file": "netlog-2.json",
+  "sha256": "ca3d301b6cfe83fb295c4dd7515fc420fbe9f26b2276fcd0ff791aef576dccd8",
+  "bytes": 759698,
+  "events": 4512,
+  "tcpConnectTargets": [
+   "127.0.0.1:8443"
+  ],
+  "nonLoopbackTcp": [],
+  "udpConnectTargets": [
+   "[2001:4860:4860::8888]:443"
+  ],
+  "udpPayloadBytesToThoseTargets": 0,
+  "hostsResolvedOrRefused": [
+   "127.0.0.1",
+   "~NOTFOUND",
+   "~notfound"
+  ]
+ },
+ {
+  "file": "netlog-3.json",
+  "sha256": "ee879f5798f93552aad597e8d958d95ea4a63f2b1ef7a5dbe32eebd3893671d7",
+  "bytes": 681511,
+  "events": 3957,
+  "tcpConnectTargets": [
+   "127.0.0.1:8443"
+  ],
+  "nonLoopbackTcp": [],
+  "udpConnectTargets": [
+   "[2001:4860:4860::8888]:443"
+  ],
+  "udpPayloadBytesToThoseTargets": 0,
+  "hostsResolvedOrRefused": [
+   "127.0.0.1",
+   "~NOTFOUND",
+   "~notfound"
+  ]
+ }
+]

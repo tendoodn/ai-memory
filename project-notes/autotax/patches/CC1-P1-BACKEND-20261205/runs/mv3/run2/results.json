@@ -1,0 +1,561 @@
+{
+ "chromium": "Chrome/159.0.8154.6",
+ "playwright": "1.65.2",
+ "node": "v26.13.0",
+ "results": [
+  {
+   "id": "E1",
+   "label": "RAW",
+   "desc": "Chrome/159.0.8154.6 loads the exact Add-on MV3 service worker; Extension ID mkiaplokedmdchiblhfgjgopbfnibhij",
+   "status": "PASS",
+   "detail": {
+    "sw": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/background.js",
+    "ver": "Chrome/159.0.8154.6"
+   }
+  },
+  {
+   "id": "E2",
+   "label": "RAW",
+   "desc": "all 136 Add-on files served by Chromium are byte-identical (SHA256) to the a9b5c020 tree on disk",
+   "status": "PASS",
+   "detail": {
+    "files": 136,
+    "diff": []
+   }
+  },
+  {
+   "id": "E3",
+   "label": "RAW",
+   "desc": "runtime manifest MV3 1.3.0.28, side_panel index.html, externally_connectable tracuuhoadon.top; background.js is the A8-intended R2 file (not the stale R1 223c4997)",
+   "status": "PASS",
+   "detail": {
+    "v": "1.3.0.28",
+    "bg": "8b03254f1a690b67c4c7e6deb0195a5e7cff6dbfac8dc44d13071f62d57a3cf3",
+    "ext": {
+     "matches": [
+      "https://tracuuhoadon.top/*"
+     ]
+    }
+   }
+  },
+  {
+   "id": "E4",
+   "label": "RAW",
+   "desc": "first install: onInstalled configures the global panel (index.html enabled, openPanelOnActionClick)",
+   "status": "PASS",
+   "detail": {
+    "o": {
+     "enabled": true,
+     "path": "index.html"
+    },
+    "b": {
+     "openPanelOnActionClick": true
+    }
+   }
+  },
+  {
+   "id": "S0",
+   "label": "RAW",
+   "desc": "Web /signin/ (exact 1822ccd3) reaches the Add-on via externally_connectable ping; logged-out TEST profile reports authenticated=false",
+   "status": "PASS",
+   "detail": {
+    "ok": true,
+    "installed": true,
+    "authenticated": false,
+    "accountId": ""
+   }
+  },
+  {
+   "id": "S1",
+   "label": "RAW",
+   "desc": "real click on the Web page -> bridge opens the Side Panel (ui=sidepanel, no fallback tab), exactly one panel, scoped to the sender WINDOW (no tabId)",
+   "status": "PASS",
+   "detail": {
+    "reply": {
+     "ui": "sidepanel",
+     "ok": true,
+     "opened": true,
+     "queued": false,
+     "warning": "Chưa đủ tài khoản/MST/ký hiệu/số hóa đơn."
+    },
+    "p1": [
+     {
+      "documentId": "EF1BB9E10D8E4BCB6094555C292EC7C1",
+      "windowId": -1,
+      "tabId": -1,
+      "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+     }
+    ],
+    "i1": [
+     {
+      "targetId": "38119CA846BAE612E9D12775C2411A81",
+      "windowId": 1646664125,
+      "ready": "complete",
+      "origin": 1796474858327.4,
+      "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+      "bodyLen": 429
+     }
+    ],
+    "tab": {
+     "id": 1646664126,
+     "windowId": 1646664125,
+     "active": true
+    },
+    "note": "Chrome 159 getContexts reports windowId -1 for a window-scoped panel; window read from the panel document"
+   }
+  },
+  {
+   "id": "S2",
+   "label": "RAW",
+   "desc": "panel document live and rendered (CDP attach + screenshot)",
+   "status": "PASS",
+   "detail": [
+    {
+     "targetId": "38119CA846BAE612E9D12775C2411A81",
+     "windowId": 1646664125,
+     "ready": "complete",
+     "origin": 1796474858327.4,
+     "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+     "bodyLen": 429
+    }
+   ]
+  },
+  {
+   "id": "S2b",
+   "label": "RAW",
+   "desc": "bridge never opened the fallback Add-on tab or the invoice viewer",
+   "status": "PASS",
+   "detail": [
+    "https://tracuuhoadon.top/signin/"
+   ]
+  },
+  {
+   "id": "S3",
+   "label": "RAW",
+   "desc": "window-scoped panel stays open with the same document across 8 tab activations (Web, Lite, blank, second Web tab)",
+   "status": "PASS",
+   "detail": {
+    "documentId": "EF1BB9E10D8E4BCB6094555C292EC7C1",
+    "seen": [
+     [
+      "EF1BB9E10D8E4BCB6094555C292EC7C1"
+     ],
+     [
+      "EF1BB9E10D8E4BCB6094555C292EC7C1"
+     ],
+     [
+      "EF1BB9E10D8E4BCB6094555C292EC7C1"
+     ],
+     [
+      "EF1BB9E10D8E4BCB6094555C292EC7C1"
+     ],
+     [
+      "EF1BB9E10D8E4BCB6094555C292EC7C1"
+     ],
+     [
+      "EF1BB9E10D8E4BCB6094555C292EC7C1"
+     ],
+     [
+      "EF1BB9E10D8E4BCB6094555C292EC7C1"
+     ],
+     [
+      "EF1BB9E10D8E4BCB6094555C292EC7C1"
+     ]
+    ],
+    "timeOrigin": [
+     1796474858327.4,
+     1796474858327.4
+    ]
+   }
+  },
+  {
+   "id": "S4a",
+   "label": "RAW",
+   "desc": "a new window does not inherit the first window's panel; window 1 panel unchanged",
+   "status": "PASS",
+   "detail": {
+    "created": 1646664130,
+    "pA": [
+     {
+      "documentId": "EF1BB9E10D8E4BCB6094555C292EC7C1",
+      "windowId": -1,
+      "tabId": -1,
+      "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+     }
+    ],
+    "iA": [
+     {
+      "targetId": "38119CA846BAE612E9D12775C2411A81",
+      "windowId": 1646664125,
+      "ready": "complete",
+      "origin": 1796474858327.4,
+      "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+      "bodyLen": 429
+     }
+    ],
+    "w2url": "https://tracuuhoadon.top/signin/?next=%2Flite%2F"
+   }
+  },
+  {
+   "id": "S4b",
+   "label": "RAW",
+   "desc": "bridge in window 2 opens a second panel in window 2 only; window 1 panel keeps its document",
+   "status": "FAIL",
+   "detail": {
+    "reply": {
+     "ui": "sidepanel",
+     "ok": true,
+     "opened": true,
+     "queued": false,
+     "warning": "Chưa đủ tài khoản/MST/ký hiệu/số hóa đơn."
+    },
+    "pB": [
+     {
+      "documentId": "EF1BB9E10D8E4BCB6094555C292EC7C1",
+      "windowId": -1,
+      "tabId": -1,
+      "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+     }
+    ],
+    "iB": [
+     {
+      "targetId": "38119CA846BAE612E9D12775C2411A81",
+      "windowId": 1646664125,
+      "ready": "complete",
+      "origin": 1796474858327.4,
+      "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+      "bodyLen": 429
+     }
+    ],
+    "created": 1646664130,
+    "allTabs": [
+     {
+      "id": 1646664126,
+      "w": 1646664125,
+      "u": "https://tracuuhoadon.top/signin/"
+     },
+     {
+      "id": 1646664127,
+      "w": 1646664125,
+      "u": "https://tracuuhoadon.top/signin/?next=%2Flite%2F"
+     },
+     {
+      "id": 1646664128,
+      "w": 1646664125,
+      "u": "about:blank"
+     },
+     {
+      "id": 1646664129,
+      "w": 1646664125,
+      "u": "https://tracuuhoadon.top/signin/"
+     },
+     {
+      "id": 1646664131,
+      "w": 1646664130,
+      "u": "https://tracuuhoadon.top/signin/"
+     }
+    ]
+   }
+  },
+  {
+   "id": "S4c",
+   "label": "RAW",
+   "desc": "switching focus between the two windows keeps both panels (same documentIds)",
+   "status": "PASS",
+   "detail": [
+    {
+     "documentId": "EF1BB9E10D8E4BCB6094555C292EC7C1",
+     "windowId": -1,
+     "tabId": -1,
+     "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+    }
+   ]
+  },
+  {
+   "id": "S5a",
+   "label": "RAW",
+   "desc": "panel in window 1 closes (chrome.sidePanel.close windowId); window 2 panel untouched",
+   "status": "FAIL",
+   "detail": {
+    "closeRes": "ok",
+    "pD": [],
+    "iD": []
+   }
+  },
+  {
+   "id": "S5b",
+   "label": "RAW",
+   "desc": "reopen via the Web bridge after close: new panel document in window 1, rendered",
+   "status": "FAIL",
+   "detail": {
+    "reply": {
+     "ui": "sidepanel",
+     "ok": true,
+     "opened": true,
+     "queued": false,
+     "warning": "Chưa đủ tài khoản/MST/ký hiệu/số hóa đơn."
+    },
+    "pE": [
+     {
+      "documentId": "C4787654BAD4F1DFB49849431692B938",
+      "windowId": -1,
+      "tabId": -1,
+      "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+     }
+    ],
+    "i5": [
+     {
+      "targetId": "9C97E445642F0339290E8B4538B29227",
+      "windowId": 1646664125,
+      "ready": "complete",
+      "origin": 1796474894823.3,
+      "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+      "bodyLen": 429
+     }
+    ]
+   }
+  },
+  {
+   "id": "R1",
+   "label": "RAW",
+   "desc": "SW really stopped (CDP runningStatus RUNNING -> STOPPED, stays stopped) and the Web bridge message wakes a FRESH instance (global marker gone, new SW timeOrigin)",
+   "status": "PASS",
+   "detail": {
+    "statuses": [
+     "running",
+     "stopping",
+     "stopped",
+     "starting",
+     "starting",
+     "starting",
+     "running"
+    ],
+    "inst": null,
+    "swTimeOrigin": [
+     1796474850521.9,
+     1796474901876.1
+    ]
+   }
+  },
+  {
+   "id": "R2",
+   "label": "RAW",
+   "desc": "after wake without configureGlobalSidePanel(): global options/behaviour intact (index.html, enabled, openPanelOnActionClick), session+local storage intact",
+   "status": "PASS",
+   "detail": {
+    "inst": null,
+    "origin": 1796474901876.1,
+    "s": {
+     "cc1_s": "p1-session"
+    },
+    "l": {
+     "cc1_l": "p1-local"
+    },
+    "o": {
+     "enabled": true,
+     "path": "index.html"
+    },
+    "b": {
+     "openPanelOnActionClick": true
+    },
+    "p": [
+     "C4787654BAD4F1DFB49849431692B938"
+    ]
+   }
+  },
+  {
+   "id": "R3",
+   "label": "RAW",
+   "desc": "open panel survives the SW stop/wake (same documentId); bridge call that woke the worker replies ui=sidepanel (gesture kept, no fallback tab)",
+   "status": "PASS",
+   "detail": {
+    "before": [
+     "C4787654BAD4F1DFB49849431692B938"
+    ],
+    "after": [
+     "C4787654BAD4F1DFB49849431692B938"
+    ],
+    "reply": {
+     "ui": "sidepanel",
+     "ok": true,
+     "opened": true,
+     "queued": false,
+     "warning": "Chưa đủ tài khoản/MST/ký hiệu/số hóa đơn."
+    }
+   }
+  },
+  {
+   "id": "R4",
+   "label": "RAW",
+   "desc": "cold open: panel closed + SW stopped, a Web click wakes the worker and opens a new rendered panel in the sender window",
+   "status": "PASS",
+   "detail": {
+    "statuses": [
+     "running",
+     "stopping",
+     "stopped",
+     "starting",
+     "starting",
+     "starting",
+     "running",
+     "running"
+    ],
+    "reply": {
+     "ui": "sidepanel",
+     "ok": true,
+     "opened": true,
+     "queued": false,
+     "warning": "Chưa đủ tài khoản/MST/ký hiệu/số hóa đơn."
+    },
+    "pF": [
+     {
+      "documentId": "79DD2502C61A9E226DC9D67E0BDA8A3D",
+      "windowId": -1,
+      "tabId": -1,
+      "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+     }
+    ],
+    "i6": [
+     {
+      "targetId": "8D3634109110540D8B13DFF6E71C2D96",
+      "windowId": 1646664125,
+      "ready": "complete",
+      "origin": 1796474911988.5,
+      "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+      "bodyLen": 429
+     }
+    ]
+   }
+  },
+  {
+   "id": "B1",
+   "label": "RAW",
+   "desc": "graceful restart (same TEST profile): same ID, local kept, session cleared, panel configured (onStartup)",
+   "status": "PASS",
+   "detail": {
+    "id": "mkiaplokedmdchiblhfgjgopbfnibhij",
+    "l": {
+     "cc1_g": "p1-graceful",
+     "cc1_l": "p1-local"
+    },
+    "s": {},
+    "o": {
+     "enabled": true,
+     "path": "index.html"
+    },
+    "b": {
+     "openPanelOnActionClick": true
+    }
+   }
+  },
+  {
+   "id": "B2",
+   "label": "RAW",
+   "desc": "after restart the Web bridge opens a rendered window-scoped panel",
+   "status": "PASS",
+   "detail": {
+    "reply": {
+     "ui": "sidepanel",
+     "ok": true,
+     "opened": true,
+     "queued": false,
+     "warning": "Chưa đủ tài khoản/MST/ký hiệu/số hóa đơn."
+    },
+    "i7": [
+     {
+      "targetId": "E81CE6F2195F273D5F8F50D314060106",
+      "windowId": 1646664189,
+      "ready": "complete",
+      "origin": 1796474922366.1,
+      "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+      "bodyLen": 429
+     }
+    ]
+   }
+  },
+  {
+   "id": "B3",
+   "label": "RAW",
+   "desc": "hard kill of the browser process tree then relaunch: same ID, prior local state intact, panel configured",
+   "status": "PASS",
+   "detail": {
+    "pids": [
+     "11900"
+    ],
+    "id": "mkiaplokedmdchiblhfgjgopbfnibhij",
+    "l": {
+     "cc1_c": "p1-crash",
+     "cc1_g": "p1-graceful",
+     "cc1_l": "p1-local"
+    },
+    "o": {
+     "enabled": true,
+     "path": "index.html"
+    },
+    "b": {
+     "openPanelOnActionClick": true
+    }
+   }
+  },
+  {
+   "id": "B4",
+   "label": "RAW",
+   "desc": "after crash relaunch the Web bridge opens a rendered panel",
+   "status": "PASS",
+   "detail": {
+    "reply": {
+     "ui": "sidepanel",
+     "ok": true,
+     "opened": true,
+     "queued": false,
+     "warning": "Chưa đủ tài khoản/MST/ký hiệu/số hóa đơn."
+    },
+    "i8": [
+     {
+      "targetId": "E09DE19F5C8D0A828D882C057601758D",
+      "windowId": 1646664248,
+      "ready": "complete",
+      "origin": 1796474939584.1,
+      "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+      "bodyLen": 429
+     }
+    ]
+   }
+  },
+  {
+   "id": "N1",
+   "label": "RAW",
+   "desc": "no TCP connection to any non-loopback address in any net-log (production/Supabase unreachable)",
+   "status": "PASS",
+   "detail": {
+    "tcp": [],
+    "served": 199
+   }
+  },
+  {
+   "id": "N2",
+   "label": "RAW",
+   "desc": "no excluded route (/hddt /pdf /tp /baogia /mst /k /ms) was requested from the fixture",
+   "status": "PASS",
+   "detail": []
+  },
+  {
+   "id": "P1",
+   "label": "RAW",
+   "desc": "Owner profile directory not touched (mtime and entry count unchanged)",
+   "status": "PASS",
+   "detail": {
+    "ownerBefore": {
+     "exists": true,
+     "mtime": 1796464870792.1782,
+     "entries": 15
+    },
+    "ownerAfter": {
+     "exists": true,
+     "mtime": 1796464870792.1782,
+     "entries": 15
+    }
+   }
+  }
+ ]
+}
