@@ -1,0 +1,337 @@
+diff --git a/background.js b/background.js
+index 22ac976d5afc979c615c355d406694afabd87a33..0a7f773a73492aa06912c1d660d4adb299b103f8 100644
+--- a/background.js
++++ b/background.js
+@@ -1,5 +1,5 @@
+ // ZIP extraction is bounded and only accepts one PDF with a matching CRC.
+-importScripts('tendoo-ai-journal.js');
++importScripts('tendoo-ai-journal.js','vault-proof-transport.js');
+ importScripts('pdf-filename.js','autotax-contract.js','secure-storage.js','issuer-archive.js','issuer-pdf-cache.js','tendoo-identity-guard.js','tendoo-feature-gate-v125.js','tendoo-ai-upload-contract.js','tendoo-ai-order-state.js','tendoo-ai-money-r8.js','tendoo-direct-api.js','issuer-reference-provider-registry.js','issuer-reference-core.js','tendoo-ai-native-inbound.js','tendoo-ai-api-native-build.js','tendoo-ai-headless-pricing.js');
+ importScripts('hddt-mini-license.js','web/local-xml-v1.js','local-xml-bridge.js');
+ // Side panel controls all MST credential synchronization through client-side AES-GCM.
+@@ -260,6 +260,12 @@ function p0Snapshot(data){
+   revision:bound?record.revision:0,ownerId,state,mst,active:!!record,
+   ...((record&&!bound)?{invalid:true}:{})};
+ }
++// The proof transport reads the same owner and pending logout fence as the Add-on UI.
++AutoTaxVaultProofTransport.install(chrome,async binding=>{
++ const state=await nativeAuthorityWithLogout({});
++ if(!state.ok||state.pendingLogout||state.authority.ownerId!==binding.owner)return null;
++ return {stamp:state.authority.epoch,token:state.session?.access_token};
++});
+ async function credentialAuthority(owner,expectedEpoch=''){
+  const data=await chrome.storage.local.get([SESSION_STORE,AUTH_SYNC,AUTH_LOGOUT,WEB_MST_SYNC,P0_AUTHORITY,NATIVE_LOGOUT_PENDING]);
+  const q=p0Snapshot(data);
+diff --git a/index.html b/index.html
+index 7dfb9de595279bea2a14bab1ecead3e7d803b066..20769eb6535d7d526670854e630823b3d5671a44 100644
+--- a/index.html
++++ b/index.html
+@@ -500,8 +500,9 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+   <script src="./web/issuer-portals.js"></script>
+   <script src="./web/hddt-api.js?v=20261204-p1p2-final1"></script>
+   <script src="./secure-storage.js?v=20261204-p1p2-final1"></script>
+-  <script src="./mst-vault-v2.js?v=20261205-team3-cloud1"></script>
+-  <script src="./mst-sync.js?v=20261204-p1p2-final1"></script>
++  <script src="./mst-vault-v2.js?v=20261205-auto-vault1"></script>
++  <script src="./vault-proof-transport.js?v=20261205-auto-vault1"></script>
++  <script src="./mst-sync.js?v=20261205-auto-vault1"></script>
+   <script src="./download-folder.js"></script>
+   <script src="./account-flow.js"></script>
+   <script src="./mst-share-v1.js"></script>
+diff --git a/mst-sync.js b/mst-sync.js
+index be0734f7505bdf5d05bd1e5229bffacc73129652..48ecab4f6257ee347362a40d3322f76b9700d10e 100644
+--- a/mst-sync.js
++++ b/mst-sync.js
+@@ -200,7 +200,7 @@
+   if(!r.ok)throw new Error(data?.code||'MST_RECOVERY_UNAVAILABLE');
+   return data;
+  }
+- const deviceProof=globalThis.AutoTaxVaultDeviceProof;
++ const deviceProof=globalThis.AutoTaxVaultDeviceProof||globalThis.AutoTaxAddonVaultDeviceProof;
+  const v2=globalThis.AutoTaxMstVaultV2?.create({context,derive,crypt,uncrypt,keyOp,identityRecord,broker:vaultBroker,deviceProof,rpc:async(ctx,name,params)=>{
+   const r=await fetch(new URL('/rest/v1/rpc/'+name,BASE),{method:'POST',headers:headers(ctx.token),cache:'no-store',body:JSON.stringify(params)});
+   const data=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(Error(data?.message||'Không đồng bộ được kho MST.'),{status:r.status,code:data?.code});return data;
+diff --git a/mst-vault-v2.js b/mst-vault-v2.js
+index 85d502726baca566cdcc25b8c6cc6521d7d0ebb3..92d313f9ae9425643461980070237ae7978b68b4 100644
+--- a/mst-vault-v2.js
++++ b/mst-vault-v2.js
+@@ -47,7 +47,7 @@
+   }finally{input.fill(0);}
+  }
+  function create({context,derive,crypt,uncrypt,keyOp,rpc,broker,deviceProof,identityRecord=validIdentity,generation=()=>undefined}){
+-  const verified=new Map(),recovery=new Map(),enrollment=new Set();let epoch=0,missingUntil=0,seen=false;
++  const verified=new Map(),recovery=new Map(),enrollment=new Set(),pendingProofs=new Map();let epoch=0,missingUntil=0,seen=false;
+   // A password login can cross a navigation with a non-extractable key. The
+   // JWT claim is a local scope identifier only; server RLS still guards rows.
+   async function stageLoginKey(session,password,isCurrent){
+@@ -70,35 +70,44 @@
+   const loginKey=async ctx=>(await loginProof(ctx))?.key||null;
+   const canBroker=ctx=>broker&&deviceProof&&tokenClaims(ctx.token)?.aal==='aal2'&&sessionId(ctx.userId,ctx.token);
+   async function brokerExchange(ctx,e,s,purpose,raw){
+-   const device=await crypto.subtle.generateKey({...rsa,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},
+-    false,['encrypt','decrypt']);
+-   const publicKey=b64(await crypto.subtle.exportKey('spki',device.publicKey));
+-   await current(ctx,e);
+-   const issued=await broker(ctx,{action:'issue',purpose,epoch:s.epoch,public_key:publicKey});
+-   if(!uuid.test(issued?.id||'')||typeof issued.challenge!=='string')throw locked();
+-   const options={name:'RSA-OAEP',label:encoder.encode(issued.id)};
+-   const nonce=new Uint8Array(await crypto.subtle.decrypt(options,device.privateKey,unb64(issued.challenge)));
+-   try{
+-    const auth=tokenClaims(ctx.token);
+-    const proof=await deviceProof({challenge:issued.id,owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),
+-     epoch:s.epoch,purpose,publicKey},async()=>{
+-      await current(ctx,e);
+-      return {owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),epoch:s.epoch,
+-       aal:auth?.aal,generation:e,token:ctx.token};
+-     });
+-    if(typeof proof!=='string'||!proof)throw locked();
++   const controller=new AbortController();
++   pendingProofs.set(controller,s.epoch);
++   const active=async()=>{
++    controller.signal.throwIfAborted();
+     await current(ctx,e);
+-    const result=await broker(ctx,{action:'complete',epoch:s.epoch,id:issued.id,nonce:b64(nonce),
+-     device_proof:proof,...(raw?{key:b64(raw)}:{})});
+-    await current(ctx,e);
+-    if(raw)return result?.ok===true;
+-    if(result?.epoch!==s.epoch||typeof result.key!=='string')throw locked();
+-    const recovered=new Uint8Array(await crypto.subtle.decrypt(options,device.privateKey,unb64(result.key)));
++    controller.signal.throwIfAborted();
++   };
++   try{
++    const device=await crypto.subtle.generateKey({...rsa,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},
++     false,['encrypt','decrypt']);
++    const publicKey=b64(await crypto.subtle.exportKey('spki',device.publicKey));
++    await active();
++    const issued=await broker(ctx,{action:'issue',purpose,epoch:s.epoch,public_key:publicKey});
++    if(!uuid.test(issued?.id||'')||typeof issued.challenge!=='string')throw locked();
++    const options={name:'RSA-OAEP',label:encoder.encode(issued.id)};
++    const nonce=new Uint8Array(await crypto.subtle.decrypt(options,device.privateKey,unb64(issued.challenge)));
+     try{
+-     if(recovered.length!==32)throw locked();
+-     return await crypto.subtle.importKey('raw',recovered,aes,false,['encrypt','decrypt']);
+-    }finally{recovered.fill(0);}
+-   }finally{nonce.fill(0);}
++     const auth=tokenClaims(ctx.token);
++     const proof=await deviceProof({challenge:issued.id,owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),
++      epoch:s.epoch,purpose,publicKey},async()=>{
++       await active();
++       return {owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),epoch:s.epoch,
++        aal:auth?.aal,generation:e,token:ctx.token};
++      },controller.signal);
++     if(typeof proof!=='string'||!proof)throw locked();
++     await active();
++     const result=await broker(ctx,{action:'complete',epoch:s.epoch,id:issued.id,nonce:b64(nonce),
++      device_proof:proof,...(raw?{key:b64(raw)}:{})});
++     await active();
++     if(raw)return result?.ok===true;
++     if(result?.epoch!==s.epoch||typeof result.key!=='string')throw locked();
++     const recovered=new Uint8Array(await crypto.subtle.decrypt(options,device.privateKey,unb64(result.key)));
++     try{
++      if(recovered.length!==32)throw locked();
++      return await crypto.subtle.importKey('raw',recovered,aes,false,['encrypt','decrypt']);
++     }finally{recovered.fill(0);}
++    }finally{nonce.fill(0);}
++   }finally{pendingProofs.delete(controller);}
+   }
+   function enroll(ctx,e,s,proof){
+    const scope=canBroker(ctx);
+@@ -119,10 +128,13 @@
+    if(!scope||(!s.rows.length&&!s.legacy.length))return null;
+    const id=ctx.userId+'|'+scope+'|'+s.epoch;
+    const prior=recovery.get(id);
+-   if(prior&&prior.until>Date.now())return prior.task;
+-   const task=brokerExchange(ctx,e,s,'recover').catch(()=>null);
+-   recovery.set(id,{task,until:Date.now()+15000});
+-   return task;
++   if(prior?.token===ctx.token&&(prior.until===null||prior.until>Date.now()))return prior.task;
++   const pending={token:ctx.token,until:null,task:null};
++   pending.task=brokerExchange(ctx,e,s,'recover').catch(()=>null).finally(()=>{
++    pending.until=Date.now()+15000;
++   });
++   recovery.set(id,pending);
++   return pending.task;
+   }
+   async function restoreRows(rows,key,allowed,save,check){
+    let restored=0;
+@@ -266,6 +278,7 @@
+    }
+    // Do not replace the cached key until every encrypted row was committed and verified.
+    await verify(newKey,ctx,result);await persistKey(ctx,e,result.epoch,newKey);
++   for(const [controller,generation] of pendingProofs)if(generation<result.epoch)controller.abort();
+    enroll(ctx,e,result,material);
+    await keyOp(pendingSlot,'delete');
+    return {updated:rows.length};
+@@ -350,7 +363,11 @@
+    enroll(ctx,e,result,await loginProof(ctx));
+    return finish(method==='save'?{stored:true}:true);
+   }
+-  return Object.freeze({run,stageLoginKey,loginKey,restoreRows,lock(){epoch++;verified.clear();recovery.clear();enrollment.clear();}});
++  return Object.freeze({run,stageLoginKey,loginKey,restoreRows,lock(){
++   epoch++;
++   for(const controller of pendingProofs.keys())controller.abort();
++   verified.clear();recovery.clear();enrollment.clear();
++  }});
+  }
+  const derivePasswordKey=async(user,password)=>(await passwordMaterial(user,password)).key;
+  globalThis.AutoTaxMstVaultV2=Object.freeze({create,derivePasswordKey});
+diff --git a/vault-proof-transport.js b/vault-proof-transport.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c223d14ee456c1dc254804f43a80107bfeacd2d
+--- /dev/null
++++ b/vault-proof-transport.js
+@@ -0,0 +1,154 @@
++(() => {
++ 'use strict';
++ const origin='https://tracuuhoadon.top';
++ const route=origin+'/vault-proof/';
++ const slot='autotax_vault_device_proof_pending_v1';
++ const type='autotax-vault-proof:';
++ const ttl=65000;
++ const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++ const locked=()=>Object.assign(Error('Cần xác minh thiết bị để mở kho MST.'),{code:'MST_DEVICE_VERIFICATION_REQUIRED'});
++ const validGrant=grant=>typeof grant==='string'&&grant.length<=4096&&
++  /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(grant);
++ function bindingOf(input){
++  const {challenge,owner,session,epoch,purpose,publicKey}=input||{};
++  if(![challenge,owner,session].every(value=>typeof value==='string'&&uuid.test(value))||
++     !Number.isSafeInteger(epoch)||epoch<1||epoch>2147483647||!['enroll','recover'].includes(purpose)||
++     typeof publicKey!=='string'||publicKey.length<300||publicKey.length>800||
++     !/^[A-Za-z0-9+/]+={0,2}$/.test(publicKey))throw locked();
++  return {challenge,owner,session,epoch,purpose,publicKey};
++ }
++
++ function install(api,readAuthority){
++  const storage=api.storage.session;
++  if(!storage)return;
++  let queue=Promise.resolve();
++  const serial=task=>{
++   const work=queue.then(task);
++   queue=work.catch(()=>{});
++   return work;
++  };
++  async function authorityStamp(binding){
++   const state=await readAuthority(binding);
++   try{
++    const body=state?.token?.split('.')[1];
++    if(!body||body.length>8192)return null;
++    const claims=JSON.parse(atob(body.replace(/-/g,'+').replace(/_/g,'/')));
++    return claims?.sub===binding.owner&&claims.session_id===binding.session&&claims.aal==='aal2'&&
++     claims.exp>Date.now()/1000?state.stamp:null;
++   }catch{return null;}
++  }
++  const get=async()=>(await storage.get(slot))[slot];
++  const put=record=>storage.set({[slot]:record});
++  const listen=(event,actions,allowed,handle)=>event.addListener((message,sender,reply)=>{
++   if(!actions.includes(message?.type)||typeof message.id!=='string'||!uuid.test(message.id)||!allowed(sender))
++    return false;
++   serial(()=>handle(message,sender)).then(reply,()=>reply({ok:false}));
++   return true;
++  });
++  const caller=sender=>sender.id===api.runtime.id&&typeof sender.documentId==='string'&&
++   sender.url?.split(/[?#]/)[0]===api.runtime.getURL('index.html');
++  const page=sender=>sender.frameId===0&&sender.origin===origin&&typeof sender.documentId==='string'&&
++   Number.isInteger(sender.tab?.id);
++  async function clear(record){
++   await storage.remove(slot);
++   const tab=await api.tabs.get(record.tab).catch(()=>null);
++   if(tab?.url===route+'#'+record.id&&(!tab.pendingUrl||tab.pendingUrl===tab.url))
++    await api.tabs.remove(record.tab).catch(()=>{});
++  }
++  listen(api.runtime.onMessage,[type+'start',type+'stop'],caller,async(message,sender)=>{
++   const pending=await get();
++   if(message.type===type+'stop'){
++    if(pending?.id===message.id&&pending.caller===sender.documentId)await clear(pending);
++    return {ok:true};
++   }
++   const binding=bindingOf(message.binding);
++   const stamp=await authorityStamp(binding);
++   if(!stamp)return {ok:false};
++   if(pending){
++    if(pending.until>Date.now())return {ok:false};
++    await clear(pending);
++   }
++   const tab=await api.tabs.create({url:'about:blank',active:false,...(Number.isInteger(sender.tab?.windowId)?
++    {windowId:sender.tab.windowId}:{})});
++   if(!Number.isInteger(tab.id))throw locked();
++   try{
++    await put({id:message.id,caller:sender.documentId,tab:tab.id,binding,stamp,until:Date.now()+ttl});
++    await api.tabs.update(tab.id,{url:route+'#'+message.id,active:true});
++   }catch(error){
++    await storage.remove(slot);
++    await api.tabs.remove(tab.id).catch(()=>{});
++    throw error;
++   }
++   return {ok:true};
++  });
++  listen(api.runtime.onMessageExternal,[type+'claim',type+'finish',type+'cancel'],page,async(message,sender)=>{
++   const record=await get();
++   if(record?.id!==message.id||record.tab!==sender.tab.id||sender.url!==route+'#'+message.id||
++      record.until<=Date.now()||record.grant)return {ok:false};
++   if(message.type===type+'claim'){
++    if(record.document||await authorityStamp(record.binding)!==record.stamp)return {ok:false};
++    await put({...record,document:sender.documentId});
++    return {ok:true,binding:record.binding,until:record.until};
++   }
++   if(record.document!==sender.documentId)return {ok:false};
++   if(message.type===type+'cancel'){
++    await clear(record);
++    return {ok:true};
++   }
++   if(!validGrant(message.grant)||await authorityStamp(record.binding)!==record.stamp)return {ok:false};
++   await put({...record,grant:message.grant});
++   return {ok:true};
++  });
++  api.tabs.onRemoved.addListener(tab=>{
++   void serial(async()=>{
++    const record=await get();
++    if(record?.tab===tab&&!record.grant)await storage.remove(slot);
++   }).catch(()=>{});
++  });
++  api.tabs.onUpdated.addListener((tab,change)=>{
++   if(!change.url)return;
++   void serial(async()=>{
++    const record=await get();
++    if(record?.tab===tab&&!record.grant&&change.url!==route+'#'+record.id)await storage.remove(slot);
++   }).catch(()=>{});
++  });
++ }
++
++ async function prove(binding,authority,signal){
++  const start=await authority();
++  if(signal?.aborted||!chrome.storage.session)throw locked();
++  const id=crypto.randomUUID();
++  let timer,started=false,settle;
++  const failed=()=>settle(null);
++  function changed(value){
++   if(value?.id===id&&validGrant(value.grant)&&value.until>Date.now())settle(value.grant);
++   else if(started&&value?.id!==id)failed();
++  }
++  const onStorage=(changes,area)=>{
++   if(area==='session'&&Object.hasOwn(changes,slot))changed(changes[slot].newValue);
++  };
++  const result=new Promise(resolve=>{settle=resolve});
++  signal?.addEventListener('abort',failed,{once:true});
++  chrome.storage.onChanged.addListener(onStorage);
++  timer=setTimeout(failed,ttl);
++  try{
++   const response=await chrome.runtime.sendMessage({type:type+'start',id,binding:bindingOf(binding)});
++   started=response?.ok===true;
++   if(!started||signal?.aborted)throw locked();
++   changed((await chrome.storage.session.get(slot))[slot]);
++   const grant=await result;
++   const current=await authority();
++   if(!grant||signal?.aborted||!start||!current||current.token!==start.token||
++      current.generation!==start.generation)throw locked();
++   return grant;
++  }finally{
++   clearTimeout(timer);
++   chrome.storage.onChanged.removeListener(onStorage);
++   signal?.removeEventListener('abort',failed);
++   if(started)void chrome.runtime.sendMessage({type:type+'stop',id}).catch(()=>{});
++  }
++ }
++
++ if(typeof window==='undefined')globalThis.AutoTaxVaultProofTransport=Object.freeze({install});
++ else globalThis.AutoTaxAddonVaultDeviceProof=prove;
++})();
