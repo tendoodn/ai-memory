@@ -1,0 +1,70 @@
+From 7f85b0898ed67eccb0b45064aab0794a4fa28b38 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 16:44:36 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Set AutoTax release metadata to
+ 1.3.1.0
+
+---
+ autotax-contract.js | 2 +-
+ index.html          | 2 +-
+ manifest.json       | 8 ++++----
+ 3 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/autotax-contract.js b/autotax-contract.js
+index 876dc52..edc32dd 100644
+--- a/autotax-contract.js
++++ b/autotax-contract.js
+@@ -4,7 +4,7 @@
+  */
+ (()=>{'use strict';
+  if(globalThis.AutoTaxContract)return;
+- const VERSION='1.3.0.4.1';
++ const VERSION='1.3.1.0';
+  const supabase=Object.freeze({
+   url:'https://lggtdlxztweyyzdcjkbg.supabase.co',
+   publishableKey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn'
+diff --git a/index.html b/index.html
+index 907d045..a0ec0fd 100644
+--- a/index.html
++++ b/index.html
+@@ -6,7 +6,7 @@
+   <meta charset="utf-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1" />
+   <script src="./addon-theme.js"></script>
+-  <title>AutoTax 1.3.0.4.18 · Tải hóa đơn điện tử</title>
++  <title>AutoTax 1.3.1.0 · Tải hóa đơn điện tử</title>
+   <link rel="icon" type="image/png" href="./assets/branding/autotax-favicon-browser-light-v13.png" media="(prefers-color-scheme: light)" />
+   <link rel="icon" type="image/png" href="./assets/branding/autotax-favicon-browser-dark-v13.png" media="(prefers-color-scheme: dark)" />
+   <link rel="stylesheet" href="panel.css" />
+diff --git a/manifest.json b/manifest.json
+index 34ff2b4..4db0348 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -1,7 +1,7 @@
+ {
+   "manifest_version": 3,
+-  "name": "AutoTax 1.3.0.4.18",
+-  "version": "1.3.0.28",
++  "name": "AutoTax 1.3.1.0",
++  "version": "1.3.1.0",
+   "permissions": [
+     "sidePanel",
+     "storage",
+@@ -28,7 +28,7 @@
+     }
+   },
+   "short_name": "AutoTax",
+-  "description": "AutoTax 1.3.0.4.18 — R85 API, giao diện mới và hàng đợi",
++  "description": "AutoTax 1.3.1.0 — R85 API, giao diện mới và hàng đợi",
+   "icons": {
+     "16": "icons/icon-16.png",
+     "32": "icons/icon-32.png",
+@@ -231,7 +231,7 @@
+     "http://*/*",
+     "https://*/*"
+   ],
+-  "version_name": "1.3.0.4.18",
++  "version_name": "1.3.1.0",
+   "content_scripts": [
+     {
+       "matches": [

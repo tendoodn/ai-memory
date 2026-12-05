@@ -1,0 +1,11 @@
+Installed extensions: 1
+Extension manifest navigation: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/manifest.json
+Call log:
+[2m  - navigating to "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/manifest.json", waiting until "load"[22m
+
+browserContext.waitForEvent: Timeout 12000ms exceeded while waiting for event "serviceworker"
+    at check (/workspace/cw1-release-1310/upgrade.cjs:23:18)
+    at async /workspace/cw1-release-1310/upgrade.cjs:38:2 {
+  log: [],
+  name: 'TimeoutError'
+}

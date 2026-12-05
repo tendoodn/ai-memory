@@ -1,0 +1,22 @@
+[
+  {
+    id: 'mhjfbmdgcfjbbpaeojofohoefgiehjai',
+    name: 'Chromium PDF Viewer',
+    version: '1',
+    state: 'ENABLED',
+    disableReasons: {
+      blockedByPolicy: false,
+      corruptInstall: false,
+      custodianApprovalRequired: false,
+      disabledByAnotherExtension: false,
+      parentDisabledPermissions: false,
+      publishedInStoreRequired: false,
+      reloading: false,
+      suspiciousInstall: false,
+      unsupportedDeveloperExtension: false,
+      unsupportedManifestVersion: false,
+      updateRequired: false
+    }
+  }
+]
+workers []

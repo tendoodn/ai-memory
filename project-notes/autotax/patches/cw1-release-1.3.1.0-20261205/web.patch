@@ -1,0 +1,311 @@
+From e75341394010652ac79e40900ca5164ac8c87e2f Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 16:44:36 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Set AutoTax release metadata to
+ 1.3.1.0
+
+---
+ docs/admin/index.html              |  4 ++--
+ docs/admin/manifest.webmanifest    |  2 +-
+ docs/autotax-contract.js           |  2 +-
+ docs/baogia/index.html             |  4 ++--
+ docs/baogia/manifest.webmanifest   |  2 +-
+ docs/chinh-sach-bao-mat/index.html |  2 +-
+ docs/hddt/index.html               |  4 ++--
+ docs/index.html                    |  4 ++--
+ docs/k/index.html                  |  2 +-
+ docs/lite/index.html               |  4 ++--
+ docs/lite/manifest.webmanifest     |  2 +-
+ docs/manifest.webmanifest          |  2 +-
+ docs/mst.html                      |  2 +-
+ docs/pdf/index.html                |  4 ++--
+ docs/pdf/manifest.webmanifest      |  2 +-
+ docs/pdf/offline.html              |  2 +-
+ docs/vault-proof/index.html        |  2 +-
+ docs/version.json                  | 34 +++++++++++++++---------------
+ docs/web/account-embedded.html     |  4 ++--
+ 19 files changed, 42 insertions(+), 42 deletions(-)
+
+diff --git a/docs/admin/index.html b/docs/admin/index.html
+index 5092e213..dede7855 100644
+--- a/docs/admin/index.html
++++ b/docs/admin/index.html
+@@ -19,8 +19,8 @@ html[data-at-access="verified"] body {visibility:visible!important;pointer-event
+  },true);
+ })();
+ </script>
+-<script src="/autotax-contract.js?v=1.3.0.1"></script>
+-<meta name="application-version" content="1.3.0.1">
++<script src="/autotax-contract.js?v=1.3.1.0"></script>
++<meta name="application-version" content="1.3.1.0">
+ <script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><base href="/">
+ <!-- Authentication and Admin authorization are verified by Supabase during boot.
+      Do not redirect from synchronous localStorage checks during token rotation. --><noscript><meta http-equiv="refresh" content="0;url=/signin/"></noscript><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */
+diff --git a/docs/admin/manifest.webmanifest b/docs/admin/manifest.webmanifest
+index d4462391..2a1e07fb 100644
+--- a/docs/admin/manifest.webmanifest
++++ b/docs/admin/manifest.webmanifest
+@@ -29,5 +29,5 @@
+       "purpose": "maskable"
+     }
+   ],
+-  "version": "1.3.0.1"
++  "version": "1.3.1.0"
+ }
+diff --git a/docs/autotax-contract.js b/docs/autotax-contract.js
+index 5b3e5204..edc32dde 100644
+--- a/docs/autotax-contract.js
++++ b/docs/autotax-contract.js
+@@ -4,7 +4,7 @@
+  */
+ (()=>{'use strict';
+  if(globalThis.AutoTaxContract)return;
+- const VERSION='1.3.0.1';
++ const VERSION='1.3.1.0';
+  const supabase=Object.freeze({
+   url:'https://lggtdlxztweyyzdcjkbg.supabase.co',
+   publishableKey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn'
+diff --git a/docs/baogia/index.html b/docs/baogia/index.html
+index 145f8165..4a9adf70 100644
+--- a/docs/baogia/index.html
++++ b/docs/baogia/index.html
+@@ -1,8 +1,8 @@
+ <!DOCTYPE html>
+ <html lang="vi" class="at-glass-info-v12">
+ <head>
+-<script src="/autotax-contract.js?v=1.3.0.1"></script>
+-<meta name="application-version" content="1.3.0.1">
++<script src="/autotax-contract.js?v=1.3.1.0"></script>
++<meta name="application-version" content="1.3.1.0">
+ <script src="/mobile-rules-v126.js?v=130perf1"></script>
+     <meta charset="UTF-8">
+     <title>Báo giá Thiết bị &amp; Dịch vụ HĐĐT Viettel | AutoTax</title>
+diff --git a/docs/baogia/manifest.webmanifest b/docs/baogia/manifest.webmanifest
+index c2f2ca19..86a02c07 100644
+--- a/docs/baogia/manifest.webmanifest
++++ b/docs/baogia/manifest.webmanifest
+@@ -29,5 +29,5 @@
+       "purpose": "maskable"
+     }
+   ],
+-  "version": "1.2.30.4.12.TEST19"
++  "version": "1.3.1.0"
+ }
+diff --git a/docs/chinh-sach-bao-mat/index.html b/docs/chinh-sach-bao-mat/index.html
+index d9b18441..7af8873c 100644
+--- a/docs/chinh-sach-bao-mat/index.html
++++ b/docs/chinh-sach-bao-mat/index.html
+@@ -1,5 +1,5 @@
+ <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+-<meta name="application-version" content="1.3.0.1">
++<meta name="application-version" content="1.3.1.0">
+ <title>Chính sách bảo mật AutoTax – Cập nhật 21/11/2026</title>
+ <meta name="description" content="Thông tin về tài khoản AutoTax, bộ nhớ cục bộ, xử lý hóa đơn, liên kết Chrome Add-on, quyền riêng tư và bên thứ ba.">
+ <link rel="canonical" href="https://tracuuhoadon.top/chinh-sach-bao-mat/"><link rel="icon" href="/favicon.svg">
+diff --git a/docs/hddt/index.html b/docs/hddt/index.html
+index e2d21d28..515b30c0 100644
+--- a/docs/hddt/index.html
++++ b/docs/hddt/index.html
+@@ -1,8 +1,8 @@
+ <!DOCTYPE html>
+ <html lang="vi" data-at-hddt-theme="light">
+ <head>
+-<script src="/autotax-contract.js?v=1.3.0.1"></script>
+-<meta name="application-version" content="1.3.0.1">
++<script src="/autotax-contract.js?v=1.3.1.0"></script>
++<meta name="application-version" content="1.3.1.0">
+ <script src="/mobile-rules-v126.js?v=130perf1"></script>
+     <meta charset="UTF-8">
+     <title>Công cụ & Dịch vụ HĐĐT | AutoTax</title>
+diff --git a/docs/index.html b/docs/index.html
+index 569dc8c4..2bed89c2 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -5,8 +5,8 @@
+ <meta name="autotax-vault-device-proof" content="webauthn-v1">
+ <script src="/auth-start-v19.js?v=20261203-login-settings2"></script>
+ <script src="/theme-browser-v13.js?v=20261205-final-core1"></script>
+-<script src="/autotax-contract.js?v=1.3.0.1"></script>
+-<meta name="application-version" content="1.3.0.1">
++<script src="/autotax-contract.js?v=1.3.1.0"></script>
++<meta name="application-version" content="1.3.1.0">
+ <script src="/mobile-rules-v126.js?v=20261203-auth-simple6"></script>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+diff --git a/docs/k/index.html b/docs/k/index.html
+index 77efcc60..0fb31857 100644
+--- a/docs/k/index.html
++++ b/docs/k/index.html
+@@ -2,7 +2,7 @@
+ <html lang="vi">
+ <head>
+ <script src="/autotax-contract.js?v=1.2.30.4.12"></script>
+-<meta name="application-version" content="1.2.30.4.12">
++<meta name="application-version" content="1.3.1.0">
+ <script src="/mobile-rules-v126.js?v=130perf1"></script>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+diff --git a/docs/lite/index.html b/docs/lite/index.html
+index 2e8f5cb1..4a140c20 100644
+--- a/docs/lite/index.html
++++ b/docs/lite/index.html
+@@ -5,8 +5,8 @@
+ <meta name="autotax-vault-device-proof" content="webauthn-v1">
+ <script src="/auth-start-v19.js?v=20261203-login-settings2"></script>
+ <script src="/theme-browser-v13.js?v=20261205-final-core1"></script>
+-<script src="/autotax-contract.js?v=1.3.0.1"></script>
+-<meta name="application-version" content="1.3.0.1">
++<script src="/autotax-contract.js?v=1.3.1.0"></script>
++<meta name="application-version" content="1.3.1.0">
+ <script src="/mobile-rules-v126.js?v=20261203-auth-simple6"></script>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+diff --git a/docs/lite/manifest.webmanifest b/docs/lite/manifest.webmanifest
+index 74fd9ea8..08022cf0 100644
+--- a/docs/lite/manifest.webmanifest
++++ b/docs/lite/manifest.webmanifest
+@@ -30,5 +30,5 @@
+     }
+   ],
+   "prefer_related_applications": false,
+-  "version": "1.3.0.1"
++  "version": "1.3.1.0"
+ }
+diff --git a/docs/manifest.webmanifest b/docs/manifest.webmanifest
+index f7b40835..8d36ee1d 100644
+--- a/docs/manifest.webmanifest
++++ b/docs/manifest.webmanifest
+@@ -30,5 +30,5 @@
+   "id": "/",
+   "orientation": "any",
+   "prefer_related_applications": false,
+-  "version": "1.3.0.1"
++  "version": "1.3.1.0"
+ }
+diff --git a/docs/mst.html b/docs/mst.html
+index fa62055c..b9593019 100644
+--- a/docs/mst.html
++++ b/docs/mst.html
+@@ -1,6 +1,6 @@
+ <!doctype html>
+ <html lang="vi" class="at-glass-info-v12"><head>
+-<meta name="application-version" content="1.2.30.4.12">
++<meta name="application-version" content="1.3.1.0">
+ <script src="/autotax-contract.js?v=1.2.30.4.12"></script>
+ <script src="/mobile-rules-v126.js?v=130perf1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://tracuuhoadon.top/mst"><meta name="description" content="AutoTax tra cứu mã số thuế 10 số, chi nhánh 13 số và định danh 12 số, tổng hợp danh sách MST để đối chiếu và xác minh.">
+ <link rel="icon" type="image/x-icon" href="/favicon.svg?v=12416">
+diff --git a/docs/pdf/index.html b/docs/pdf/index.html
+index efc83585..40ebc526 100644
+--- a/docs/pdf/index.html
++++ b/docs/pdf/index.html
+@@ -1,6 +1,6 @@
+ <!doctype html><html lang="vi"><head>
+-<script src="/autotax-contract.js?v=1.3.0.1"></script>
+-<script src="/mobile-rules-v126.js?v=130perf1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Đối chiếu CCCD và giấy tờ | AutoTax</title><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=12417"><meta name="application-version" content="1.3.0.1">
++<script src="/autotax-contract.js?v=1.3.1.0"></script>
++<script src="/mobile-rules-v126.js?v=130perf1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Đối chiếu CCCD và giấy tờ | AutoTax</title><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=12417"><meta name="application-version" content="1.3.1.0">
+ <script>
+ /*!
+ 
+diff --git a/docs/pdf/manifest.webmanifest b/docs/pdf/manifest.webmanifest
+index b07e4f1d..148a6c95 100644
+--- a/docs/pdf/manifest.webmanifest
++++ b/docs/pdf/manifest.webmanifest
+@@ -29,5 +29,5 @@
+       "purpose": "maskable"
+     }
+   ],
+-  "version": "1.3.0.1"
++  "version": "1.3.1.0"
+ }
+diff --git a/docs/pdf/offline.html b/docs/pdf/offline.html
+index 29e1422f..da00d865 100644
+--- a/docs/pdf/offline.html
++++ b/docs/pdf/offline.html
+@@ -1,6 +1,6 @@
+ <!doctype html><html lang="vi"><head>
+ 
+-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Đối chiếu CCCD và giấy tờ | AutoTax</title><meta name="application-version" content="1.2.30.4">
++<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Đối chiếu CCCD và giấy tờ | AutoTax</title><meta name="application-version" content="1.3.1.0">
+ <script>
+ /*!
+ 
+diff --git a/docs/vault-proof/index.html b/docs/vault-proof/index.html
+index f3f0425b..05dc8304 100644
+--- a/docs/vault-proof/index.html
++++ b/docs/vault-proof/index.html
+@@ -4,7 +4,7 @@
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoTax · Khôi phục kho MST</title>
+- <script src="/autotax-contract.js?v=1.3.0.1"></script>
++ <script src="/autotax-contract.js?v=1.3.1.0"></script>
+  <script type="module" src="/vault-proof/ceremony.mjs?v=20261205-auto-vault1"></script>
+ </head>
+ <body>
+diff --git a/docs/version.json b/docs/version.json
+index 0197695d..9fae4669 100644
+--- a/docs/version.json
++++ b/docs/version.json
+@@ -1,29 +1,29 @@
+ {
+-  "version": "1.3.0.1",
+-  "extension_version_name": "1.3.0.1",
++  "version": "1.3.1.0",
++  "extension_version_name": "1.3.1.0",
+   "channel": "candidate",
+-  "release_date": "2026-11-21",
++  "release_date": "2026-12-05",
+   "hosting": "cloudflare-pages",
+-  "extension_candidate_version": "1.3.0.1",
+-  "extension_candidate_channel": "source QA; Chrome install verification pending",
++  "extension_candidate_version": "1.3.1.0",
++  "extension_candidate_channel": "Local candidate ZIP for A8/A3 review.",
+   "apk_version": "1.2.30.2",
+   "apk_binary_status": "NOT BUILT: Android source version updated to 1.3.0.1, signed APK unavailable and unverified.",
+-  "release_notes": "1.3.0.1 candidate: Web/Lite theme controls, QR fit, near-edge PDF viewer, account menu, local invoice detail cache; independent extension theme; refreshed public feature and privacy pages. PDF.zip: original publisher PDF first, existing AutoTax reconstructed PDF otherwise; no CQT PDF fallback. Source only; operational QA pending.",
+-  "extension_manifest_version": "1.3.0.1",
++  "release_notes": "1.3.1.0 P1 candidate. Version metadata and Add-on package updated on the approved functional baselines.",
++  "extension_manifest_version": "1.3.1.0",
+   "apk_source_version": "1.3.0.1",
+   "pdf_origin_source": "PDF_Goc -> PDF_Dung_Lai; no PDF CQT fallback; one PDF per invoice in PDF.zip",
+   "pdf_origin_delivery": "P39 source committed; ZIP test3 generated, syntax/ZIP source-priority unit tests pass; real MISA authenticated browser and Cloudflare E2E still unverified",
+-  "extension_candidate_manifest_version": "1.3.0.1",
+-  "web_source_version": "1.3.0.1",
+-  "pwa_source_version": "1.3.0.1",
+-  "candidate_date": "2026-11-21",
+-  "candidate_status": "NO-GO until Cloudflare production, Chrome Add-on and signed APK device checks",
+-  "site_candidate_version": "1.3.0.1",
+-  "site_candidate_date": "2026-11-20",
+-  "site_candidate_source": "tendoodn/hddv main: Web/Lite/User/Admin/PWA manifests, PDF tick always drawn and moved left 6 PDF pt",
++  "extension_candidate_manifest_version": "1.3.1.0",
++  "web_source_version": "1.3.1.0",
++  "pwa_source_version": "1.3.1.0",
++  "candidate_date": "2026-12-05",
++  "candidate_status": "Candidate only. A3 acceptance and A8 release preflight pending.",
++  "site_candidate_version": "1.3.1.0",
++  "site_candidate_date": "2026-12-05",
++  "site_candidate_source": "Exact Web functional baseline c996ed22f4edeac55857041dd5f0eb51ffd8a88b plus version metadata.",
+   "site_production_verification": "UNVERIFIED. GitHub commit alone is not proof of Cloudflare live.",
+-  "extension_candidate_source": "TEST19 QA ZIP based on TEST18 PNG AI; tax/main contains PDF tick fix only, not all TEST19 modules",
+-  "extension_candidate_qa": "static PDF and ZIP checks passed in TEST19 QA report; Chrome/Tendoo real-session QA pending",
++  "extension_candidate_source": "Exact Add-on functional baseline f071ed25827cc46ea8bad2317b271d837084a606 plus version metadata.",
++  "extension_candidate_qa": "Owner reported T1/T2/T3 PASS. A3 version-delta acceptance pending.",
+   "apk_candidate_version": "1.3.0.1",
+   "apk_candidate_source": "tendoodn/tax android-lite Full/Lite debug variant only; no new signed APK binary"
+ }
+diff --git a/docs/web/account-embedded.html b/docs/web/account-embedded.html
+index dc0c5fb7..40bef65f 100644
+--- a/docs/web/account-embedded.html
++++ b/docs/web/account-embedded.html
+@@ -27,8 +27,8 @@
+ })();
+ </script>
+ <script src="/theme-browser-v13.js?v=20261124-inbox-r95"></script>
+-<script src="/autotax-contract.js?v=1.3.0.1"></script>
+-<meta name="application-version" content="1.3.0.1">
++<script src="/autotax-contract.js?v=1.3.1.0"></script>
++<meta name="application-version" content="1.3.1.0">
+ <script src="/mobile-rules-v126.js?v=20261121-v1301"></script><meta name="robots" content="noindex,nofollow"><meta name="description" content="Đăng nhập và quản lý tài khoản AutoTax, gói sử dụng và phân quyền nhóm.">
+ <base href="/">
+ <!-- Supabase Auth verifies the session before displaying account data.

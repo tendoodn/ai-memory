@@ -1,0 +1,6 @@
+browserContext.waitForEvent: Timeout 12000ms exceeded while waiting for event "serviceworker"
+    at check (/workspace/cw1-release-1310/upgrade.cjs:16:18)
+    at async /workspace/cw1-release-1310/upgrade.cjs:31:2 {
+  log: [],
+  name: 'TimeoutError'
+}
