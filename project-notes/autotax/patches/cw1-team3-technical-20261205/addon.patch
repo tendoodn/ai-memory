@@ -1,0 +1,54 @@
+diff --git a/index.html b/index.html
+index fe596ed1a4147fc2dda2f5cf03e135f16bcb153c..7dfb9de595279bea2a14bab1ecead3e7d803b066 100644
+--- a/index.html
++++ b/index.html
+@@ -500,7 +500,7 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+   <script src="./web/issuer-portals.js"></script>
+   <script src="./web/hddt-api.js?v=20261204-p1p2-final1"></script>
+   <script src="./secure-storage.js?v=20261204-p1p2-final1"></script>
+-  <script src="./mst-vault-v2.js?v=20261204-p1p2-final1"></script>
++  <script src="./mst-vault-v2.js?v=20261205-team3-cloud1"></script>
+   <script src="./mst-sync.js?v=20261204-p1p2-final1"></script>
+   <script src="./download-folder.js"></script>
+   <script src="./account-flow.js"></script>
+diff --git a/mst-vault-v2.js b/mst-vault-v2.js
+index 1eeadbffbf39d4b5fcfac0a157d132f3d94800f5..85d502726baca566cdcc25b8c6cc6521d7d0ebb3 100644
+--- a/mst-vault-v2.js
++++ b/mst-vault-v2.js
+@@ -79,8 +79,13 @@
+    const options={name:'RSA-OAEP',label:encoder.encode(issued.id)};
+    const nonce=new Uint8Array(await crypto.subtle.decrypt(options,device.privateKey,unb64(issued.challenge)));
+    try{
++    const auth=tokenClaims(ctx.token);
+     const proof=await deviceProof({challenge:issued.id,owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),
+-     epoch:s.epoch,purpose,publicKey});
++     epoch:s.epoch,purpose,publicKey},async()=>{
++      await current(ctx,e);
++      return {owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),epoch:s.epoch,
++       aal:auth?.aal,generation:e,token:ctx.token};
++     });
+     if(typeof proof!=='string'||!proof)throw locked();
+     await current(ctx,e);
+     const result=await broker(ctx,{action:'complete',epoch:s.epoch,id:issued.id,nonce:b64(nonce),
+diff --git a/web/tax-pdf-source.mjs b/web/tax-pdf-source.mjs
+index 6ee9cbce5314fba187a90dbe7237079922abfa67..53c40a03e75f838bbf9124e6face54b9e581be19 100644
+--- a/web/tax-pdf-source.mjs
++++ b/web/tax-pdf-source.mjs
+@@ -26,7 +26,7 @@ export function matchesTaxInvoiceText(text,row){
+  return a.length===1&&a[0]===seller&&(buyer?b.length===1&&b[0]===buyer:b.length===0);
+ }
+ let parser;
+-async function pdfjs(){
++export async function loadLocalPdfParser(){
+  if(!parser)parser=import('./vendor/pdfjs-4.6.82/pdf.mjs').then(p=>{
+   p.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-4.6.82/pdf.worker.mjs',import.meta.url).href;
+   return p;
+@@ -40,7 +40,7 @@ export async function verifyTaxPdf(bytes,row,shouldStop=()=>false){
+  if(!/%%EOF\s*$/.test(tail))return false;
+  let task,timer;
+  try{
+-  const p=await pdfjs();if(shouldStop())return false;
++  const p=await loadLocalPdfParser();if(shouldStop())return false;
+   // PDF.js can transfer its input buffer. Preserve the original bytes.
+   task=p.getDocument({data:bytes.slice(),isEvalSupported:false,stopAtErrors:true,
+     disableFontFace:true,useWorkerFetch:false,enableXfa:false,verbosity:0});

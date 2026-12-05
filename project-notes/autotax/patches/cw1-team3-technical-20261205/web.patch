@@ -1,0 +1,2000 @@
+diff --git a/cloudflare/pages/cloud-xml-web.test.mjs b/cloudflare/pages/cloud-xml-web.test.mjs
+index d61e69ec68ba5ff679ebd0d68414200accd13219..6d6c346c97f12c7264637ce627474462af32c087 100644
+--- a/cloudflare/pages/cloud-xml-web.test.mjs
++++ b/cloudflare/pages/cloud-xml-web.test.mjs
+@@ -12,7 +12,12 @@ const detailCode = web.slice(web.indexOf('const pendingDetails='), web.indexOf('
+ const scope = {userId: 'fixture-user', mst: '0123456789'};
+ const row = {key: 'invoice', kind: 'purchase', form: 'hddt', khmshdon: 1,
+   khhdon: 'C26TAA', shdon: 123, nbmst: '0987654321', nmmst: scope.mst};
+-const original = new TextEncoder().encode('<HDon>Hóa đơn thử nghiệm\r\n</HDon>');
++const xmlFixture = '<HDon><DLHDon><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>C26TAA</KHHDon><SHDon>00000123</SHDon>'+
++  '<NLap>2026-12-05</NLap></TTChung><NDHDon><NBan><MST>0987654321</MST></NBan>'+
++  '<NMua><MST>0123456789</MST></NMua><DSHHDVu><HHDVu><THHDVu>Mẫu thử</THHDVu><SLuong>1</SLuong>'+
++  '<ThTien>1000</ThTien></HHDVu></DSHHDVu><TToan><TgTTTBSo>1000</TgTTTBSo></TToan></NDHDon></DLHDon></HDon>';
++const original = new TextEncoder().encode(xmlFixture);
++const originalDetail = () => ({source:'xml',xml:original,head:{...row},lines:[{ten:'Mẫu thử'}]});
+ const digest = createHash('sha256').update(original).digest('hex');
+ const cloudHit = (sha = digest) => new Response(original, {
+   headers: {'Content-Type': 'application/xml', 'X-XML-SHA256': sha},
+@@ -21,7 +26,7 @@ const missing = () => Response.json({error: 'not_found'}, {status: 404});
+ 
+ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wrongHead = false,
+   source = 'local', preferenceOwner = scope.userId, production = false, rollout = [scope.mst], cloudFirstOrder = true} = {}) {
+-  const calls = [], saved = [], events = new Map();
++  const calls = [], reads = [], saved = [], events = new Map();
+   const window = {navigator:{onLine:true},location:{origin:production?'https://tracuuhoadon.top':'https://preview.invalid'},
+     addEventListener:(name,handler)=>events.set(name,handler)};
+   const restoreStatus={hidden:true,textContent:''};
+@@ -31,7 +36,7 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
+       const detail = await cache.getXml(activeScope, item);
+       return detail ? {state:'found', detail} : {state:'missing'};
+     },
+-    saveXml: async (activeScope,item,detail) => await cache.put(activeScope,item,detail)?detail:null,
++    saveXml: async (activeScope,item,detail,_checkpoint,current=()=>true) => current()&&await cache.put(activeScope,item,detail)?detail:null,
+     put: async (activeScope, _row, detail) => {saved.push({scope: activeScope, detail}); return true;}};
+   window.AutoTaxInvoiceCache = cache;
+   // No chooser any more: "cloud" means the account's Cloud entitlement is active (account-level status).
+@@ -54,17 +59,34 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
+     normalizedMst: v => v, isLiteSurface: () => false, isTracuuOnly: () => false,
+     invoiceCalendarDay: () => '', invoiceIssueDay: r => r.issueDay, progress: () => {},
+     validOriginalXml: detail => detail?.xml instanceof Uint8Array && detail.xml.length > 0,
+-    HDDT: {invoiceFromXml: () => ({head: {...row, shdon: wrongHead ? '124' : '00000123'}}),
+-      fetchInvoice: async () => {calls.push('Tax'); return {source: 'xml', xml: original};}},
++    HDDT: {
++      invoiceFromXml: xml => {
++        assert.match(xml, /<HHDVu>/);
++        return {head:{...row, shdon:wrongHead?'124':'00000123'},lines:[{ten:'Mẫu thử'}]};
++      },
++      fetchInvoice: async (invoice,_stop,_wait,options={}) => {
++        if(options.localXml){
++          reads.push('local_parse');
++          assert.deepEqual(options.localScope,scope);
++          if(options.localXml.lines?.length||options.metadataOnly)return options.localXml;
++          calls.push('TaxJSON');
++          return {...options.localXml,lines:[{ten:'Mẫu thử bổ sung'}]};
++        }
++        calls.push('Tax');
++        return {...originalDetail(),head:{...invoice}};
++      },
++    },
+     fetch: async (url, options) => {
+       assert.equal(options.headers.Authorization, 'Bearer fixture-token');
+       calls.push(options.method);
+       return respond(url, options, context);
+     },
+   };
++  runInNewContext(read('manual-xml-repair-v1.js'), context);
++  window.AutoTaxManualXml = context.AutoTaxManualXml;
+   runInNewContext(read('cloud-xml-sync.js'), context);
+   const api = runInNewContext(detailCode + '\n({primeInvoiceXml,loadDetails,initCloudXmlSource,warmCloudXml,get restoreFlight(){return cloudRestoreRun?.flight}})', context);
+-  return {api, saved, calls, context, restoreStatus, events};
++  return {api, saved, reads, calls, context, restoreStatus, events};
+ }
+ 
+ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
+@@ -150,7 +172,7 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
+     }
+   });
+   test(`${flow} uses the scoped local cache and leaves the ungated Web path available`, async () => {
+-    const cached = fixture({cached: {source: 'xml', xml: original}});
++    const cached = fixture({cached: originalDetail()});
+     await run(cached);
+     assert.deepEqual(cached.calls, []);
+     const disabled = fixture({enabled: false});
+@@ -158,7 +180,7 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
+     assert.deepEqual(disabled.calls, ['Tax']);
+   });
+   test(`${flow} honors Cloud priority only for the account that selected it`, async () => {
+-    const originalLocal = {source: 'xml', xml: original};
++    const originalLocal = originalDetail();
+     const first = fixture({cached: originalLocal, source: 'cloud'});
+     await run(first);
+     assert.deepEqual(first.calls, ['GET']);
+@@ -168,7 +190,7 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
+     assert.deepEqual(other.calls, []);
+   });
+   test(`${flow} falls back to local XML for unavailable Cloud while preserving denial and integrity checks`, async () => {
+-    const originalLocal = {source: 'xml', xml: original};
++    const originalLocal = originalDetail();
+     const offline = fixture({cached: originalLocal, source: 'cloud', respond: () => new Response(null,{status:503})});
+     const result = await run(offline);
+     if(flow === 'primeInvoiceXml')assert.equal(result.cached,1);
+@@ -194,7 +216,7 @@ test('forced Web sync uploads an already cached original on a confirmed miss', a
+ });
+ 
+ test('forced Web sync reports a Cloud outage even when the scoped local original is readable', async () => {
+-  const f = fixture({cached:{source:'xml',xml:original},respond:() => new Response(null,{status:503})});
++  const f = fixture({cached:originalDetail(),respond:() => new Response(null,{status:503})});
+   const summary = await f.api.primeInvoiceXml([row],scope,{force:true});
+   assert.equal(summary.failed,1);
+   assert.equal(summary.cached,0);
+@@ -418,7 +440,7 @@ test('production checks an unenrolled MST once before a batch without touching X
+ });
+ 
+ test('foreground Cloud read passes server ordering to the cache and uses the kept XML', async () => {
+-  const fresh = {source:'xml',xml:Uint8Array.of(1),diagnostics:{cloudSeq:11,cloudSource:manifestSource}};
++  const fresh = {...originalDetail(),diagnostics:{cloudSeq:11,cloudSource:manifestSource}};
+   const versionedResponse = (sequence, source=manifestSource) => {
+     const response=cloudHit();
+     response.headers.set('X-XML-Sequence',sequence);
+@@ -740,19 +762,28 @@ test('Cloud plans appear on opening purchases and discard a previous MST respons
+   let scope = {userId:'fixture',mst:'0123456789'};
+   const eventHandlers = {};
+   const requests = [];
++  const element = (tag='div',textContent='') => ({
++    tag,textContent,hidden:false,children:[],listeners:{},classList:{add(){}},
++    replaceChildren(){this.children=[];},append(item){this.children.push(item);},
++    addEventListener(name,listener){this.listeners[name]=listener;},
++  });
++  const offers = element();
+   const elements = {
+     dashboard:{hidden:false}, cloudPackagePanel:{hidden:true}, cloudPackageSaleStatus:{hidden:true},
+-    cloudPackageOffers:{children:[],replaceChildren(){this.children=[];}},
++    cloudPackageOffers:offers,
+   };
+   const childLocation = {origin:'https://preview.invalid'};
+   const parent = {location:childLocation, document:{addEventListener(){}}};
+   const code = customer.slice(customer.indexOf('let cloudOfferRequest='),customer.indexOf('async function buy('));
+-  const refresh = runInNewContext(code+'\nrefreshCloudOffers',{
++  const card = customer.slice(customer.indexOf('function packageCard('),customer.indexOf('window.AutoTaxPackageCard='));
++  const buys=[];
++  const refresh = runInNewContext(card + code + '\nrefreshCloudOffers',{
+     $:id=>elements[id],window:{parent,addEventListener(){}},location:childLocation,
+-    document:{addEventListener:(name,listener)=>{eventHandlers[name]=listener;}},
++    document:{createElement:tag=>element(tag),addEventListener:(name,listener)=>{eventHandlers[name]=listener;}},
+     cloudCheckoutEnabled:()=>true, activeCloudCheckoutScope:()=>scope,
+     rpc:(_name,args)=>new Promise(resolve=>requests.push({args,resolve})),
+-    addText:(node,_tag,text)=>{const button={text,addEventListener(){}};node.children.push(button);return button;},
++    addText:(node,tag,text)=>{const child=element(tag,text);node.append(child);return child;},
++    buy:(code,_button,{cloudMst})=>buys.push([code,cloudMst]),
+     vnMoney:String,
+   });
+   eventHandlers['autotax:account-panel-change']({detail:{panel:'account'}});
+@@ -765,8 +796,14 @@ test('Cloud plans appear on opening purchases and discard a previous MST respons
+   assert.equal(elements.cloudPackageOffers.children.length,0);
+   requests[1].resolve([{code:'CLOUDXML30',days:30,priceVnd:10000},{code:'CLOUDXML365',days:365,priceVnd:79000}]);
+   await current;
+-  assert.deepEqual(elements.cloudPackageOffers.children.map(x=>x.text),['10000 / 30 ngày','79000 / 365 ngày']);
++  assert.deepEqual(offers.children.map(card=>card.children.filter(child=>['p','strong'].includes(child.tag))
++    .slice(0,2).map(child=>child.textContent)),[['30 ngày','10000'],['365 ngày','79000']]);
+   assert.equal(elements.cloudPackageSaleStatus.hidden,true);
++  const choose=offers.children[0].children.find(node=>node.tag==='button').listeners.click;
++  choose();
++  scope={...scope,mst:'1111111111'};
++  choose();
++  assert.deepEqual(buys,[['CLOUDXML30','9876543210']]);
+ });
+ 
+ test('Web Cloud catalog keeps period coverage unknown while paging sparse or historical results', async () => {
+@@ -1226,3 +1263,84 @@ for (const flow of ['primeInvoiceXml']) {
+     assert.deepEqual(f.saved[0].detail.xml, original);
+   });
+ }
++
++for (const flow of ['primeInvoiceXml','loadDetails']) {
++ const run=f=>flow==='primeInvoiceXml'?f.api.primeInvoiceXml([row],scope):f.api.loadDetails([row]);
++ test(`${flow} applies the same hard-stop Cloud denial policy in device-first mode`,async()=>{
++  for(const respond of [
++   ...[401,403,404,409,429,500,502].map(status=>()=>new Response(null,{status,headers:{'Retry-After':'60'}})),
++   ()=>cloudHit('f'.repeat(64)),
++  ]){
++   const f=fixture({cloudFirstOrder:false,respond});
++   try{await run(f);}
++   catch(error){assert.equal(flow,'primeInvoiceXml');assert.equal(error.status,429);}
++   assert.deepEqual(f.calls,['GET']);
++   assert.equal(f.saved.length,0);
++  }
++  const mismatch=fixture({cloudFirstOrder:false,wrongHead:true});
++  await run(mismatch);
++  assert.deepEqual(mismatch.calls,['GET']);
++  assert.equal(mismatch.saved.length,0);
++ });
++ test(`${flow} allows only a current personal MST and an exact local miss on outage`,async()=>{
++  for(const respond of [
++   ...[503,504].map(status=>()=>new Response(null,{status})),
++   ()=>{throw TypeError('synthetic transport failure');},
++  ]){
++   const first=fixture({respond,source:'cloud'});
++   await run(first);
++   assert.deepEqual(first.calls,['GET']);
++   assert.equal(first.saved.length,0);
++   const second=fixture({respond,cloudFirstOrder:false});
++   const summary=await run(second);
++   assert.deepEqual(second.calls,['GET','Tax']);
++   assert.equal(second.saved.length,1);
++   if(flow==='primeInvoiceXml')assert.equal(summary.cloudUnsynced,1);
++  }
++  const outage=()=>new Response(null,{status:503});
++  for(const arrange of [
++   f=>{f.context.profileAllowedMsts=[];},
++   f=>{f.context.sharedAllowedMsts=[scope.mst];},
++   f=>{f.context.govtToken='';},
++   f=>{f.context.window.AutoTaxInvoiceCache.lookupXml=async()=>({state:'ambiguous'});},
++   f=>{f.context.window.AutoTaxInvoiceCache.lookupXml=async()=>({state:'unavailable'});},
++   f=>{f.context.window.AutoTaxInvoiceCache.lookupXml=async()=>{f.context.govtToken='rotated';return {state:'missing'};};},
++  ]){
++   const f=fixture({respond:outage,cloudFirstOrder:false});
++   arrange(f);
++   await run(f);
++   assert.deepEqual(f.calls,['GET']);
++   assert.equal(f.saved.length,0);
++  }
++ });
++ test(`${flow} refuses a stale or mismatched Tax result during permitted outage fallback`,async()=>{
++  for(const change of [false,true]){
++   const f=fixture({cloudFirstOrder:false,respond:()=>new Response(null,{status:503})});
++   const request=f.context.HDDT.fetchInvoice;
++   f.context.HDDT.fetchInvoice=async(...args)=>{
++    const detail=await request(...args);
++    if(change)f.context.profileAllowedMsts=[];
++    else detail.head={...detail.head,nbmst:'1111111111'};
++    return detail;
++   };
++   await run(f);
++   assert.deepEqual(f.calls,['GET','Tax']);
++   assert.equal(f.saved.length,0);
++  }
++ });
++}
++test('429 ends the foreground queue without switching source on later invoices',async()=>{
++ const f=fixture({respond:()=>new Response(null,{status:429,headers:{'Retry-After':'60'}})});
++ const second={...row,key:'second',shdon:124};
++ await f.api.loadDetails([row,second]);
++ assert.deepEqual(f.calls,['GET']);
++ assert.equal(f.saved.length,0);
++});
++test('incomplete local XML requests detail enrichment without downloading a new XML',async()=>{
++ const f=fixture({cached:{...originalDetail(),lines:[]}});
++ const result=await f.api.loadDetails([row]);
++ assert.deepEqual(f.reads,['local_parse']);
++ assert.deepEqual(f.calls,['TaxJSON']);
++ assert.equal(result.get(row.key).xml,original);
++ assert.equal(f.saved.length,0);
++});
+diff --git a/cloudflare/pages/release-v1301.test.mjs b/cloudflare/pages/release-v1301.test.mjs
+index 8cd6a3c035160a78719eaf7b66254f24904b3c09..9886f6c8d89341be84ce63bb848bafc5ef60b9d1 100644
+--- a/cloudflare/pages/release-v1301.test.mjs
++++ b/cloudflare/pages/release-v1301.test.mjs
+@@ -18,7 +18,7 @@ test('source releases use consistent 1.3.0.1 contract and metadata',()=>{
+ test('sidebar theme is last full-width action and Lite logo is not navigation',()=>{
+  for(const p of ['docs/index.html','docs/lite/index.html']){
+   const html=read(p);
+-  const download=html.indexOf('id="extensionHeaderDownloadBtn"');
++  const download=html.indexOf('id="atRailExtensionDownload"');
+   const toggle=html.indexOf('id="atSidebarThemeToggle"');
+   assert.ok(download>=0&&toggle>download,p);
+   assert.match(read('docs/web/theme-unified-v12.css'),/\.at-side-theme-bottom > button/);
+@@ -34,14 +34,19 @@ test('payment popup has responsive square QR without forced zoom',()=>{
+  assert.match(css,/aspect-ratio:1;object-fit:contain/);
+  assert.doesNotMatch(css,/\.autotax-payment-modal\{zoom:1\.25\}/);
+ });
+-test('viewer is light/dark popup with 2px margin and preserved pdf engine',()=>{
++test('viewer uses shared viewport geometry, light/dark styles and the approved PDF renderer',()=>{
+  const css=read('docs/web/theme-unified-v12.css');
+  assert.match(css,/body #invoicePdfPreviewDialog\[open\]/);
+- assert.match(css,/inset:2px!important/);
++ const geometry=read('docs/web/pdf-viewer-center-r45.css');
++ assert.match(geometry,/#invoicePdfPreviewDialog\[open\]/);
++ assert.match(geometry,/width:calc\(var\(--autotax-pdf-vw,100vw\) - 10px\)/);
++ assert.match(geometry,/min-width:1101px/);
++ assert.match(geometry,/var\(--autotax-pdf-vw,100vw\) \* \.75/);
+  assert.match(css,/data-at-theme="light"/);
+  assert.match(css,/data-at-theme="dark"/);
+  const viewer=read('docs/web/pdf-preview-v120a.js');
+- assert.match(viewer,/window\.Pdf\.buildInvoicePdf/);
++ assert.match(viewer,/window\.AutoTaxPdfSource\.renderedPdf/);
++ assert.match(read('docs/web/pdf-source.js'),/window\.Pdf\.buildInvoicePdf/);
+ });
+ test('cached details are attempted ahead of network requests',()=>{
+  const src=read('docs/web/web.js');
+@@ -52,12 +57,20 @@ test('cached details are attempted ahead of network requests',()=>{
+  assert.match(src,/restoreLatestLocalResults\(true\)/);
+  assert.match(src,/Danh sách tóm tắt không đủ để dựng PDF/);
+ });
+-test('PWA static caches invalidate after 1.3.0.1',()=>{
+- assert.match(read('docs/sw.js'),/autotax-root-static-v1301/);
+- assert.match(read('docs/lite/sw.js'),/autotax-lite-static-v1301/);
+- const main=read('docs/index.html'),lite=read('docs/lite/index.html');
+- for(const html of [main,lite]){
+-  assert.match(html,/mobile-rules-v126\.js\?v=20261121-v1301/);
+-  assert.match(html,/theme-unified-v12\.css\?v=20261121-v1301/);
++test('PWA cache revisions match the current source and clear only old caches for their surface',()=>{
++ const links=['web.js','invoice-cache-v120.js'];
++ for(const [surface,htmlPath,workerPath] of [
++  ['root','docs/index.html','docs/sw.js'],['lite','docs/lite/index.html','docs/lite/sw.js'],
++ ]){
++  const html=read(htmlPath),worker=read(workerPath),prefix='autotax-'+surface+'-static-';
++  const version=worker.match(new RegExp(prefix+'v[0-9]+-([a-z0-9-]+)'))?.[1];
++  assert.ok(version);
++  for(const file of links){
++   assert.ok(html.includes('/web/'+file+'?v='+version),htmlPath+' current '+file);
++   assert.ok(worker.includes('/web/'+file+'?v='+version),workerPath+' cache '+file);
++  }
++  assert.ok(worker.includes("startsWith('"+prefix+"')"));
++  assert.match(worker,/self\.clients\.claim\(\)/);
++  assert.match(worker,/req\.mode={2,3}'navigate'/);
+  }
+ });
+diff --git a/cloudflare/vault-key-service/README.md b/cloudflare/vault-key-service/README.md
+index 5255b6ab7a67ee80d2dca82ab3fb89cad83dd8f8..9dbd48df97bb041b827b550cbf0fe68ad68f75cf 100644
+--- a/cloudflare/vault-key-service/README.md
++++ b/cloudflare/vault-key-service/README.md
+@@ -10,7 +10,9 @@ The Worker verifies the relayed JWT with the intended Supabase Auth project. Sup
+ | --- | --- |
+ | `AUTOTAX_VAULT_ENV`, `AUTOTAX_VAULT_WEB_ORIGIN`, `AUTOTAX_VAULT_SUPABASE_URL`, `AUTOTAX_VAULT_KEK_ACTIVE` | Per-environment Worker vars in the example |
+ | `AUTOTAX_VAULT_KEKS` | Worker Secret containing a JSON map from KEK version to canonical Base64-encoded random 32-byte key |
+-| `AUTOTAX_VAULT_RPC_TOKEN` | Worker Secret with a time-limited JWT accepted by the paired Supabase project and scoped to role `autotax_vault_broker` |
++| `AUTOTAX_VAULT_RPC_IDENTITY` | Private service binding to the scoped identity worker with no public route |
++| `AUTOTAX_VAULT_RPC_ISSUER`, `AUTOTAX_VAULT_RPC_AUDIENCE`, `AUTOTAX_VAULT_RPC_PRINCIPAL`, `AUTOTAX_VAULT_RPC_KID`, `AUTOTAX_VAULT_RPC_PUBLIC_KEY` | Paired issuer, audience, principal, key ID and Base64 verification SPKI. Use the dedicated ES256 signer in `issuer/scoped-identity-worker.mjs`. Keep its corresponding PKCS#8 secret there. |
++| `AUTOTAX_VAULT_CEREMONY_STORE`, `AUTOTAX_VAULT_GRANT_SIGNING_KEY` | Private credential/ceremony store binding and independent ES256 Device Proof signing secret |
+ | `SUPABASE_PUBLISHABLE_KEY` | Paired Supabase API gateway credential |
+ | `AUTOTAX_VAULT_DEVICE_ISSUER`, `AUTOTAX_VAULT_DEVICE_PUBLIC_KEY` | Approved issuer identity and verification SPKI |
+ 
+@@ -18,12 +20,16 @@ Use independently generated staging and production KEKs, Supabase credentials an
+ 
+ The dedicated SQL role has no login, RLS bypass or direct access to the envelope and challenge tables. It receives EXECUTE on the single broker RPC. Before live use, verify the target can issue and rotate a scoped JWT accepted by PostgREST without giving the Worker a project signing key or `service_role`. Audit inherited PUBLIC grants on the target. Keep the signing identity separate from the Worker.
+ 
+-The A2 adapter binds an independently issued grant to the client challenge. Keep it inactive until A2/A8 verify enrollment and legitimate AAL2 across both surfaces. Fresh user verification on a previously trusted WebAuthn credential is a candidate policy. A synced passkey does not establish physical-device attestation. A relayed bearer by itself cannot establish device trust or enroll an authenticator.
++The Web client uses A2's exact adapter from a gated top-level page. The Worker route `POST /api/autotax-vault-device-proof-v1` is same-origin and requires the independent ceremony store. The production pages omit the activation marker. The Add-on recovery handshake still needs a separately reviewed first-party WebAuthn transport. Add-on and Web use the same fenced Vault engine.
++
++The broker gets a five-minute credential from the private identity binding and verifies ES256, issuer, exact audience, dedicated principal, role and lifetime before it supplies the credential to PostgREST. The signer script has no public deployment config. Scoped Supabase trust and credential rotation still require real target verification by CC1 and A8.
++
++The ceremony store service must implement `pendingBinding`, `trustedCredentials`, `credential`, `issue`, `read`, and `consumeAuthorized` over the private binding. RPC bodies are `{args:[...]}`. Return an owner-bound credential with its enrolled Base64url COSE public key and user handle. Only independently enrolled active single-device records are accepted. The store must atomically bind each ticket to the pending broker challenge, owner/session/epoch, credential revision and authenticator counter. Consumption rechecks live Auth and binding and updates the counter in the same transaction. A read followed by a separate update is insufficient. This adapter still needs the exact CC1 SQL and reviewed genuine provisioning. Fresh user verification on a previously trusted WebAuthn credential is a candidate policy. A synced passkey does not establish physical-device attestation. A relayed bearer by itself cannot establish device trust or enroll an authenticator.
+ 
+ ## Rollout and rollback
+ 
+ 1. Replay the exact Vault V2 prerequisite, writer fence and scoped broker migration on a disposable PostgreSQL clone before any target approval. Verify grants, rejection paths, legacy recovery, mixed versions, and restore from replayable backups. Production still needs the V2 prerequisite documented by A8. Trial uses separate target-specific scripts.
+-2. Provision the verified Free target only after authorization. Rehearse a staged activation with separately backed-up KEKs and a fixture account plus the real issuer. Verify capacity and quota exhaustion. Free limits currently list 100,000 requests per account/day, 10 ms CPU/request and 50 subrequests/request. This code makes at most five Supabase fetches in a normal recovery including rotation. Cloudflare can return 1027 or a CPU/availability error. The existing password recovery remains available and the clients do not retry a consumed proof.
++2. Provision the verified Free target only after authorization. Rehearse a staged activation with separately backed-up KEKs and a fixture account plus the real issuer. Verify capacity and quota exhaustion. Free limits currently list 100,000 requests per account/day, 10 ms CPU/request and 50 subrequests/request. The broker makes at most five Supabase fetches plus one private identity call in a normal recovery including rotation. Cloudflare can return 1027 or a CPU/availability error. The existing password recovery remains available and the clients do not retry a consumed proof.
+ 3. Before rotation, back up each KEK version to an approved encrypted store outside Worker Secrets with controlled restore access. Publish the new read KEK while the old version is active across all authorized instances, then promote it for writes. Successful verified recovery rotates an old envelope through a database compare-and-swap for the same owner and epoch. Keep both read versions until an approved inventory shows the older version is no longer needed and a restore rehearsal passes.
+ 4. On rollback, stop new recovery traffic and restore the last compatible code and config with **all** referenced read KEKs. Rolling back the active writer does not downgrade a rotated row. Keep envelope rows and both versions for recovery, including backups. An unavailable or retired KEK cannot be reconstructed from the database. The previous Google adapter is retained as a reference. Inventory any legacy provider envelopes before rollout. The verified environments currently lack the broker tables, so no live provider-envelope conversion was executed.
+ 
+diff --git a/cloudflare/vault-key-service/issuer/device-route.mjs b/cloudflare/vault-key-service/issuer/device-route.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b9fe203cb08852f292d1aae4f67f4cbde84f2ed
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/device-route.mjs
+@@ -0,0 +1,56 @@
++import { verifyAuthenticationResponse } from '@simplewebauthn/server';
++import { claims, jsonBody } from '../../../supabase/functions/autotax-vault-broker-v1/broker.mjs';
++import { createTrustedGrantIssuer } from './trusted-grant-issuer.mjs';
++import { createWebAuthnVerifier } from './webauthn-verifier-contract.mjs';
++
++const operations = ['pendingBinding','trustedCredentials','credential','issue','read','consumeAuthorized'];
++const unavailable = () => Error('Vault device issuer unavailable');
++const deny = () => Response.json({code:'MST_DEVICE_VERIFICATION_REQUIRED'},{
++ status:403,headers:{'Cache-Control':'no-store','Content-Security-Policy':"frame-ancestors 'none'"},
++});
++
++export async function deviceGrant(request,env,{origin,authenticate,db}) {
++ if(request.method!=='POST'||request.headers.get('Origin')!==origin||
++    (request.headers.has('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin'))return deny();
++ const bearer=/^Bearer ([\w.-]{1,8192})$/.exec(request.headers.get('Authorization')||'')?.[1];
++ if(!bearer)return deny();
++ const storage=env.AUTOTAX_VAULT_CEREMONY_STORE;
++ const privateKey=env.AUTOTAX_VAULT_GRANT_SIGNING_KEY;
++ if(typeof storage?.fetch!=='function'||typeof privateKey!=='string'||privateKey.length>512)throw unavailable();
++ const raw=Uint8Array.from(atob(privateKey),char=>char.charCodeAt(0));
++ let key;
++ try{key=await crypto.subtle.importKey('pkcs8',raw,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);}
++ finally{raw.fill(0);}
++ const store=Object.fromEntries(operations.map(operation=>[operation,async(...args)=>{
++  const response=await storage.fetch(new Request('https://autotax-private.invalid/v1/vault-ceremony/'+operation,{
++   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({args}),
++   signal:AbortSignal.timeout(2500),
++  }));
++  if(!response.ok)throw unavailable();
++  const result=await response.json();
++  if(operation!=='credential'||!result)return result;
++  const cose=result.cosePublicKey;
++  if(typeof cose!=='string'||cose.length>2048||!/^[A-Za-z0-9_-]+$/.test(cose))throw unavailable();
++  return {...result,cosePublicKey:Uint8Array.from(atob(cose.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))};
++ }]));
++ const route=createTrustedGrantIssuer({
++  issuer:env.AUTOTAX_VAULT_DEVICE_ISSUER,origin,rpId:new URL(origin).hostname,signingKey:key,store,
++  verifyAssertion:createWebAuthnVerifier(verifyAuthenticationResponse),
++  async authenticate(token,binding) {
++   const user=await authenticate(token),jwt=claims(token);
++   if(user?.id!==binding.owner||jwt?.sub!==binding.owner||jwt.session_id!==binding.session||
++      jwt.aal!=='aal2'||!Number.isFinite(jwt.exp)||jwt.exp<=Date.now()/1000||
++      user.app_metadata?.autotax_force_password_change===true)return null;
++   await db('check',binding.owner,binding.session,binding.epoch,{});
++   return {active:true,aal:'aal2',owner:binding.owner,session:binding.session,epoch:binding.epoch,forcedPasswordChange:false};
++  },
++ });
++ try{
++  const body=await jsonBody(request,32768);
++  const result=body.action==='begin'?await route.begin(bearer,body.binding):
++              body.action==='complete'?{grant:await route.complete(bearer,body)}:null;
++  return result?Response.json(result,{
++   headers:{'Cache-Control':'no-store','Content-Security-Policy':"frame-ancestors 'none'"},
++  }):deny();
++ }catch{return deny();}
++}
+diff --git a/cloudflare/vault-key-service/issuer/scoped-identity-worker.mjs b/cloudflare/vault-key-service/issuer/scoped-identity-worker.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3db6306173ea298e25128e719a4c9cb459faf4c5
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/scoped-identity-worker.mjs
+@@ -0,0 +1,21 @@
++import { createScopedRpcTokenSigner } from './scoped-rpc-token.mjs';
++
++// Worker has no public routes. Only the broker's private service binding calls this handler.
++export default {
++ async fetch(request,env) {
++  const url=new URL(request.url),headers={'Cache-Control':'no-store'};
++  if(request.method!=='POST'||url.origin!=='https://autotax-private.invalid'||
++     url.pathname!=='/v1/vault-rpc-token'||url.search)return new Response(null,{status:404,headers});
++  try{
++   const tokenKey=env.AUTOTAX_VAULT_OIDC_PRIVATE_KEY;
++   if(typeof tokenKey!=='string'||tokenKey.length>512)throw Error('Missing scoped identity');
++   const raw=Uint8Array.from(atob(tokenKey),char=>char.charCodeAt(0));
++   let key;
++   try{key=await crypto.subtle.importKey('pkcs8',raw,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);}
++   finally{raw.fill(0);}
++   const signer=createScopedRpcTokenSigner({issuer:env.AUTOTAX_VAULT_RPC_ISSUER,audience:env.AUTOTAX_VAULT_RPC_AUDIENCE,
++    principal:env.AUTOTAX_VAULT_RPC_PRINCIPAL,kid:env.AUTOTAX_VAULT_RPC_KID,privateKey:key});
++   return Response.json({token:await signer.mint()},{headers});
++  }catch{return new Response(null,{status:503,headers});}
++ },
++};
+diff --git a/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs b/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2bc0ab8b5bedd18a499f22565908f1454c2659d
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs
+@@ -0,0 +1,33 @@
++import { claims } from '../../../supabase/functions/autotax-vault-broker-v1/broker.mjs';
++
++const tokenPath = 'https://autotax-private.invalid/v1/vault-rpc-token';
++const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++const decode = text => Uint8Array.from(atob(text.replace(/-/g,'+').replace(/_/g,'/')), char=>char.charCodeAt(0));
++const bytes = new TextEncoder();
++const unavailable = () => Error('Scoped vault identity unavailable');
++
++export function createScopedRpcClient(env) {
++ const endpoint=env.AUTOTAX_VAULT_RPC_IDENTITY;
++ const issuer=env.AUTOTAX_VAULT_RPC_ISSUER,audience=env.AUTOTAX_VAULT_RPC_AUDIENCE;
++ const subject=env.AUTOTAX_VAULT_RPC_PRINCIPAL,kid=env.AUTOTAX_VAULT_RPC_KID;
++ const spki=env.AUTOTAX_VAULT_RPC_PUBLIC_KEY;
++ if(typeof endpoint?.fetch!=='function'||new URL(issuer).protocol!=='https:'||!audience||
++    !uuid.test(subject||'')||!kid||typeof spki!=='string'||spki.length>1024)throw unavailable();
++ let tokenRequest;
++ return () => tokenRequest??=(async()=>{
++  const result=await endpoint.fetch(new Request(tokenPath,{method:'POST',signal:AbortSignal.timeout(2500)}));
++  if(!result.ok)throw unavailable();
++  const {token}=await result.json();
++  if(typeof token!=='string'||token.length>4096||!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))throw unavailable();
++  const parts=token.split('.'),header=JSON.parse(new TextDecoder().decode(decode(parts[0])));
++  const payload=claims(token),now=Math.floor(Date.now()/1000);
++  if(header.alg!=='ES256'||header.kid!==kid||payload?.role!=='autotax_vault_broker'||
++     payload.iss!==issuer||payload.aud!==audience||payload.sub!==subject||!uuid.test(payload.jti||'')||
++     !Number.isSafeInteger(payload.iat)||!Number.isSafeInteger(payload.exp)||payload.exp<=now+10||
++     payload.iat>now+5||payload.exp-payload.iat>300)throw unavailable();
++  const key=await crypto.subtle.importKey('spki',decode(spki),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
++  if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,decode(parts[2]),bytes.encode(parts[0]+'.'+parts[1])))
++   throw unavailable();
++  return token;
++ })();
++}
+diff --git a/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs b/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..edb0ea082b446bb15c2004af2a5b5b0e554d0fd3
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs
+@@ -0,0 +1,22 @@
++// A2 proposal: offline/private service-identity signer. NOT a public endpoint.
++// Use only a dedicated A8-approved third-party OIDC signing identity; never the
++// Supabase project signing key or the Device Proof issuer key. No target assumed.
++const enc=new TextEncoder();
++const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
++const seg=x=>b64u(enc.encode(JSON.stringify(x)));
++const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++export function createScopedRpcTokenSigner({issuer,audience,principal,kid,privateKey,now=()=>Date.now()}={}) {
++  let u;try{u=new URL(issuer)}catch{throw Error('Scoped issuer unavailable')}
++  if(u.protocol!=='https:'||u.search||u.hash||u.username||u.password||typeof audience!=='string'||!audience||audience.length>256||
++    !uuid.test(principal||'')||typeof kid!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(kid)||
++    privateKey?.type!=='private'||privateKey.extractable!==false||privateKey.algorithm?.name!=='ECDSA'||privateKey.algorithm.namedCurve!=='P-256')throw Error('Scoped issuer unavailable');
++  return Object.freeze({async mint(){
++    // No caller-selected role, subject, audience, TTL or additional claims.
++    const iat=Math.floor(now()/1000);
++    if(!Number.isSafeInteger(iat)||iat<=0)throw Error('Invalid clock');
++    const h=seg({alg:'ES256',typ:'JWT',kid}),p=seg({iss:issuer,aud:audience,sub:principal,
++      role:'autotax_vault_broker',iat,exp:iat+300,jti:crypto.randomUUID()});
++    const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},privateKey,enc.encode(h+'.'+p));
++    return h+'.'+p+'.'+b64u(sig);
++  }});
++}
+diff --git a/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0d0e3ba12a112df3ab412b5e983a81f6ea706899
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+@@ -0,0 +1,82 @@
++// A2 proposal: server-only orchestration. No public enrollment endpoint.
++// Production store/auth/attestation adapters must be approved by A8/CW1.
++const enc = new TextEncoder();
++const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++const hex = /^[0-9a-f]{64}$/;
++const idFormat = /^[A-Za-z0-9_-]{1,1024}$/;
++const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
++const segment = x => b64u(enc.encode(JSON.stringify(x)));
++const deny = () => Object.assign(Error('MST_DEVICE_VERIFICATION_REQUIRED'),{code:'MST_DEVICE_VERIFICATION_REQUIRED'});
++const tuple = x => {
++  if (!x || ![x.challenge,x.owner,x.session].every(y=>typeof y==='string'&&uuid.test(y)) ||
++      !Number.isSafeInteger(x.epoch)||x.epoch<1||x.epoch>2147483647 ||
++      !['enroll','recover'].includes(x.purpose)||typeof x.publicKeyHash!=='string'||!hex.test(x.publicKeyHash)) throw deny();
++  return {challenge:x.challenge,owner:x.owner,session:x.session,epoch:x.epoch,purpose:x.purpose,publicKeyHash:x.publicKeyHash};
++};
++const same = (a,b) => Object.keys(a).every(k=>a[k]===b?.[k]);
++const validAuth = (a,b) => a?.active===true&&a.aal==='aal2'&&a.owner===b.owner&&a.session===b.session&&a.epoch===b.epoch&&a.forcedPasswordChange===false;
++const validCredential = (c,b) => c?.owner===b.owner&&c.active===true&&c.enrollmentTrust==='independently-approved'&&
++  c.deviceType==='singleDevice'&&c.backedUp===false&&typeof c.id==='string'&&idFormat.test(c.id)&&
++  Number.isSafeInteger(c.revision)&&c.revision>=1&&Number.isSafeInteger(c.counter)&&c.counter>=0;
++
++export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenticate,store,verifyAssertion,now=()=>Date.now()}={}) {
++  let site;
++  try { site=new URL(origin); } catch { throw deny(); }
++  if(!issuer||typeof issuer!=='string'||issuer.length>256||site.protocol!=='https:'||site.origin!==origin||site.hostname!==rpId||
++    signingKey?.type!=='private'||signingKey.algorithm?.name!=='ECDSA'||signingKey.algorithm.namedCurve!=='P-256'||signingKey.extractable!==false||
++    typeof authenticate!=='function'||typeof verifyAssertion!=='function'||
++    !['pendingBinding','trustedCredentials','credential','issue','read','consumeAuthorized'].every(k=>typeof store?.[k]==='function'))throw deny();
++  async function authority(authInput,b) {
++    // Must validate server-side live Auth + Vault epoch, not a client-decoded token.
++    if(!validAuth(await authenticate(authInput,b),b))throw deny();
++    const p=await store.pendingBinding(b);
++    if(!p||!same(b,p)||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now())throw deny();
++    return p;
++  }
++  return Object.freeze({
++    async begin(authInput,input) {
++      const b=tuple(input), p=await authority(authInput,b);
++      const trusted=await store.trustedCredentials(b.owner);
++      if(!Array.isArray(trusted))throw deny();
++      const eligible=trusted.filter(c=>validCredential(c,b));
++      if(!eligible.length||eligible.length>16||new Set(eligible.map(c=>c.id)).size!==eligible.length)throw deny();
++      const expiresAt=Math.min(p.expiresAt,now()+45000);
++      if(expiresAt<=now())throw deny();
++      const ticket=crypto.randomUUID(), challenge=b64u(crypto.getRandomValues(new Uint8Array(32)));
++      // Atomic issue: validate pending broker binding and live scope again, limit outstanding ceremonies.
++      if(!await store.issue({ticket,binding:b,challenge,expiresAt,credentials:eligible.map(c=>({id:c.id,revision:c.revision}))}))throw deny();
++      return {ticket,publicKey:{challenge,rpId,timeout:Math.max(1,expiresAt-now()),userVerification:'required',
++        allowCredentials:eligible.map(c=>({type:'public-key',id:c.id}))}};
++    },
++    async complete(authInput,{ticket,response}={}) {
++      if(typeof ticket!=='string'||!uuid.test(ticket)||!response||typeof response.id!=='string'||!idFormat.test(response.id))throw deny();
++      const record=await store.read(ticket);
++      if(!record||record.expiresAt<=now())throw deny();
++      const b=tuple(record.binding);
++      await authority(authInput,b);
++      const enrolled=record.credentials.find(c=>c.id===response.id);
++      if(!enrolled)throw deny();
++      const credential=await store.credential(b.owner,response.id);
++      if(!validCredential(credential,b)||credential.revision!==enrolled.revision)throw deny();
++      // Trusted verifier owns standard WebAuthn assertion validation (RP, origin, signature, UV, counter).
++      // No client-supplied result or public key is trusted here.
++      const v=await verifyAssertion({response,credential,expectedChallenge:record.challenge,expectedOrigin:origin,expectedRPID:rpId,requireUserVerification:true});
++      if(v?.verified!==true||v.userVerified!==true||v.credentialId!==credential.id||v.deviceType!=='singleDevice'||v.backedUp!==false||
++        !Number.isSafeInteger(v.newCounter)||v.newCounter<0||((credential.counter!==0||v.newCounter!==0)&&v.newCounter<=credential.counter))throw deny();
++      const p=await authority(authInput,b);
++      if(record.expiresAt<=now())throw deny();
++      // Must atomically consume ticket and update counter using credential revision/counter CAS;
++      // recheck active credential, current session, epoch and broker challenge inside same transaction.
++      // Do not replace with separate get/delete or KV eventual-consistency writes.
++      if(!await store.consumeAuthorized({ticket,binding:b,credentialId:credential.id,revision:credential.revision,
++        previousCounter:credential.counter,newCounter:v.newCounter}))throw deny();
++      const iat=Math.floor(now()/1000),exp=Math.min(iat+30,Math.floor(record.expiresAt/1000),Math.floor(p.expiresAt/1000));
++      if(exp<=iat)throw deny();
++      const head=segment({alg:'ES256',typ:'JWT'}),body=segment({iss:issuer,aud:'autotax-vault-broker-v1',iat,exp,
++        sub:b.owner,sid:b.session,challenge:b.challenge,key_sha256:b.publicKeyHash,epoch:b.epoch,purpose:b.purpose});
++      const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},signingKey,enc.encode(head+'.'+body));
++      if(Math.floor(now()/1000)>=exp)throw deny();
++      return head+'.'+body+'.'+b64u(sig);
++    },
++  });
++}
+diff --git a/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs b/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c8632e5fc82d806d786805dd3b27573a76edf91
+--- /dev/null
++++ b/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs
+@@ -0,0 +1,35 @@
++// Wrapper for a pinned, vetted @simplewebauthn/server verifyAuthenticationResponse.
++// AutoTax policy: top-level trusted-origin ceremony, owner-bound enrolled user handle.
++// Signature, challenge, RP, UP/UV and counter verification remain in the vetted library.
++const decode = value => {
++  if (typeof value!=='string'||!value.length||value.length>16384||!/^[A-Za-z0-9_-]+$/.test(value)) throw Error('Invalid assertion');
++  const bytes=Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
++  if(btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==value)throw Error('Invalid assertion');
++  return bytes;
++};
++const validHandle=value=>decode(value).length<=64;
++export function createWebAuthnVerifier(verifyAuthenticationResponse) {
++  if(typeof verifyAuthenticationResponse!=='function')throw Error('WebAuthn verifier unavailable');
++  return async ({response,credential,expectedChallenge,expectedOrigin,expectedRPID})=>{
++    try {
++      if(!credential||response?.id!==credential.id||response?.rawId!==credential.id||response.type!=='public-key'||!validHandle(credential.userHandle))return {verified:false};
++      const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(response.response?.clientDataJSON)));
++      // Older authenticators may omit crossOrigin. A true/invalid flag or any
++      // topOrigin is outside the approved first-party ceremony. Signed bytes
++      // are still verified by the library; this is additional policy only.
++      if(!data||typeof data!=='object'||Array.isArray(data)||
++        (data.crossOrigin!==undefined&&data.crossOrigin!==false)||Object.hasOwn(data,'topOrigin'))return {verified:false};
++      const handle=response.response.userHandle;
++      // allowCredentials ceremony may return null/omitted userHandle. If it
++      // returns one, require the canonical enrolled handle; never trust it to select owner.
++      if(handle!=null&&(!validHandle(handle)||handle!==credential.userHandle))return {verified:false};
++      const r=await verifyAuthenticationResponse({response,expectedChallenge,expectedOrigin,expectedRPID,expectedType:'webauthn.get',
++        credential:{id:credential.id,publicKey:credential.cosePublicKey,counter:credential.counter,transports:credential.transports},
++        requireUserVerification:true});
++      const i=r?.authenticationInfo;
++      if(!r?.verified||!i||i.credentialID!==credential.id||i.origin!==expectedOrigin||i.rpID!==expectedRPID)return {verified:false};
++      return {verified:true,userVerified:i.userVerified,credentialId:i.credentialID,deviceType:i.credentialDeviceType,
++        backedUp:i.credentialBackedUp,newCounter:i.newCounter};
++    } catch { return {verified:false}; }
++  };
++}
+diff --git a/cloudflare/vault-key-service/package-lock.json b/cloudflare/vault-key-service/package-lock.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..7fb29980f136e903b0afbb889069585441e2f4cc
+--- /dev/null
++++ b/cloudflare/vault-key-service/package-lock.json
+@@ -0,0 +1,307 @@
++{
++  "name": "@autotax/vault-key-service",
++  "lockfileVersion": 3,
++  "requires": true,
++  "packages": {
++    "": {
++      "name": "@autotax/vault-key-service",
++      "dependencies": {
++        "@simplewebauthn/server": "13.3.0"
++      }
++    },
++    "node_modules/@hexagon/base64": {
++      "version": "1.1.28",
++      "resolved": "https://registry.npmjs.org/@hexagon/base64/-/base64-1.1.28.tgz",
++      "integrity": "sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==",
++      "license": "MIT"
++    },
++    "node_modules/@levischuck/tiny-cbor": {
++      "version": "0.2.13",
++      "resolved": "https://registry.npmjs.org/@levischuck/tiny-cbor/-/tiny-cbor-0.2.13.tgz",
++      "integrity": "sha512-cGi6gJbe8/gC11KLNeBSUlq6jyuPTO4xQWka+8xn3m3JROdW062nu/x156z/7N4TnhMMBKSNOOpNw7++prLr5Q==",
++      "license": "MIT"
++    },
++    "node_modules/@peculiar/asn1-android": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-android/-/asn1-android-2.11.1.tgz",
++      "integrity": "sha512-AuUBRDNdWrgtnuJGXARa0Xdtq6OAD8GqezDQz6Qka7kyynMo9fzkcrtpBEHuX984uEB570BrhMZfJfkUDfpQfw==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-cms": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-cms/-/asn1-cms-2.11.1.tgz",
++      "integrity": "sha512-Bk+oatE62dW0Tzzpfk6vdQxfGGEfvuGdWgmijnKjcv7HqZCJISs85z4zw2uDArrk+R1Oel1wts/BBl7HHrtAcA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "@peculiar/asn1-x509-attr": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-csr": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-csr/-/asn1-csr-2.11.1.tgz",
++      "integrity": "sha512-KVfbXaKng8886/tOPG55t5K1XkTkGbR4amjIJzytXWobFU5nZgw/sKnSpa1hxP17nUSsrOF/7Mt9WUYeyLsi6Q==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-ecc": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-ecc/-/asn1-ecc-2.11.1.tgz",
++      "integrity": "sha512-7MSNji77fQa/oN3WAfwagMy8EoJFg50sW4hZ1dtr0zU1BSugit0I2DGpIdPhvkNplopQhz5bogxpn1077eaamA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-pfx": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-pfx/-/asn1-pfx-2.11.1.tgz",
++      "integrity": "sha512-2SN2z8qkc2hk/GgTYA8RN54wtsCDZShg9gI2Mq1vLhdj1adcv5fhTbiEmExZUaAMqlizxiEpULQDfHM5iYtn1g==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-cms": "^2.11.1",
++        "@peculiar/asn1-pkcs8": "^2.11.1",
++        "@peculiar/asn1-rsa": "^2.11.1",
++        "@peculiar/asn1-schema": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-pkcs8": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-pkcs8/-/asn1-pkcs8-2.11.1.tgz",
++      "integrity": "sha512-HqsSrnpQghRp9SM9QSmR6fa4z/BNktnKq7928+oq4qF0VAnuHZ4cyePKvcxh9fP4taBCP/WHNItlVNsYaQm2qw==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-pkcs9": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-pkcs9/-/asn1-pkcs9-2.11.1.tgz",
++      "integrity": "sha512-OHFkTg8D2zYafILqFE4KPbqX8srpvd3diGDc2h2cduumawc765mOHGcuFMGvLWlL2bbCMWMmMSCtlXptsOuiPA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-cms": "^2.11.1",
++        "@peculiar/asn1-pfx": "^2.11.1",
++        "@peculiar/asn1-pkcs8": "^2.11.1",
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "@peculiar/asn1-x509-attr": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-rsa": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-rsa/-/asn1-rsa-2.11.1.tgz",
++      "integrity": "sha512-6KwKGjulF489CpidZqkogNgLj6oGzgC4BL2FClM8PuJQ4t5NqT4q4a6A4vrSxBIBhMnL8hGYkLOpbVw0Vq38Tw==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-schema": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-schema/-/asn1-schema-2.11.1.tgz",
++      "integrity": "sha512-jaU9OaCcbZUdyXx9hMETZB9xoNmxTGjOGFqd3cOwKFkpKnyKd9WxF3uqj4PvX4cyOMP9bSdHg5YyML2qtx/d/g==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/utils": "^2.0.2",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-x509": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-x509/-/asn1-x509-2.11.1.tgz",
++      "integrity": "sha512-SXU4/X6B3FquqQAN6ARI0bFDUV7+L1WlvPEPMKzEMkstd2D7UyM0r93fv241+OjdhqAKYGx5MvV3gzZMAp0APA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/utils": "^2.0.2",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-x509-attr": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-x509-attr/-/asn1-x509-attr-2.11.1.tgz",
++      "integrity": "sha512-n7RKFrbTzt8pGBlZ90kmKEn1qsLTTyw7lrvHMK0xsA42kQugPk/GXYpNbEcl7DkkdVsU/one5UX7KQPfxLj8vQ==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/utils": {
++      "version": "2.0.3",
++      "resolved": "https://registry.npmjs.org/@peculiar/utils/-/utils-2.0.3.tgz",
++      "integrity": "sha512-+oL3HPFRIZ1St2K50lWCXiioIgSoxzz7R1J3uF6neO2yl1sgmpgY6XXJH4BdpoDkMWznQTeYF6oWNDZLCdQ4eQ==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "^2.8.1"
++      }
++    },
++    "node_modules/@peculiar/x509": {
++      "version": "1.14.3",
++      "resolved": "https://registry.npmjs.org/@peculiar/x509/-/x509-1.14.3.tgz",
++      "integrity": "sha512-C2Xj8FZ0uHWeCXXqX5B4/gVFQmtSkiuOolzAgutjTfseNOHT3pUjljDZsTSxXFGgio54bCzVFqmEOUrIVk8RDA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-cms": "^2.6.0",
++        "@peculiar/asn1-csr": "^2.6.0",
++        "@peculiar/asn1-ecc": "^2.6.0",
++        "@peculiar/asn1-pkcs9": "^2.6.0",
++        "@peculiar/asn1-rsa": "^2.6.0",
++        "@peculiar/asn1-schema": "^2.6.0",
++        "@peculiar/asn1-x509": "^2.6.0",
++        "pvtsutils": "^1.3.6",
++        "reflect-metadata": "^0.2.2",
++        "tslib": "^2.8.1",
++        "tsyringe": "^4.10.0"
++      },
++      "engines": {
++        "node": ">=20.0.0"
++      }
++    },
++    "node_modules/@simplewebauthn/server": {
++      "version": "13.3.0",
++      "resolved": "https://registry.npmjs.org/@simplewebauthn/server/-/server-13.3.0.tgz",
++      "integrity": "sha512-MLHYFrYG8/wK2i+86XMhiecK72nMaHKKt4bo+7Q1TbuG9iGjlSdfkPWKO5ZFE/BX+ygCJ7pr8H/AJeyAj1EaTQ==",
++      "license": "MIT",
++      "dependencies": {
++        "@hexagon/base64": "^1.1.27",
++        "@levischuck/tiny-cbor": "^0.2.2",
++        "@peculiar/asn1-android": "^2.6.0",
++        "@peculiar/asn1-ecc": "^2.6.1",
++        "@peculiar/asn1-rsa": "^2.6.1",
++        "@peculiar/asn1-schema": "^2.6.0",
++        "@peculiar/asn1-x509": "^2.6.1",
++        "@peculiar/x509": "^1.14.3"
++      },
++      "engines": {
++        "node": ">=20.0.0"
++      }
++    },
++    "node_modules/asn1js": {
++      "version": "3.1.0",
++      "resolved": "https://registry.npmjs.org/asn1js/-/asn1js-3.1.0.tgz",
++      "integrity": "sha512-HWYi1THkOqguCiO+vwj09ZkQFD2kKEsejYHAYCtX0D80WVdoDnvRc9IukXX/jeb0T9NRWJnRtqwdbHltnFjwXA==",
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "pvtsutils": "^1.3.6",
++        "pvutils": "^1.2.0",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=12.0.0"
++      }
++    },
++    "node_modules/pvtsutils": {
++      "version": "1.3.6",
++      "resolved": "https://registry.npmjs.org/pvtsutils/-/pvtsutils-1.3.6.tgz",
++      "integrity": "sha512-PLgQXQ6H2FWCaeRak8vvk1GW462lMxB5s3Jm673N82zI4vqtVUPuZdffdZbPDFRoU8kAhItWFtPCWiPpp4/EDg==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "^2.8.1"
++      }
++    },
++    "node_modules/pvutils": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/pvutils/-/pvutils-1.2.0.tgz",
++      "integrity": "sha512-BbubeCEyTuQjVMakvJQ/Sxbc93F2pwmbsxONT/ZRrwU7Ua38d8unYTwXpTVLAKJ4BDuH9IGztCjQcd/N/39Dvg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=16.0.0"
++      }
++    },
++    "node_modules/reflect-metadata": {
++      "version": "0.2.2",
++      "resolved": "https://registry.npmjs.org/reflect-metadata/-/reflect-metadata-0.2.2.tgz",
++      "integrity": "sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q==",
++      "license": "Apache-2.0"
++    },
++    "node_modules/tslib": {
++      "version": "2.9.1",
++      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
++      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
++      "license": "0BSD"
++    },
++    "node_modules/tsyringe": {
++      "version": "4.10.0",
++      "resolved": "https://registry.npmjs.org/tsyringe/-/tsyringe-4.10.0.tgz",
++      "integrity": "sha512-axr3IdNuVIxnaK5XGEUFTu3YmAQ6lllgrvqfEoR16g/HGnYY/6We4oWENtAnzK6/LpJ2ur9PAb80RBt7/U4ugw==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "^1.9.3"
++      },
++      "engines": {
++        "node": ">= 6.0.0"
++      }
++    },
++    "node_modules/tsyringe/node_modules/tslib": {
++      "version": "1.14.1",
++      "resolved": "https://registry.npmjs.org/tslib/-/tslib-1.14.1.tgz",
++      "integrity": "sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==",
++      "license": "0BSD"
++    }
++  }
++}
+diff --git a/cloudflare/vault-key-service/package.json b/cloudflare/vault-key-service/package.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..703baa31eec8df4253116ae270cd1498b2c8b9be
+--- /dev/null
++++ b/cloudflare/vault-key-service/package.json
+@@ -0,0 +1,8 @@
++{
++  "name": "@autotax/vault-key-service",
++  "private": true,
++  "type": "module",
++  "dependencies": {
++    "@simplewebauthn/server": "13.3.0"
++  }
++}
+diff --git a/cloudflare/vault-key-service/test/scoped-identity.test.mjs b/cloudflare/vault-key-service/test/scoped-identity.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..aff03ffb2f8155e394ebd57166db596107b357c8
+--- /dev/null
++++ b/cloudflare/vault-key-service/test/scoped-identity.test.mjs
+@@ -0,0 +1,46 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { createScopedRpcClient } from '../issuer/scoped-rpc-client.mjs';
++import identityWorker from '../issuer/scoped-identity-worker.mjs';
++import { createScopedRpcTokenSigner } from '../issuer/scoped-rpc-token.mjs';
++
++const b64 = input => Buffer.from(input).toString('base64');
++const url = 'https://autotax-private.invalid/v1/vault-rpc-token';
++const issuer = 'https://isolated.example', audience = 'testing-only', kid = 'fixture-issuer';
++const principal = '12345678-aaaa-4aaa-8aaa-123456789abc';
++const generate = extractable => crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},extractable,['sign','verify']);
++
++test('private signer and broker authenticate one short-lived scoped credential', async () => {
++ const pair=await generate(true);
++ const common={
++  AUTOTAX_VAULT_RPC_ISSUER:issuer,AUTOTAX_VAULT_RPC_AUDIENCE:audience,
++  AUTOTAX_VAULT_RPC_KID:kid,AUTOTAX_VAULT_RPC_PRINCIPAL:principal,
++ };
++ const tokenEnv={...common,AUTOTAX_VAULT_OIDC_PRIVATE_KEY:b64(await crypto.subtle.exportKey('pkcs8',pair.privateKey))};
++ let requests=0;
++ const env={...common,AUTOTAX_VAULT_RPC_PUBLIC_KEY:b64(await crypto.subtle.exportKey('spki',pair.publicKey)),
++  AUTOTAX_VAULT_RPC_IDENTITY:{fetch:request=>{requests++;return identityWorker.fetch(request,tokenEnv);}}};
++ const current=createScopedRpcClient(env);
++ const [first,second]=await Promise.all([current(),current()]);
++ assert.equal(first,second);
++ assert.equal(requests,1);
++ assert.equal((await identityWorker.fetch(new Request('https://example.com', {method:'POST'}),tokenEnv)).status,404);
++ for(const change of [
++  {AUTOTAX_VAULT_RPC_ISSUER:'https://other.example'},
++  {AUTOTAX_VAULT_RPC_AUDIENCE:'other-audience'},
++  {AUTOTAX_VAULT_RPC_KID:'other-kid'},
++  {AUTOTAX_VAULT_RPC_PRINCIPAL:'33334444-cccc-4ccc-8ccc-123456789abc'},
++ ]){
++  await assert.rejects(createScopedRpcClient({...env,...change}));
++ }
++ const badPair=await generate(false);
++ const expired=await createScopedRpcTokenSigner({issuer,audience,principal,kid,privateKey:badPair.privateKey,
++  now:()=>Date.now()-306000}).mint();
++ const signedByWrongKey=await createScopedRpcTokenSigner({issuer,audience,principal,kid,privateKey:badPair.privateKey}).mint();
++ for(const token of [expired,signedByWrongKey, first.slice(0,-8)+'AAAAAAAA']){
++  await assert.rejects(createScopedRpcClient({...env,AUTOTAX_VAULT_RPC_IDENTITY:{fetch:async()=>{
++   return Response.json({token});
++  }}}));
++ }
++ assert.equal((await identityWorker.fetch(new Request(url,{method:'GET'}),tokenEnv)).status,404);
++});
+diff --git a/cloudflare/vault-key-service/test/webauthn.test.mjs b/cloudflare/vault-key-service/test/webauthn.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0bfe98c45ff765ffbab3ab5598cafb370c11910
+--- /dev/null
++++ b/cloudflare/vault-key-service/test/webauthn.test.mjs
+@@ -0,0 +1,147 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { verifyAuthenticationResponse } from '@simplewebauthn/server';
++import { createWebAuthnVerifier } from '../issuer/webauthn-verifier-contract.mjs';
++import { createTrustedGrantIssuer } from '../issuer/trusted-grant-issuer.mjs';
++import { createDeviceVerifier } from '../../../supabase/functions/autotax-vault-broker-v1/device.mjs';
++
++const origin='https://fixture.example',rpId='fixture.example',owner='11111111-1111-4111-8111-111111111111';
++const session='22222222-2222-4222-8222-222222222222',epoch=9;
++const challenge='34343434-3434-4343-8343-343434343434',keyHash='a'.repeat(64),issuer='fixture-device-issuer';
++const enc=new TextEncoder(), b64u=value=>Buffer.from(value).toString('base64url');
++const generate=extractable=>crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},extractable,['sign','verify']);
++const verify=createWebAuthnVerifier(verifyAuthenticationResponse);
++const b64=value=>Buffer.from(value).toString('base64');
++const sha=async value=>new Uint8Array(await crypto.subtle.digest('SHA-256',value));
++function der(signature){
++ const integer=raw=>{
++  let value=Buffer.from(raw);
++  while(value.length>1&&value[0]===0&&!((value[1]??0)&0x80))value=value.subarray(1);
++  if(value[0]&0x80)value=Buffer.concat([Buffer.of(0),value]);
++  return Buffer.concat([Buffer.of(2,value.length),value]);
++ };
++ const integers=Buffer.concat([integer(signature.subarray(0,32)),integer(signature.subarray(32))]);
++ return Buffer.concat([Buffer.of(0x30,integers.length),integers]);
++}
++async function fixture(){
++ const pair=await generate(true);
++ const jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);
++ const key=Uint8Array.from(Buffer.concat([Buffer.from([0xa5,0x01,0x02,0x03,0x26,0x20,0x01,0x21,0x58,0x20]),
++  Buffer.from(jwk.x,'base64url'),Buffer.from([0x22,0x58,0x20]),Buffer.from(jwk.y,'base64url')]));
++ const id=b64u(crypto.getRandomValues(new Uint8Array(16)));
++ const credential={id,owner,active:true,enrollmentTrust:'independently-approved',deviceType:'singleDevice',backedUp:false,
++  revision:1,counter:0,cosePublicKey:key,userHandle:b64u(enc.encode(owner))};
++ async function assertion(expected,{client={},rp=rpId,flags=5,counter=1,handle=credential.userHandle}={}){
++  const clientData=enc.encode(JSON.stringify({type:'webauthn.get',challenge:expected,origin,crossOrigin:false,...client}));
++  const auth=new Uint8Array(37);auth.set(await sha(enc.encode(rp)));auth[32]=flags;new DataView(auth.buffer).setUint32(33,counter);
++  const signed=Buffer.concat([auth,await sha(clientData)]);
++  const signature=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,signed));
++  return {id,rawId:id,type:'public-key',clientExtensionResults:{},
++   response:{clientDataJSON:b64u(clientData),authenticatorData:b64u(auth),signature:b64u(der(signature)),userHandle:handle}};
++ }
++ return {credential,assertion};
++}
++
++test('pinned SimpleWebAuthn verifies actual ES256 assertion and identity, origin, RP, UV and counter negatives',async()=>{
++ const f=await fixture(),expected=b64u(crypto.getRandomValues(new Uint8Array(32)));
++ const result=async response=>verify({response,credential:f.credential,expectedChallenge:expected,expectedOrigin:origin,expectedRPID:rpId});
++ assert.equal((await result(await f.assertion(expected))).verified,true);
++ for(const scenario of [
++  {client:{origin:'https://other.example'}},{client:{challenge:'wrong-challenge'}},{client:{crossOrigin:true}},
++  {client:{topOrigin:origin}},{rp:'other.example'},{flags:1},{handle:b64u(enc.encode('wrong owner'))},
++ ]){
++  assert.equal((await result(await f.assertion(expected,scenario))).verified,false,JSON.stringify(scenario));
++ }
++ const bad=await f.assertion(expected);
++ const signature=Buffer.from(bad.response.signature,'base64url');
++ signature[signature.length-1]^=1;
++ bad.response.signature=b64u(signature);
++ assert.equal((await result(bad)).verified,false);
++ f.credential.counter=1;
++ assert.equal((await result(await f.assertion(expected))).verified,false);
++});
++
++test('exact issuer signs only after verified assertion and atomic mock consumption',async()=>{
++ const f=await fixture(), signing=await generate(false);
++ const b={challenge,owner,session,epoch,purpose:'recover',publicKeyHash:keyHash};
++ const pending={...b,expiresAt:Date.now()+90000};
++ const tickets=new Map();
++ let identity={active:true,aal:'aal2',owner,session,epoch,forcedPasswordChange:false};
++ const server=createTrustedGrantIssuer({issuer,origin,rpId,signingKey:signing.privateKey,
++  authenticate:async()=>identity,verifyAssertion:verify,store:{
++   pendingBinding:async()=>pending,trustedCredentials:async()=>[f.credential],credential:async()=>f.credential,
++   issue:async record=>{tickets.set(record.ticket,record);return true;},
++   read:async ticket=>tickets.get(ticket),
++   consumeAuthorized:async ({ticket,previousCounter,newCounter})=>{
++    if(!tickets.has(ticket)||f.credential.counter!==previousCounter)return false;
++    tickets.delete(ticket);f.credential.counter=newCounter;return true;
++   },
++  },
++ });
++ const verifyGrant=createDeviceVerifier({issuer,publicKey:b64(await crypto.subtle.exportKey('spki',signing.publicKey))});
++ const {ticket,publicKey}=await server.begin('fixture',b);
++ const response=await f.assertion(publicKey.challenge);
++ const combined=await Promise.allSettled([server.complete('fixture',{ticket,response}),server.complete('fixture',{ticket,response})]);
++ assert.equal(combined.filter(entry=>entry.status==='fulfilled').length,1);
++ const grant=combined.find(entry=>entry.status==='fulfilled').value;
++ assert.equal(await verifyGrant(grant,b),true);
++ assert.equal(await verifyGrant(grant,{...b,epoch:epoch+1}),false);
++ const next=await server.begin('fixture',b);
++ identity={...identity,session:'different'};
++ await assert.rejects(()=>server.complete('fixture',{ticket:next.ticket,response}));
++});
++
++test('first-party issuer route verifies signed challenge and protects live session before grant',async()=>{
++ const {deviceGrant}=await import('../issuer/device-route.mjs');
++ const f=await fixture(),signing=await generate(true);
++ const binding={challenge,owner,session,epoch,purpose:'recover',publicKeyHash:keyHash};
++ const tickets=new Map(),rpc=[];
++ let live=true, credentialReads=0;
++ const env={AUTOTAX_VAULT_DEVICE_ISSUER:issuer,
++  AUTOTAX_VAULT_GRANT_SIGNING_KEY:b64(await crypto.subtle.exportKey('pkcs8',signing.privateKey)),
++  AUTOTAX_VAULT_CEREMONY_STORE:{async fetch(request){
++   const op=new URL(request.url).pathname.split('/').at(-1), {args:[arg]}=await request.json();
++   if(op==='pendingBinding')return Response.json({...binding,expiresAt:Date.now()+90000});
++   if(op==='trustedCredentials')return Response.json([f.credential]);
++   if(op==='credential'){credentialReads++;return Response.json({...f.credential,cosePublicKey:b64u(f.credential.cosePublicKey)});}
++   if(op==='issue'){tickets.set(arg.ticket,arg);return Response.json(true);}
++   if(op==='read')return Response.json(tickets.get(arg)||null);
++   if(op==='consumeAuthorized'){
++    if(!live||!tickets.delete(arg.ticket)||f.credential.counter!==arg.previousCounter)return Response.json(false);
++    f.credential.counter=arg.newCounter;return Response.json(true);
++   }
++   throw Error('Unexpected ceremony store operation');
++  }},
++ };
++ const token=(aal='aal2')=>'fixture.'+b64u(enc.encode(JSON.stringify({
++  sub:owner,session_id:session,aal,exp:Math.floor(Date.now()/1000)+600,
++ })))+'.fixture';
++ const runtime={
++  origin,authenticate:async()=>({id:owner}),
++  async db(op,sub,sid,version){
++   assert.deepEqual([op,sub,sid,version],['check',owner,session,epoch]);
++   rpc.push(op);
++   if(!live)throw Error('session ended');
++  },
++ };
++ const request=(body,site=origin,aal='aal2',fetchSite='same-origin')=>deviceGrant(new Request(origin+'/api/autotax-vault-device-proof-v1',{
++  method:'POST',headers:{Origin:site,Authorization:'Bearer '+token(aal),'Sec-Fetch-Site':fetchSite},body:JSON.stringify(body),
++ }),env,runtime);
++ const start={action:'begin',binding};
++ assert.equal((await request(start,'https://wrong.example')).status,403);
++ assert.equal((await request(start,origin,'aal1')).status,403);
++ assert.equal((await request(start,origin,'aal2','cross-site')).status,403);
++ assert.equal(rpc.length,0);
++ const ready=await request(start);
++ assert.equal(ready.status,200);
++ const enrollment=await ready.json();
++ const proof=await request({action:'complete',ticket:enrollment.ticket,response:await f.assertion(enrollment.publicKey.challenge)});
++ assert.equal(proof.status,200);
++ const verifyGrant=createDeviceVerifier({issuer,publicKey:b64(await crypto.subtle.exportKey('spki',signing.publicKey))});
++ assert.equal(await verifyGrant((await proof.json()).grant,binding),true);
++ assert.equal(credentialReads,1);
++ assert.equal((await request({action:'complete',ticket:enrollment.ticket,response:{}})).status,403);
++ const stale=await (await request(start)).json();
++ live=false;
++ assert.equal((await request({action:'complete',ticket:stale.ticket,response:await f.assertion(stale.publicKey.challenge,{counter:2})})).status,403);
++});
+diff --git a/cloudflare/vault-key-service/worker.mjs b/cloudflare/vault-key-service/worker.mjs
+index ee1d76d28c60bb042508c4abbd24a59147905e66..db037fc82c542b2e85d6516c9647119f7c9d2f48 100644
+--- a/cloudflare/vault-key-service/worker.mjs
++++ b/cloudflare/vault-key-service/worker.mjs
+@@ -1,8 +1,10 @@
+-import { claims, createBroker } from '../../supabase/functions/autotax-vault-broker-v1/broker.mjs';
++import { createBroker } from '../../supabase/functions/autotax-vault-broker-v1/broker.mjs';
+ import { createDeviceVerifier } from '../../supabase/functions/autotax-vault-broker-v1/device.mjs';
+ import { createWorkerKek } from './kek.mjs';
++import { createScopedRpcClient } from './issuer/scoped-rpc-client.mjs';
+ 
+ export const brokerPath = '/api/autotax-vault-broker-v1';
++export const issuerPath = '/api/autotax-vault-device-proof-v1';
+ const extension = 'chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij';
+ const targets = {
+   staging: 'https://vzunqerkttcctnxzmfot.supabase.co',
+@@ -23,10 +25,7 @@ export function createHandler(env, request = fetch) {
+   if (!base || base !== env.AUTOTAX_VAULT_SUPABASE_URL || web.origin !== env.AUTOTAX_VAULT_WEB_ORIGIN ||
+       web.protocol !== 'https:' || (environment === 'production') !== (web.origin === 'https://tracuuhoadon.top') ||
+       !env.SUPABASE_PUBLISHABLE_KEY) throw Error('Invalid vault broker configuration');
+-  const token = env.AUTOTAX_VAULT_RPC_TOKEN;
+-  const rpcClaims = claims(token);
+-  if (rpcClaims?.role !== 'autotax_vault_broker' || !Number.isFinite(rpcClaims.exp) ||
+-      rpcClaims.exp <= Date.now()/1000) throw Error('Invalid scoped broker credential');
++  const scopedToken=createScopedRpcClient(env);
+   const kms = createWorkerKek({ environment, active: env.AUTOTAX_VAULT_KEK_ACTIVE, secret: env.AUTOTAX_VAULT_KEKS });
+   const verifyDevice = createDeviceVerifier({
+     issuer: env.AUTOTAX_VAULT_DEVICE_ISSUER, publicKey: env.AUTOTAX_VAULT_DEVICE_PUBLIC_KEY,
+@@ -48,27 +47,35 @@ export function createHandler(env, request = fetch) {
+       status: allowed ? response.status : 503, publicCode: allowed ? data.message : 'MST_RECOVERY_UNAVAILABLE',
+     });
+   }
++  async function authenticate(bearer) {
++    const response = await authorizedFetch('/auth/v1/user', bearer);
++    if (response.status === 401 || response.status === 403) return null;
++    if (!response.ok) throw Error('Vault authentication unavailable');
++    return response.json();
++  }
++  const db=async (op, owner, session, epoch, data) => rpc('autotax_vault_broker_v1', await scopedToken(), {
++    p_op: op, p_owner: owner, p_session: session, p_epoch: epoch, p_data: data,
++  });
+   const broker = createBroker({
+-    origins: [web.origin, extension],
+-    async authenticate(bearer) {
+-      const response = await authorizedFetch('/auth/v1/user', bearer);
+-      if (response.status === 401 || response.status === 403) return null;
+-      if (!response.ok) throw Error('Vault authentication unavailable');
+-      return response.json();
+-    },
++    origins: [web.origin, extension], authenticate, db,
+     snapshot: bearer => rpc('autotax_vault_snapshot_v2', bearer, {}),
+-    db: (op, owner, session, epoch, data) => rpc('autotax_vault_broker_v1', token, {
+-      p_op: op, p_owner: owner, p_session: session, p_epoch: epoch, p_data: data,
+-    }),
+     kms, verifyDevice,
+   });
+-  return input => broker(input);
++  return async input=>{
++    const path=new URL(input.url).pathname;
++    if(path===brokerPath)return broker(input);
++    if(path===issuerPath&&env.AUTOTAX_VAULT_CEREMONY_STORE){
++      const {deviceGrant}=await import('./issuer/device-route.mjs');
++      return deviceGrant(input,env,{origin:web.origin,authenticate,db});
++    }
++    return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
++  };
+ }
+ 
+ export default {
+   async fetch(request, env) {
+     const url = new URL(request.url);
+-    if (url.pathname !== brokerPath || url.search) {
++    if (![brokerPath,issuerPath].includes(url.pathname) || url.search) {
+       return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+     }
+     try {
+diff --git a/docs/_headers b/docs/_headers
+index 3dad1ebc1726c2d966f20183e8f17a21ce750bfc..947e7be3f6313fbe09a082ce6ce632a8ceed79cf 100644
+--- a/docs/_headers
++++ b/docs/_headers
+@@ -91,3 +91,9 @@
+ 
+ /web/tax-html-render.mjs
+   Cache-Control: no-store, max-age=0, must-revalidate
++
++/vault-device-proof-web-v1.mjs
++  Cache-Control: no-store, max-age=0, must-revalidate
++
++/vault-device-proof-adapter-v1.mjs
++  Cache-Control: no-store, max-age=0, must-revalidate
+diff --git a/docs/index.html b/docs/index.html
+index 339ddd4abe01da6c7fcf89b5f2058ff376da83e3..974692136c82c87efaca928fa59b2dc4c5599868 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -228,12 +228,12 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
+ <link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
+ <link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261128-qa11-settings">
+ <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261203-settings-ui1">
+-<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261203-sidebar1">
++<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261205-team3-cloud1">
+ <script defer src="/brand-browser-v13.js?v=20261128-restore-theme"></script>
+ <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
+ <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
+ <link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3">
+-<link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261125-r120a">
++<link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261205-team3-cloud1">
+ <meta name="autotax-ui-build" content="20261121-ux132">
+ 
+ <!-- AutoTax R25: route-wide browser interaction guard and responsive type. -->
+@@ -276,7 +276,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+  <button type="button" id="atSidebarTrigger" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
+ <main class="wrap">
+ <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
+- <div class="at-side-head"><div class="at-side-identity"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div></div><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-controls="atSidebar" aria-label="Mở hoặc thu gọn thanh bên" title="Mở hoặc thu gọn thanh bên"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v14.png?v=20261123-avatar-r28" width="28" height="28" alt=""></button></div>
++ <div class="at-side-head"><div class="at-side-identity"><button type="button" class="at-side-brand-link" aria-label="AutoTax - Về trang làm việc"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></button><div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div></div><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-controls="atSidebar" aria-label="Mở hoặc thu gọn thanh bên" title="Mở hoặc thu gọn thanh bên"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v14.png?v=20261123-avatar-r28" width="28" height="28" alt=""></button></div>
+  <div id="modeSection" class="at-side-usage" hidden><label for="usageMode" class="at-side-usage-label">Chế độ sử dụng</label><select id="usageMode" disabled aria-label="Chế độ sử dụng"><option value="mst">Chỉ sử dụng MST</option><option value="invoice">Chỉ sử dụng số tờ</option></select></div>
+ 
+  <nav class="at-side-nav" aria-label="Điều hướng công việc">
+@@ -772,22 +772,22 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
+ <script src="./web/download-folder.js?v=1230release"></script>
+ <script src="./web/pdf-name-v121.js?v=20261204-p1p2-final1"></script>
+-<script src="./web/pdf-stack-v1.js?v=20261204-p1p2-final1"></script>
++<script src="./web/pdf-stack-v1.js?v=20261205-team3-cloud1"></script>
+ <script src="./web/lazy-modules-v130.js?v=20261204-p1p2-final1"></script>
+-<script src="./mst-vault-v2.js?v=20261204-p1p2-final1"></script>
+-<script src="./mst-sync.js?v=20261204-p1p2-final1"></script>
++<script src="./mst-vault-v2.js?v=20261205-team3-cloud1"></script>
++<script src="./mst-sync.js?v=20261205-team3-cloud1"></script>
+ 
+ <script src="./web/vault.js?v=20261126-r130"></script>
+ 
+ 
+-<script src="./web/invoice-cache-v120.js?v=20261128-qa13-enrich"></script>
++<script src="./web/invoice-cache-v120.js?v=20261205-team3-cloud1"></script>
+ <script src="./member-cache-reset-v122.js?v=1127cache"></script>
+ <script src="/profile-credential.js?v=20261204-p1p2-final1"></script>
+ <script src="/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1"></script>
+ <script src="/web/query-controls-v1.js?v=20261204-p1p2-final1"></script>
+ <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
+ <script src="./web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+-<script src="./web/web.js?v=20261204-p1p2-final1"></script>
++<script src="./web/web.js?v=20261205-team3-cloud1"></script>
+ 
+ <script src="/web/invoice-ledger-v1.js?v=20261129-excel46"></script>
+ <script src="./web/web-results.js?v=20261128-qa13-enrich"></script>
+@@ -803,7 +803,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
+ </dialog>
+ <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
+-<script src="./web/premium-shell-v2.js?v=20261204-p1p2-final1"></script>
++<script src="./web/premium-shell-v2.js?v=20261205-team3-cloud1"></script>
+ <script src="./web/pricing-native-v12.js?v=20261203-sidebar1"></script>
+ 
+ 
+diff --git a/docs/lite/index.html b/docs/lite/index.html
+index fcdd5f08db0cec7182c57f0456372c1d6eac6491..9192e762d825e3d286d68e6410cdb8ac286e0b62 100644
+--- a/docs/lite/index.html
++++ b/docs/lite/index.html
+@@ -64,8 +64,8 @@
+ <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
+ <link rel="preload" href="../web/hddt-api.js?v=20261204-p1p2-final1" as="script">
+ <link rel="preload" href="../web/vault.js?v=20261126-r130" as="script">
+-<link rel="preload" href="../web/invoice-cache-v120.js?v=20261128-qa13-enrich" as="script">
+-<link rel="preload" href="../web/web.js?v=20261204-p1p2-final1" as="script">
++<link rel="preload" href="../web/invoice-cache-v120.js?v=20261205-team3-cloud1" as="script">
++<link rel="preload" href="../web/web.js?v=20261205-team3-cloud1" as="script">
+ <link rel="preload" href="../lite/lite.js?v=20261127-range-choose" as="script">
+ <link rel="stylesheet" href="../web/web.css?v=20261130-mst-ui1">
+ <link rel="preconnect" href="https://img.vietqr.io">
+@@ -298,12 +298,12 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
+ <link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
+ <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261128-qa11-settings">
+ <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261203-settings-ui1">
+-<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261203-sidebar1">
++<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261205-team3-cloud1">
+ <script defer src="/brand-browser-v13.js?v=20261128-restore-theme"></script>
+ <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
+ <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
+ <link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3">
+-<link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261125-r120a">
++<link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261205-team3-cloud1">
+ <meta name="autotax-ui-build" content="20261121-ux132">
+ 
+ <!-- AutoTax R25: route-wide browser interaction guard and responsive type. -->
+@@ -360,7 +360,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+  <button type="button" id="atSidebarTrigger" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
+ <main class="wrap">
+ <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
+- <div class="at-side-head"><div class="at-side-identity"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div></div><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-controls="atSidebar" aria-label="Mở hoặc thu gọn thanh bên" title="Mở hoặc thu gọn thanh bên"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v14.png?v=20261123-avatar-r28" width="28" height="28" alt=""></button></div>
++ <div class="at-side-head"><div class="at-side-identity"><button type="button" class="at-side-brand-link" aria-label="AutoTax - Về trang làm việc"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></button><div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div></div><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-controls="atSidebar" aria-label="Mở hoặc thu gọn thanh bên" title="Mở hoặc thu gọn thanh bên"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v14.png?v=20261123-avatar-r28" width="28" height="28" alt=""></button></div>
+  <div id="modeSection" class="at-side-usage" hidden><label for="usageMode" class="at-side-usage-label">Chế độ sử dụng</label><select id="usageMode" disabled aria-label="Chế độ sử dụng"><option value="mst">Chỉ sử dụng MST</option><option value="invoice">Chỉ sử dụng số tờ</option></select></div>
+ 
+  <nav class="at-side-nav" aria-label="Điều hướng công việc">
+@@ -790,19 +790,19 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ 
+ <script src="../web/tendoo-import.js?v=20261124-local-r75"></script>
+ <script src="../web/stock-cache.js?v=20261124-local-r75"></script>
+-<script src="../mst-vault-v2.js?v=20261204-p1p2-final1"></script>
+-<script src="../mst-sync.js?v=20261204-p1p2-final1"></script>
++<script src="../mst-vault-v2.js?v=20261205-team3-cloud1"></script>
++<script src="../mst-sync.js?v=20261205-team3-cloud1"></script>
+ 
+ <script src="../web/vault.js?v=20261126-r130"></script>
+-<script src="../web/invoice-cache-v120.js?v=20261128-qa13-enrich"></script>
++<script src="../web/invoice-cache-v120.js?v=20261205-team3-cloud1"></script>
+ <script src="../member-cache-reset-v122.js?v=1127cache"></script>
+ <script src="/profile-credential.js?v=20261204-p1p2-final1"></script>
+ <script src="/web/query-controls-v1.js?v=20261204-p1p2-final1"></script>
+ <script src="../web/pdf-name-v121.js?v=20261204-p1p2-final1"></script>
+-<script src="../web/pdf-stack-v1.js?v=20261204-p1p2-final1"></script>
++<script src="../web/pdf-stack-v1.js?v=20261205-team3-cloud1"></script>
+ <script src="../web/lazy-modules-v130.js?v=20261204-p1p2-final1"></script>
+ <script src="../web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+-<script src="../web/web.js?v=20261204-p1p2-final1"></script>
++<script src="../web/web.js?v=20261205-team3-cloud1"></script>
+ 
+ <script src="../web/web-results.js?v=20261128-qa13-enrich"></script>
+ <script src="../dialog-lock-v122.js?v=20261128-r138c"></script>
+@@ -816,7 +816,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ </dialog>
+ <script src="/site-footer-v124.js?v=20261121-ux23"></script>
+ <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
+-<script src="/web/premium-shell-v2.js?v=20261204-p1p2-final1"></script>
++<script src="/web/premium-shell-v2.js?v=20261205-team3-cloud1"></script>
+ <script src="/web/pricing-native-v12.js?v=20261203-sidebar1"></script>
+ 
+ 
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index 0aa7bbdee77bf822a03e16e0d031561938f545cb..e7395f50b295cfccfe7c1e444a2ec99fdcff0cb0 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -1,8 +1,8 @@
+ /* AutoTax Lite PWA static accelerator v1.2.4.
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+-const STATIC_CACHE='autotax-lite-static-v309-20261204-p1p2-final1';
+-const STATIC_ASSETS=['/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261204-p1p2-final1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261204-p1p2-final1','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261204-p1p2-final1','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261204-p1p2-final1','/web/pdf-stack-v1.js?v=20261204-p1p2-final1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
++const STATIC_CACHE='autotax-lite-static-v310-20261205-team3-cloud1';
++const STATIC_ASSETS=['/vault-device-proof-web-v1.mjs','/vault-device-proof-adapter-v1.mjs','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261204-p1p2-final1','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261204-p1p2-final1','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261205-team3-cloud1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
+  '/auth-start-v19.js?v=20261203-login-settings2',
+@@ -18,13 +18,14 @@ const STATIC_ASSETS=['/web/issuer-reference-provider-registry.js?v=20261118stand
+ 
+ 
+  '/web/hddt-api.js?v=20261204-p1p2-final1',
+- '/mst-vault-v2.js?v=20261204-p1p2-final1','/mst-sync.js?v=20261204-p1p2-final1',
++ '/mst-vault-v2.js?v=20261205-team3-cloud1','/mst-sync.js?v=20261205-team3-cloud1',
+ 
+  '/web/vault.js?v=20261126-r130',
+- '/web/invoice-cache-v120.js?v=20261128-qa13-enrich',
++ '/web/invoice-cache-v120.js?v=20261205-team3-cloud1',
+  '/web/query-controls-v1.js?v=20261204-p1p2-final1',
+  '/ui-v15.css?v=20261124-inbox-r95',
+  '/mobile-rules-v126.js?v=20261203-auth-simple6',
++ '/web/mobile-fit-v20.css?v=20261205-team3-cloud1',
+  '/web/theme-unified-v12.css?v=20261203-settings-ui1',
+  '/theme-browser-v13.js?v=20261124-inbox-r95',
+  '/brand-browser-v13.js?v=20261128-restore-theme',
+@@ -33,9 +34,9 @@ const STATIC_ASSETS=['/web/issuer-reference-provider-registry.js?v=20261118stand
+  '/assets/autotax-favicon-browser-light-v14.png',
+  '/assets/autotax-favicon-browser-dark-v14.png',
+  '/web/pricing-native-v12.js?v=20261203-sidebar1',
+- '/web/premium-shell-v2.js?v=20261204-p1p2-final1',
++ '/web/premium-shell-v2.js?v=20261205-team3-cloud1',
+  '/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle',
+- '/web/sidebar-pricing-v14.css?v=20261203-sidebar1',
++ '/web/sidebar-pricing-v14.css?v=20261205-team3-cloud1',
+  
+  '/web/web-results.js?v=20261128-qa13-enrich',
+  
+diff --git a/docs/login/index.html b/docs/login/index.html
+index 211b7913f41eb2768c97722614a2de2883e37955..2c66c0a466c45b16cc890edd10b4ee148e0dbea4 100644
+--- a/docs/login/index.html
++++ b/docs/login/index.html
+@@ -140,8 +140,8 @@
+ <script src="/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1"></script>
+ <script src="/account-flow.js?v=20261107pass8"></script>
+ <script src="/auth-extension-bridge.js?v=20261203-vault-fence1"></script>
+-<script src="/mst-vault-v2.js?v=20261204-p1p2-final1"></script>
+-<script src="/mst-sync.js?v=20261204-p1p2-final1"></script>
++<script src="/mst-vault-v2.js?v=20261205-team3-cloud1"></script>
++<script src="/mst-sync.js?v=20261205-team3-cloud1"></script>
+  <script src="/signin/signin-auth-v1.js?v=20261204-p1p2-final1"></script>
+ <script src="/password-toggle.js?v=20261128-r138"></script>
+ </body>
+diff --git a/docs/mst-sync.js b/docs/mst-sync.js
+index f04eb68ba99ff6fc4bf75eecc959512f7c2ac48f..07599a82b9cfccdd498a448d650232fdc9f0a439 100644
+--- a/docs/mst-sync.js
++++ b/docs/mst-sync.js
+@@ -323,7 +323,9 @@
+   if(!r.ok)throw new Error(data?.code||'MST_RECOVERY_UNAVAILABLE');
+   return data;
+  }
+- const deviceProof=globalThis.AutoTaxVaultDeviceProof;
++ const deviceProof=globalThis.AutoTaxVaultDeviceProof||
++  (window===window.top&&document.querySelector('meta[name="autotax-vault-device-proof"][content="webauthn-v1"]')?
++   async (binding,authority)=>(await import('./vault-device-proof-web-v1.mjs')).proveVaultDevice(binding,authority):undefined);
+  const v2=globalThis.AutoTaxMstVaultV2?.create({
+   context,derive,crypt,uncrypt,keyOp,broker:vaultBroker,deviceProof,generation:()=>window.AutoTaxFreshLogin?.generation?.(),
+   rpc:async(ctx,name,params)=>{
+diff --git a/docs/mst-vault-v2.js b/docs/mst-vault-v2.js
+index 1eeadbffbf39d4b5fcfac0a157d132f3d94800f5..85d502726baca566cdcc25b8c6cc6521d7d0ebb3 100644
+--- a/docs/mst-vault-v2.js
++++ b/docs/mst-vault-v2.js
+@@ -79,8 +79,13 @@
+    const options={name:'RSA-OAEP',label:encoder.encode(issued.id)};
+    const nonce=new Uint8Array(await crypto.subtle.decrypt(options,device.privateKey,unb64(issued.challenge)));
+    try{
++    const auth=tokenClaims(ctx.token);
+     const proof=await deviceProof({challenge:issued.id,owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),
+-     epoch:s.epoch,purpose,publicKey});
++     epoch:s.epoch,purpose,publicKey},async()=>{
++      await current(ctx,e);
++      return {owner:ctx.userId,session:sessionId(ctx.userId,ctx.token),epoch:s.epoch,
++       aal:auth?.aal,generation:e,token:ctx.token};
++     });
+     if(typeof proof!=='string'||!proof)throw locked();
+     await current(ctx,e);
+     const result=await broker(ctx,{action:'complete',epoch:s.epoch,id:issued.id,nonce:b64(nonce),
+diff --git a/docs/signin/index.html b/docs/signin/index.html
+index 1c27a2e54c3901c22d32bbbf7ee16a4cbd5325d4..810dd23e0f0c79c00874dbc4b8b586c85b949528 100644
+--- a/docs/signin/index.html
++++ b/docs/signin/index.html
+@@ -9,8 +9,8 @@
+ <script defer src="/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1"></script>
+ <script defer src="/account-flow.js?v=20261125-r125"></script>
+ <script defer src="/auth-extension-bridge.js?v=20261203-vault-fence1"></script>
+-<script defer src="/mst-vault-v2.js?v=20261204-p1p2-final1"></script>
+-<script defer src="/mst-sync.js?v=20261204-p1p2-final1"></script>
++<script defer src="/mst-vault-v2.js?v=20261205-team3-cloud1"></script>
++<script defer src="/mst-sync.js?v=20261205-team3-cloud1"></script>
+ <script defer src="/signin/signin-auth-v1.js?v=20261204-p1p2-final1"></script>
+   <meta name="theme-color" content="#f3f5f7">
+   <script>try{const t=localStorage.getItem("autotax-theme-choice");if(t==="dark"||t==="light"){document.documentElement.dataset.atTheme=t;document.documentElement.dataset.atUiTheme=t;document.documentElement.style.colorScheme=t}}catch{}</script>
+diff --git a/docs/sw.js b/docs/sw.js
+index 26b2672fff09f8e6c0930e34daae29b2d7c883f8..f8bd05792d8f940b241fb5ae60277574c5f035ae 100644
+--- a/docs/sw.js
++++ b/docs/sw.js
+@@ -1,5 +1,5 @@
+-const CACHE='autotax-root-static-v317-20261204-p1p2-final1';
+-const STATIC=['/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261204-p1p2-final1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/zip.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261203-auth-simple6','/web/interactive-hover-v1.css?v=20261129-date-label','/mst-vault-v2.js?v=20261204-p1p2-final1','/mst-sync.js?v=20261204-p1p2-final1','/web/hddt-api.js?v=20261204-p1p2-final1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261128-sidebar-packages','/web/query-controls-v1.css?v=20261204-p1p2-final1','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261204-p1p2-final1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/query-controls-v1.js?v=20261204-p1p2-final1','/web/pdf-stack-v1.js?v=20261204-p1p2-final1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261203-settings-ui1','/web/invoice-cache-v120.js?v=20261128-qa13-enrich','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261203-login-settings2','/signin/signin-auth-v1.js?v=20261204-p1p2-final1','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261124-inbox-r95','/ui-v15.css?v=20261124-inbox-r95','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261204-p1p2-final1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261203-sidebar1','/web/sidebar-pricing-v14.css?v=20261203-sidebar1','/web/mobile-fit-v20.css?v=20261125-r120a','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
++const CACHE='autotax-root-static-v318-20261205-team3-cloud1';
++const STATIC=['/vault-device-proof-web-v1.mjs','/vault-device-proof-adapter-v1.mjs','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/zip.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261203-auth-simple6','/web/interactive-hover-v1.css?v=20261129-date-label','/mst-vault-v2.js?v=20261205-team3-cloud1','/mst-sync.js?v=20261205-team3-cloud1','/web/hddt-api.js?v=20261204-p1p2-final1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261128-sidebar-packages','/web/query-controls-v1.css?v=20261204-p1p2-final1','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261205-team3-cloud1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/query-controls-v1.js?v=20261204-p1p2-final1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261203-settings-ui1','/web/invoice-cache-v120.js?v=20261205-team3-cloud1','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261203-login-settings2','/signin/signin-auth-v1.js?v=20261204-p1p2-final1','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261124-inbox-r95','/ui-v15.css?v=20261124-inbox-r95','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261205-team3-cloud1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261203-sidebar1','/web/sidebar-pricing-v14.css?v=20261205-team3-cloud1','/web/mobile-fit-v20.css?v=20261205-team3-cloud1','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
+ self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(STATIC.map(u=>c.add(u)))))});
+ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('autotax-root-static-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+ const offlinePage=()=>new Response('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoTax</title><body style="font:16px system-ui;padding:32px;background:#f5f7fa;color:#19232d"><h2>AutoTax</h2><p>Đang khôi phục kết nối. Dữ liệu trên thiết bị vẫn được giữ nguyên.</p><button onclick="location.reload()">Thử lại</button></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+diff --git a/docs/vault-device-proof-adapter-v1.mjs b/docs/vault-device-proof-adapter-v1.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e2c6e709465074b2995d77a3ec55b84b70dc33f0
+--- /dev/null
++++ b/docs/vault-device-proof-adapter-v1.mjs
+@@ -0,0 +1,48 @@
++// Standalone proposal for CW1. Does not establish device trust or issue grants.
++// The broker remains the authoritative verifier of the independently issued ES256 grant.
++const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++const locked=()=>Object.assign(new Error('MST_DEVICE_VERIFICATION_REQUIRED'),{code:'MST_DEVICE_VERIFICATION_REQUIRED'});
++export function createVaultDeviceProof({currentContext,requestTrustedGrant,timeoutMs=60000}={}) {
++  if(typeof currentContext!=='function'||typeof requestTrustedGrant!=='function'||
++    !Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000)throw locked();
++  return async function deviceProof(input) {
++    const {challenge,owner,session,epoch,purpose,publicKey}=input||{};
++    if(![challenge,owner,session].every(x=>typeof x==='string'&&uuid.test(x))||
++      !Number.isSafeInteger(epoch)||epoch<1||epoch>2147483647||
++      !['enroll','recover'].includes(purpose)||typeof publicKey!=='string'||
++      publicKey.length<300||publicKey.length>800||!/^[A-Za-z0-9+/]+={0,2}$/.test(publicKey))throw locked();
++    // Context must be supplied by CW1's existing authority, not parsed from caller claims.
++    // Generation must change on logout, owner switch or invalidation (including ABA).
++    const capture=await currentContext();
++    const matches=c=>c&&c.owner===owner&&c.session===session&&c.epoch===epoch&&
++      c.aal==='aal2'&&c.generation!=null;
++    if(!matches(capture))throw locked();
++    const generation=capture.generation;
++    let der;
++    try {
++      der=Uint8Array.from(atob(publicKey),c=>c.charCodeAt(0));
++      const key=await crypto.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
++      if(key.algorithm.modulusLength!==2048)throw locked();
++    }catch{throw locked();}
++    const publicKeyHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',der)),b=>b.toString(16).padStart(2,'0')).join('');
++    const check=async()=>{const c=await currentContext();if(!matches(c)||c.generation!==generation)throw locked();};
++    await check();
++    // Provider owns its independent challenge/verification and authenticated transport.
++    // No bearer, password, raw Vault key, or private key is passed by this adapter.
++    // Do not install this adapter until a genuine provider is approved and wired.
++    let proof,timer;
++    const controller=new AbortController();
++    try{
++      const deadline=new Promise((_,reject)=>{
++        timer=setTimeout(()=>{controller.abort();reject(locked());},timeoutMs);
++      });
++      const request=Promise.resolve().then(()=>requestTrustedGrant(
++        Object.freeze({challenge,owner,session,epoch,purpose,publicKeyHash}),controller.signal));
++      proof=await Promise.race([request,deadline]);
++    }catch{throw locked();}finally{clearTimeout(timer);}
++    await check();
++    if(typeof proof!=='string'||proof.length>4096||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(proof))throw locked();
++    // No local grant cache/retry. Server signature/nonce checks are mandatory.
++    return proof;
++  };
++}
+diff --git a/docs/vault-device-proof-web-v1.mjs b/docs/vault-device-proof-web-v1.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9ee52f898b5748df31e1af8113bd22125dae16a0
+--- /dev/null
++++ b/docs/vault-device-proof-web-v1.mjs
+@@ -0,0 +1,42 @@
++import { createVaultDeviceProof } from './vault-device-proof-adapter-v1.mjs';
++
++const denied=()=>Object.assign(Error('Cần xác minh thiết bị để mở kho MST.'),{code:'MST_DEVICE_VERIFICATION_REQUIRED'});
++
++export async function proveVaultDevice(binding,authority){
++ if(typeof authority!=='function'||window.self!==window.top||!window.isSecureContext||
++    typeof globalThis.PublicKeyCredential?.parseRequestOptionsFromJSON!=='function'||
++    typeof navigator.credentials?.get!=='function')throw denied();
++ const endpoint=new URL('/api/autotax-vault-device-proof-v1',location.origin);
++ const state=await authority();
++ if(!state?.token)throw denied();
++ async function request(body,signal){
++  const response=await fetch(endpoint,{
++   method:'POST',headers:{Authorization:'Bearer '+state.token,'Content-Type':'application/json'},
++   body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',
++   signal:AbortSignal.any([signal,AbortSignal.timeout(8000)]),
++  });
++  if(!response.ok)throw denied();
++  return response.json();
++ }
++ const prove=createVaultDeviceProof({
++  currentContext:async()=>{
++   const current=await authority();
++   if(current?.token!==state.token)throw denied();
++   return current;
++  },
++  async requestTrustedGrant(publicBinding,signal){
++   const enrollment=await request({action:'begin',binding:publicBinding},signal);
++   if(enrollment?.publicKey?.rpId!==location.hostname||enrollment.publicKey.userVerification!=='required'||
++      !Array.isArray(enrollment.publicKey.allowCredentials)||!enrollment.publicKey.allowCredentials.length)throw denied();
++   await authority();
++   const credential=await navigator.credentials.get({
++    publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(enrollment.publicKey),signal,
++   });
++   if(typeof credential?.toJSON!=='function')throw denied();
++   await authority();
++   const result=await request({action:'complete',ticket:enrollment.ticket,response:credential.toJSON()},signal);
++   return result?.grant;
++  },
++ });
++ return prove(binding);
++}
+diff --git a/docs/web/account-embedded.html b/docs/web/account-embedded.html
+index 69a77433c76f2cac4d5ca63256e191614c91c4d1..98abdc70edff4c61c999e74c186de90cd9e5a9f2 100644
+--- a/docs/web/account-embedded.html
++++ b/docs/web/account-embedded.html
+@@ -594,8 +594,8 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
+  }
+ })();
+ </script>
+-<script src="./mst-vault-v2.js?v=20261204-p1p2-final1"></script>
+-<script src="./mst-sync.js?v=20261204-p1p2-final1"></script>
++<script src="./mst-vault-v2.js?v=20261205-team3-cloud1"></script>
++<script src="./mst-sync.js?v=20261205-team3-cloud1"></script>
+ <script src="./profile-credential.js?v=20261204-p1p2-final1"></script>
+ 
+ <script src="./account-flow.js?v=20261125-r125"></script>
+diff --git a/docs/web/invoice-cache-v120.js b/docs/web/invoice-cache-v120.js
+index b36e9fa9c91ffe22ff40bd8fef0a36b88b7454eb..ca16c6bf80e9c24bb82c74a0268db8b88f333ceb 100644
+--- a/docs/web/invoice-cache-v120.js
++++ b/docs/web/invoice-cache-v120.js
+@@ -194,7 +194,7 @@ function scanEquivalentXml(store,scope,row,partialBuyer,consider,markAmbiguous){
+  }
+ }
+ const sameXml=(a,b)=>a.length===b.length&&a.every((byte,index)=>byte===b[index]);
+-async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
++async function lookupXml(scope,row,{matchLegacyIdentity=false,migrate=true}={}){
+  const unavailable={state:'unavailable'};
+  if(!validScope(scope)||!row)return unavailable;
+  const ownerMst=row.kind==='sold'?row.nbmst:row.kind==='purchase'?row.nmmst:'';
+@@ -247,7 +247,7 @@ async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
+  const record=found.record;
+  if(!record)return {state:'missing'};
+  if(record.key===key)remember(key,record);
+- else if(found.exactMatch&&!cloudVersion(record.detail))await put(scope,row,record.detail);
++ else if(migrate&&found.exactMatch&&!cloudVersion(record.detail))await put(scope,row,record.detail);
+  return {state:'found',detail:record.detail};
+ }
+ async function getXml(scope,row,options){return (await lookupXml(scope,row,options)).detail??null;}
+@@ -270,7 +270,7 @@ function preferCloudRecord(preferred,other){
+  if(!version)return alternate?other:null;
+  return alternate&&alternate.cloudSource===version.cloudSource&&alternate.cloudSeq>version.cloudSeq?other:preferred;
+ }
+-async function writeDetail(scope,row,detail,checkpoint,manualCurrent=null){
++async function writeDetail(scope,row,detail,checkpoint,manualCurrent=null,scopeCurrent=manualCurrent){
+  if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return null;
+  const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return null;
+  const durableXml=hasXml(detail),exactKey=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
+@@ -278,7 +278,7 @@ async function writeDetail(scope,row,detail,checkpoint,manualCurrent=null){
+  // Verified versions share one key so manifest and Tax list spellings can use one transaction fence.
+  const key=version&&canonical?canonical:exactKey;
+  let record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
+- const db=await open();if(!db||manualCurrent&&!manualCurrent())return null;
++ const db=await open();if(!db||scopeCurrent&&!scopeCurrent())return null;
+  let sourceChanged=false;
+  try{
+   const saved=await new Promise(resolve=>{
+@@ -301,9 +301,13 @@ async function writeDetail(scope,row,detail,checkpoint,manualCurrent=null){
+       return previous&&(!version||(previous.cloudSource===version.cloudSource&&previous.cloudSeq>=version.cloudSeq))?prior:null;
+      };
+      const finish=exact=>{
+-      if(manualCurrent&&(!manualCurrent()||[current.result,exact].some(prior=>hasXml(prior?.detail)&&!sameXml(prior.detail.xml,detail.xml)))){tx.abort();return;}
++      if(scopeCurrent&&(!scopeCurrent()||[current.result,exact].some(prior=>hasXml(prior?.detail)&&!sameXml(prior.detail.xml,detail.xml)))){tx.abort();return;}
+       const prior=preferCloudRecord(retained(current.result),retained(exact));
+-      if(!prior){store.put(record);updateMissing();return;}
++      if(!prior){
++       const write=store.put(record);
++       if(scopeCurrent)write.onsuccess=()=>{if(!scopeCurrent())tx.abort();};
++       updateMissing();return;
++      }
+       record=prior;
+       if(version&&prior.key!==key){record={...prior,key};store.put(record);}
+       updateMissing();
+@@ -337,7 +341,7 @@ async function writeDetail(scope,row,detail,checkpoint,manualCurrent=null){
+  return record.detail;
+ }
+ async function put(scope,row,detail,checkpoint){return !!await writeDetail(scope,row,detail,checkpoint);}
+-async function saveXml(scope,row,detail,checkpoint){return hasXml(detail)?writeDetail(scope,row,detail,checkpoint):null;}
++async function saveXml(scope,row,detail,checkpoint,current){return hasXml(detail)?writeDetail(scope,row,detail,checkpoint,null,current):null;}
+ async function saveManualXml(scope,row,detail,current){
+  if(!hasXml(detail)||typeof current!=='function'||!current())return null;
+  if(!window.AutoTaxManualXml?.matches(scope,row,detail.head))return null;
+diff --git a/docs/web/mobile-fit-v20.css b/docs/web/mobile-fit-v20.css
+index 127611d6c7bbfffeaf62ca93e67b4905993db85b..2e3a0d5e097b5174e6154151b000799cd07c401a 100644
+--- a/docs/web/mobile-fit-v20.css
++++ b/docs/web/mobile-fit-v20.css
+@@ -323,45 +323,17 @@ html[data-at-theme] body #invoicePdfPreviewDialog #invoicePdfPreviewStatus {
+   line-height:1.2!important;overflow-wrap:anywhere!important;
+ }
+ 
+-/* at-pdf-contrast-pinch-v22 — local viewer only; no PDF generation changes.
+-   Keep the shell dark and text high-contrast regardless of inherited page theme. */
+-html[data-at-theme] body #invoicePdfPreviewDialog[open]{
+-  background:#1b1e24!important;color:#f8fafc!important;
+-  -webkit-text-fill-color:#f8fafc!important;
+-  zoom:1!important;
+-}
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar{
+-  background:#1b1e24!important;color:#f8fafc!important;
+-  border-bottom:1px solid #596273!important;
+-}
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewTitle,
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewMeta,
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewStatus,
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfZoomValue{
+-  color:#f2f4f8!important;-webkit-text-fill-color:#f2f4f8!important;
++/* PDF viewer controls use the active palette from theme-unified-v12.css. */
++html[data-at-theme] body #invoicePdfPreviewDialog[open]{zoom:1!important}
++html[data-at-theme] body #invoicePdfPreviewDialog[open] :is(#invoicePdfPreviewTitle,#invoicePdfPreviewMeta,#invoicePdfPreviewStatus,#invoicePdfZoomValue){
+   text-shadow:none!important;opacity:1!important;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewMeta .invoice-pdf-rebuilt-warning{
+-  color:#ffd166!important;-webkit-text-fill-color:#ffd166!important;
+-  opacity:1!important;
+-}
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewMeta .invoice-pdf-seller-mst{
+-  color:#e5e7eb!important;-webkit-text-fill-color:#e5e7eb!important;
+-  opacity:1!important;
+-}
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar button,
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-copy-mst{
+-  background:#343a46!important;color:#f9fafb!important;
+-  -webkit-text-fill-color:#f9fafb!important;
+-  border:1px solid #697384!important;box-shadow:none!important;
+-  text-shadow:none!important;opacity:1!important;
+-}
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar button:disabled{
+-  opacity:.52!important;
++  color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;opacity:1!important;
+ }
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar button:focus-visible,
+-html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-copy-mst:focus-visible{
+-  outline:2px solid #fbbf24!important;outline-offset:1px!important;
++html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar button:disabled{opacity:.52!important}
++html[data-at-theme] body #invoicePdfPreviewDialog[open] :is(.invoice-pdf-toolbar button,.invoice-pdf-copy-mst):focus-visible{
++  outline:2px solid var(--at-accent)!important;outline-offset:1px!important;
+ }
+ /* Old theme CSS capped the PDF canvas at 100% width, leaving the indicator
+    at 420% while the document remained visually 100%. Allow true overflow. */
+diff --git a/docs/web/pdf-preview-v120a.js b/docs/web/pdf-preview-v120a.js
+index 4e4a058cf750eb49c0be33c691bb0c68e1b0ab38..9d48ece548f569fd33c3fb043516fe847c4e24a0 100644
+--- a/docs/web/pdf-preview-v120a.js
++++ b/docs/web/pdf-preview-v120a.js
+@@ -24,31 +24,6 @@
+  };
+  window.AutoTaxPdfByteAudit=Object.freeze({getLast:()=>({...pdfByteAudit})});
+  const ZOOM_MIN=.4,ZOOM_MAX=5;
+- let pdfJsLoader=null;
+- async function loadPdfJs(){
+-  if(pdfJsLoader)return pdfJsLoader;
+-  const locations=[
+-   ['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs',
+-    'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs'],
+-   ['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.mjs',
+-    'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs'],
+-   ['https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.mjs',
+-    'https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs']
+-  ];
+-  pdfJsLoader=(async()=>{
+-   let lastError=null;
+-   for(const [script,worker] of locations){
+-    try{
+-     const pdfjs=await import(script);
+-     pdfjs.GlobalWorkerOptions.workerSrc=worker;
+-     return pdfjs;
+-    }catch(error){lastError=error;console.warn('Đổi nguồn hiển thị PDF:',error.message)}
+-   }
+-   throw lastError||Error('Không tải được PDF.js.');
+-  })();
+-  try{return await pdfJsLoader}
+-  catch(error){pdfJsLoader=null;throw error}
+- }
+  function applyZoom(next){
+   zoom=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,Number(next)||1));
+   const host=$('invoicePdfCanvasPages');
+@@ -192,11 +167,13 @@
+    canvasHost.replaceChildren();canvasHost.hidden=false;
+    frame.hidden=true;
+    status.textContent='Đang hiển thị PDF trực tiếp…';
++   let loading;
+    try{
+-    // Do not rely on Android's missing built-in PDF plug-in. Render PDF
+-    // pixels with Mozilla PDF.js as canvas inside the current page.
+-    const pdfjs=await loadPdfJs();
+-    const doc=await pdfjs.getDocument({data:new Uint8Array(bytes),useSystemFonts:true}).promise;
++    const {loadLocalPdfParser}=await import('/web/tax-pdf-source.mjs');
++    const pdfjs=await loadLocalPdfParser();
++    if(request!==generation||!dialog.open)return;
++    loading=pdfjs.getDocument({data:new Uint8Array(bytes),useSystemFonts:true,isEvalSupported:false});
++    const doc=await loading.promise;
+     for(let n=1;n<=doc.numPages;n++){
+       if(request!==generation||!dialog.open)break;
+       const page=await doc.getPage(n);
+@@ -243,6 +220,8 @@
+       'Chế độ xem PDF chưa tải được. Bạn có thể bấm “Tải PDF” để xem bằng trình đọc tệp trên điện thoại, không cần cài plugin.' :
+       'Bộ xem PDF trực tiếp chưa tải được; đang thử bộ xem tích hợp hoặc tải PDF phía trên.';
+     console.warn('PDF.js preview unavailable:',pdfError);
++   }finally{
++    if(loading)await loading.destroy().catch(()=>{});
+    }
+    download.disabled=freeOnly();
+     syncViewPermissions();
+diff --git a/docs/web/pdf-stack-v1.js b/docs/web/pdf-stack-v1.js
+index 531090dfa2a2b882d8f619b29cb93f737cf1b2f3..874bc41d889d2292f08b7983e56e67c4ad395ca5 100644
+--- a/docs/web/pdf-stack-v1.js
++++ b/docs/web/pdf-stack-v1.js
+@@ -3,7 +3,7 @@
+    opens "PDF gốc" or exports, and is preloaded once the page is idle. */
+ (()=>{'use strict';
+ const base=new URL('./',document.currentScript?.src||location.href);
+-const FILES=['issuer-reference-provider-registry.js?v=20261118standalone1','issuer-reference-core.js?v=20261118standalone1','issuer-standalone.js?v=20261119-p46-issuer-http404','pdf.js?v=20261204-p1p2-final1','issuer-archive.js?v=20261118source12','vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','pdf-preview-v120a.js?v=20261204-p1p2-final1','pdf-source.js?v=20261204-p1p2-final1','issuer-pdf.js?v=20261204-p1p2-final1'];
++const FILES=['issuer-reference-provider-registry.js?v=20261118standalone1','issuer-reference-core.js?v=20261118standalone1','issuer-standalone.js?v=20261119-p46-issuer-http404','pdf.js?v=20261204-p1p2-final1','issuer-archive.js?v=20261118source12','vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','pdf-preview-v120a.js?v=20261205-team3-cloud1','pdf-source.js?v=20261204-p1p2-final1','issuer-pdf.js?v=20261204-p1p2-final1'];
+ let task=null;
+ function inject(name){return new Promise((resolve,reject)=>{
+  const src=new URL(name,base).href;
+diff --git a/docs/web/premium-shell-v2.js b/docs/web/premium-shell-v2.js
+index 24a8932afff5ed9e9102791074fc96559da841e7..cba428f27274756d7c0d7e8bf54a5482d8ce1eaf 100644
+--- a/docs/web/premium-shell-v2.js
++++ b/docs/web/premium-shell-v2.js
+@@ -169,15 +169,10 @@
+  $('searchBtn')?.addEventListener('click',()=>{if(!guest())setExpanded(false)});
+ 
+  if(!window.AutoTaxMobileNav)$('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());
+- // Sidebar logo must return to the invoice workspace even when current URL
+- // is already '/', where a plain href would merely reload the same route.
++ // Return to this surface's invoice workspace with the existing shell state.
+  aside.querySelector('.at-side-brand-link')?.addEventListener('click',event=>{
+   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+   if(guest())return;
+-  const href=event.currentTarget.getAttribute('href')||'/';
+-  const target=new URL(href,location.href);
+-  if(target.origin!==location.origin)return;
+-  if(location.pathname!=='/'&&location.pathname!=='/index.html')return; // Lite navigates to full home
+   event.preventDefault();
+ 
+   showView('workspace');
+diff --git a/docs/web/sidebar-pricing-v14.css b/docs/web/sidebar-pricing-v14.css
+index b9e39580daf703a07c1539b778433e6745659c0d..42cbdcebbcac200402ec732fe1a3c6fb5bbe446e 100644
+--- a/docs/web/sidebar-pricing-v14.css
++++ b/docs/web/sidebar-pricing-v14.css
+@@ -39,6 +39,8 @@ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head{
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-identity{display:grid;grid-template-rows:minmax(0,1fr) 14px;align-items:center;gap:0;align-self:stretch;min-width:0;flex:1;overflow:hidden}
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-identity .at-side-brand-link{display:block;min-width:0;line-height:0}
++#atSidebar .at-side-identity button.at-side-brand-link{appearance:none;background:transparent;border:0;padding:0;box-shadow:none;cursor:pointer}
++#atSidebar button.at-side-brand-link:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{display:block;min-width:0!important;max-width:100%!important}
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-identity img{width:104px!important;height:22px!important;max-width:100%!important;object-fit:contain!important}
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-identity{display:none!important}
+diff --git a/docs/web/tax-pdf-source.mjs b/docs/web/tax-pdf-source.mjs
+index 6ee9cbce5314fba187a90dbe7237079922abfa67..53c40a03e75f838bbf9124e6face54b9e581be19 100644
+--- a/docs/web/tax-pdf-source.mjs
++++ b/docs/web/tax-pdf-source.mjs
+@@ -26,7 +26,7 @@ export function matchesTaxInvoiceText(text,row){
+  return a.length===1&&a[0]===seller&&(buyer?b.length===1&&b[0]===buyer:b.length===0);
+ }
+ let parser;
+-async function pdfjs(){
++export async function loadLocalPdfParser(){
+  if(!parser)parser=import('./vendor/pdfjs-4.6.82/pdf.mjs').then(p=>{
+   p.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs-4.6.82/pdf.worker.mjs',import.meta.url).href;
+   return p;
+@@ -40,7 +40,7 @@ export async function verifyTaxPdf(bytes,row,shouldStop=()=>false){
+  if(!/%%EOF\s*$/.test(tail))return false;
+  let task,timer;
+  try{
+-  const p=await pdfjs();if(shouldStop())return false;
++  const p=await loadLocalPdfParser();if(shouldStop())return false;
+   // PDF.js can transfer its input buffer. Preserve the original bytes.
+   task=p.getDocument({data:bytes.slice(),isEvalSupported:false,stopAtErrors:true,
+     disableFontFace:true,useWorkerFetch:false,enableXfa:false,verbosity:0});
+diff --git a/docs/web/web.js b/docs/web/web.js
+index cb0198a5a524489d2402999bb47694f6f9394ab1..22fb0e4ddc7162eb04feb61397b2d004e090ab66 100644
+--- a/docs/web/web.js
++++ b/docs/web/web.js
+@@ -1107,13 +1107,13 @@ async function search(e,{forceXml=false}={}){
+ const pendingDetails=new Map();
+ // 29/11 (owner): XML order is device store -> Cloud -> Tax portal, like the
+ // Add-on. An invoice whose verified original is already on the device is never
+-// fetched again ("bỏ qua HĐ không gắn tag đỏ"). Any Cloud failure falls back to
+-// Tax instead of stopping the run. The strict Cloud-first mode (no Tax fallback)
+-// only returns through <meta name="autotax-xml-order" content="cloud-first">.
++// fetched again. On a transient outage, only device-first can consult Tax after
++// confirming a local miss and independent authority.
+ const taxFirstXml=()=>!document.querySelector('meta[name="autotax-xml-order"][content="cloud-first"]');
+ const taxReadyFor=scope=>!!govtToken&&!!scope?.mst&&govtMst===scope.mst;
+ const pendingCloudXml=new Map();
+ const legacyXmlLookup={matchLegacyIdentity:true};
++const outageXmlLookup={...legacyXmlLookup,migrate:false};
+ let detailEpoch=0;
+ let cloudRestoreRun=null,cloudRestorePaused=null;
+ const cloudRestoreKey=({userId,mst})=>JSON.stringify([userId,mst]);
+@@ -1458,24 +1458,28 @@ function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,trace=()=>{}
+      neverEnrolled=true;
+      restored=null;
+     }else{
+-     // QA13 retrieval is independent from a transient Cloud connection failure.
+-     // Never bypass Cloud denial/integrity/conflict, and never write a new Cloud/local
+-     // revision when the Cloud checkpoint could not be verified.
+-     // Device->Cloud->Tax order: the caller does the single Tax request and saves it.
+-     if(taxFirstXml())throw error;
+-     if(error.xmlState!=='cloud_unavailable'||(error.status&&error.status<500))throw error;
+-     const local=await cache?.lookupXml?.(scope,row,legacyXmlLookup);
++     const outage=error.xmlState==='cloud_unavailable'&&
++      (error.status==null?error.retryOnReconnect===true:[503,504].includes(error.status));
++     const localCurrent=()=>current()&&mode==='mst'&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst);
++     if(!outage||!localCurrent())throw error;
++     const local=await cache?.lookupXml?.(scope,row,outageXmlLookup);
+      if(!current())return null;
+-     if(local?.state==='found'&&validOriginalXml(local.detail)){
++     if(!localCurrent())throw error;
++     const original=detail=>validOriginalXml(detail)&&window.AutoTaxManualXml?.matches(scope,row,detail.head);
++     if(local?.state==='found'&&original(local.detail)){
+       trace('local_hit');
+       return {detail:local.detail,saved:true,fromLocalFallback:true};
+      }
+-     if(local?.state!=='missing'||!taxCurrent())throw error;
++     const allowTax=()=>localCurrent()&&taxCurrent()&&taxFirstXml();
++     if(local?.state!=='missing'||!allowTax())throw error;
+      trace('local_miss');trace('tax_requested');
+-     const detail=await HDDT.fetchInvoice(row,()=>!taxCurrent(),undefined,{scope,metadataOnly,requireXml:true,onXmlTrace:trace});
+-     if(!taxCurrent())return null;
+-     if(!validOriginalXml(detail)||!window.AutoTaxManualXml?.matches(scope,row,detail.head))throw error;
+-     return {detail,saved:false,cloudUnsynced:true,readOnlyTaxFallback:true};
++     const detail=await HDDT.fetchInvoice(row,()=>!allowTax(),undefined,{scope,metadataOnly,requireXml:true,onXmlTrace:trace});
++     if(!current())return null;
++     if(!allowTax()||!original(detail))throw error;
++     const kept=await cache?.saveXml?.(scope,row,detail,undefined,allowTax);
++     if(!current())return null;
++     if(!allowTax())throw error;
++     return {detail:kept||detail,saved:!!kept,cloudUnsynced:true,readOnlyTaxFallback:true};
+     }
+    }
+    if(!current())return null;
+@@ -1595,8 +1599,7 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
+    if(validOriginalXml(cached)&&useLocal){trace('local_hit');outcome='cached';summary.cached++;summarize(row,cached);continue;}
+    let synced=null;
+    if(cloud){
+-    try{synced=await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,trace,{metadataOnly:true});}
+-    catch(error){if(!fallback||!current())throw error;trace('cloud_fallback_tax',{state:error?.xmlState||''});synced=null;}
++    synced=await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,trace,{metadataOnly:true});
+     if(!current())return;
+    }
+    // "Đồng bộ": also re-download from Tax and replace the Cloud original when the
+@@ -1688,16 +1691,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
+        return enriched;
+       };
+       const readCloud=async()=>{
+-       let result;
+-       try{result=await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,undefined,{metadataOnly:true});}
+-       catch(error){
+-        // Cloud problems never block reading: go to Tax when a session exists.
+-        if(!fallback||!current()||!taxReadyFor(scope))throw error;
+-        const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope,metadataOnly:requireXml||requireHtml,requireXml,requireHtml,cachePolicy:'local-first'});
+-        if(!current())return null;
+-        try{await cache?.put(scope,row,fresh);}catch{}
+-        return current()?fresh:null;
+-       }
++       const result=await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,undefined,{metadataOnly:true});
+        return enrich(result?.detail,!result?.fromLocalFallback&&!result?.readOnlyTaxFallback);
+       };
+       if(canUseCloud&&cloudFirst)return readCloud();
+@@ -1725,6 +1719,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
+      pendingDetails.set(pendingKey,request);
+     }
+     await pendingDetails.get(pendingKey);
++    if(details.get(id)?.errorStatus===429)return;
+    }catch(error){if(current()&&(!requireHtml||!validOriginalXml(details.get(id))))details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
+        diagnostics:{xml:error.xmlState||'unknown',detail:error.status?'HTTP_'+Number(error.status):'transport_error'}})}
+    completed++;
+diff --git a/supabase/functions/autotax-vault-broker-v1/broker.mjs b/supabase/functions/autotax-vault-broker-v1/broker.mjs
+index cae7a6ad07dec2be74c3ed2488705a97173f36c9..81e9f9cfa1504ee4244cbc641fe17ad5434b1b0b 100644
+--- a/supabase/functions/autotax-vault-broker-v1/broker.mjs
++++ b/supabase/functions/autotax-vault-broker-v1/broker.mjs
+@@ -42,8 +42,7 @@ async function verifySnapshot(raw,snapshot,epoch){
+  for(const row of snapshot.legacy)await verify(row.iv,row.ciphertext);
+  if(!count)throw denied('MST_RECOVERY_NO_VERIFIABLE_DATA',409);
+ }
+-async function jsonBody(request){
+- const limit=6144;
++export async function jsonBody(request,limit=6144){
+  if(Number(request.headers.get('Content-Length'))>limit)throw denied('MST_DEVICE_REQUEST_TOO_LARGE',413);
+  const stream=request.body?.getReader();
+  if(!stream)throw denied('MST_DEVICE_INPUT_INVALID',400);
