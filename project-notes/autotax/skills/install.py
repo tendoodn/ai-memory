@@ -41,11 +41,13 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--workspace", required=True, type=pathlib.Path)
     ap.add_argument("--custom-only", action="store_true")
+    ap.add_argument("--client", choices=("codex", "claude-code"), default="codex",
+                    help="Select project skill directory; default preserves Codex behavior")
     args=ap.parse_args()
     workspace=args.workspace.resolve(strict=True)
     if not workspace.is_dir():
         raise ValueError("workspace must be a directory")
-    target=workspace / ".agents" / "skills"
+    target=workspace / (".claude" if args.client == "claude-code" else ".agents") / "skills"
     if any(p.is_symlink() for p in [target.parent,target]):
         raise ValueError("symlink destination refused")
     target.mkdir(parents=True, exist_ok=True)
