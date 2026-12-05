@@ -1,0 +1,49 @@
+diff --git a/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs b/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs
+index a0c87930a44fb49c37b3cedcc76472505ee06aa2..2c8632e5fc82d806d786805dd3b27573a76edf91 100644
+--- a/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs
++++ b/cloudflare/vault-key-service/issuer/webauthn-verifier-contract.mjs
+@@ -1,15 +1,35 @@
+ // Wrapper for a pinned, vetted @simplewebauthn/server verifyAuthenticationResponse.
+-// Dependency not installed in the current sandbox; integration and runtime QA required.
+-// The trusted registry must hold the original COSE public key and counter from approved enrollment.
++// AutoTax policy: top-level trusted-origin ceremony, owner-bound enrolled user handle.
++// Signature, challenge, RP, UP/UV and counter verification remain in the vetted library.
++const decode = value => {
++  if (typeof value!=='string'||!value.length||value.length>16384||!/^[A-Za-z0-9_-]+$/.test(value)) throw Error('Invalid assertion');
++  const bytes=Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
++  if(btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==value)throw Error('Invalid assertion');
++  return bytes;
++};
++const validHandle=value=>decode(value).length<=64;
+ export function createWebAuthnVerifier(verifyAuthenticationResponse) {
+   if(typeof verifyAuthenticationResponse!=='function')throw Error('WebAuthn verifier unavailable');
+   return async ({response,credential,expectedChallenge,expectedOrigin,expectedRPID})=>{
+-    const r=await verifyAuthenticationResponse({response,expectedChallenge,expectedOrigin,expectedRPID,
+-      credential:{id:credential.id,publicKey:credential.cosePublicKey,counter:credential.counter,transports:credential.transports},
+-      requireUserVerification:true});
+-    const i=r?.authenticationInfo;
+-    if(!r?.verified||!i)return {verified:false};
+-    return {verified:true,userVerified:i.userVerified,credentialId:i.credentialID,deviceType:i.credentialDeviceType,
+-      backedUp:i.credentialBackedUp,newCounter:i.newCounter};
++    try {
++      if(!credential||response?.id!==credential.id||response?.rawId!==credential.id||response.type!=='public-key'||!validHandle(credential.userHandle))return {verified:false};
++      const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(response.response?.clientDataJSON)));
++      // Older authenticators may omit crossOrigin. A true/invalid flag or any
++      // topOrigin is outside the approved first-party ceremony. Signed bytes
++      // are still verified by the library; this is additional policy only.
++      if(!data||typeof data!=='object'||Array.isArray(data)||
++        (data.crossOrigin!==undefined&&data.crossOrigin!==false)||Object.hasOwn(data,'topOrigin'))return {verified:false};
++      const handle=response.response.userHandle;
++      // allowCredentials ceremony may return null/omitted userHandle. If it
++      // returns one, require the canonical enrolled handle; never trust it to select owner.
++      if(handle!=null&&(!validHandle(handle)||handle!==credential.userHandle))return {verified:false};
++      const r=await verifyAuthenticationResponse({response,expectedChallenge,expectedOrigin,expectedRPID,expectedType:'webauthn.get',
++        credential:{id:credential.id,publicKey:credential.cosePublicKey,counter:credential.counter,transports:credential.transports},
++        requireUserVerification:true});
++      const i=r?.authenticationInfo;
++      if(!r?.verified||!i||i.credentialID!==credential.id||i.origin!==expectedOrigin||i.rpID!==expectedRPID)return {verified:false};
++      return {verified:true,userVerified:i.userVerified,credentialId:i.credentialID,deviceType:i.credentialDeviceType,
++        backedUp:i.credentialBackedUp,newCounter:i.newCounter};
++    } catch { return {verified:false}; }
+   };
+ }
