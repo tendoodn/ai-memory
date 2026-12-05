@@ -1,0 +1,54 @@
+{
+  "author_reported": 266,
+  "independently_replayed": 260,
+  "omitted": [
+    {
+      "scenario": "production-forward",
+      "id": "G1",
+      "status": "NOT_RUN_HISTORICAL"
+    },
+    {
+      "scenario": "production-cc1-guard",
+      "id": "T0",
+      "status": "NOT_RUN_HISTORICAL"
+    },
+    {
+      "scenario": "production-cc1-guard",
+      "id": "T22",
+      "status": "NOT_RUN_HISTORICAL"
+    },
+    {
+      "scenario": "staging-forward",
+      "id": "G1",
+      "status": "NOT_RUN_HISTORICAL"
+    },
+    {
+      "scenario": "staging-cc1-guard",
+      "id": "T0",
+      "status": "NOT_RUN_HISTORICAL"
+    },
+    {
+      "scenario": "staging-cc1-guard",
+      "id": "T22",
+      "status": "NOT_RUN_HISTORICAL"
+    }
+  ],
+  "scenario_pass": {
+    "production-forward": 31,
+    "production-concurrency": 8,
+    "production-rollback": 9,
+    "production-after-use": 7,
+    "production-broker": 34,
+    "production-broker-lock": 5,
+    "production-v128-lock": 10,
+    "production-cc1-guard": 24,
+    "staging-forward": 29,
+    "staging-concurrency": 9,
+    "staging-rollback": 10,
+    "staging-after-use": 8,
+    "staging-broker": 35,
+    "staging-broker-lock": 6,
+    "staging-v128-lock": 11,
+    "staging-cc1-guard": 24
+  }
+}
