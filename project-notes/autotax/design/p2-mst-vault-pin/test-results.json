@@ -1,0 +1,106 @@
+{
+  "browser": "144.0.7559.96",
+  "scope": "offline UI fixture only, no actual auth/crypto/security",
+  "pass": 24,
+  "total": 24,
+  "results": [
+    {
+      "case": "locked no reveal / 10 rows",
+      "pass": true
+    },
+    {
+      "case": "normal use no PIN",
+      "pass": true
+    },
+    {
+      "case": "same A second device sync simulated",
+      "pass": true
+    },
+    {
+      "case": "wrong PIN",
+      "pass": true
+    },
+    {
+      "case": "unlock no mass plaintext",
+      "pass": true
+    },
+    {
+      "case": "single row two values",
+      "pass": true
+    },
+    {
+      "case": "switch reveal clears old",
+      "pass": true
+    },
+    {
+      "case": "hide clears fields",
+      "pass": true
+    },
+    {
+      "case": "pagination",
+      "pass": true
+    },
+    {
+      "case": "search",
+      "pass": true
+    },
+    {
+      "case": "expiry clears",
+      "pass": true
+    },
+    {
+      "case": "member only own reveal",
+      "pass": true
+    },
+    {
+      "case": "member own not leader",
+      "pass": true
+    },
+    {
+      "case": "close relocks",
+      "pass": true
+    },
+    {
+      "case": "email alone insufficient",
+      "pass": true
+    },
+    {
+      "case": "stepup needed",
+      "pass": true
+    },
+    {
+      "case": "reset preserves rows and locked",
+      "pass": true
+    },
+    {
+      "case": "new PIN works",
+      "pass": true
+    },
+    {
+      "case": "logout clears",
+      "pass": true
+    },
+    {
+      "case": "unverified recovery denied",
+      "pass": true
+    },
+    {
+      "case": "mobile no horizontal overflow",
+      "pass": true
+    },
+    {
+      "case": "mobile reveal no horizontal overflow",
+      "pass": true
+    },
+    {
+      "case": "dark mode",
+      "pass": true
+    },
+    {
+      "case": "no external network requests or JS errors",
+      "pass": true
+    }
+  ],
+  "network_requests": [],
+  "page_errors": []
+}
