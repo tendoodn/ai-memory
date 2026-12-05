@@ -1,0 +1,9 @@
+# SESSION RECOVERY — TEAM3 CW1
+
+Bắt đầu bằng `TREES.tsv`, `INPUT-REFS.tsv`, `SHA256SUMS` và `REPORT-A8-CC1.md`. Khôi phục Web delta `053f134d9b0edec91aaef649455883ffb719e3c8` từ `CW1-web-issuer-trust.bundle` với object baseline `4c1d279a8e9eed4aa15c58aa3aa0c3a8c371573e`. `CW1-web-issuer-trust.patch` đã forward/reverse trong Git index riêng và khớp cây hai chiều. Add-on bundle kế thừa từ CW1 core và cần preimage `51429508ef9c022df633bec549f6569ad2d20dbb`. Kiểm lại tree `7d0599a855d8f6cb00d88d41e55ffbeb6c0af382` và giữ overlay UI thuộc A8.
+
+Archive QA chứa lệnh/harness Unix-socket, tập log thô và dependency receipt. Khôi phục exact `input/r4` và bundle R3 từ hai ref tương ứng trong INPUT-REFS. Áp patch downstream một lần như R4 receipt, kiểm lại CANDIDATE-BUNDLE-R4-SHA256SUMS. Giữ `input/bundle-r4` và catalog trong thư mục QA, dùng fixture từ 269222ff và runtime A4 PG17 với `LD_LIBRARY_PATH` trỏ tới thư viện Linux amd64 đã khôi phục. Harness Legal dùng hai helper rebased có cùng bytes từ 635c24ec và production snapshot hóa đơn tổng hợp. Tệp `QA-COMMANDS.md` ghi lệnh. Mọi trường hợp SQL chạy PostgreSQL tạm qua Unix socket. Dọn database qua harness, giữ raw log và status.
+
+Cập nhật nhánh CC1 trước khi kiểm thử tiếp. R5 cần manifest, SQL forward/stop/re-forward, thông tin preimage và contract ops đầy đủ. Prior QA support tại 635c24ec có runner lifecycle chế độ `next` và điều kiện ba SHA256. Chỉ dùng các script thật từ CC1, đổi fixture khi hợp đồng thay đổi và ghi rõ phần ADAPTED. Giữ cancellation OFF đến khi exact lifecycle PASS và A8 quyết định. Luồng staff enrollment/revocation và staging Free contract phải được thẩm định bằng runtime thật. Không áp đề xuất cancellation cũ một cách máy móc.
+
+P0 RETAINED · P1/P2 HOLD · P3–P5 PAUSED · LOCAL BUILD ONLY · AUTOMATION OFF · NO GITHUB ACTIONS · TEST-NO-GO.

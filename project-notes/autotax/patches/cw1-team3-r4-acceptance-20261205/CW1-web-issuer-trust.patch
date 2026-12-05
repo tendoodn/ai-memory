@@ -1,0 +1,152 @@
+From 053f134d9b0edec91aaef649455883ffb719e3c8 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 10:13:00 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Enforce separated Vault scoped
+ signing identities
+
+---
+ .../issuer/scoped-rpc-client.mjs              | 31 ++++++++++++---
+ .../test/scoped-identity.test.mjs             | 38 +++++++++++++++++++
+ .../vault-key-service/test/webauthn.test.mjs  | 10 ++++-
+ 3 files changed, 72 insertions(+), 7 deletions(-)
+
+diff --git a/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs b/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs
+index e0c7eb02..3df2a728 100644
+--- a/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs
++++ b/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs
+@@ -5,6 +5,11 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+ const decode = text => Uint8Array.from(atob(text.replace(/-/g,'+').replace(/_/g,'/')), char=>char.charCodeAt(0));
+ const bytes = new TextEncoder();
+ const unavailable = () => Error('Scoped vault identity unavailable');
++const signingKey = value => {
++ if(typeof value!=='string'||value.length>1024)throw unavailable();
++ const der=decode(value.replace(/-----[^-]+-----|\s/g,''));
++ return crypto.subtle.importKey('spki',der,{name:'ECDSA',namedCurve:'P-256'},true,['verify']);
++};
+ 
+ export function createScopedRpcClient(env, scope = 'broker') {
+  if(scope!=='broker'&&scope!=='ceremony')throw unavailable();
+@@ -14,12 +19,27 @@ export function createScopedRpcClient(env, scope = 'broker') {
+  const issuer=env[prefix+'ISSUER'],audience=env[prefix+'AUDIENCE'];
+  const subject=env[prefix+'PRINCIPAL'],kid=env[prefix+'KID'];
+  const spki=env[prefix+'PUBLIC_KEY'];
+- if(scope==='ceremony'&&(subject===env.AUTOTAX_VAULT_RPC_PRINCIPAL||
+-    spki===env.AUTOTAX_VAULT_RPC_PUBLIC_KEY))throw unavailable();
+- if(typeof endpoint?.fetch!=='function'||new URL(issuer).protocol!=='https:'||!audience||
+-    !uuid.test(subject||'')||!kid||typeof spki!=='string'||spki.length>1024)throw unavailable();
++ const url=URL.parse(issuer);
++ if(typeof endpoint?.fetch!=='function'||url?.protocol!=='https:'||url.username||url.password||url.search||url.hash||
++    typeof audience!=='string'||!audience||audience.length>256||
++    !uuid.test(subject||'')||typeof kid!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(kid))throw unavailable();
++ const separateKeys=[];
++ if(env.AUTOTAX_VAULT_DEVICE_PUBLIC_KEY!==undefined)separateKeys.push(env.AUTOTAX_VAULT_DEVICE_PUBLIC_KEY);
++ if(scope==='ceremony'){
++  const broker=env.AUTOTAX_VAULT_RPC_PRINCIPAL;
++  if(!uuid.test(broker||'')||subject.toLowerCase()===broker.toLowerCase())throw unavailable();
++  separateKeys.push(env.AUTOTAX_VAULT_RPC_PUBLIC_KEY);
++ }
+  let tokenRequest;
+  return () => tokenRequest??=(async()=>{
++  const key=await signingKey(spki);
++  if(separateKeys.length){
++   const point=new Uint8Array(await crypto.subtle.exportKey('raw',key));
++   for(const value of separateKeys){
++    const other=new Uint8Array(await crypto.subtle.exportKey('raw',await signingKey(value)));
++    if(point.length===other.length&&point.every((byte,index)=>byte===other[index]))throw unavailable();
++   }
++  }
+   const result=await endpoint.fetch(new Request(tokenPath,{method:'POST',signal:AbortSignal.timeout(2500)}));
+   if(!result.ok)throw unavailable();
+   const {token}=await result.json();
+@@ -29,8 +49,7 @@ export function createScopedRpcClient(env, scope = 'broker') {
+   if(header.alg!=='ES256'||header.kid!==kid||payload?.role!==role||
+      payload.iss!==issuer||payload.aud!==audience||payload.sub!==subject||!uuid.test(payload.jti||'')||
+      !Number.isSafeInteger(payload.iat)||!Number.isSafeInteger(payload.exp)||payload.exp<=now+10||
+-     payload.iat>now+5||payload.exp-payload.iat>300)throw unavailable();
+-  const key=await crypto.subtle.importKey('spki',decode(spki),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
++     payload.iat>now+5||payload.exp<=payload.iat||payload.exp-payload.iat>300)throw unavailable();
+   if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,decode(parts[2]),bytes.encode(parts[0]+'.'+parts[1])))
+    throw unavailable();
+   return token;
+diff --git a/cloudflare/vault-key-service/test/scoped-identity.test.mjs b/cloudflare/vault-key-service/test/scoped-identity.test.mjs
+index aff03ffb..3ffae85e 100644
+--- a/cloudflare/vault-key-service/test/scoped-identity.test.mjs
++++ b/cloudflare/vault-key-service/test/scoped-identity.test.mjs
+@@ -44,3 +44,41 @@ test('private signer and broker authenticate one short-lived scoped credential',
+  }
+  assert.equal((await identityWorker.fetch(new Request(url,{method:'GET'}),tokenEnv)).status,404);
+ });
++
++test('broker, ceremony and device proof use independent public keys', async () => {
++ const [broker,ceremony,device]=await Promise.all([generate(true),generate(true),generate(true)]);
++ const spki=async pair=>b64(await crypto.subtle.exportKey('spki',pair.publicKey));
++ const [brokerSPKI,ceremonySPKI,deviceSPKI]=await Promise.all([spki(broker),spki(ceremony),spki(device)]);
++ const ceremonySubject='22345678-bbbb-4bbb-8bbb-123456789abc';
++ const signerKey=b64(await crypto.subtle.exportKey('pkcs8',ceremony.privateKey));
++ const tokenEnv={
++  AUTOTAX_VAULT_RPC_ISSUER:issuer,AUTOTAX_VAULT_RPC_AUDIENCE:audience,
++  AUTOTAX_VAULT_RPC_KID:kid,AUTOTAX_VAULT_RPC_PRINCIPAL:ceremonySubject,
++  AUTOTAX_VAULT_OIDC_ROLE:'autotax_vault_ceremony',AUTOTAX_VAULT_OIDC_PRIVATE_KEY:signerKey,
++ };
++ let requests=0;
++ const identity={fetch:request=>{requests++;return identityWorker.fetch(request,tokenEnv);}};
++ const env={
++  AUTOTAX_VAULT_RPC_PUBLIC_KEY:brokerSPKI,AUTOTAX_VAULT_RPC_PRINCIPAL:principal,
++  AUTOTAX_VAULT_DEVICE_PUBLIC_KEY:deviceSPKI,
++  AUTOTAX_VAULT_CEREMONY_RPC_ISSUER:issuer,AUTOTAX_VAULT_CEREMONY_RPC_AUDIENCE:audience,
++  AUTOTAX_VAULT_CEREMONY_RPC_KID:kid,AUTOTAX_VAULT_CEREMONY_RPC_PRINCIPAL:ceremonySubject,
++  AUTOTAX_VAULT_CEREMONY_RPC_PUBLIC_KEY:ceremonySPKI,AUTOTAX_VAULT_CEREMONY_RPC_IDENTITY:identity,
++ };
++ assert.match(await createScopedRpcClient(env,'ceremony')(),/^[-\w]+\.[-\w]+\.[-\w]+$/);
++ const ceremonyAlias=Buffer.from(ceremonySPKI,'base64').toString('base64url');
++ for(const change of [
++  {AUTOTAX_VAULT_RPC_PUBLIC_KEY:ceremonyAlias},
++  {AUTOTAX_VAULT_DEVICE_PUBLIC_KEY:'-----BEGIN PUBLIC KEY-----\n'+ceremonySPKI+'\n-----END PUBLIC KEY-----'},
++  {AUTOTAX_VAULT_DEVICE_PUBLIC_KEY:'invalid'},
++ ])await assert.rejects(createScopedRpcClient({...env,...change},'ceremony'));
++ assert.throws(()=>createScopedRpcClient({
++  ...env,AUTOTAX_VAULT_RPC_PRINCIPAL:ceremonySubject.toUpperCase(),
++ },'ceremony'));
++ await assert.rejects(createScopedRpcClient({
++  ...env,AUTOTAX_VAULT_RPC_PUBLIC_KEY:ceremonySPKI,AUTOTAX_VAULT_DEVICE_PUBLIC_KEY:ceremonyAlias,
++  AUTOTAX_VAULT_RPC_ISSUER:issuer,AUTOTAX_VAULT_RPC_AUDIENCE:audience,
++  AUTOTAX_VAULT_RPC_KID:kid,AUTOTAX_VAULT_RPC_IDENTITY:identity,
++ }));
++ assert.equal(requests,1);
++});
+diff --git a/cloudflare/vault-key-service/test/webauthn.test.mjs b/cloudflare/vault-key-service/test/webauthn.test.mjs
+index a0bfe98c..4a93b523 100644
+--- a/cloudflare/vault-key-service/test/webauthn.test.mjs
++++ b/cloudflare/vault-key-service/test/webauthn.test.mjs
+@@ -95,12 +95,13 @@ test('first-party issuer route verifies signed challenge and protects live sessi
+  const {deviceGrant}=await import('../issuer/device-route.mjs');
+  const f=await fixture(),signing=await generate(true);
+  const binding={challenge,owner,session,epoch,purpose:'recover',publicKeyHash:keyHash};
+- const tickets=new Map(),rpc=[];
++ const tickets=new Map(),rpc=[],storeCalls=[];
+  let live=true, credentialReads=0;
+  const env={AUTOTAX_VAULT_DEVICE_ISSUER:issuer,
+   AUTOTAX_VAULT_GRANT_SIGNING_KEY:b64(await crypto.subtle.exportKey('pkcs8',signing.privateKey)),
+   AUTOTAX_VAULT_CEREMONY_STORE:{async fetch(request){
+    const op=new URL(request.url).pathname.split('/').at(-1), {args:[arg]}=await request.json();
++   storeCalls.push(op);
+    if(op==='pendingBinding')return Response.json({...binding,expiresAt:Date.now()+90000});
+    if(op==='trustedCredentials')return Response.json([f.credential]);
+    if(op==='credential'){credentialReads++;return Response.json({...f.credential,cosePublicKey:b64u(f.credential.cosePublicKey)});}
+@@ -141,6 +142,13 @@ test('first-party issuer route verifies signed challenge and protects live sessi
+  assert.equal(await verifyGrant((await proof.json()).grant,binding),true);
+  assert.equal(credentialReads,1);
+  assert.equal((await request({action:'complete',ticket:enrollment.ticket,response:{}})).status,403);
++ const rejected=await (await request(start)).json();
++ const beforeRejection=storeCalls.length;
++ const wrongChallenge=await f.assertion(enrollment.publicKey.challenge,{counter:2});
++ assert.equal((await request({action:'complete',ticket:rejected.ticket,response:wrongChallenge})).status,403);
++ assert.equal(f.credential.counter,1);
++ assert.ok(tickets.has(rejected.ticket));
++ assert.deepEqual(storeCalls.slice(beforeRejection),['read','pendingBinding','credential']);
+  const stale=await (await request(start)).json();
+  live=false;
+  assert.equal((await request({action:'complete',ticket:stale.ticket,response:await f.assertion(stale.publicKey.challenge,{counter:2})})).status,403);
+-- 
+2.56.1
+

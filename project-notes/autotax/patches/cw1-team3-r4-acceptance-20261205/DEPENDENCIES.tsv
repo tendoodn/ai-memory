@@ -1,0 +1,8 @@
+dependency	version	receipt
+Node.js	24.22.3	node process.versions.node
+Python	3.12.14	qa harness standard library
+PostgreSQL	17.11	A4 PG17 runtime on Linux amd64, Unix socket only
+@simplewebauthn/server	13.3.0	Web package-lock in cloudflare/vault-key-service
+esbuild	0.25.12	local Worker QA bundler
+workerd	2026-12-02	local native Worker and service bindings runtime
+pgcrypto	PostgreSQL 17.11	compiled extension mounted in extensions schema for SQL fixtures
