@@ -1,0 +1,23 @@
+01 first-party omitted userHandle: before=true after=true expected=true
+02 explicit null userHandle: before=true after=true expected=true
+03 enrolled userHandle: before=true after=true expected=true
+04 older client omits crossOrigin: before=true after=true expected=true
+05 crossOrigin true signed assertion: before=true after=false expected=false
+06 crossOrigin string: before=true after=false expected=false
+07 unexpected topOrigin: before=true after=false expected=false
+08 foreign userHandle: before=true after=false expected=false
+09 empty userHandle: before=true after=false expected=false
+10 noncanonical handle: before=true after=false expected=false
+11 missing registry handle: before=true after=false expected=false
+12 wrong rawId: before=true after=false expected=false
+13 mismatched response ID: before=true after=false expected=false
+14 returned credentialID mismatch: before=true after=false expected=false
+15 returned origin mismatch: before=true after=false expected=false
+16 returned rpID mismatch: before=true after=false expected=false
+17 verifier error: before=THREW after=false expected=false
+18 wrong signed origin: before=false after=false expected=false
+19 forged signature: before=false after=false expected=false
+20 wrong signed challenge: before=false after=false expected=false
+21 malformed clientData: before=THREW after=false expected=false
+22 overlong handle: before=true after=false expected=false
+BASELINE 7/22; DELTA 22/22; contract double, real ECDSA, upstream library NOT_RUN
