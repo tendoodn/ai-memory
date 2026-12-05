@@ -1,0 +1,212 @@
+{
+  "scope": "A3 actual deterministic source-diff assertions; no runtime",
+  "candidate": {
+    "web": "1822ccd3ec92defdc294763ca60c12d4dc192220",
+    "addon": "a9b5c020b83fee8993eb06167510b799ff2a1c33"
+  },
+  "sourceReceipts": {
+    "webPatch": {
+      "blob": "0518e71b3246cc753a45d90b166d816d54ca6761",
+      "sha256": "09a01761a33102c45497146b066db44681012453d5147b42b8dd4d689ac0b7ca"
+    },
+    "addonPatch": {
+      "blob": "8ebc716772003b52471efc10af520a4576f63b7f",
+      "sha256": "730e84245daea466e3d26f1f70e9a9488d5d10b49dea2f96b2c9268afeced2a3"
+    },
+    "productionCatalog": {
+      "blob": "d2abc244b645e43dc4d32452b9b875856aa9e48b",
+      "sha256": "79eb3de5403a90ab4b8f5e1b4c07aefc1c08b738055df2d994b404d779682340"
+    },
+    "historicalCC1Raw": {
+      "blob": "5fcbf31d10b9ca14db23fec92ac08ef125326a8f",
+      "sha256": "ab51a91ecae92dc4ccf52d8153d69cb50db18ca3d7a3ea70a27f5aff2088a717"
+    }
+  },
+  "sha256SelfTest": true,
+  "results": [
+    {
+      "id": "docs/index.html:revision",
+      "status": "PASS",
+      "detail": {
+        "assets": [
+          "/theme-browser-v13.js?v=20261205-final-core1",
+          "/web/theme-unified-v12.css?v=20261205-final-core1",
+          "/web/sidebar-avatar-v24.css?v=20261205-final-core1",
+          "/web/query-controls-v1.css?v=20261205-final-core1",
+          "/web/interactive-hover-v1.css?v=20261205-final-core1",
+          "/mst-sync.js?v=20261205-final-core1",
+          "/web/date-range-picker-v1.js?v=20261205-final-core1",
+          "/web/query-controls-v1.js?v=20261205-final-core1",
+          "/web/r138-layout-v1.css?v=20261205-final-core1"
+        ]
+      }
+    },
+    {
+      "id": "docs/index.html:cache-parity",
+      "status": "PASS",
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "id": "docs/sw.js:old-tag",
+      "status": "PASS",
+      "detail": {
+        "oldTags": false
+      }
+    },
+    {
+      "id": "docs/sw.js:namespace",
+      "status": "PASS",
+      "detail": {
+        "namespace": "autotax-root-static-v320-20261205-final-core1"
+      }
+    },
+    {
+      "id": "docs/lite/index.html:revision",
+      "status": "PASS",
+      "detail": {
+        "assets": [
+          "/theme-browser-v13.js?v=20261205-final-core1",
+          "/web/theme-unified-v12.css?v=20261205-final-core1",
+          "/web/sidebar-avatar-v24.css?v=20261205-final-core1",
+          "/web/query-controls-v1.css?v=20261205-final-core1",
+          "/web/interactive-hover-v1.css?v=20261205-final-core1",
+          "/mst-sync.js?v=20261205-final-core1",
+          "/web/date-range-picker-v1.js?v=20261205-final-core1",
+          "/web/query-controls-v1.js?v=20261205-final-core1",
+          "/web/r138-layout-v1.css?v=20261205-final-core1"
+        ]
+      }
+    },
+    {
+      "id": "docs/lite/index.html:cache-parity",
+      "status": "PASS",
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "id": "docs/lite/sw.js:old-tag",
+      "status": "PASS",
+      "detail": {
+        "oldTags": false
+      }
+    },
+    {
+      "id": "docs/lite/sw.js:namespace",
+      "status": "PASS",
+      "detail": {
+        "namespace": "autotax-lite-static-v312-20261205-final-core1"
+      }
+    },
+    {
+      "id": "no excluded standalone paths",
+      "status": "PASS",
+      "detail": {
+        "paths": [
+          "cloudflare/pages/build.mjs",
+          "docs/index.html",
+          "docs/lite/index.html",
+          "docs/lite/sw.js",
+          "docs/login/index.html",
+          "docs/signin/index.html",
+          "docs/sw.js",
+          "docs/theme-browser-v13.js",
+          "docs/web/account-embedded.html",
+          "docs/web/date-range-picker-v1.js",
+          "docs/web/interactive-hover-v1.css",
+          "docs/web/query-controls-v1.css",
+          "docs/web/query-controls-v1.js",
+          "docs/web/r138-layout-v1.css",
+          "docs/web/sidebar-avatar-v24.css",
+          "docs/web/theme-unified-v12.css",
+          "addon-theme.js",
+          "background.js",
+          "datepicker.js",
+          "index.html",
+          "panel.css",
+          "web/interactive-hover-v1.css"
+        ]
+      }
+    },
+    {
+      "id": "no migration delta",
+      "status": "PASS",
+      "detail": {
+        "note": "Only pair delta, not all parent SQL"
+      }
+    },
+    {
+      "id": "no manifest delta",
+      "status": "PASS",
+      "detail": {
+        "note": "Only pair delta"
+      }
+    },
+    {
+      "id": "Side Panel window-scoped delta",
+      "status": "PASS",
+      "detail": {
+        "note": "Source diff only"
+      }
+    },
+    {
+      "id": "Side Panel worker wake",
+      "status": "PASS",
+      "detail": {
+        "note": "No eager call added; removed line observed"
+      }
+    },
+    {
+      "id": "build guard exact CSS pin",
+      "status": "PASS",
+      "detail": {
+        "note": "Guard marker, not production build"
+      }
+    }
+  ],
+  "pass": 14,
+  "total": 14,
+  "priorProductionCC1": {
+    "scope": "historical only, not replayed by A3",
+    "count": 39,
+    "fail": [
+      {
+        "scenario": "production-r5-writers",
+        "id": "R3b",
+        "desc": "revoke + restore of the paid duration remainder lot restores that lot and does NOT renew again (allocations stay 1, base expiry unchanged)",
+        "status": "FAIL",
+        "detail": "{'revoke': '{\"action\": \"revoke\", \"lot_id\": \"42c7a825-ee9e-413f-9f02-f619426f6c2d\", \"success\": true, \"package_code\": \"MSTDUR\"}', 'restore': '{\"action\": \"restore\", \"lot_id\": \"42c7a825-ee9e-413f-9f02-f619426f6c2d\", \"success\": true, \"package_code\": \"MSTDUR\"}', 'base_expiry_before': '2028-12-03T18:47:19.29624+07:00', 'base_expiry_after': '2029-12-03T18:47:19.29624+07:00', 'restored_lot_present': False, 'alloc': 2, 'lots': [{'id': 'f72f5354-f4b4-4d46-892a-ae05f02a08e9', 'code': 'MST1', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 1095, 'exp': '2029-12-03T18:47:19.29624+07:00', 'order':"
+      },
+      {
+        "scenario": "production-r5-writers",
+        "id": "S1b",
+        "desc": "v211 of a user owning one combo MST lot (companion + link), nothing else: deletion completes and no row with the user id remains",
+        "status": "FAIL",
+        "detail": "{'out': 'ERROR:  tuple to be updated was already modified by an operation triggered by the current command\\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\\nCONTEXT:  SQL statement \"DELETE FROM public.addon_package_lots WHERE user_id=p_target\"\\nPL/pgSQL function public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 79 at SQL statement', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_package_lots.user_id']}"
+      },
+      {
+        "scenario": "production-r5-writers",
+        "id": "S1c",
+        "desc": "v211 of an enrolled user with allowed MSTs + combo lot + plain lot + pending grace: deletion completes and no row with the user id remains",
+        "status": "FAIL",
+        "detail": "{'out': 'ERROR:  tuple to be updated was already modified by an operation triggered by the current command\\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\\nCONTEXT:  SQL statement \"DELETE FROM public.addon_package_lots WHERE user_id=p_target\"\\nPL/pgSQL function public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 79 at SQL statement', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_package_lots.user_id', 'autotax_cloud_private.paid_entitlements.user_id', 'autotax_cloud_private.mst_gra"
+      },
+      {
+        "scenario": "production-r5-writers",
+        "id": "S2b",
+        "desc": "plain auth.users delete of an enrolled user with an allowed MST + combo lot: deletion completes and no row with the user id remains",
+        "status": "FAIL",
+        "detail": "{'out': 'ERROR:  tuple to be updated was already modified by an operation triggered by the current command\\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\\nCONTEXT:  SQL statement \"DELETE FROM ONLY \"public\".\"addon_package_lots\" WHERE $1 OPERATOR(pg_catalog.=) \"user_id\"\"', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_package_lots.user_id', 'autotax_cloud_private.paid_entitlements.user_id']}"
+      },
+      {
+        "scenario": "production-r5-writers",
+        "id": "L3",
+        "desc": "[ADAPTED timing pin] v127 multi-MST re-grant (grace locks in row order) vs purge claim (grace locks in delete_at order): no deadlock in either order",
+        "status": "FAIL",
+        "detail": "[{'claim_first_lock': '0100000002', 'grant': (3, 'RUE\\n   WHERE user_id=p_user_id AND mst=ANY(v_selected) AND mst_allowed IS DISTINCT FROM TRUE\"\\nPL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 68 at SQL statement'), 'claim': (0, '2'), 'deadlock': True}, {'claim_first_lock': '0100000001', 'grant': (0, '0100000001\", \"0100000002\"], \"family\": \"mst\", \"lot_id\": \"60479b8c-fcc4-4104-98b0-d8c12c4db11b\", \"success\": true, \"quantity\": 3, \"expires_at\": \"2027-12-05T18:47:33.232721+07:00\", \"package_code\": \"MST3\"}'), 'claim': (0, '2'), 'deadlock': False}]"
+      }
+    ]
+  }
+}
