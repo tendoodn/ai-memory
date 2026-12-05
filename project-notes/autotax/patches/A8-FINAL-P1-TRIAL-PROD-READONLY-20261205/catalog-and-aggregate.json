@@ -1,0 +1,176 @@
+{
+  "project_id": "lggtdlxztweyyzdcjkbg",
+  "source": "production read-only SQL; only metadata and aggregate counts, no customer rows",
+  "query": "BEGIN READ ONLY;\nSELECT current_setting('transaction_read_only') AS ro,\n(SELECT jsonb_agg(jsonb_build_object('code',code,'family',family,'quantity',quantity,'validity_days',validity_days,'active',active) ORDER BY code) FROM public.addon_package_catalog WHERE code IN ('MST1','T100')) AS catalog,\n(SELECT jsonb_agg(jsonb_build_object('package_code',package_code,'family',family,'total_trial_lots',total_trial_lots,'missing_expiry',missing_expiry,'expiry_over_7d',expiry_over_7d,'remaining_after_7d',remaining_after_7d) ORDER BY package_code,family) FROM (SELECT package_code,family,count(*) AS total_trial_lots,count(*) FILTER (WHERE expires_at IS NULL) AS missing_expiry,count(*) FILTER (WHERE expires_at>starts_at+interval '7 days') AS expiry_over_7d,count(*) FILTER (WHERE remaining>0 AND starts_at+interval '7 days'<=now() AND (expires_at IS NULL OR expires_at>now())) AS remaining_after_7d FROM public.addon_package_lots WHERE grant_kind='trial' GROUP BY package_code,family) t) AS trial_lot_counts,\n(SELECT jsonb_agg(jsonb_build_object('column',column_name,'type',data_type,'nullable',is_nullable) ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='public' AND table_name='addon_trial_claims') AS claims_columns,\n(SELECT jsonb_agg(jsonb_build_object('name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'md5',md5(pg_get_functiondef(p.oid)),'definition',pg_get_functiondef(p.oid),'acl',p.proacl::text) ORDER BY p.proname) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind='f' AND p.proname IN ('autotax_apply_package_validity_v118','addon_start_dual_trial','addon_start_mst_trial')) AS relevant_functions,\n(SELECT jsonb_agg(jsonb_build_object('name',t.tgname,'enabled',t.tgenabled,'definition',pg_get_triggerdef(t.oid)) ORDER BY t.tgname) FROM pg_trigger t WHERE t.tgrelid='public.addon_package_lots'::regclass AND NOT t.tgisinternal) AS triggers,\n(SELECT jsonb_agg(jsonb_build_object('name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'md5',md5(pg_get_functiondef(p.oid))) ORDER BY p.proname) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind='f' AND p.prosrc ILIKE '%addon_package_lots%' AND p.prosrc ILIKE '%remaining%' AND (p.prosrc ILIKE '%invoice%' OR p.proname ILIKE '%quota%')) AS debit_writer_candidates;\nROLLBACK;",
+  "result": {
+    "ro": "on",
+    "catalog": [
+      {
+        "code": "MST1",
+        "active": true,
+        "family": "mst",
+        "quantity": 1,
+        "validity_days": 365
+      },
+      {
+        "code": "T100",
+        "active": true,
+        "family": "invoice",
+        "quantity": 100,
+        "validity_days": null
+      }
+    ],
+    "trial_lot_counts": [
+      {
+        "family": "mst",
+        "package_code": "MST1",
+        "expiry_over_7d": 6,
+        "missing_expiry": 0,
+        "total_trial_lots": 6,
+        "remaining_after_7d": 3
+      },
+      {
+        "family": "invoice",
+        "package_code": "T100",
+        "expiry_over_7d": 0,
+        "missing_expiry": 6,
+        "total_trial_lots": 6,
+        "remaining_after_7d": 3
+      }
+    ],
+    "claims_columns": [
+      {
+        "type": "uuid",
+        "column": "id",
+        "nullable": "NO"
+      },
+      {
+        "type": "uuid",
+        "column": "user_id",
+        "nullable": "NO"
+      },
+      {
+        "type": "text",
+        "column": "email_normalized",
+        "nullable": "NO"
+      },
+      {
+        "type": "timestamp with time zone",
+        "column": "claimed_at",
+        "nullable": "NO"
+      }
+    ],
+    "relevant_functions": [
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "f0640cc09f925b029db396c40719de6e",
+        "args": "",
+        "name": "addon_start_dual_trial",
+        "definition": "CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid(); e text; expired timestamptz:=now()+interval '7 days';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n select lower(btrim(email)) into e from auth.users where id=u;\n if e is null or e='' then raise exception 'email_required'; end if;\n perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)\n then raise exception 'trial_email_already_used'; end if;\n if exists(select 1 from public.addon_package_lots where user_id=u)\n or exists(select 1 from public.addon_package_revocations where user_id=u)\n then raise exception 'existing_package_account_not_eligible_for_trial'; end if;\n if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')\n or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')\n then raise exception 'trial_catalog_package_missing'; end if;\n insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);\n insert into public.addon_package_lots\n  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values (u,'MST1','mst',1,1,0,now(),expired,'trial'),\n        (u,'T100','invoice',100,100,0,now(),expired,'trial');\n insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')\n on conflict(user_id) do update set mode='invoice',updated_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'trial_dual_started_v113',jsonb_build_object('mst_limit',1,'invoice_limit',100,'expires_at',expired));\n return jsonb_build_object('success',true,'mst_limit',1,'invoice_limit',100,\n  'expires_at',expired,'days',7,'mode','invoice');\nend\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "ce083ae5f91abe09ba152c33ea3720b9",
+        "args": "p_mst text",
+        "name": "addon_start_mst_trial",
+        "definition": "CREATE OR REPLACE FUNCTION public.addon_start_mst_trial(p_mst text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\ndeclare\n u uuid:=auth.uid();\n e text;m text:=upper(regexp_replace(coalesce(p_mst,''),'[[:space:]-]','','g'));\n v_package text;v_lot uuid;v_expires timestamptz:=now()+interval '7 days';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n if m !~ '^[0-9]{10}([0-9]{2}|[0-9]{3})?$' then raise exception 'invalid_mst'; end if;\n select lower(btrim(email)) into e from auth.users where id=u;\n if e is null or e='' then raise exception 'email_required'; end if;\n perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));\n perform pg_advisory_xact_lock(hashtextextended('trial-mst:'||m,20));\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)\n then raise exception 'trial_email_already_used'; end if;\n if exists(select 1 from public.addon_trial_mst_registry where mst=m)\n then raise exception 'trial_mst_already_used'; end if;\n if exists(select 1 from public.addon_package_lots where user_id=u)\n    or exists(select 1 from public.addon_package_revocations where user_id=u)\n then raise exception 'existing_package_account_not_eligible_for_trial'; end if;\n if exists(select 1 from public.addon_mst_assignments where user_id=u)\n then raise exception 'existing_mst_account_not_eligible_for_trial'; end if;\n select code into v_package from public.addon_package_catalog\n where code='MST1' and family='mst';\n if v_package is null then raise exception 'trial_catalog_package_missing'; end if;\n insert into public.addon_trial_email_registry(email_normalized,first_user_id)\n values(e,u);\n insert into public.addon_trial_mst_registry(mst,first_user_id) values(m,u);\n insert into public.addon_package_lots\n (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values(u,v_package,'mst',1,1,0,now(),v_expires,'trial') returning id into v_lot;\n insert into public.addon_mst_assignments(user_id,mst) values(u,m);\n insert into public.addon_usage_modes(user_id,mode) values(u,'mst')\n on conflict(user_id) do update set mode='mst',updated_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'mst_trial_started',jsonb_build_object('mst',m,'lot_id',v_lot,'expires_at',v_expires));\n return jsonb_build_object('success',true,'mst',m,'expires_at',v_expires,'days',7);\nend $function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "4d1726108320d6c2ce115dc99cc3acd7",
+        "args": "",
+        "name": "autotax_apply_package_validity_v118",
+        "definition": "CREATE OR REPLACE FUNCTION public.autotax_apply_package_validity_v118()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_days integer;v_family text;\nbegin\n if new.family not in ('mst','invoice') then return new; end if;\n -- Preserve original lot expiry during admin restoration, not current catalog duration.\n if exists(select 1 from public.addon_package_revocations r\n  where r.lot_id=new.id and r.restored_at is null) then return new; end if;\n select family,validity_days into v_family,v_days\n from public.addon_package_catalog where code=new.package_code;\n if not found or v_family<>new.family then return new; end if;\n if new.order_id is not null then\n   select package_validity_days_snapshot into v_days\n   from public.addon_orders where id=new.order_id;\n end if;\n if v_days between 1 and 3650 then\n   new.expires_at:=new.starts_at+make_interval(days=>v_days);\n elsif new.family='invoice' then\n   new.expires_at:=null;\n end if;\n return new;\nend $function$\n"
+      }
+    ],
+    "triggers": [
+      {
+        "name": "autotax_apply_package_validity_v118",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()"
+      },
+      {
+        "name": "autotax_combo_companion_lot_v118",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()"
+      },
+      {
+        "name": "autotax_combo_suspend_companion_v118",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()"
+      },
+      {
+        "name": "zz_autotax_allocate_mst_renewal_v120",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()"
+      }
+    ],
+    "debit_writer_candidates": [
+      {
+        "md5": "15d588d27c76871e0c1bf5c860ef3b9d",
+        "args": "p_lot_id uuid, p_action text, p_reason text",
+        "name": "addon_admin_adjust_package_lot_v32"
+      },
+      {
+        "md5": "ca4a72c90cd429336f28ed200a556195",
+        "args": "p_user_id uuid, p_package_code text",
+        "name": "addon_admin_grant_package_v32"
+      },
+      {
+        "md5": "bb4267239982a81686541589dd20525e",
+        "args": "",
+        "name": "addon_admin_list_package_history_v32"
+      },
+      {
+        "md5": "faacfd981248ed86d45e2fe3231a3853",
+        "args": "p_search text",
+        "name": "addon_admin_list_users_v32"
+      },
+      {
+        "md5": "b58c30344ba91556f526eef2cd61abe1",
+        "args": "p_mode text",
+        "name": "addon_set_usage_mode"
+      },
+      {
+        "md5": "f0640cc09f925b029db396c40719de6e",
+        "args": "",
+        "name": "addon_start_dual_trial"
+      },
+      {
+        "md5": "23f6eb8c52fc41ddac6eb35c65b643f1",
+        "args": "p_user_id uuid, p_page integer, p_filter text",
+        "name": "autotax_admin_customer_activity_v209"
+      },
+      {
+        "md5": "a575be71eb4a24e57ed4296696e76e1d",
+        "args": "",
+        "name": "autotax_combo_companion_lot_v118"
+      },
+      {
+        "md5": "03c85a4de494fc642f79a71889d19467",
+        "args": "p_items jsonb",
+        "name": "autotax_personal_claim_invoice_quota_v119"
+      },
+      {
+        "md5": "1df932e78bcbbb7e1ab4ccccea6cda45",
+        "args": "",
+        "name": "autotax_personal_entitlements_v119"
+      },
+      {
+        "md5": "d5c68b48136c05f0689bd8f8e2039ee4",
+        "args": "p_mst text",
+        "name": "autotax_personal_verify_mst_v119"
+      },
+      {
+        "md5": "35685222d09e53bca3227995a0bb95fa",
+        "args": "p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text",
+        "name": "autotax_sepay_credit_v200"
+      },
+      {
+        "md5": "57cb763214ab5b163b54b3e6aabd350a",
+        "args": "",
+        "name": "autotax_tracuu_access_v1"
+      }
+    ]
+  }
+}
