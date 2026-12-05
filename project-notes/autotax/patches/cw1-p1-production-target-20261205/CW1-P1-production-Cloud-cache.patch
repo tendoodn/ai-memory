@@ -1,0 +1,41 @@
+From b071ea6763269f31dbcf7e4908945cd8a7970866 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 12:28:49 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Align production Cloud XML script
+ and precache revisions
+
+---
+ cloudflare/pages/build.mjs | 15 ++++++++++++---
+ 1 file changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/cloudflare/pages/build.mjs b/cloudflare/pages/build.mjs
+index 1999f728..75b6e490 100644
+--- a/cloudflare/pages/build.mjs
++++ b/cloudflare/pages/build.mjs
+@@ -941,11 +941,20 @@ for(const page of stats.html){
+ if(cloudXmlStaging||cloudXmlProduction){
+  const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
+  // Content-derived token: any change to these scripts busts browser and CDN caches.
+- const revision='cloud-xml-'+createHash('sha256').update(['web/web.js','web/hddt-api.js','web/invoice-cache-v120.js','web/invoice-ledger-v1.js','web/cloud-xml-sync.js']
++ const cloudXmlAssets=['web/web.js','web/hddt-api.js','web/invoice-cache-v120.js','web/invoice-ledger-v1.js','web/cloud-xml-sync.js'];
++ const revision='cloud-xml-'+createHash('sha256').update(cloudXmlAssets
+   .map(name=>readFileSync(join(OUTPUT,name))).reduce((all,bytes)=>Buffer.concat([all,bytes]),Buffer.alloc(0))).digest('hex').slice(0,12),environment=cloudXmlProduction?'production':'staging';
+- const markup=html.replace(/(src="\.\/web\/(?:web|hddt-api|invoice-cache-v120|invoice-ledger-v1)\.js\?v=)[^"]+/g,(_match,prefix)=>prefix+revision);
++ const cloudScript='/web/cloud-xml-sync.js?v='+revision;
++ const revCloudAssets=markup=>markup.replace(/((?:\.\/|\/)web\/[\w-]+\.js)\?v=[\w.-]+/g,
++  (url,path)=>cloudXmlAssets.includes(path.replace(/^\.?\//,''))?path+'?v='+revision:url);
++ const markup=revCloudAssets(html);
+  writeFileSync(index,markup.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="'+environment+'">\n'+
+-  '<script src="/web/cloud-xml-sync.js?v='+revision+'"></script>\n</head>'),'utf8');
++  '<script src="'+cloudScript+'"></script>\n</head>'),'utf8');
++ if(cloudXmlProduction){
++  const worker=readFileSync(join(OUTPUT,'sw.js'),'utf8');
++  assert(worker.includes('const STATIC=['),'Root static cache list missing');
++  write('sw.js',revCloudAssets(worker).replace('const STATIC=[','const STATIC=['+JSON.stringify(cloudScript)+','));
++ }
+ }
+ const cloudXmlCheckout=(cloudXmlProduction&&process.env.AUTOTAX_CLOUD_XML_CHECKOUT==='1')||
+  (cloudXmlStaging&&process.env.AUTOTAX_CLOUD_XML_CHECKOUT_STAGING==='1');
+-- 
+2.56.1
+
