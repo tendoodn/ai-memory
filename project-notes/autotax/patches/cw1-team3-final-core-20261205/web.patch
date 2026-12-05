@@ -1,0 +1,361 @@
+diff --git a/cloudflare/pages/build.mjs b/cloudflare/pages/build.mjs
+index a36aaad8d7703e213ea742d2f480e3b38708a2a7..6889a4a77056bb42b3e39200f97f72da7eb0f5a5 100644
+--- a/cloudflare/pages/build.mjs
++++ b/cloudflare/pages/build.mjs
+@@ -20,6 +20,8 @@ const OUTPUT=join(ROOT,'.cloudflare-pages-dist');
+ const flag=process.argv.find(x=>x.startsWith('--mode='));
+ const mode=flag?.slice(7)||'staging';
+ assert(['staging','production'].includes(mode),'Mode must be staging or production');
++const vaultDeviceProofQa=process.argv.includes('--vault-device-proof-qa');
++assert(!vaultDeviceProofQa||mode==='staging','Vault device proof QA requires a staging build');
+ const cloudXmlStaging=process.argv.includes('--cloud-xml-staging');
+ const cloudXmlProduction=process.argv.includes('--cloud-xml-production') ||
+  (mode==='production'&&process.env.AUTOTAX_CLOUD_XML_PRODUCTION==='1');
+@@ -931,6 +933,17 @@ for(const icon of launcherIcons){
+  assert(lstatSync(join(OUTPUT,icon.file)).size>1000,'Empty PWA icon: '+icon.file);
+ }
+ const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');
++for(const page of stats.html){
++ const file=join(OUTPUT,page);
++ if(!existsSync(file))continue;
++ const html=readFileSync(file,'utf8');
++ const withoutVault=html.replace(/<meta\b(?=[^>]*\bname\s*=\s*(?:"autotax-vault-device-proof"|'autotax-vault-device-proof'|autotax-vault-device-proof(?=[\s>])))[^>]*>/gi,'');
++ const enable=vaultDeviceProofQa&&['index.html','lite/index.html'].includes(page);
++ if(enable){
++  assert(/<\/head>/i.test(withoutVault),'Vault device proof QA page missing head');
++  write(page,withoutVault.replace(/<\/head>/i,'<meta name="autotax-vault-device-proof" content="webauthn-v1">\n</head>'));
++ }else if(withoutVault!==html)write(page,withoutVault);
++}
+ if(cloudXmlStaging||cloudXmlProduction){
+  const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
+  // Content-derived token: any change to these scripts busts browser and CDN caches.
+diff --git a/cloudflare/vault-key-service/README.md b/cloudflare/vault-key-service/README.md
+index 9dbd48df97bb041b827b550cbf0fe68ad68f75cf..0c68c9768388fd0e9d5730590f1cc0354e69abb2 100644
+--- a/cloudflare/vault-key-service/README.md
++++ b/cloudflare/vault-key-service/README.md
+@@ -12,7 +12,10 @@ The Worker verifies the relayed JWT with the intended Supabase Auth project. Sup
+ | `AUTOTAX_VAULT_KEKS` | Worker Secret containing a JSON map from KEK version to canonical Base64-encoded random 32-byte key |
+ | `AUTOTAX_VAULT_RPC_IDENTITY` | Private service binding to the scoped identity worker with no public route |
+ | `AUTOTAX_VAULT_RPC_ISSUER`, `AUTOTAX_VAULT_RPC_AUDIENCE`, `AUTOTAX_VAULT_RPC_PRINCIPAL`, `AUTOTAX_VAULT_RPC_KID`, `AUTOTAX_VAULT_RPC_PUBLIC_KEY` | Paired issuer, audience, principal, key ID and Base64 verification SPKI. Use the dedicated ES256 signer in `issuer/scoped-identity-worker.mjs`. Keep its corresponding PKCS#8 secret there. |
+-| `AUTOTAX_VAULT_CEREMONY_STORE`, `AUTOTAX_VAULT_GRANT_SIGNING_KEY` | Private credential/ceremony store binding and independent ES256 Device Proof signing secret |
++| `AUTOTAX_VAULT_CEREMONY_RPC_IDENTITY` | Separate private identity binding for the CC1 ceremony RPC. Configure this or the private `AUTOTAX_VAULT_CEREMONY_STORE` binding. |
++| `AUTOTAX_VAULT_CEREMONY_RPC_ISSUER`, `AUTOTAX_VAULT_CEREMONY_RPC_AUDIENCE`, `AUTOTAX_VAULT_CEREMONY_RPC_PRINCIPAL`, `AUTOTAX_VAULT_CEREMONY_RPC_KID`, `AUTOTAX_VAULT_CEREMONY_RPC_PUBLIC_KEY` | Ceremony token trust. Use its own signer key and principal, and set the private signer worker's `AUTOTAX_VAULT_OIDC_ROLE` to `autotax_vault_ceremony`. |
++| `AUTOTAX_VAULT_GRANT_SIGNING_KEY` | Independent ES256 Device Proof signing secret |
++| `AUTOTAX_VAULT_CEREMONY_DISCARD` | Leave unset until a reviewed store has the atomic, binding-scoped `discard` operation. |
+ | `SUPABASE_PUBLISHABLE_KEY` | Paired Supabase API gateway credential |
+ | `AUTOTAX_VAULT_DEVICE_ISSUER`, `AUTOTAX_VAULT_DEVICE_PUBLIC_KEY` | Approved issuer identity and verification SPKI |
+ 
+@@ -20,11 +23,13 @@ Use independently generated staging and production KEKs, Supabase credentials an
+ 
+ The dedicated SQL role has no login, RLS bypass or direct access to the envelope and challenge tables. It receives EXECUTE on the single broker RPC. Before live use, verify the target can issue and rotate a scoped JWT accepted by PostgREST without giving the Worker a project signing key or `service_role`. Audit inherited PUBLIC grants on the target. Keep the signing identity separate from the Worker.
+ 
+-The Web client uses A2's exact adapter from a gated top-level page. The Worker route `POST /api/autotax-vault-device-proof-v1` is same-origin and requires the independent ceremony store. The production pages omit the activation marker. The Add-on recovery handshake still needs a separately reviewed first-party WebAuthn transport. Add-on and Web use the same fenced Vault engine.
++The Web client uses A2's adapter from a gated top-level page. The Pages build omits the activation marker by default and rejects the `--vault-device-proof-qa` flag in production mode. The flag enables the marker only on local staging Root/Lite QA builds. The Add-on calls WebAuthn from the first-party ceremony tab when the broker and issuer are ready. Add-on and Web use the same fenced Vault engine. Vault mutations require the V2 writer fence. Legacy ciphertext reads and recovery stay available.
+ 
+ The broker gets a five-minute credential from the private identity binding and verifies ES256, issuer, exact audience, dedicated principal, role and lifetime before it supplies the credential to PostgREST. The signer script has no public deployment config. Scoped Supabase trust and credential rotation still require real target verification by CC1 and A8.
+ 
+-The ceremony store service must implement `pendingBinding`, `trustedCredentials`, `credential`, `issue`, `read`, and `consumeAuthorized` over the private binding. RPC bodies are `{args:[...]}`. Return an owner-bound credential with its enrolled Base64url COSE public key and user handle. Only independently enrolled active single-device records are accepted. The store must atomically bind each ticket to the pending broker challenge, owner/session/epoch, credential revision and authenticator counter. Consumption rechecks live Auth and binding and updates the counter in the same transaction. A read followed by a separate update is insufficient. This adapter still needs the exact CC1 SQL and reviewed genuine provisioning. Fresh user verification on a previously trusted WebAuthn credential is a candidate policy. A synced passkey does not establish physical-device attestation. A relayed bearer by itself cannot establish device trust or enroll an authenticator.
++The CC1 SQL candidate provides `autotax_vault_ceremony_v1(p_op, p_args)`. The Worker calls it with a separately signed scoped role token. The alternate private binding uses the same six operations and JSON shape. Role configuration is private and static. The broker token has no EXECUTE on the ceremony RPC.
++
++The ceremony store service must implement `pendingBinding`, `trustedCredentials`, `credential`, `issue`, `read`, and `consumeAuthorized` over the private binding. RPC bodies are `{args:[...]}`. Return an owner-bound credential with its enrolled Base64url COSE public key and user handle. Only independently enrolled active single-device records are accepted. The store must atomically bind each ticket to the pending broker challenge, owner/session/epoch, credential revision and authenticator counter. Consumption rechecks live Auth and binding and updates the counter in the same transaction. A read followed by a separate update is insufficient. Genuine enrollment and target token trust still require review. On verification failure, a configured `discard` receives the exact ticket and authenticated binding. It must remove only that live ticket and cannot update the counter. The current six-operation store rejects failed proofs and lets unused tickets expire. Fresh user verification on a previously trusted WebAuthn credential is a candidate policy. A synced passkey does not establish physical-device attestation. A relayed bearer by itself cannot establish device trust or enroll an authenticator.
+ 
+ ## Rollout and rollback
+ 
+diff --git a/cloudflare/vault-key-service/issuer/device-route.mjs b/cloudflare/vault-key-service/issuer/device-route.mjs
+index 2b9fe203cb08852f292d1aae4f67f4cbde84f2ed..b9bdd1d5bafc00fa00943ae916b8dd85ebd1dc6b 100644
+--- a/cloudflare/vault-key-service/issuer/device-route.mjs
++++ b/cloudflare/vault-key-service/issuer/device-route.mjs
+@@ -9,25 +9,29 @@ const deny = () => Response.json({code:'MST_DEVICE_VERIFICATION_REQUIRED'},{
+  status:403,headers:{'Cache-Control':'no-store','Content-Security-Policy':"frame-ancestors 'none'"},
+ });
+ 
+-export async function deviceGrant(request,env,{origin,authenticate,db}) {
++export async function deviceGrant(request,env,{origin,authenticate,db,callStore}) {
+  if(request.method!=='POST'||request.headers.get('Origin')!==origin||
+     (request.headers.has('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin'))return deny();
+  const bearer=/^Bearer ([\w.-]{1,8192})$/.exec(request.headers.get('Authorization')||'')?.[1];
+  if(!bearer)return deny();
+  const storage=env.AUTOTAX_VAULT_CEREMONY_STORE;
+  const privateKey=env.AUTOTAX_VAULT_GRANT_SIGNING_KEY;
+- if(typeof storage?.fetch!=='function'||typeof privateKey!=='string'||privateKey.length>512)throw unavailable();
++ if((!callStore&&typeof storage?.fetch!=='function')||typeof privateKey!=='string'||privateKey.length>512)throw unavailable();
+  const raw=Uint8Array.from(atob(privateKey),char=>char.charCodeAt(0));
+  let key;
+  try{key=await crypto.subtle.importKey('pkcs8',raw,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);}
+  finally{raw.fill(0);}
+- const store=Object.fromEntries(operations.map(operation=>[operation,async(...args)=>{
++ const send=callStore|| (async (operation,args)=>{
+   const response=await storage.fetch(new Request('https://autotax-private.invalid/v1/vault-ceremony/'+operation,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({args}),
+    signal:AbortSignal.timeout(2500),
+   }));
+   if(!response.ok)throw unavailable();
+-  const result=await response.json();
++  return response.json();
++ });
++ const enabledOperations=env.AUTOTAX_VAULT_CEREMONY_DISCARD==='1'?[...operations,'discard']:operations;
++ const store=Object.fromEntries(enabledOperations.map(operation=>[operation,async(...args)=>{
++  const result=await send(operation,args);
+   if(operation!=='credential'||!result)return result;
+   const cose=result.cosePublicKey;
+   if(typeof cose!=='string'||cose.length>2048||!/^[A-Za-z0-9_-]+$/.test(cose))throw unavailable();
+diff --git a/cloudflare/vault-key-service/issuer/scoped-identity-worker.mjs b/cloudflare/vault-key-service/issuer/scoped-identity-worker.mjs
+index 3db6306173ea298e25128e719a4c9cb459faf4c5..4bfbc2a075a005d16b0dd9e4f0919ed38cccebc4 100644
+--- a/cloudflare/vault-key-service/issuer/scoped-identity-worker.mjs
++++ b/cloudflare/vault-key-service/issuer/scoped-identity-worker.mjs
+@@ -14,7 +14,7 @@ export default {
+    try{key=await crypto.subtle.importKey('pkcs8',raw,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);}
+    finally{raw.fill(0);}
+    const signer=createScopedRpcTokenSigner({issuer:env.AUTOTAX_VAULT_RPC_ISSUER,audience:env.AUTOTAX_VAULT_RPC_AUDIENCE,
+-    principal:env.AUTOTAX_VAULT_RPC_PRINCIPAL,kid:env.AUTOTAX_VAULT_RPC_KID,privateKey:key});
++    principal:env.AUTOTAX_VAULT_RPC_PRINCIPAL,kid:env.AUTOTAX_VAULT_RPC_KID,role:env.AUTOTAX_VAULT_OIDC_ROLE,privateKey:key});
+    return Response.json({token:await signer.mint()},{headers});
+   }catch{return new Response(null,{status:503,headers});}
+  },
+diff --git a/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs b/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs
+index a2bc0ab8b5bedd18a499f22565908f1454c2659d..e0c7eb02e3f471dc5b32f9e1ab2ca7e34f2a70a2 100644
+--- a/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs
++++ b/cloudflare/vault-key-service/issuer/scoped-rpc-client.mjs
+@@ -6,11 +6,16 @@ const decode = text => Uint8Array.from(atob(text.replace(/-/g,'+').replace(/_/g,
+ const bytes = new TextEncoder();
+ const unavailable = () => Error('Scoped vault identity unavailable');
+ 
+-export function createScopedRpcClient(env) {
+- const endpoint=env.AUTOTAX_VAULT_RPC_IDENTITY;
+- const issuer=env.AUTOTAX_VAULT_RPC_ISSUER,audience=env.AUTOTAX_VAULT_RPC_AUDIENCE;
+- const subject=env.AUTOTAX_VAULT_RPC_PRINCIPAL,kid=env.AUTOTAX_VAULT_RPC_KID;
+- const spki=env.AUTOTAX_VAULT_RPC_PUBLIC_KEY;
++export function createScopedRpcClient(env, scope = 'broker') {
++ if(scope!=='broker'&&scope!=='ceremony')throw unavailable();
++ const prefix=scope==='ceremony'?'AUTOTAX_VAULT_CEREMONY_RPC_':'AUTOTAX_VAULT_RPC_';
++ const role='autotax_vault_'+scope;
++ const endpoint=env[prefix+'IDENTITY'];
++ const issuer=env[prefix+'ISSUER'],audience=env[prefix+'AUDIENCE'];
++ const subject=env[prefix+'PRINCIPAL'],kid=env[prefix+'KID'];
++ const spki=env[prefix+'PUBLIC_KEY'];
++ if(scope==='ceremony'&&(subject===env.AUTOTAX_VAULT_RPC_PRINCIPAL||
++    spki===env.AUTOTAX_VAULT_RPC_PUBLIC_KEY))throw unavailable();
+  if(typeof endpoint?.fetch!=='function'||new URL(issuer).protocol!=='https:'||!audience||
+     !uuid.test(subject||'')||!kid||typeof spki!=='string'||spki.length>1024)throw unavailable();
+  let tokenRequest;
+@@ -21,7 +26,7 @@ export function createScopedRpcClient(env) {
+   if(typeof token!=='string'||token.length>4096||!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))throw unavailable();
+   const parts=token.split('.'),header=JSON.parse(new TextDecoder().decode(decode(parts[0])));
+   const payload=claims(token),now=Math.floor(Date.now()/1000);
+-  if(header.alg!=='ES256'||header.kid!==kid||payload?.role!=='autotax_vault_broker'||
++  if(header.alg!=='ES256'||header.kid!==kid||payload?.role!==role||
+      payload.iss!==issuer||payload.aud!==audience||payload.sub!==subject||!uuid.test(payload.jti||'')||
+      !Number.isSafeInteger(payload.iat)||!Number.isSafeInteger(payload.exp)||payload.exp<=now+10||
+      payload.iat>now+5||payload.exp-payload.iat>300)throw unavailable();
+diff --git a/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs b/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs
+index edb0ea082b446bb15c2004af2a5b5b0e554d0fd3..b2b7489e7478530a71bc45cf89778a6235fa28b3 100644
+--- a/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs
++++ b/cloudflare/vault-key-service/issuer/scoped-rpc-token.mjs
+@@ -5,17 +5,18 @@ const enc=new TextEncoder();
+ const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ const seg=x=>b64u(enc.encode(JSON.stringify(x)));
+ const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+-export function createScopedRpcTokenSigner({issuer,audience,principal,kid,privateKey,now=()=>Date.now()}={}) {
++export function createScopedRpcTokenSigner({issuer,audience,principal,kid,privateKey,role='autotax_vault_broker',now=()=>Date.now()}={}) {
+   let u;try{u=new URL(issuer)}catch{throw Error('Scoped issuer unavailable')}
+   if(u.protocol!=='https:'||u.search||u.hash||u.username||u.password||typeof audience!=='string'||!audience||audience.length>256||
+     !uuid.test(principal||'')||typeof kid!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(kid)||
++    !['autotax_vault_broker','autotax_vault_ceremony'].includes(role)||
+     privateKey?.type!=='private'||privateKey.extractable!==false||privateKey.algorithm?.name!=='ECDSA'||privateKey.algorithm.namedCurve!=='P-256')throw Error('Scoped issuer unavailable');
+   return Object.freeze({async mint(){
+     // No caller-selected role, subject, audience, TTL or additional claims.
+     const iat=Math.floor(now()/1000);
+     if(!Number.isSafeInteger(iat)||iat<=0)throw Error('Invalid clock');
+     const h=seg({alg:'ES256',typ:'JWT',kid}),p=seg({iss:issuer,aud:audience,sub:principal,
+-      role:'autotax_vault_broker',iat,exp:iat+300,jti:crypto.randomUUID()});
++      role,iat,exp:iat+300,jti:crypto.randomUUID()});
+     const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},privateKey,enc.encode(h+'.'+p));
+     return h+'.'+p+'.'+b64u(sig);
+   }});
+diff --git a/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+index 0d0e3ba12a112df3ab412b5e983a81f6ea706899..060bbc31eee9bd9411dfff370df8d5e573e32e5c 100644
+--- a/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
++++ b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+@@ -49,20 +49,29 @@ export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenti
+         allowCredentials:eligible.map(c=>({type:'public-key',id:c.id}))}};
+     },
+     async complete(authInput,{ticket,response}={}) {
+-      if(typeof ticket!=='string'||!uuid.test(ticket)||!response||typeof response.id!=='string'||!idFormat.test(response.id))throw deny();
++      if(typeof ticket!=='string'||!uuid.test(ticket))throw deny();
+       const record=await store.read(ticket);
+       if(!record||record.expiresAt<=now())throw deny();
+       const b=tuple(record.binding);
+       await authority(authInput,b);
+-      const enrolled=record.credentials.find(c=>c.id===response.id);
+-      if(!enrolled)throw deny();
+-      const credential=await store.credential(b.owner,response.id);
+-      if(!validCredential(credential,b)||credential.revision!==enrolled.revision)throw deny();
+-      // Trusted verifier owns standard WebAuthn assertion validation (RP, origin, signature, UV, counter).
+-      // No client-supplied result or public key is trusted here.
+-      const v=await verifyAssertion({response,credential,expectedChallenge:record.challenge,expectedOrigin:origin,expectedRPID:rpId,requireUserVerification:true});
+-      if(v?.verified!==true||v.userVerified!==true||v.credentialId!==credential.id||v.deviceType!=='singleDevice'||v.backedUp!==false||
+-        !Number.isSafeInteger(v.newCounter)||v.newCounter<0||((credential.counter!==0||v.newCounter!==0)&&v.newCounter<=credential.counter))throw deny();
++      let credential,v;
++      try{
++        if(!response||typeof response.id!=='string'||!idFormat.test(response.id))throw deny();
++        const enrolled=record.credentials.find(c=>c.id===response.id);
++        if(!enrolled)throw deny();
++        credential=await store.credential(b.owner,response.id);
++        if(!validCredential(credential,b)||credential.revision!==enrolled.revision)throw deny();
++        v=await verifyAssertion({response,credential,expectedChallenge:record.challenge,expectedOrigin:origin,expectedRPID:rpId,requireUserVerification:true});
++        if(v?.verified!==true||v.userVerified!==true||v.credentialId!==credential.id||v.deviceType!=='singleDevice'||v.backedUp!==false||
++          !Number.isSafeInteger(v.newCounter)||v.newCounter<0||((credential.counter!==0||v.newCounter!==0)&&v.newCounter<=credential.counter))throw deny();
++      }catch{
++        // A rejected assertion never advances the authenticator counter.
++        // Only discard through a separately authorized, binding-scoped store operation.
++        if(typeof store.discard==='function'){
++          try{await store.discard({ticket,binding:b});}catch{}
++        }
++        throw deny();
++      }
+       const p=await authority(authInput,b);
+       if(record.expiresAt<=now())throw deny();
+       // Must atomically consume ticket and update counter using credential revision/counter CAS;
+diff --git a/cloudflare/vault-key-service/worker.mjs b/cloudflare/vault-key-service/worker.mjs
+index db037fc82c542b2e85d6516c9647119f7c9d2f48..f174a1e859ff43045cf8299ad9e8e4863b5eef17 100644
+--- a/cloudflare/vault-key-service/worker.mjs
++++ b/cloudflare/vault-key-service/worker.mjs
+@@ -64,9 +64,16 @@ export function createHandler(env, request = fetch) {
+   return async input=>{
+     const path=new URL(input.url).pathname;
+     if(path===brokerPath)return broker(input);
+-    if(path===issuerPath&&env.AUTOTAX_VAULT_CEREMONY_STORE){
+-      const {deviceGrant}=await import('./issuer/device-route.mjs');
+-      return deviceGrant(input,env,{origin:web.origin,authenticate,db});
++    if(path===issuerPath){
++      const direct=env.AUTOTAX_VAULT_CEREMONY_RPC_IDENTITY;
++      const binding=env.AUTOTAX_VAULT_CEREMONY_STORE;
++      if(direct&&binding)return unavailable();
++      if(direct||binding){
++        const {deviceGrant}=await import('./issuer/device-route.mjs');
++        const token=direct?createScopedRpcClient(env,'ceremony'):null;
++        const callStore=token?async (op,args)=>rpc('autotax_vault_ceremony_v1',await token(),{p_op:op,p_args:args}):undefined;
++        return deviceGrant(input,env,{origin:web.origin,authenticate,db,callStore});
++      }
+     }
+     return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
+   };
+diff --git a/docs/mst-sync.js b/docs/mst-sync.js
+index 9918238921cc63f4e41aa2a46368cd3c81fab0be..2cd38948d6ff2ab4c77d6edabaa4bd2a9ba3e225 100644
+--- a/docs/mst-sync.js
++++ b/docs/mst-sync.js
+@@ -58,13 +58,10 @@
+   return {userId,token};
+  }
+  function headers(token){return {apikey:APIKEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}}
+- async function cloud(ctx,method,query='',body=null,extra={}){
++ async function readLegacyRows(ctx,query=''){
+   const url=BASE+(query?'?'+query:'');
+-  const r=await fetch(url,{method,cache:'no-store',headers:{...headers(ctx.token),...extra},...(body!==null?{body:JSON.stringify(body)}:{})});
+-  if(!r.ok)throw Error('Không đồng bộ được MST với Supabase (HTTP '+r.status+').');
+-  // PostgREST upserts with Prefer:return=minimal can return HTTP 201
+-  // with an empty body, not just HTTP 204. Treat both as success.
+-  if(method!=='GET')return null;
++  const r=await fetch(url,{method:'GET',cache:'no-store',headers:headers(ctx.token)});
++  if(!r.ok)throw Error('Không đọc được kho MST (HTTP '+r.status+').');
+   return r.json();
+  }
+ 
+@@ -106,9 +103,9 @@
+  const ownerFilter=(user)=>'user_id=eq.'+encodeURIComponent(user);
+  async function getRows(ctx,mst){
+   const conditions=ownerFilter(ctx.userId)+(mst?'&mst=eq.'+encodeURIComponent(mst):'');
+-  return cloud(ctx,'GET',conditions+'&select=mst,iv,ciphertext,key_version,updated_at&order=mst.asc');
++  return readLegacyRows(ctx,conditions+'&select=mst,iv,ciphertext,key_version,updated_at&order=mst.asc');
+  }
+- // One writer for the entire read/key/encrypt/POST/key-commit lifecycle.
++ // Serialize legacy readback and local key reconciliation by owner.
+  // Web Locks covers cooperating same-origin tabs/frames. No lock is shared
+  // between different owners; browser contexts without it fail closed.
+  async function ownerWrite(user,operation){
+@@ -164,23 +161,6 @@
+     (pending.kind==='rekey'&&!pending.newKey))throw unknownWrite();
+   await resolvePending(ctx,check,pending);
+  }
+- async function postLocked(ctx,check,kind,payload,query,prefer){
+-  const pending={kind,rows:(Array.isArray(payload)?payload:[payload]).map(({mst,iv,ciphertext,key_version})=>({mst,iv,ciphertext,key_version}))};
+-  await check();
+-  await keyOp(pendingKey(ctx.userId),'set',pending);
+-  try{await check()}catch(error){
+-   // No request dispatched in this branch; safe to discard the intent.
+-   await keyOp(pendingKey(ctx.userId),'delete');throw error;
+-  }
+-  try{await cloud(ctx,'POST',query,payload,{Prefer:prefer})}
+-  catch(error){
+-   // Never retry a possibly committed POST. Only a positive exact readback
+-   // can release the journal; an absent/old row is NOT proof of rejection.
+-   invalidateRowCache();
+-   try{await resolvePending(ctx,check,pending);return}catch{throw unknownWrite()}
+-  }
+-  await finishWrite(ctx,pending);
+- }
+  async function withWrite(expectedUser,expected,operation){
+   const {ctx,check}=await writeScope(expectedUser,expected);
+   return ownerWrite(ctx.userId,async()=>{
+@@ -239,38 +219,6 @@
+    }
+   });
+  }
+- async function save(mst,password,expectedUser){
+-  const m=mstOf(mst);
+-  if(!VALID.test(m)||typeof password!=='string'||!password||password.length>256)
+-   throw Error('MST hoặc mật khẩu Thuế không hợp lệ.');
+-  return withWrite(expectedUser,null,async(ctx,check)=>{
+-   const key=await requireKey(ctx.userId);
+-   const payload={user_id:ctx.userId,mst:m,...await crypt(key,password),updated_at:new Date().toISOString()};
+-   await postLocked(ctx,check,'save',payload,'','resolution=merge-duplicates,return=minimal');
+-   return {stored:true};
+-  });
+- }
+- async function remove(mst){
+-  const m=mstOf(mst);
+-  if(!VALID.test(m))return;
+-  return withWrite(null,null,async(ctx,check)=>{
+-   await check();
+-   await cloud(ctx,'DELETE',ownerFilter(ctx.userId)+'&mst=eq.'+encodeURIComponent(m),null,{Prefer:'return=minimal'});
+-   invalidateRowCache();
+-  });
+- }
+- async function importLocal(mst,localPassword,expectedUser){
+-  const m=mstOf(mst);
+-  if(!localPassword||typeof localPassword!=='string'||localPassword.length>256||!VALID.test(m))return false;
+-  return withWrite(expectedUser,null,async(ctx,check)=>{
+-   const key=await requireKey(ctx.userId);
+-   // Never overwrite a newer credential, even if another device inserts after our read.
+-   if((await getRows(ctx,m))?.length)return false;
+-   const payload={user_id:ctx.userId,mst:m,...await crypt(key,localPassword),updated_at:new Date().toISOString()};
+-   await postLocked(ctx,check,'import',payload,'on_conflict=user_id%2Cmst','resolution=ignore-duplicates,return=minimal');
+-   return true;
+-  });
+- }
+  async function unlockForLogin(client,session,password,{deferRekey=false}={}){
+   if(!session?.user?.id||session.user.app_metadata?.autotax_force_password_change===true)return false;
+   setAuthProvider(async()=>{
+@@ -338,8 +286,11 @@
+  const missingEngine=()=>Object.assign(Error('Mã kho MST chưa sẵn sàng. Vui lòng mở lại AutoTax.'),{code:'MST_VAULT_FENCE_REQUIRED'});
+  const runRequired=async(method,args)=>{
+   if(!v2)throw missingEngine();
+-  return (await v2.run(method,args)).value;
++  const result=await v2.run(method,args);
++  if(!result.handled)throw Object.assign(Error('Máy chủ chưa sẵn sàng để ghi kho MST an toàn.'),{code:'MST_VAULT_FENCE_REQUIRED'});
++  return result.value;
+  };
++ const mutate=method=>(...args)=>runRequired(method,args);
+  const wrap=(method,fallback)=>async(...args)=>{
+   if(!v2)throw missingEngine();
+   const result=await v2.run(method,args);
+@@ -373,7 +324,7 @@
+   });
+  }
+  const restoreLocal=wrap('restore',restoreLegacy);
+- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock:unlockVault,lock,get:wrap('get',get),save:wrap('save',save),
+-  remove:wrap('remove',remove),importLocal:wrap('importLocal',importLocal),rekey,rekeyBound,prepareRekey,
++ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock:unlockVault,lock,get:wrap('get',get),save:mutate('save'),
++  remove:mutate('remove'),importLocal:mutate('importLocal'),rekey,rekeyBound,prepareRekey,
+   unlocked:wrap('unlocked',unlocked),restoreLocal,stageLoginKey:v2?.stageLoginKey,unlockForLogin,unlockCurrentAccount});
+ })();

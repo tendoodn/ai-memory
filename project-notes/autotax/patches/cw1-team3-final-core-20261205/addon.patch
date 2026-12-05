@@ -1,0 +1,105 @@
+diff --git a/mst-sync.js b/mst-sync.js
+index 48ecab4f6257ee347362a40d3322f76b9700d10e..27c0cb2d661a52c3b530c38b270728db7f587817 100644
+--- a/mst-sync.js
++++ b/mst-sync.js
+@@ -58,13 +58,10 @@
+   return {userId,token};
+  }
+  function headers(token){return {apikey:APIKEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}}
+- async function cloud(ctx,method,query='',body=null,extra={},endpoint=BASE){
++ async function readLegacyRows(ctx,query='',endpoint=BASE){
+   const url=endpoint+(query?'?'+query:'');
+-  const r=await fetch(url,{method,cache:'no-store',headers:{...headers(ctx.token),...extra},...(body!==null?{body:JSON.stringify(body)}:{})});
+-  if(!r.ok)throw Error('Không đồng bộ được MST với Supabase (HTTP '+r.status+').');
+-  // PostgREST upserts with Prefer:return=minimal can return HTTP 201
+-  // with an empty body, not just HTTP 204. Treat both as success.
+-  if(method!=='GET')return null;
++  const r=await fetch(url,{method:'GET',cache:'no-store',headers:headers(ctx.token)});
++  if(!r.ok)throw Error('Không đọc được kho MST (HTTP '+r.status+').');
+   return r.json();
+  }
+ 
+@@ -78,7 +75,7 @@
+  const ownerFilter=(user)=>'user_id=eq.'+encodeURIComponent(user);
+  async function getRows(ctx,mst){
+   const conditions=ownerFilter(ctx.userId)+(mst?'&mst=eq.'+encodeURIComponent(mst):'');
+-  return cloud(ctx,'GET',conditions+'&select=mst,iv,ciphertext,key_version,updated_at&order=mst.asc');
++  return readLegacyRows(ctx,conditions+'&select=mst,iv,ciphertext,key_version,updated_at&order=mst.asc');
+  }
+  // A cached non-exportable key survives closing the panel. Revalidate it
+  // against the authenticated owner and encrypted cloud records before use.
+@@ -131,36 +128,6 @@
+   try{return await uncrypt(key,rows[0]);}
+   catch{throw Error('Mật khẩu MST đã mã hóa bằng khóa khác. Vui lòng kiểm tra mật khẩu tài khoản AutoTax.')}
+  }
+- async function save(mst,password,expectedUser){
+-  const m=mstOf(mst);
+-  if(!VALID.test(m)||typeof password!=='string'||!password||password.length>256)
+-   throw Error('MST hoặc mật khẩu Thuế không hợp lệ.');
+-  const ctx=await context();
+-  if(expectedUser&&ctx.userId!==expectedUser)throw Error('Tài khoản MST đã thay đổi.');
+-  const key=await requireKey(ctx.userId);
+-  const payload={user_id:ctx.userId,mst:m,...await crypt(key,password),updated_at:new Date().toISOString()};
+-  await cloud(ctx,'POST','',payload,{Prefer:'resolution=merge-duplicates,return=minimal'});
+-  invalidateRowCache();
+-  return {stored:true};
+- }
+- async function remove(mst){
+-  const ctx=await context(),m=mstOf(mst);
+-  if(!VALID.test(m))return;
+-  await cloud(ctx,'DELETE',ownerFilter(ctx.userId)+'&mst=eq.'+encodeURIComponent(m),null,{Prefer:'return=minimal'});
+-  invalidateRowCache();
+- }
+- async function importLocal(mst,localPassword,expectedUser){
+-  const m=mstOf(mst);
+-  if(!localPassword||typeof localPassword!=='string'||localPassword.length>256||!VALID.test(m))return false;
+-  const ctx=await context();
+-  if(expectedUser&&ctx.userId!==expectedUser)throw Error('Tài khoản MST đã thay đổi.');
+-  const key=await requireKey(ctx.userId);
+-  if((await getRows(ctx,m))?.length)return false;
+-  const payload={user_id:ctx.userId,mst:m,...await crypt(key,localPassword),updated_at:new Date().toISOString()};
+-  await cloud(ctx,'POST','on_conflict=user_id%2Cmst',payload,{Prefer:'resolution=ignore-duplicates,return=minimal'});
+-  invalidateRowCache();
+-  return true;
+- }
+  async function identityContext(mst,expectedUser){
+   const m=mstOf(mst),ctx=await context();
+   if(!VALID.test(m)||ctx.userId!==expectedUser)throw Error('Tài khoản hoặc MST đã thay đổi.');
+@@ -175,20 +142,13 @@
+  }
+  async function getIdentity(mst,expectedUser){
+   const {m,ctx,key,query}=await identityContext(mst,expectedUser);
+-  const rows=await cloud(ctx,'GET',query+'&select=iv,ciphertext,key_version,updated_at',null,{},IDENTITY_BASE);
++  const rows=await readLegacyRows(ctx,query+'&select=iv,ciphertext,key_version,updated_at',IDENTITY_BASE);
+   if(!rows?.length)return null;
+   const payload=JSON.parse(await uncrypt(key,rows[0]));
+   if(payload.userId!==ctx.userId||payload.mst!==m||payload.kind!=='tendoo_identity_v1')throw Error('Dữ liệu liên kết không đúng tài khoản hoặc MST.');
+   if((await context()).userId!==ctx.userId)throw Error('Tài khoản đã thay đổi.');
+   return identityRecord(payload.record);
+  }
+- async function saveIdentity(mst,record,expectedUser,{insertOnly=false}={}){
+-  const {m,ctx,key}=await identityContext(mst,expectedUser);
+-  const payload={user_id:ctx.userId,mst:m,...await crypt(key,JSON.stringify({kind:'tendoo_identity_v1',userId:ctx.userId,mst:m,record:identityRecord(record)})),updated_at:new Date().toISOString()};
+-  if((await context()).userId!==ctx.userId)throw Error('Tài khoản đã thay đổi.');
+-  await cloud(ctx,'POST','on_conflict=user_id%2Cmst',payload,{Prefer:'resolution='+ (insertOnly?'ignore-duplicates':'merge-duplicates')+',return=minimal'},IDENTITY_BASE);
+-  return true;
+- }
+  async function unlocked(){try{const ctx=await context();return verified.has(ctx.userId)&&!!await keyOp(ctx.userId,'get')}catch{return false}}
+  function lock(){lockEpoch++;verified.clear();resuming.clear();invalidateRowCache()}
+  async function vaultBroker(ctx,body){
+@@ -221,9 +181,11 @@
+   await check();
+   return v2.restoreRows(rows,key,allowed,save,check);
+  }
+- const rekey=async(...args)=>{
+-  if(!v2)throw Object.assign(Error('Mã kho MST chưa sẵn sàng. Vui lòng mở lại AutoTax.'),{code:'MST_VAULT_FENCE_REQUIRED'});
+-  return (await v2.run('rekey',args)).value;
++ const mutate=method=>async(...args)=>{
++  const result=await v2?.run(method,args);
++  if(!result?.handled)throw Object.assign(Error('Máy chủ chưa sẵn sàng để ghi kho MST an toàn.'),{code:'MST_VAULT_FENCE_REQUIRED'});
++  return result.value;
+  };
+- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,lock(){v2?.lock();lock()},unlock:wrap('unlock',unlock),get:wrap('get',get),save:wrap('save',save),remove:wrap('remove',remove),importLocal:wrap('importLocal',importLocal),rekey,unlocked:wrap('unlocked',unlocked),resume:wrap('resume',resume),restoreLocal:wrap('restore',restoreLegacy),getIdentity:wrap('getIdentity',getIdentity),saveIdentity:wrap('saveIdentity',saveIdentity)});
++ const rekey=mutate('rekey');
++ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,lock(){v2?.lock();lock()},unlock:wrap('unlock',unlock),get:wrap('get',get),save:mutate('save'),remove:mutate('remove'),importLocal:mutate('importLocal'),rekey,unlocked:wrap('unlocked',unlocked),resume:wrap('resume',resume),restoreLocal:wrap('restore',restoreLegacy),getIdentity:wrap('getIdentity',getIdentity),saveIdentity:mutate('saveIdentity')});
+ })();

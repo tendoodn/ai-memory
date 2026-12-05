@@ -1,0 +1,11 @@
+--- a/qa/vault/broker-cloudflare.mjs
++++ b/qa/vault/broker-cloudflare.mjs
+@@ -107,7 +107,7 @@
+   device_proof:await deviceProof({challenge:id,epoch:e,purpose,owner:decodeAuth(token).sub,
+    session:decodeAuth(token).session_id,publicKey:source})}};
+ }
+-const sandbox={crypto,TextEncoder,btoa,atob};
++const sandbox={crypto,TextEncoder,btoa,atob,AbortController,AbortSignal,DOMException};
+ vm.runInNewContext(fs.readFileSync('web/docs/mst-vault-v2.js','utf8'),sandbox);
+ const engine=sandbox.AutoTaxMstVaultV2;
+ const password='fixture-auto-tax-password';

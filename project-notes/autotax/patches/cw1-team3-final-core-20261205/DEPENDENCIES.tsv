@@ -1,0 +1,10 @@
+dependency	version_or_ref	purpose	status
+PostgreSQL	17.12 Debian / dd94c26e	Local synthetic catalog and exact CC1 05 SQL	PASS
+Node	24.22.3	Native abort APIs, WebCrypto and test harness	PASS
+Chromium	156.0.8078.79	Native WebAuthn virtual authenticator and browser regression	PASS fixture, installed MV3 BLOCKED
+SimpleWebAuthn	13.3.0	Pinned issuer verification	PASS
+Playwright	workspace-provided	Browser fixture runner	PASS
+workerd	1.20261202.1	Local isolate smoke	PASS
+CC1 SQL r2 and 05	34b9feb37 and 66f65e5fc	Broker, guard and ceremony storage	PASS fixture; discard and operational rollback OPEN
+CC1 rebase	1e0e57d5 and 6e09261e	Web/Add-on legal candidate	Apply check PASS; backend HOLD
+A8 UI R2	27d9595f0 and 314d12604	Shared UI source and packaging custody	Checksums and context PASS; installed test OPEN
