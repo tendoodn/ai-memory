@@ -1,0 +1,127 @@
+{
+  "phase": "baseline",
+  "fixture": "exact captured routine bodies + adapted CC1 fixture DDL/stubs; not complete hosted schema",
+  "setup_blocker": "/usr/lib/postgresql/17/bin/postgres",
+  "results": [
+    {
+      "id": "D0-plain-admin",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D1-combo-admin",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D2-combo-auth",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D3-mixed-admin",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D4-mixed-auth",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D5-preview",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D6-bad-confirm",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D7-forced-rollback",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D8-reversed-heap-admin",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "D9-reversed-heap-auth",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "R1-combo-restore",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "R2-duration-restore",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "R3-duration-replay",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "R4-expired-restore",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "R5-nonadmin",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "Q1-combo-capacity-rollback",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "Q2-combo-capacity-ok",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "Q3-cross-owner",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "L1-grant-first",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "L2-claim-first",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "L3-opposite",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "L3-reverse",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "L4-revoke-grant",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    },
+    {
+      "id": "RB-schema-data",
+      "status": "BLOCKED",
+      "reason": "/usr/lib/postgresql/17/bin/postgres"
+    }
+  ]
+}
