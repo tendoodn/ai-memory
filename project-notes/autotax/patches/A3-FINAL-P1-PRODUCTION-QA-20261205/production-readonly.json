@@ -1,0 +1,183 @@
+{
+  "scope": "production catalog SELECT only; no RPC invocation",
+  "source": "88c365d19ac4e00187e474fe6383bda56f58f8a6",
+  "query": "BEGIN READ ONLY; SELECT jsonb_build_object('read_only',current_setting('transaction_read_only'),'server',current_setting('server_version'),'routines',(SELECT jsonb_agg(jsonb_build_object('schema',n.nspname,'name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'md5',md5(pg_get_functiondef(p.oid)),'acl',p.proacl::text,'owner',pg_get_userbyid(p.proowner),'security_definer',p.prosecdef,'anon_execute',has_function_privilege('anon',p.oid,'EXECUTE'),'authenticated_execute',has_function_privilege('authenticated',p.oid,'EXECUTE'),'service_execute',has_function_privilege('service_role',p.oid,'EXECUTE'))) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE p.proname IN ('addon_admin_adjust_package_lot_v32','autotax_admin_hard_delete_v211','autotax_cloud_claim_purges_v2','autotax_cloud_fence_purge_v2','autotax_cloud_mark_purged_v2','autotax_combo_suspend_companion_v118','autotax_allocate_mst_renewal_v120','autotax_admin_grant_selected_msts_v127','autotax_vault_snapshot_v2','autotax_vault_replace_v2','autotax_vault_write_guard_v2','autotax_vault_write_fence_v1','autotax_mst_permission_set_v129')),'triggers',(SELECT jsonb_agg(jsonb_build_object('name',tgname,'enabled',tgenabled,'definition',pg_get_triggerdef(oid))) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN (to_regclass('public.addon_package_lots'),to_regclass('public.addon_mst_assignments'),to_regclass('public.addon_mst_password_v118')))) AS qa; ROLLBACK;",
+  "observed": {
+    "server": "17.11",
+    "routines": [
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "md5": "15d588d27c76871e0c1bf5c860ef3b9d",
+        "args": "p_lot_id uuid, p_action text, p_reason text",
+        "name": "addon_admin_adjust_package_lot_v32",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": true
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "577f1f4bce5beb7d3ef375189f987b04",
+        "args": "p_user_id uuid, p_package_code text, p_msts text[]",
+        "name": "autotax_admin_grant_selected_msts_v127",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": true
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "b16b8756d459269e5832b79f8322891f",
+        "args": "p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean",
+        "name": "autotax_admin_hard_delete_v211",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": false
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "0ac117aa032044907588c0ac943633b1",
+        "args": "",
+        "name": "autotax_allocate_mst_renewal_v120",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": false
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "b078caa46889d868185858bc0a72d83c",
+        "args": "p_limit integer",
+        "name": "autotax_cloud_claim_purges_v2",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": false
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "93d32e7b42e4768dfab0e91f91cb7348",
+        "args": "p_user uuid, p_mst text, p_claim uuid",
+        "name": "autotax_cloud_fence_purge_v2",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": false
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "bf506ed5218bc43648a0fd2c41e387d2",
+        "args": "p_user uuid, p_mst text, p_claim uuid",
+        "name": "autotax_cloud_mark_purged_v2",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": false
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "md5": "ad8dbb798dfb8f41b808da556fd92ab7",
+        "args": "",
+        "name": "autotax_combo_suspend_companion_v118",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": false
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "md5": "2e5b67e500b3ff1135f96f3fed07e068",
+        "args": "p_mst text, p_grant boolean",
+        "name": "autotax_mst_permission_set_v129",
+        "owner": "postgres",
+        "schema": "public",
+        "anon_execute": false,
+        "service_execute": true,
+        "security_definer": true,
+        "authenticated_execute": true
+      }
+    ],
+    "triggers": [
+      {
+        "name": "autotax_cloud_mst_grace",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()"
+      },
+      {
+        "name": "autotax_apply_package_validity_v118",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()"
+      },
+      {
+        "name": "autotax_combo_companion_lot_v118",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()"
+      },
+      {
+        "name": "autotax_combo_suspend_companion_v118",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()"
+      },
+      {
+        "name": "zz_autotax_allocate_mst_renewal_v120",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()"
+      }
+    ],
+    "read_only": "on"
+  },
+  "matches": [
+    {
+      "name": "addon_admin_adjust_package_lot_v32",
+      "expected": "15d588d27c76871e0c1bf5c860ef3b9d",
+      "actual": "15d588d27c76871e0c1bf5c860ef3b9d",
+      "bodyMatch": true,
+      "aclMatch": true
+    },
+    {
+      "name": "autotax_admin_hard_delete_v211",
+      "expected": "b16b8756d459269e5832b79f8322891f",
+      "actual": "b16b8756d459269e5832b79f8322891f",
+      "bodyMatch": true,
+      "aclMatch": true
+    },
+    {
+      "name": "autotax_cloud_claim_purges_v2",
+      "expected": "b078caa46889d868185858bc0a72d83c",
+      "actual": "b078caa46889d868185858bc0a72d83c",
+      "bodyMatch": true,
+      "aclMatch": true
+    },
+    {
+      "name": "autotax_cloud_fence_purge_v2",
+      "expected": "93d32e7b42e4768dfab0e91f91cb7348",
+      "actual": "93d32e7b42e4768dfab0e91f91cb7348",
+      "bodyMatch": true,
+      "aclMatch": true
+    },
+    {
+      "name": "autotax_cloud_mark_purged_v2",
+      "expected": "bf506ed5218bc43648a0fd2c41e387d2",
+      "actual": "bf506ed5218bc43648a0fd2c41e387d2",
+      "bodyMatch": true,
+      "aclMatch": true
+    }
+  ]
+}
