@@ -1,0 +1,10 @@
+﻿PASS staging-concurrency F staging/01-v129.sql applies
+PASS staging-concurrency F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-concurrency F staging/03-broker-acl-review.sql applies
+PASS staging-concurrency F trial/staging/forward.sql applies
+PASS staging-concurrency C0 session 1 holds owner A vault lock (snapshot in open txn)
+PASS staging-concurrency C1 concurrent legacy write fails fast with MST_VAULT_WRITE_CONFLICT (no blind overwrite)
+PASS staging-concurrency C2 concurrent second V2 writer does not proceed while lock held
+PASS staging-concurrency C3 other owner B unaffected by A lock
+PASS staging-concurrency C4 after release, owner A legacy write proceeds (pre-upgrade)
+TOTAL PASS=9 FAIL=0

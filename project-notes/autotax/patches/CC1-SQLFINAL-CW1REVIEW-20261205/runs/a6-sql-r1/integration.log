@@ -1,0 +1,133 @@
+$ G:\AutoTax\tools\pg17\pgsql\bin\initdb -D G:\AutoTax\work\cc1-pg17\out\a6-sql-r1\data-integration -U postgres --auth=trust -E UTF8 --no-locale
+The files belonging to this database system will be owned by user "Admin".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory G:/AutoTax/work/cc1-pg17/out/a6-sql-r1/data-integration ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... windows
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... Asia/Bangkok
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    ^"G^:^\AutoTax^\tools^\pg17^\pgsql^\bin^\pg^_ctl^" -D ^"G^:^\AutoTax^\work^\cc1^-pg17^\out^\a6^-sql^-r1^\data^-integration^" -l logfile start
+
+exit=0
+$ pg_ctl start port=55802
+exit=0
+## setup.sql sha256=6434e0a6dcc66171530a65a638cb2707d30822292f58c137410b72f428d2040a
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-a6\web\reports\legal-consent-prototype\setup.sql
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE FUNCTION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+exit=0
+## core.sql sha256=4027f07a5d104b1a322dd08d40f7565c92f08e1e4da12a3e01bed26607f48f54
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-a6\web\reports\legal-consent-prototype\core.sql
+BEGIN
+CREATE SCHEMA
+REVOKE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+REVOKE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+COMMIT
+exit=0
+## integration-fixture.sql sha256=9b57b3117a0db560a875599c73240a873495dc1c0b112eda6d620df2ff3c6d0e
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-a6\web\reports\legal-consent-prototype\integration-fixture.sql
+CREATE TABLE
+CREATE FUNCTION
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+exit=0
+## checkout.sql sha256=1070688a325151b17ed2f2aa00efe089e4abae9000122e32c71d7e55c0a96db7
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-a6\web\reports\legal-consent-prototype\checkout.sql
+BEGIN
+CREATE SCHEMA
+REVOKE
+CREATE TABLE
+CREATE INDEX
+ALTER TABLE
+REVOKE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+GRANT
+GRANT
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+GRANT
+COMMIT
+exit=0
+## integration-tests.sql sha256=a7b7f9d334940bb7d83df73eb3b6b38acb3b4f8cbd86cfaf55444f8f0afc28f1
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-a6\web\reports\legal-consent-prototype\integration-tests.sql
+BEGIN
+INSERT 0 1
+INSERT 0 2
+INSERT 0 3
+INSERT 0 2
+INSERT 0 1
+INSERT 0 2
+INSERT 0 1
+INSERT 0 1
+              set_config              
+--------------------------------------
+ 00000000-0000-4000-8000-000000000001
+(1 row)
+
+              set_config              
+--------------------------------------
+ 10000000-0000-4000-8000-000000000001
+(1 row)
+
+DO
+               result                
+-------------------------------------
+ 12 grouped integration cases passed
+(1 row)
+
+ROLLBACK
+exit=0
+$ G:\AutoTax\tools\pg17\pgsql\bin\pg_ctl -D G:\AutoTax\work\cc1-pg17\out\a6-sql-r1\data-integration -m fast -w stop
+waiting for server to shut down.... done
+server stopped
+exit=0

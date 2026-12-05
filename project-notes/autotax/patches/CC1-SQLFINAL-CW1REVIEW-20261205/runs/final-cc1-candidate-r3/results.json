@@ -1,0 +1,1811 @@
+{
+ "runtime": "postgres (PostgreSQL) 17.11",
+ "results": [
+  {
+   "scenario": "production-forward",
+   "id": "X1",
+   "desc": "staging/01-v129.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/staging/01-v129.sql:13: ERROR:  v129 already present"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "X2",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "X3",
+   "desc": "staging/03-broker-acl-review.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/staging/03-broker-acl-review.sql:10: ERROR:  AutoTax vault broker requires the approved Vault V2 writer fence"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "X4",
+   "desc": "trial/staging/forward.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/trial/staging/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "X5",
+   "desc": "rollback/staging-before-use-review.sql refused on production and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/rollback/staging-before-use-review.sql:6: ERROR:  relation \"autotax_private.mst_vault_writer_fence_v1\" does not exist"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "F1",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-forward",
+   "id": "D1",
+   "desc": "production/02-v2-and-fence-atomic.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/production/02-v2-and-fence-atomic.sql:48: ERROR:  V2 already present or partial"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "F2",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-forward",
+   "id": "D2",
+   "desc": "production/03-broker-acl-review.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/production/03-broker-acl-review.sql:27: ERROR:  role \"autotax_vault_broker\" already exists"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "F3",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-forward",
+   "id": "D3",
+   "desc": "trial/production/forward.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/trial/production/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "D9",
+   "desc": "production/01-v2-prerequisite.sql refused (01 after atomic 02)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/production/01-v2-prerequisite.sql:48: ERROR:  V2 already present or partial"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "D10",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (upstream fence must not be stacked on 02)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "L1",
+   "desc": "legacy row bytes preserved across forward (original columns)",
+   "status": "PASS",
+   "detail": "before=a6d79fb425b8b42b0a36001054714d56/2dc981366e66911eebc6dfde43b0e23e/419673dba52acd7eefeb3cf70cc3d899/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2 after=a6d79fb425b8b42b0a36001054714d56/2dc981366e66911eebc6dfde43b0e23e/419673dba52acd7eefeb3cf70cc3d899/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "ACL1",
+   "desc": "checks/broker-effective-acl.sql (ACL-delta applied) passes",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B1",
+   "desc": "owner A snapshot: epoch 1, own 2 rows, legacy identity rows visible",
+   "status": "PASS",
+   "detail": "{'rows': [{'iv': 'QUFBQUFBQUFBQUFB', 'mst': '1234567890', 'ciphertext': 'Q0lQSEVSVEVYVF9GSVhUVVJFXzAx', 'updated_at': '2026-12-05T12:52:07.339155+07:00', 'identity_iv': None, 'key_version': 1, 'identity_ciphertext': None}, {'iv': 'QUFBQUFBQUFBQUFB', 'mst': '1234567893', 'ciphertext': 'Q0lQSEVSVEVYVF"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B2",
+   "desc": "owner B snapshot contains only B rows (no cross-owner leak)",
+   "status": "PASS",
+   "detail": "567890\", \"ciphertext\": \"Q0lQSEVSVEVYVF9GSVhUVVJFXzAx\", \"updated_at\": \"2026-12-05T12:52:07.339155+07:00\", \"identity_iv\": null, \"key_version\": 1, \"identity_ciphertext\": null}], \"epoch\": 1, \"legacy\": []}"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B3",
+   "desc": "anon cannot execute snapshot",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_snapshot_v2"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B4",
+   "desc": "A direct UPDATE of B row affects 0 rows (RLS)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B5",
+   "desc": "pre-upgrade legacy client write (key_version 1) still allowed for owner",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B6",
+   "desc": "legacy direct write of V2 identity fields refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  vault_v2_rpc_required"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B7",
+   "desc": "replace_v2 with stale expected snapshot refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_SNAPSHOT_CHANGED"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B8",
+   "desc": "first upgrade that drops legacy identity refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  legacy_identity_not_preserved"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B9",
+   "desc": "B cannot write a password for an MST it does not own",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  mst_profile_not_saved"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B10",
+   "desc": "owner first V2 upgrade succeeds, epoch 1->2",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B11",
+   "desc": "fence sealed after V2 replace",
+   "status": "PASS",
+   "detail": "t"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B12",
+   "desc": "sealed owner: legacy client UPDATE refused",
+   "status": "PASS",
+   "detail": "\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\nERROR:  MST_VAULT_CLIENT_UPDATE_REQUIRED\nCONTEXT:  PL/pgSQL function autotax_private.guard_mst_vault_legacy_write_v1() line 18 at RAISE"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B13",
+   "desc": "sealed owner: service_role direct UPDATE refused by fence",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_CLIENT_UPDATE_REQUIRED"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B14",
+   "desc": "sealed owner: legacy tendoo identity write refused by fence",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_CLIENT_UPDATE_REQUIRED"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B15",
+   "desc": "owner change of a vault row refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_OWNER_IMMUTABLE"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "B16",
+   "desc": "account deletion FK cascade still works through fence",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "scenario": "production-forward",
+   "id": "G1",
+   "desc": "OPEN GAP observed: service_role TRUNCATE bypasses row fence (A4 residual)",
+   "status": "PASS",
+   "detail": "TRUNCATE allowed (rolled back? no: committed inside as_user txn)"
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "F",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "C0",
+   "desc": "session 1 holds owner A vault lock (snapshot in open txn)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "C1",
+   "desc": "concurrent legacy write fails fast with MST_VAULT_WRITE_CONFLICT (no blind overwrite)",
+   "status": "PASS",
+   "detail": "0.12s unction autotax_private.lock_mst_vault_writer_v1(uuid) line 8 at RAISE\nPL/pgSQL function autotax_private.guard_mst_vault_legacy_write_v1() line 13 at assignment"
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "C2",
+   "desc": "concurrent second V2 writer does not proceed while lock held",
+   "status": "PASS",
+   "detail": "8.56s T pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mst-vault:'||u::text,0))\"\nPL/pgSQL function public.autotax_vault_snapshot_v2() line 5 at PERFORM"
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "C3",
+   "desc": "other owner B unaffected by A lock",
+   "status": "PASS",
+   "detail": "{\"sub\": \"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "production-concurrency",
+   "id": "C4",
+   "desc": "after release, owner A legacy write proceeds (pre-upgrade)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "F",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "R1",
+   "desc": "trial/production/rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "R2",
+   "desc": "rollback/production-before-use-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "R9",
+   "desc": "legacy row bytes identical after forward+rollback-before-use",
+   "status": "PASS",
+   "detail": "pre=f0bbcf64d0863984dd34c2c240ead585/3dcbec6178347985966da61ae0215bad/f252f5e2a78f6b6b9fd5acce103931af/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2 post=f0bbcf64d0863984dd34c2c240ead585/3dcbec6178347985966da61ae0215bad/f252f5e2a78f6b6b9fd5acce103931af/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2"
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "R10",
+   "desc": "schema after rollback equals preimage except classified residuals (ACL narrowing retained, broker role retained)",
+   "status": "PASS",
+   "detail": "missing=2 extra=2 acl_narrowed=2 unexpected=0"
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "R11",
+   "desc": "retained broker role is inert after rollback (NOLOGIN, no direct schema grant, no reachable EXECUTE, no membership)",
+   "status": "PASS",
+   "detail": "role dropped"
+  },
+  {
+   "scenario": "production-rollback",
+   "id": "R12",
+   "desc": "forward re-applies cleanly after before-use rollback",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "F",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "U1",
+   "desc": "V2 used (owner A upgraded)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "U2",
+   "desc": "rollback/production-before-use-review.sql refuses after V2 use",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/rollback/production-before-use-review.sql:12: ERROR:  A4 rollback blocked: V2/broker use or nonlegacy data; operational stop only"
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "U3",
+   "desc": "rollback/operational-stop.sql applies after use",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-after-use",
+   "id": "U4",
+   "desc": "after operational stop, ciphertext + epoch retained and readable by owner",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-broker",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-broker",
+   "id": "F",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K0",
+   "desc": "synthetic auth.sessions seeded (aal2, aal1, expired, other owner)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K1",
+   "desc": "aal1 session refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_SESSION_REQUIRED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K2",
+   "desc": "expired aal2 session refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_SESSION_REQUIRED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K3",
+   "desc": "session of owner B used for owner A refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_SESSION_REQUIRED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K4",
+   "desc": "wrong epoch refused (PT409)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_EPOCH_CHANGED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K5",
+   "desc": "valid aal2 session + current epoch: check ok",
+   "status": "PASS",
+   "detail": "{}"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K6",
+   "desc": "issue recover without enrolled envelope refused (PT404)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_RECOVERY_NOT_ENROLLED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K7",
+   "desc": "issue enroll challenge",
+   "status": "PASS",
+   "detail": "{}"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K8",
+   "desc": "consume with wrong nonce refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K9",
+   "desc": "consume from a different aal2 session of the same owner refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K10",
+   "desc": "consume by owner B (own valid session) refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K11",
+   "desc": "consume with exact session/epoch/nonce returns enroll purpose",
+   "status": "PASS",
+   "detail": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\"}"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K12",
+   "desc": "replay of a consumed challenge refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K13",
+   "desc": "expired challenge cannot be consumed",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K14",
+   "desc": "8 live challenges allowed (expired one purged), 9th refused PT429",
+   "status": "PASS",
+   "detail": "issued=8 XT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 42 at RAISE"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K15",
+   "desc": "save with malformed envelope refused by table check",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  new row for relation \"mst_vault_envelopes_v1\" violates check constraint \"mst_vault_envelopes_v1_envelope_check\""
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K16",
+   "desc": "save is first-writer-wins per (owner, epoch)",
+   "status": "PASS",
+   "detail": "cfk1.v1.EEEE"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K17",
+   "desc": "recover consume returns the owner's envelope",
+   "status": "PASS",
+   "detail": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\"}"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K18",
+   "desc": "rewrap CAS v1->v3 applies",
+   "status": "PASS",
+   "detail": "cfk1.v3.EEEE"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K19",
+   "desc": "stale rewrap (expected v1) leaves newer v3 in place",
+   "status": "PASS",
+   "detail": "cfk1.v3.EEEE"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K20",
+   "desc": "rewrap that does not increase version refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_INVALID_OPERATION"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K21",
+   "desc": "unknown op refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_INVALID_OPERATION"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K22",
+   "desc": "authenticated cannot execute broker RPC",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_broker_v1"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K23",
+   "desc": "service_role cannot execute broker RPC",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_broker_v1"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K24",
+   "desc": "anon cannot execute broker RPC",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_broker_v1"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K25",
+   "desc": "broker role cannot read private envelope table directly",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for schema autotax_private"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K26",
+   "desc": "broker role cannot call owner V2 RPCs",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_snapshot_v2"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K27",
+   "desc": "owner V2 upgrade rotates epoch to 2",
+   "status": "PASS",
+   "detail": "aaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K28",
+   "desc": "challenge from epoch 1 cannot be consumed after rotation",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_EPOCH_CHANGED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K29",
+   "desc": "consume after session revocation refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_SESSION_REQUIRED"
+  },
+  {
+   "scenario": "production-broker",
+   "id": "K30",
+   "desc": "account deletion cascades envelopes and challenges",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "scenario": "production-broker-lock",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-broker-lock",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-broker-lock",
+   "id": "F",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-broker-lock",
+   "id": "K31",
+   "desc": "broker blocks on owner lock held by a V2 writer (lock_timeout fires)",
+   "status": "PASS",
+   "detail": "2.11s )\"\nPL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 16 at PERFORM"
+  },
+  {
+   "scenario": "production-broker-lock",
+   "id": "K32",
+   "desc": "broker proceeds after the writer commits",
+   "status": "PASS",
+   "detail": "{}"
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "F",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "V0",
+   "desc": "v128 preimage fingerprint equals A4 guard fd05b501...",
+   "status": "PASS",
+   "detail": "fd05b5018fb98cb405320f762ad9d1e8"
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "V1",
+   "desc": "review-only/v128-owner-lock-forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "V2",
+   "desc": "review-only/v128-owner-lock-forward.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/review-only/v128-owner-lock-forward.sql:9: ERROR:  A4 fingerprint mismatch: public.autotax_mst_consent_decide_v128(text,boolean)"
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "V3",
+   "desc": "v128 decide waits on the per-owner lock used by v115/v129 (lock_timeout fires)",
+   "status": "PASS",
+   "detail": "2.11s :text,0))\"\nPL/pgSQL function public.autotax_mst_consent_decide_v128(text,boolean) line 11 at PERFORM"
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "V4",
+   "desc": "v128 decide (deny) succeeds after the lock is released",
+   "status": "PASS",
+   "detail": "aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n{\"mst\": \"1234567891\", \"asked\": true, \"choice\": false, \"allowed\": false}"
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "V5",
+   "desc": "review-only/v128-owner-lock-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-v128-lock",
+   "id": "V6",
+   "desc": "v128 rollback restores the exact preimage fingerprint",
+   "status": "PASS",
+   "detail": "fd05b5018fb98cb405320f762ad9d1e8"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "F",
+   "desc": "production/02-v2-and-fence-atomic.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "F",
+   "desc": "production/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "F",
+   "desc": "trial/production/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T0",
+   "desc": "baseline without guard: service_role can rewrite epoch (rolled back; proves the gap)",
+   "status": "PASS",
+   "detail": "5\nWARNING:  there is no transaction in progress"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T1",
+   "desc": "cc1/04-truncate-epoch-guard.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T2",
+   "desc": "cc1/04-truncate-epoch-guard.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/cc1/04-truncate-epoch-guard.sql:28: ERROR:  CC1 guard: truncate/epoch guard already present"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T3",
+   "desc": "service_role TRUNCATE addon_mst_password_v118 refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T4",
+   "desc": "service_role TRUNCATE addon_profiles ... CASCADE refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T5",
+   "desc": "service_role TRUNCATE autotax_tendoo_identity_v1 refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T6",
+   "desc": "owner-level TRUNCATE auth.users CASCADE refused when it reaches vault tables",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T7",
+   "desc": "row counts unchanged after refused TRUNCATEs",
+   "status": "PASS",
+   "detail": "4/3/3 -> 4/3/3"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T8",
+   "desc": "service_role cannot pre-raise epoch 1->5 (would seal owner / forge broker epoch)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_EPOCH_IMMUTABLE"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T9",
+   "desc": "legitimate owner V2 upgrade still raises epoch 1->2",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T10",
+   "desc": "service_role cannot lower epoch 2->1 (would unseal legacy writers / revive epoch-1 envelopes)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_EPOCH_IMMUTABLE"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T11",
+   "desc": "service_role cannot delete the profile of a live upgraded account (epoch reset)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_EPOCH_IMMUTABLE"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T12",
+   "desc": "service_role cannot move an upgraded profile to another user_id",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_OWNER_IMMUTABLE"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T13",
+   "desc": "new profile with forged epoch 3 refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_EPOCH_IMMUTABLE"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T14",
+   "desc": "control: new profile at default epoch 1 allowed",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T15",
+   "desc": "control: non-epoch profile update of an upgraded account allowed",
+   "status": "PASS",
+   "detail": "2"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T16",
+   "desc": "control: deleting an epoch-1 unsealed profile still allowed",
+   "status": "PASS",
+   "detail": "1"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T17",
+   "desc": "legitimate rotation still raises epoch 2->3",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n3"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T18",
+   "desc": "control: pre-upgrade legacy client write of another owner still allowed",
+   "status": "PASS",
+   "detail": "{\"sub\": \"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T19",
+   "desc": "account deletion still cascades profile and vault rows through both guards",
+   "status": "PASS",
+   "detail": "exit=0 left=0 "
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T20",
+   "desc": "cc1/04-truncate-epoch-guard-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T21",
+   "desc": "guard rollback restores the exact pre-guard schema inventory",
+   "status": "PASS",
+   "detail": "missing=[] extra=[]"
+  },
+  {
+   "scenario": "production-cc1-guard",
+   "id": "T22",
+   "desc": "after guard rollback the TRUNCATE gap reappears (proves the guard is what blocked it)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X1",
+   "desc": "production/01-v2-prerequisite.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/production/01-v2-prerequisite.sql:5: ERROR:  relation \"public.autotax_tendoo_identity_v1\" does not exist"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X2",
+   "desc": "production/02-v2-and-fence-atomic.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/production/02-v2-and-fence-atomic.sql:5: ERROR:  relation \"public.autotax_tendoo_identity_v1\" does not exist"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X3",
+   "desc": "production/03-broker-acl-review.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/production/03-broker-acl-review.sql:10: ERROR:  AutoTax vault broker requires the approved Vault V2 writer fence"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X4",
+   "desc": "trial/production/forward.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/trial/production/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "X5",
+   "desc": "rollback/production-before-use-review.sql refused on staging and state unchanged",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/rollback/production-before-use-review.sql:6: ERROR:  relation \"public.autotax_tendoo_identity_v1\" does not exist"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "F1",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "D1",
+   "desc": "staging/01-v129.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/staging/01-v129.sql:13: ERROR:  v129 already present"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "F2",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "D2",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/upstream/20261203190000_autotax_vault_v2_writer_fence.sql:31: ERROR:  Vault V2 preimage does not match A4 staging evidence"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "F3",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "D3",
+   "desc": "staging/03-broker-acl-review.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/staging/03-broker-acl-review.sql:55: ERROR:  role \"autotax_vault_broker\" already exists"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "F4",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "D4",
+   "desc": "trial/staging/forward.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/trial/staging/forward.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "L1",
+   "desc": "legacy row bytes preserved across forward (original columns)",
+   "status": "PASS",
+   "detail": "before=5f823e9eb53391fc9470227698a22c84/4960508323cca50b0c7eb113157aa02a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2 after=5f823e9eb53391fc9470227698a22c84/4960508323cca50b0c7eb113157aa02a/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "ACL1",
+   "desc": "checks/broker-effective-acl.sql (ACL-delta applied) passes",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B1",
+   "desc": "owner A snapshot: epoch 1, own 2 rows, legacy identity rows visible",
+   "status": "PASS",
+   "detail": "{'rows': [{'iv': 'QUFBQUFBQUFBQUFB', 'mst': '1234567890', 'ciphertext': 'Q0lQSEVSVEVYVF9GSVhUVVJFXzAx', 'updated_at': '2026-12-05T12:54:08.246291+07:00', 'identity_iv': None, 'key_version': 1, 'identity_ciphertext': None}, {'iv': 'QUFBQUFBQUFBQUFB', 'mst': '1234567893', 'ciphertext': 'Q0lQSEVSVEVYVF"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B2",
+   "desc": "owner B snapshot contains only B rows (no cross-owner leak)",
+   "status": "PASS",
+   "detail": "567890\", \"ciphertext\": \"Q0lQSEVSVEVYVF9GSVhUVVJFXzAx\", \"updated_at\": \"2026-12-05T12:54:08.246291+07:00\", \"identity_iv\": null, \"key_version\": 1, \"identity_ciphertext\": null}], \"epoch\": 1, \"legacy\": []}"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B3",
+   "desc": "anon cannot execute snapshot",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_snapshot_v2"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B4",
+   "desc": "A direct UPDATE of B row affects 0 rows (RLS)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B5",
+   "desc": "pre-upgrade legacy client write (key_version 1) still allowed for owner",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B6",
+   "desc": "legacy direct write of V2 identity fields refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  vault_v2_rpc_required"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B7",
+   "desc": "replace_v2 with stale expected snapshot refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_SNAPSHOT_CHANGED"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B9",
+   "desc": "B cannot write a password for an MST it does not own",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  mst_profile_not_saved"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B10",
+   "desc": "owner first V2 upgrade succeeds, epoch 1->2",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B11",
+   "desc": "fence sealed after V2 replace",
+   "status": "PASS",
+   "detail": "t"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B12",
+   "desc": "sealed owner: legacy client UPDATE refused",
+   "status": "PASS",
+   "detail": "\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\nERROR:  MST_VAULT_CLIENT_UPDATE_REQUIRED\nCONTEXT:  PL/pgSQL function autotax_private.guard_mst_vault_legacy_write_v1() line 18 at RAISE"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B13",
+   "desc": "sealed owner: service_role direct UPDATE refused by fence",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_CLIENT_UPDATE_REQUIRED"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B15",
+   "desc": "owner change of a vault row refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_OWNER_IMMUTABLE"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "B16",
+   "desc": "account deletion FK cascade still works through fence",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "scenario": "staging-forward",
+   "id": "G1",
+   "desc": "OPEN GAP observed: service_role TRUNCATE bypasses row fence (A4 residual)",
+   "status": "PASS",
+   "detail": "TRUNCATE allowed (rolled back? no: committed inside as_user txn)"
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "ERR",
+   "desc": "scenario crashed",
+   "status": "FAIL",
+   "detail": "CalledProcessError(1, ['G:\\\\AutoTax\\\\tools\\\\pg17\\\\pgsql\\\\bin\\\\pg_ctl', '-D', 'G:\\\\AutoTax\\\\work\\\\cc1-pg17\\\\out\\\\final-cc1-candidate-r3\\\\lab\\\\cc1-staging-concurrency-55610\\\\db', '-l', 'G:\\\\AutoTax\\\\work\\\\cc1-pg17\\\\out\\\\final-cc1-candidate-r3\\\\lab\\\\cc1-staging-concurrency-55610\\\\server.log', '-w', 'start'])"
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "F",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "R1",
+   "desc": "trial/staging/rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "R2",
+   "desc": "rollback/staging-before-use-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "R9",
+   "desc": "legacy row bytes identical after forward+rollback-before-use",
+   "status": "PASS",
+   "detail": "pre=cd078841bc569beb78402aa071d53824/c25fcb3586b7c65745f0de7bdb819ea7/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2 post=cd078841bc569beb78402aa071d53824/c25fcb3586b7c65745f0de7bdb819ea7/45681eacb91b2939b254b81f4810634d/0b1769c812fc182215be71335da5fbf2"
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "R10",
+   "desc": "schema after rollback equals preimage except classified residuals (ACL narrowing retained, broker role retained)",
+   "status": "PASS",
+   "detail": "missing=6 extra=6 acl_narrowed=6 unexpected=0"
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "R11",
+   "desc": "retained broker role is inert after rollback (NOLOGIN, no direct schema grant, no reachable EXECUTE, no membership)",
+   "status": "PASS",
+   "detail": "role dropped"
+  },
+  {
+   "scenario": "staging-rollback",
+   "id": "R12",
+   "desc": "forward re-applies cleanly after before-use rollback",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "F",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "U1",
+   "desc": "V2 used (owner A upgraded)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "U2",
+   "desc": "rollback/staging-before-use-review.sql refuses after V2 use",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/rollback/staging-before-use-review.sql:11: ERROR:  A4 rollback blocked: V2/broker use or nonlegacy data; operational stop only"
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "U3",
+   "desc": "rollback/operational-stop.sql applies after use",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-after-use",
+   "id": "U4",
+   "desc": "after operational stop, ciphertext + epoch retained and readable by owner",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "F",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K0",
+   "desc": "synthetic auth.sessions seeded (aal2, aal1, expired, other owner)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K1",
+   "desc": "aal1 session refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_SESSION_REQUIRED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K2",
+   "desc": "expired aal2 session refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_SESSION_REQUIRED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K3",
+   "desc": "session of owner B used for owner A refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_SESSION_REQUIRED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K4",
+   "desc": "wrong epoch refused (PT409)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_EPOCH_CHANGED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K5",
+   "desc": "valid aal2 session + current epoch: check ok",
+   "status": "PASS",
+   "detail": "{}"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K6",
+   "desc": "issue recover without enrolled envelope refused (PT404)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_RECOVERY_NOT_ENROLLED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K7",
+   "desc": "issue enroll challenge",
+   "status": "PASS",
+   "detail": "{}"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K8",
+   "desc": "consume with wrong nonce refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K9",
+   "desc": "consume from a different aal2 session of the same owner refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K10",
+   "desc": "consume by owner B (own valid session) refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K11",
+   "desc": "consume with exact session/epoch/nonce returns enroll purpose",
+   "status": "PASS",
+   "detail": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\"}"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K12",
+   "desc": "replay of a consumed challenge refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K13",
+   "desc": "expired challenge cannot be consumed",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_PROOF_REJECTED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K14",
+   "desc": "8 live challenges allowed (expired one purged), 9th refused PT429",
+   "status": "PASS",
+   "detail": "issued=8 XT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 42 at RAISE"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K15",
+   "desc": "save with malformed envelope refused by table check",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  new row for relation \"mst_vault_envelopes_v1\" violates check constraint \"mst_vault_envelopes_v1_envelope_check\""
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K16",
+   "desc": "save is first-writer-wins per (owner, epoch)",
+   "status": "PASS",
+   "detail": "cfk1.v1.EEEE"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K17",
+   "desc": "recover consume returns the owner's envelope",
+   "status": "PASS",
+   "detail": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\"}"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K18",
+   "desc": "rewrap CAS v1->v3 applies",
+   "status": "PASS",
+   "detail": "cfk1.v3.EEEE"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K19",
+   "desc": "stale rewrap (expected v1) leaves newer v3 in place",
+   "status": "PASS",
+   "detail": "cfk1.v3.EEEE"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K20",
+   "desc": "rewrap that does not increase version refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_INVALID_OPERATION"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K21",
+   "desc": "unknown op refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_INVALID_OPERATION"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K22",
+   "desc": "authenticated cannot execute broker RPC",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_broker_v1"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K23",
+   "desc": "service_role cannot execute broker RPC",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_broker_v1"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K24",
+   "desc": "anon cannot execute broker RPC",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_broker_v1"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K25",
+   "desc": "broker role cannot read private envelope table directly",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for schema autotax_private"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K26",
+   "desc": "broker role cannot call owner V2 RPCs",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  permission denied for function autotax_vault_snapshot_v2"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K27",
+   "desc": "owner V2 upgrade rotates epoch to 2",
+   "status": "PASS",
+   "detail": "aaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K28",
+   "desc": "challenge from epoch 1 cannot be consumed after rotation",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_EPOCH_CHANGED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K29",
+   "desc": "consume after session revocation refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_DEVICE_SESSION_REQUIRED"
+  },
+  {
+   "scenario": "staging-broker",
+   "id": "K30",
+   "desc": "account deletion cascades envelopes and challenges",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "scenario": "staging-broker-lock",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-broker-lock",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-broker-lock",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-broker-lock",
+   "id": "F",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-broker-lock",
+   "id": "K31",
+   "desc": "broker blocks on owner lock held by a V2 writer (lock_timeout fires)",
+   "status": "PASS",
+   "detail": "2.10s )\"\nPL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 16 at PERFORM"
+  },
+  {
+   "scenario": "staging-broker-lock",
+   "id": "K32",
+   "desc": "broker proceeds after the writer commits",
+   "status": "PASS",
+   "detail": "{}"
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "F",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "V0",
+   "desc": "v128 preimage fingerprint equals A4 guard fd05b501...",
+   "status": "PASS",
+   "detail": "fd05b5018fb98cb405320f762ad9d1e8"
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "V1",
+   "desc": "review-only/v128-owner-lock-forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "V2",
+   "desc": "review-only/v128-owner-lock-forward.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/review-only/v128-owner-lock-forward.sql:9: ERROR:  A4 fingerprint mismatch: public.autotax_mst_consent_decide_v128(text,boolean)"
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "V3",
+   "desc": "v128 decide waits on the per-owner lock used by v115/v129 (lock_timeout fires)",
+   "status": "PASS",
+   "detail": "2.10s :text,0))\"\nPL/pgSQL function public.autotax_mst_consent_decide_v128(text,boolean) line 11 at PERFORM"
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "V4",
+   "desc": "v128 decide (deny) succeeds after the lock is released",
+   "status": "PASS",
+   "detail": "aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n{\"mst\": \"1234567891\", \"asked\": true, \"choice\": false, \"allowed\": false}"
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "V5",
+   "desc": "review-only/v128-owner-lock-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-v128-lock",
+   "id": "V6",
+   "desc": "v128 rollback restores the exact preimage fingerprint",
+   "status": "PASS",
+   "detail": "fd05b5018fb98cb405320f762ad9d1e8"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "F",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T0",
+   "desc": "baseline without guard: service_role can rewrite epoch (rolled back; proves the gap)",
+   "status": "PASS",
+   "detail": "5\nWARNING:  there is no transaction in progress"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T1",
+   "desc": "cc1/04-truncate-epoch-guard.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T2",
+   "desc": "cc1/04-truncate-epoch-guard.sql refused (duplicate apply)",
+   "status": "PASS",
+   "detail": "exit=3 psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/cc1/04-truncate-epoch-guard.sql:28: ERROR:  CC1 guard: truncate/epoch guard already present"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T3",
+   "desc": "service_role TRUNCATE addon_mst_password_v118 refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T4",
+   "desc": "service_role TRUNCATE addon_profiles ... CASCADE refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T6",
+   "desc": "owner-level TRUNCATE auth.users CASCADE refused when it reaches vault tables",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_TRUNCATE_FORBIDDEN"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T7",
+   "desc": "row counts unchanged after refused TRUNCATEs",
+   "status": "PASS",
+   "detail": "4/3/3 -> 4/3/3"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T8",
+   "desc": "service_role cannot pre-raise epoch 1->5 (would seal owner / forge broker epoch)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_EPOCH_IMMUTABLE"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T9",
+   "desc": "legitimate owner V2 upgrade still raises epoch 1->2",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n2"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T10",
+   "desc": "service_role cannot lower epoch 2->1 (would unseal legacy writers / revive epoch-1 envelopes)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_EPOCH_IMMUTABLE"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T11",
+   "desc": "service_role cannot delete the profile of a live upgraded account (epoch reset)",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_EPOCH_IMMUTABLE"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T12",
+   "desc": "service_role cannot move an upgraded profile to another user_id",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_OWNER_IMMUTABLE"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T13",
+   "desc": "new profile with forged epoch 3 refused",
+   "status": "PASS",
+   "detail": "exit=3 ERROR:  MST_VAULT_EPOCH_IMMUTABLE"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T14",
+   "desc": "control: new profile at default epoch 1 allowed",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T15",
+   "desc": "control: non-epoch profile update of an upgraded account allowed",
+   "status": "PASS",
+   "detail": "2"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T16",
+   "desc": "control: deleting an epoch-1 unsealed profile still allowed",
+   "status": "PASS",
+   "detail": "1"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T17",
+   "desc": "legitimate rotation still raises epoch 2->3",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}\n3"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T18",
+   "desc": "control: pre-upgrade legacy client write of another owner still allowed",
+   "status": "PASS",
+   "detail": "{\"sub\": \"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T19",
+   "desc": "account deletion still cascades profile and vault rows through both guards",
+   "status": "PASS",
+   "detail": "exit=0 left=0 "
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T20",
+   "desc": "cc1/04-truncate-epoch-guard-rollback.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T21",
+   "desc": "guard rollback restores the exact pre-guard schema inventory",
+   "status": "PASS",
+   "detail": "missing=[] extra=[]"
+  },
+  {
+   "scenario": "staging-cc1-guard",
+   "id": "T22",
+   "desc": "after guard rollback the TRUNCATE gap reappears (proves the guard is what blocked it)",
+   "status": "PASS",
+   "detail": ""
+  }
+ ]
+}

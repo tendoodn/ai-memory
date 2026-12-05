@@ -1,0 +1,13 @@
+﻿PASS root/lite unchecked
+PASS root/lite revoked-during-lookup
+PASS root/lite owner-arrives
+PASS root/lite double-submit
+PASS root/lite valid
+PASS root/lite late-other-session
+PASS signin/login unchecked
+PASS signin/login revoked-during-lookup
+PASS signin/login owner-arrives
+PASS signin/login double-submit
+PASS signin/login valid
+PASS signin/login late-other-session
+12/12 PASS actual signup handler excerpts

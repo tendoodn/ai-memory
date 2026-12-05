@@ -1,0 +1,259 @@
+﻿PASS production-forward X1 staging/01-v129.sql refused on production and state unchanged
+PASS production-forward X2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused on production and state unchanged
+PASS production-forward X3 staging/03-broker-acl-review.sql refused on production and state unchanged
+PASS production-forward X4 trial/staging/forward.sql refused on production and state unchanged
+PASS production-forward X5 rollback/staging-before-use-review.sql refused on production and state unchanged
+PASS production-forward F1 production/02-v2-and-fence-atomic.sql applies
+PASS production-forward D1 production/02-v2-and-fence-atomic.sql refused (duplicate apply)
+PASS production-forward F2 production/03-broker-acl-review.sql applies
+PASS production-forward D2 production/03-broker-acl-review.sql refused (duplicate apply)
+PASS production-forward F3 trial/production/forward.sql applies
+PASS production-forward D3 trial/production/forward.sql refused (duplicate apply)
+PASS production-forward D9 production/01-v2-prerequisite.sql refused (01 after atomic 02)
+PASS production-forward D10 upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (upstream fence must not be stacked on 02)
+PASS production-forward L1 legacy row bytes preserved across forward (original columns)
+PASS production-forward ACL1 checks/broker-effective-acl.sql (ACL-delta applied) passes
+PASS production-forward B1 owner A snapshot: epoch 1, own 2 rows, legacy identity rows visible
+PASS production-forward B2 owner B snapshot contains only B rows (no cross-owner leak)
+PASS production-forward B3 anon cannot execute snapshot
+PASS production-forward B4 A direct UPDATE of B row affects 0 rows (RLS)
+PASS production-forward B5 pre-upgrade legacy client write (key_version 1) still allowed for owner
+PASS production-forward B6 legacy direct write of V2 identity fields refused
+PASS production-forward B7 replace_v2 with stale expected snapshot refused
+PASS production-forward B8 first upgrade that drops legacy identity refused
+PASS production-forward B9 B cannot write a password for an MST it does not own
+PASS production-forward B10 owner first V2 upgrade succeeds, epoch 1->2
+PASS production-forward B11 fence sealed after V2 replace
+PASS production-forward B12 sealed owner: legacy client UPDATE refused
+PASS production-forward B13 sealed owner: service_role direct UPDATE refused by fence
+PASS production-forward B14 sealed owner: legacy tendoo identity write refused by fence
+PASS production-forward B15 owner change of a vault row refused
+PASS production-forward B16 account deletion FK cascade still works through fence
+PASS production-forward G1 OPEN GAP observed: service_role TRUNCATE bypasses row fence (A4 residual)
+PASS production-concurrency F production/02-v2-and-fence-atomic.sql applies
+PASS production-concurrency F production/03-broker-acl-review.sql applies
+PASS production-concurrency F trial/production/forward.sql applies
+PASS production-concurrency C0 session 1 holds owner A vault lock (snapshot in open txn)
+PASS production-concurrency C1 concurrent legacy write fails fast with MST_VAULT_WRITE_CONFLICT (no blind overwrite)
+PASS production-concurrency C2 concurrent second V2 writer does not proceed while lock held
+PASS production-concurrency C3 other owner B unaffected by A lock
+PASS production-concurrency C4 after release, owner A legacy write proceeds (pre-upgrade)
+PASS production-rollback F production/02-v2-and-fence-atomic.sql applies
+PASS production-rollback F production/03-broker-acl-review.sql applies
+PASS production-rollback F trial/production/forward.sql applies
+PASS production-rollback R1 trial/production/rollback.sql applies
+PASS production-rollback R2 rollback/production-before-use-review.sql applies
+PASS production-rollback R9 legacy row bytes identical after forward+rollback-before-use
+PASS production-rollback R10 schema after rollback equals preimage except classified residuals (ACL narrowing retained, broker role retained)
+PASS production-rollback R11 retained broker role is inert after rollback (NOLOGIN, no direct schema grant, no reachable EXECUTE, no membership)
+PASS production-rollback R12 forward re-applies cleanly after before-use rollback
+PASS production-after-use F production/02-v2-and-fence-atomic.sql applies
+PASS production-after-use F production/03-broker-acl-review.sql applies
+PASS production-after-use F trial/production/forward.sql applies
+PASS production-after-use U1 V2 used (owner A upgraded)
+PASS production-after-use U2 rollback/production-before-use-review.sql refuses after V2 use
+PASS production-after-use U3 rollback/operational-stop.sql applies after use
+PASS production-after-use U4 after operational stop, ciphertext + epoch retained and readable by owner
+PASS production-broker F production/02-v2-and-fence-atomic.sql applies
+PASS production-broker F production/03-broker-acl-review.sql applies
+PASS production-broker F trial/production/forward.sql applies
+PASS production-broker K0 synthetic auth.sessions seeded (aal2, aal1, expired, other owner)
+PASS production-broker K1 aal1 session refused
+PASS production-broker K2 expired aal2 session refused
+PASS production-broker K3 session of owner B used for owner A refused
+PASS production-broker K4 wrong epoch refused (PT409)
+PASS production-broker K5 valid aal2 session + current epoch: check ok
+PASS production-broker K6 issue recover without enrolled envelope refused (PT404)
+PASS production-broker K7 issue enroll challenge
+PASS production-broker K8 consume with wrong nonce refused
+PASS production-broker K9 consume from a different aal2 session of the same owner refused
+PASS production-broker K10 consume by owner B (own valid session) refused
+PASS production-broker K11 consume with exact session/epoch/nonce returns enroll purpose
+PASS production-broker K12 replay of a consumed challenge refused
+PASS production-broker K13 expired challenge cannot be consumed
+PASS production-broker K14 8 live challenges allowed (expired one purged), 9th refused PT429
+PASS production-broker K15 save with malformed envelope refused by table check
+PASS production-broker K16 save is first-writer-wins per (owner, epoch)
+PASS production-broker K17 recover consume returns the owner's envelope
+PASS production-broker K18 rewrap CAS v1->v3 applies
+PASS production-broker K19 stale rewrap (expected v1) leaves newer v3 in place
+PASS production-broker K20 rewrap that does not increase version refused
+PASS production-broker K21 unknown op refused
+PASS production-broker K22 authenticated cannot execute broker RPC
+PASS production-broker K23 service_role cannot execute broker RPC
+PASS production-broker K24 anon cannot execute broker RPC
+PASS production-broker K25 broker role cannot read private envelope table directly
+PASS production-broker K26 broker role cannot call owner V2 RPCs
+PASS production-broker K27 owner V2 upgrade rotates epoch to 2
+PASS production-broker K28 challenge from epoch 1 cannot be consumed after rotation
+PASS production-broker K29 consume after session revocation refused
+PASS production-broker K30 account deletion cascades envelopes and challenges
+PASS production-broker-lock F production/02-v2-and-fence-atomic.sql applies
+PASS production-broker-lock F production/03-broker-acl-review.sql applies
+PASS production-broker-lock F trial/production/forward.sql applies
+PASS production-broker-lock K31 broker blocks on owner lock held by a V2 writer (lock_timeout fires)
+PASS production-broker-lock K32 broker proceeds after the writer commits
+PASS production-v128-lock F production/02-v2-and-fence-atomic.sql applies
+PASS production-v128-lock F production/03-broker-acl-review.sql applies
+PASS production-v128-lock F trial/production/forward.sql applies
+PASS production-v128-lock V0 v128 preimage fingerprint equals A4 guard fd05b501...
+PASS production-v128-lock V1 review-only/v128-owner-lock-forward.sql applies
+PASS production-v128-lock V2 review-only/v128-owner-lock-forward.sql refused (duplicate apply)
+PASS production-v128-lock V3 v128 decide waits on the per-owner lock used by v115/v129 (lock_timeout fires)
+PASS production-v128-lock V4 v128 decide (deny) succeeds after the lock is released
+PASS production-v128-lock V5 review-only/v128-owner-lock-rollback.sql applies
+PASS production-v128-lock V6 v128 rollback restores the exact preimage fingerprint
+PASS production-cc1-guard F production/02-v2-and-fence-atomic.sql applies
+PASS production-cc1-guard F production/03-broker-acl-review.sql applies
+PASS production-cc1-guard F trial/production/forward.sql applies
+PASS production-cc1-guard T0 baseline without guard: service_role can rewrite epoch (rolled back; proves the gap)
+PASS production-cc1-guard T1 cc1/04-truncate-epoch-guard.sql applies
+PASS production-cc1-guard T2 cc1/04-truncate-epoch-guard.sql refused (duplicate apply)
+PASS production-cc1-guard T3 service_role TRUNCATE addon_mst_password_v118 refused
+PASS production-cc1-guard T4 service_role TRUNCATE addon_profiles ... CASCADE refused
+PASS production-cc1-guard T5 service_role TRUNCATE autotax_tendoo_identity_v1 refused
+PASS production-cc1-guard T6 owner-level TRUNCATE auth.users CASCADE refused when it reaches vault tables
+PASS production-cc1-guard T7 row counts unchanged after refused TRUNCATEs
+PASS production-cc1-guard T8 service_role cannot pre-raise epoch 1->5 (would seal owner / forge broker epoch)
+PASS production-cc1-guard T9 legitimate owner V2 upgrade still raises epoch 1->2
+PASS production-cc1-guard T10 service_role cannot lower epoch 2->1 (would unseal legacy writers / revive epoch-1 envelopes)
+PASS production-cc1-guard T11 service_role cannot delete the profile of a live upgraded account (epoch reset)
+PASS production-cc1-guard T12 service_role cannot move an upgraded profile to another user_id
+PASS production-cc1-guard T13 new profile with forged epoch 3 refused
+PASS production-cc1-guard T14 control: new profile at default epoch 1 allowed
+PASS production-cc1-guard T15 control: non-epoch profile update of an upgraded account allowed
+PASS production-cc1-guard T16 control: deleting an epoch-1 unsealed profile still allowed
+PASS production-cc1-guard T17 legitimate rotation still raises epoch 2->3
+PASS production-cc1-guard T18 control: pre-upgrade legacy client write of another owner still allowed
+PASS production-cc1-guard T19 account deletion still cascades profile and vault rows through both guards
+PASS production-cc1-guard T20 cc1/04-truncate-epoch-guard-rollback.sql applies
+PASS production-cc1-guard T21 guard rollback restores the exact pre-guard schema inventory
+PASS production-cc1-guard T22 after guard rollback the TRUNCATE gap reappears (proves the guard is what blocked it)
+PASS staging-forward X1 production/01-v2-prerequisite.sql refused on staging and state unchanged
+PASS staging-forward X2 production/02-v2-and-fence-atomic.sql refused on staging and state unchanged
+PASS staging-forward X3 production/03-broker-acl-review.sql refused on staging and state unchanged
+PASS staging-forward X4 trial/production/forward.sql refused on staging and state unchanged
+PASS staging-forward X5 rollback/production-before-use-review.sql refused on staging and state unchanged
+PASS staging-forward F1 staging/01-v129.sql applies
+PASS staging-forward D1 staging/01-v129.sql refused (duplicate apply)
+PASS staging-forward F2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-forward D2 upstream/20261203190000_autotax_vault_v2_writer_fence.sql refused (duplicate apply)
+PASS staging-forward F3 staging/03-broker-acl-review.sql applies
+PASS staging-forward D3 staging/03-broker-acl-review.sql refused (duplicate apply)
+PASS staging-forward F4 trial/staging/forward.sql applies
+PASS staging-forward D4 trial/staging/forward.sql refused (duplicate apply)
+PASS staging-forward L1 legacy row bytes preserved across forward (original columns)
+PASS staging-forward ACL1 checks/broker-effective-acl.sql (ACL-delta applied) passes
+PASS staging-forward B1 owner A snapshot: epoch 1, own 2 rows, legacy identity rows visible
+PASS staging-forward B2 owner B snapshot contains only B rows (no cross-owner leak)
+PASS staging-forward B3 anon cannot execute snapshot
+PASS staging-forward B4 A direct UPDATE of B row affects 0 rows (RLS)
+PASS staging-forward B5 pre-upgrade legacy client write (key_version 1) still allowed for owner
+PASS staging-forward B6 legacy direct write of V2 identity fields refused
+PASS staging-forward B7 replace_v2 with stale expected snapshot refused
+PASS staging-forward B9 B cannot write a password for an MST it does not own
+PASS staging-forward B10 owner first V2 upgrade succeeds, epoch 1->2
+PASS staging-forward B11 fence sealed after V2 replace
+PASS staging-forward B12 sealed owner: legacy client UPDATE refused
+PASS staging-forward B13 sealed owner: service_role direct UPDATE refused by fence
+PASS staging-forward B15 owner change of a vault row refused
+PASS staging-forward B16 account deletion FK cascade still works through fence
+PASS staging-forward G1 OPEN GAP observed: service_role TRUNCATE bypasses row fence (A4 residual)
+FAIL staging-concurrency ERR scenario crashed
+PASS staging-rollback F staging/01-v129.sql applies
+PASS staging-rollback F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-rollback F staging/03-broker-acl-review.sql applies
+PASS staging-rollback F trial/staging/forward.sql applies
+PASS staging-rollback R1 trial/staging/rollback.sql applies
+PASS staging-rollback R2 rollback/staging-before-use-review.sql applies
+PASS staging-rollback R9 legacy row bytes identical after forward+rollback-before-use
+PASS staging-rollback R10 schema after rollback equals preimage except classified residuals (ACL narrowing retained, broker role retained)
+PASS staging-rollback R11 retained broker role is inert after rollback (NOLOGIN, no direct schema grant, no reachable EXECUTE, no membership)
+PASS staging-rollback R12 forward re-applies cleanly after before-use rollback
+PASS staging-after-use F staging/01-v129.sql applies
+PASS staging-after-use F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-after-use F staging/03-broker-acl-review.sql applies
+PASS staging-after-use F trial/staging/forward.sql applies
+PASS staging-after-use U1 V2 used (owner A upgraded)
+PASS staging-after-use U2 rollback/staging-before-use-review.sql refuses after V2 use
+PASS staging-after-use U3 rollback/operational-stop.sql applies after use
+PASS staging-after-use U4 after operational stop, ciphertext + epoch retained and readable by owner
+PASS staging-broker F staging/01-v129.sql applies
+PASS staging-broker F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-broker F staging/03-broker-acl-review.sql applies
+PASS staging-broker F trial/staging/forward.sql applies
+PASS staging-broker K0 synthetic auth.sessions seeded (aal2, aal1, expired, other owner)
+PASS staging-broker K1 aal1 session refused
+PASS staging-broker K2 expired aal2 session refused
+PASS staging-broker K3 session of owner B used for owner A refused
+PASS staging-broker K4 wrong epoch refused (PT409)
+PASS staging-broker K5 valid aal2 session + current epoch: check ok
+PASS staging-broker K6 issue recover without enrolled envelope refused (PT404)
+PASS staging-broker K7 issue enroll challenge
+PASS staging-broker K8 consume with wrong nonce refused
+PASS staging-broker K9 consume from a different aal2 session of the same owner refused
+PASS staging-broker K10 consume by owner B (own valid session) refused
+PASS staging-broker K11 consume with exact session/epoch/nonce returns enroll purpose
+PASS staging-broker K12 replay of a consumed challenge refused
+PASS staging-broker K13 expired challenge cannot be consumed
+PASS staging-broker K14 8 live challenges allowed (expired one purged), 9th refused PT429
+PASS staging-broker K15 save with malformed envelope refused by table check
+PASS staging-broker K16 save is first-writer-wins per (owner, epoch)
+PASS staging-broker K17 recover consume returns the owner's envelope
+PASS staging-broker K18 rewrap CAS v1->v3 applies
+PASS staging-broker K19 stale rewrap (expected v1) leaves newer v3 in place
+PASS staging-broker K20 rewrap that does not increase version refused
+PASS staging-broker K21 unknown op refused
+PASS staging-broker K22 authenticated cannot execute broker RPC
+PASS staging-broker K23 service_role cannot execute broker RPC
+PASS staging-broker K24 anon cannot execute broker RPC
+PASS staging-broker K25 broker role cannot read private envelope table directly
+PASS staging-broker K26 broker role cannot call owner V2 RPCs
+PASS staging-broker K27 owner V2 upgrade rotates epoch to 2
+PASS staging-broker K28 challenge from epoch 1 cannot be consumed after rotation
+PASS staging-broker K29 consume after session revocation refused
+PASS staging-broker K30 account deletion cascades envelopes and challenges
+PASS staging-broker-lock F staging/01-v129.sql applies
+PASS staging-broker-lock F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-broker-lock F staging/03-broker-acl-review.sql applies
+PASS staging-broker-lock F trial/staging/forward.sql applies
+PASS staging-broker-lock K31 broker blocks on owner lock held by a V2 writer (lock_timeout fires)
+PASS staging-broker-lock K32 broker proceeds after the writer commits
+PASS staging-v128-lock F staging/01-v129.sql applies
+PASS staging-v128-lock F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-v128-lock F staging/03-broker-acl-review.sql applies
+PASS staging-v128-lock F trial/staging/forward.sql applies
+PASS staging-v128-lock V0 v128 preimage fingerprint equals A4 guard fd05b501...
+PASS staging-v128-lock V1 review-only/v128-owner-lock-forward.sql applies
+PASS staging-v128-lock V2 review-only/v128-owner-lock-forward.sql refused (duplicate apply)
+PASS staging-v128-lock V3 v128 decide waits on the per-owner lock used by v115/v129 (lock_timeout fires)
+PASS staging-v128-lock V4 v128 decide (deny) succeeds after the lock is released
+PASS staging-v128-lock V5 review-only/v128-owner-lock-rollback.sql applies
+PASS staging-v128-lock V6 v128 rollback restores the exact preimage fingerprint
+PASS staging-cc1-guard F staging/01-v129.sql applies
+PASS staging-cc1-guard F upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies
+PASS staging-cc1-guard F staging/03-broker-acl-review.sql applies
+PASS staging-cc1-guard F trial/staging/forward.sql applies
+PASS staging-cc1-guard T0 baseline without guard: service_role can rewrite epoch (rolled back; proves the gap)
+PASS staging-cc1-guard T1 cc1/04-truncate-epoch-guard.sql applies
+PASS staging-cc1-guard T2 cc1/04-truncate-epoch-guard.sql refused (duplicate apply)
+PASS staging-cc1-guard T3 service_role TRUNCATE addon_mst_password_v118 refused
+PASS staging-cc1-guard T4 service_role TRUNCATE addon_profiles ... CASCADE refused
+PASS staging-cc1-guard T6 owner-level TRUNCATE auth.users CASCADE refused when it reaches vault tables
+PASS staging-cc1-guard T7 row counts unchanged after refused TRUNCATEs
+PASS staging-cc1-guard T8 service_role cannot pre-raise epoch 1->5 (would seal owner / forge broker epoch)
+PASS staging-cc1-guard T9 legitimate owner V2 upgrade still raises epoch 1->2
+PASS staging-cc1-guard T10 service_role cannot lower epoch 2->1 (would unseal legacy writers / revive epoch-1 envelopes)
+PASS staging-cc1-guard T11 service_role cannot delete the profile of a live upgraded account (epoch reset)
+PASS staging-cc1-guard T12 service_role cannot move an upgraded profile to another user_id
+PASS staging-cc1-guard T13 new profile with forged epoch 3 refused
+PASS staging-cc1-guard T14 control: new profile at default epoch 1 allowed
+PASS staging-cc1-guard T15 control: non-epoch profile update of an upgraded account allowed
+PASS staging-cc1-guard T16 control: deleting an epoch-1 unsealed profile still allowed
+PASS staging-cc1-guard T17 legitimate rotation still raises epoch 2->3
+PASS staging-cc1-guard T18 control: pre-upgrade legacy client write of another owner still allowed
+PASS staging-cc1-guard T19 account deletion still cascades profile and vault rows through both guards
+PASS staging-cc1-guard T20 cc1/04-truncate-epoch-guard-rollback.sql applies
+PASS staging-cc1-guard T21 guard rollback restores the exact pre-guard schema inventory
+PASS staging-cc1-guard T22 after guard rollback the TRUNCATE gap reappears (proves the guard is what blocked it)
+TOTAL PASS=257 FAIL=1

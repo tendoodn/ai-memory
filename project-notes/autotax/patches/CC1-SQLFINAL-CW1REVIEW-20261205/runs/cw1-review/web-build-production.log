@@ -1,0 +1,45 @@
+﻿node : node:internal/child_process:1175
+At line:1 char:584
++ ... ocation $W; node cloudflare/pages/build.mjs --mode=production *> "$R\ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/child_process:1175:String) [], RemoteEx 
+   ception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    result.error = new ErrnoException(result.error, 'spawnSync ' + options.file);
+                   ^
+
+<ref *1> Error: spawnSync npm ENOENT
+    at Object.spawnSync (node:internal/child_process:1175:20)
+    at spawnSync (node:child_process:976:24)
+    at execFileSync (node:child_process:1019:15)
+    at pack 
+(file:///G:/AutoTax/work/cc1-review/web/cloudflare/tp-standalone/bundle-cccd-ocr.mjs:9:16)
+    at bundleCccdOcr 
+(file:///G:/AutoTax/work/cc1-review/web/cloudflare/tp-standalone/bundle-cccd-ocr.mjs:18:3)
+    at file:///G:/AutoTax/work/cc1-review/web/cloudflare/pages/build.mjs:74:20
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'spawnSync npm',
+  path: 'npm',
+  spawnargs: [
+    'pack',
+    'tesseract.js@5.1.1',
+    '--ignore-scripts',
+    '--json',
+    '--pack-destination',
+    'C:\\Users\\Admin\\AppData\\Local\\Temp\\tp-ocr-jnP7vc'
+  ],
+  error: [Circular *1],
+  status: null,
+  signal: null,
+  output: null,
+  pid: 0,
+  stdout: undefined,
+  stderr: undefined
+}
+
+Node.js v26.13.0

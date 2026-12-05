@@ -1,0 +1,3255 @@
+{
+ "targets": {
+  "production": {
+   "routines": [
+    {
+     "routine": "autotax_private.auto_dual_trial_v121(u uuid, e text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres"
+     ],
+     "writes": [
+      "addon_package_lots",
+      "addon_usage_modes"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_add_mst_profile_v33(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/041_v115_explicit_mst_whitelist.sql",
+     "client_calls": [
+      "web:docs/web/web.js:791"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_adjust_package_lot_v32(p_lot_id uuid, p_action text, p_reason text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/025_admin_revoke_restore_compensation_and_transaction_codes.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_compensate_failed_order_v32(p_order_id uuid, p_reason text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/025_admin_revoke_restore_compensation_and_transaction_codes.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_delete_custom_package(p_code text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/030_custom_package_delete_and_order.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:574"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_grant_package_v32(p_user_id uuid, p_package_code text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/021_admin_direct_package_grant.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:1011"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_hide_package_history_v32(p_event_type text, p_event_id text, p_legacy boolean, p_reason text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/083_v207_admin_history_live_only.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_list_mst_assignments(p_user_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/042_v115_mst_whitelist_mode_admin.sql",
+     "client_calls": [
+      "web:docs/admin-mst.js:50",
+      "web:docs/admin/index.html:961"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_list_package_history_v32()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/083_v207_admin_history_live_only.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_list_users_v32(p_search text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/016_admin_customer_v32_snapshot.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:1029"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_package_transactions_v32(p_page integer, p_kind text, p_user_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/083_v207_admin_history_live_only.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_search_package_transactions_v32(p_page integer, p_kind text, p_user_id uuid, p_order_query text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/083_v207_admin_history_live_only.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:778"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_set_mst_profile_name(p_user_id uuid, p_mst text, p_display_name text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/037_admin_mst_profile_rename.sql",
+     "client_calls": [
+      "web:docs/admin-mst.js:30"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_set_usage_mode_v120(p_user_id uuid, p_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_usage_modes"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/055_v1120_admin_customer_mode.sql",
+     "client_calls": [
+      "web:docs/admin-mode-v120.js:33"
+     ]
+    },
+    {
+     "routine": "public.addon_claim_trial()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/001_addon_license_portal.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_confirm_gdt_mst_name(p_mst text, p_display_name text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/040_v113_verified_taxpayer_name.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_list_my_mst_assignments()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/041_v115_explicit_mst_whitelist.sql",
+     "client_calls": [
+      "web:docs/tendoo365-checkout-v126.js:83",
+      "web:docs/web/query-controls-v1.js:46",
+      "web:docs/web/web.js:623",
+      "addon:hddt-mini-license.js:17",
+      "addon:native-auth.js:637"
+     ]
+    },
+    {
+     "routine": "public.addon_mark_mst_password_updated(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/039_v113_dual_trial_invoice_mode_profile_metadata.sql",
+     "client_calls": [
+      "web:docs/web/web.js:797"
+     ]
+    },
+    {
+     "routine": "public.addon_my_mst_deletion_allowed_v115()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/046_v115_trial_mst_status_and_delete_permission.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_process_sepay_payment(p_payment_reference text, p_provider_event_id text, p_amount bigint, p_payload jsonb)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/008_order_snapshot_and_expiry_display.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_redeem_package_unlock(p_code text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/010_package_unlock_codes.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_register_gdt_signin_v115(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_remove_mst_profile_v113(p_mst text, p_confirm boolean)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_remove_mst_profile_v33(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_set_allowed_msts_v115(p_msts text[])",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_set_mst_profile_name(p_mst text, p_display_name text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/036_account_mst_profile_names.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_set_usage_mode(p_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_usage_modes"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/047_v117_shared_invoice_history.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_start_dual_trial()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots",
+      "addon_usage_modes"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_start_mst_trial(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments",
+      "addon_package_lots",
+      "addon_usage_modes"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/025_admin_revoke_restore_compensation_and_transaction_codes.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_trial_mst_status_v115(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/046_v115_trial_mst_status_and_delete_permission.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_unlink_mst(p_mst text, p_user_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/admin-mst.js:40"
+     ]
+    },
+    {
+     "routine": "public.autotax_admin_compensate_failed_order_v118(p_order_id uuid, p_reason text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073626_autotax_staging_003_functions_batch_04.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_admin_customer_activity_v209(p_user_id uuid, p_page integer, p_filter text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_admin_customer_packages_v208(p_user_id uuid, p_page integer)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/084_v208_admin_customer_package_lots.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:720"
+     ]
+    },
+    {
+     "routine": "public.autotax_admin_grant_selected_msts_v127(p_user_id uuid, p_package_code text, p_msts text[])",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": null,
+     "source": "UNRESOLVED",
+     "client_calls": [
+      "web:docs/admin/index.html:1014"
+     ]
+    },
+    {
+     "routine": "public.autotax_admin_hard_delete_v211(p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_admin_sepay_trial_status_v205()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/081_v205_sepay_trial_status_readonly.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_admin_set_tendoo_mst_v126(p_user_id uuid, p_mst text, p_enabled boolean, p_expires_at timestamp with time zone)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073638_autotax_staging_003_functions_batch_05.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_allocate_mst_renewal_v120()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/063_v120_mst_purchase_mode_duration.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_cancel_expired_qr_orders_v12412()",
+     "secdef": false,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": null,
+     "source": "UNRESOLVED",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_claim_invoice_quota_v118(p_items jsonb)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/100_mst_share_contract_hardening.sql",
+     "client_calls": [
+      "web:docs/web/web.js:903",
+      "addon:hddt-mini-license.js:25",
+      "addon:native-runner.js:152"
+     ]
+    },
+    {
+     "routine": "public.autotax_cloud_claim_purges_v2(p_limit integer)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/20261128090000_autotax_cloud_purge_claim_v2.sql",
+     "client_calls": [
+      "web:cloudflare/xml-sync/purge.mjs:78"
+     ]
+    },
+    {
+     "routine": "public.autotax_cloud_due_purges_v1(p_limit integer)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/20261127180000_autotax_cloud_purge_rpc_v1.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_combo_companion_lot_v118()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073638_autotax_staging_003_functions_batch_05.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_combo_suspend_companion_v118()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073638_autotax_staging_003_functions_batch_05.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_create_package_order_v119(p_package_code text, p_coupon_code text, p_replace_order_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073638_autotax_staging_003_functions_batch_05.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_create_package_order_v123a(p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/066_v123a_zero_coupon_footer_links.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_mst_consent_decide_v128(p_mst text, p_grant boolean)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments",
+      "autotax_mst_consent_v128"
+     ],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/web/web.js:945"
+     ]
+    },
+    {
+     "routine": "public.autotax_mst_consent_status_v128(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/web/web.js:937"
+     ]
+    },
+    {
+     "routine": "public.autotax_mst_permission_set_v129(p_mst text, p_grant boolean)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments",
+      "autotax_mst_consent_v128"
+     ],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/web/query-controls-v1.js:76",
+      "addon:native-auth.js:667"
+     ]
+    },
+    {
+     "routine": "public.autotax_my_entitlements_v118()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_usage_modes"
+     ],
+     "source": "migration:web:supabase/migrations/100_mst_share_contract_hardening.sql",
+     "client_calls": [
+      "web:docs/combo-portal-v118.js:47",
+      "web:docs/customer.js:999",
+      "web:docs/web/query-controls-v1.js:47",
+      "web:docs/web/web.js:600",
+      "addon:hddt-mini-license.js:13",
+      "addon:license.js:430",
+      "addon:native-auth.js:638"
+     ]
+    },
+    {
+     "routine": "public.autotax_personal_claim_invoice_quota_v119(p_items jsonb)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_personal_entitlements_v119()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_personal_verify_mst_v119(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_sepay_credit_v200(p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_set_mst_purchase_mode_v120(p_order_id uuid, p_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/063_v120_mst_purchase_mode_duration.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_set_usage_mode_v118(p_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_usage_modes"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": [
+      "web:docs/web/web.js:2071"
+     ]
+    },
+    {
+     "routine": "public.autotax_share_authorized_v1(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_share_capacity_v1()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/096_mst_share_cleanroom_v1.sql",
+     "client_calls": [
+      "web:docs/mst-share-v1.js:257",
+      "web:docs/web/web.js:591"
+     ]
+    },
+    {
+     "routine": "public.autotax_share_password_write_v1(p_group uuid, p_mst text, p_password text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/096_mst_share_cleanroom_v1.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_share_profiles_v1()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/096_mst_share_cleanroom_v1.sql",
+     "client_calls": [
+      "web:docs/web/web.js:629",
+      "addon:hddt-mini-license.js:17"
+     ]
+    },
+    {
+     "routine": "public.autotax_share_set_msts_v1(p_group uuid, p_user uuid, p_msts text[])",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/096_mst_share_cleanroom_v1.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_tendoo_checkout_v126(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073648_autotax_staging_003_functions_batch_08.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_tendoo_checkout_v127(p_mst text, p_coupon_code text, p_replace_order_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": null,
+     "source": "UNRESOLVED",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_tendoo_entitlement_v125(p_mst text)",
+     "secdef": false,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073648_autotax_staging_003_functions_batch_08.sql",
+     "client_calls": [
+      "web:docs/tendoo365-checkout-v126.js:170",
+      "web:docs/tendoo365-checkout-v126.js:221",
+      "addon:tendoo-checkout-v126.js:146",
+      "addon:tendoo-checkout-v126.js:207",
+      "addon:tendoo-feature-gate-v125.js:25"
+     ]
+    },
+    {
+     "routine": "public.autotax_tendoo_reserve_mutation_v125(p_user_id uuid, p_mst text, p_store_id text, p_action text, p_request_id uuid, p_payload_sha256 text, p_resources text[])",
+     "secdef": false,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073648_autotax_staging_003_functions_batch_08.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_tracuu_access_v1()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/093_tracuu_one_immutable_mst.sql",
+     "client_calls": [
+      "web:docs/web/web.js:612",
+      "web:docs/web/web.js:1081",
+      "addon:hddt-mini-license.js:13",
+      "addon:local-xml-bridge.js:22"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "table": "auth.sessions",
+     "acl": "{postgres=ar*wdDxtm/supabase_auth_admin,supabase_auth_admin=arwdDxtm/supabase_auth_admin,dashboard_user=arwdDxtm/supabase_auth_admin}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    },
+    {
+     "table": "public.addon_mst_assignments",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": [
+      "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()"
+     ]
+    },
+    {
+     "table": "public.addon_mst_password_v118",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=arwd/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    },
+    {
+     "table": "public.addon_package_lots",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": [
+      "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()",
+      "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()",
+      "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()",
+      "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()"
+     ]
+    },
+    {
+     "table": "public.addon_profiles",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    },
+    {
+     "table": "public.addon_usage_modes",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    },
+    {
+     "table": "public.autotax_mst_consent_v128",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    },
+    {
+     "table": "public.autotax_tendoo_identity_v1",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=arwd/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    }
+   ],
+   "policies": [
+    {
+     "table": "addon_mst_assignments",
+     "policy": "addon_mst_assignments_read",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_mst_password_v118",
+     "policy": "v118_delete_owner",
+     "cmd": "DELETE",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_mst_password_v118",
+     "policy": "v118_insert_owner",
+     "cmd": "INSERT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_mst_password_v118",
+     "policy": "v118_select_owner",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_mst_password_v118",
+     "policy": "v118_update_owner",
+     "cmd": "UPDATE",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_package_lots",
+     "policy": "addon_lots_read",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_profiles",
+     "policy": "profile self or admin",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_usage_modes",
+     "policy": "tendoo126_usage_mode_read_own",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "autotax_tendoo_identity_v1",
+     "policy": "identity_owner_delete",
+     "cmd": "DELETE",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "autotax_tendoo_identity_v1",
+     "policy": "identity_owner_insert",
+     "cmd": "INSERT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "autotax_tendoo_identity_v1",
+     "policy": "identity_owner_select",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "autotax_tendoo_identity_v1",
+     "policy": "identity_owner_update",
+     "cmd": "UPDATE",
+     "roles": [
+      "authenticated"
+     ]
+    }
+   ],
+   "public_exec": [
+    {
+     "md5": "ff5b80d0f2e53dceb91eb8cb7be596b8",
+     "args": "",
+     "name": "autotax_order_cancelled_at_v136",
+     "schema": "public"
+    },
+    {
+     "md5": "426f5cf4fea09579c8f40654bffe7424",
+     "args": "",
+     "name": "autotax_tracuu_no_mst_reset_v2",
+     "schema": "public"
+    }
+   ]
+  },
+  "staging": {
+   "routines": [
+    {
+     "routine": "public.addon_add_mst_profile_v33(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/041_v115_explicit_mst_whitelist.sql",
+     "client_calls": [
+      "web:docs/web/web.js:791"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_adjust_package_lot_v32(p_lot_id uuid, p_action text, p_reason text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/025_admin_revoke_restore_compensation_and_transaction_codes.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_compensate_failed_order_v32(p_order_id uuid, p_reason text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/025_admin_revoke_restore_compensation_and_transaction_codes.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_delete_custom_package(p_code text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/030_custom_package_delete_and_order.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:574"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_grant_package_v32(p_user_id uuid, p_package_code text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/021_admin_direct_package_grant.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:1011"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_hide_package_history_v32(p_event_type text, p_event_id text, p_legacy boolean, p_reason text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/083_v207_admin_history_live_only.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_list_mst_assignments(p_user_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/042_v115_mst_whitelist_mode_admin.sql",
+     "client_calls": [
+      "web:docs/admin-mst.js:50",
+      "web:docs/admin/index.html:961"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_list_package_history_v32()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/083_v207_admin_history_live_only.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_list_users_v32(p_search text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/016_admin_customer_v32_snapshot.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:1029"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_package_transactions_v32(p_page integer, p_kind text, p_user_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/083_v207_admin_history_live_only.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_admin_search_package_transactions_v32(p_page integer, p_kind text, p_user_id uuid, p_order_query text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/083_v207_admin_history_live_only.sql",
+     "client_calls": [
+      "web:docs/admin/index.html:778"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_set_mst_profile_name(p_user_id uuid, p_mst text, p_display_name text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/037_admin_mst_profile_rename.sql",
+     "client_calls": [
+      "web:docs/admin-mst.js:30"
+     ]
+    },
+    {
+     "routine": "public.addon_admin_set_usage_mode_v120(p_user_id uuid, p_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_usage_modes"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/055_v1120_admin_customer_mode.sql",
+     "client_calls": [
+      "web:docs/admin-mode-v120.js:33"
+     ]
+    },
+    {
+     "routine": "public.addon_confirm_gdt_mst_name(p_mst text, p_display_name text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/040_v113_verified_taxpayer_name.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_has_data_storage()",
+     "secdef": false,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/038_data_storage_catalog_plan.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_list_my_mst_assignments()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/041_v115_explicit_mst_whitelist.sql",
+     "client_calls": [
+      "web:docs/tendoo365-checkout-v126.js:83",
+      "web:docs/web/query-controls-v1.js:46",
+      "web:docs/web/web.js:623",
+      "addon:hddt-mini-license.js:17",
+      "addon:native-auth.js:637"
+     ]
+    },
+    {
+     "routine": "public.addon_mark_mst_password_updated(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/039_v113_dual_trial_invoice_mode_profile_metadata.sql",
+     "client_calls": [
+      "web:docs/web/web.js:797"
+     ]
+    },
+    {
+     "routine": "public.addon_my_mst_deletion_allowed_v115()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/046_v115_trial_mst_status_and_delete_permission.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_process_sepay_payment(p_payment_reference text, p_provider_event_id text, p_amount bigint, p_payload jsonb)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/008_order_snapshot_and_expiry_display.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_redeem_package_unlock(p_code text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/010_package_unlock_codes.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_register_gdt_signin_v115(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_remove_mst_profile_v113(p_mst text, p_confirm boolean)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_remove_mst_profile_v33(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_set_allowed_msts_v115(p_msts text[])",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_set_mst_profile_name(p_mst text, p_display_name text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/036_account_mst_profile_names.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_set_usage_mode(p_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_usage_modes"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/047_v117_shared_invoice_history.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_start_dual_trial()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots",
+      "addon_usage_modes"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_start_mst_trial(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments",
+      "addon_package_lots",
+      "addon_usage_modes"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/025_admin_revoke_restore_compensation_and_transaction_codes.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_trial_mst_status_v115(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/046_v115_trial_mst_status_and_delete_permission.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.addon_unlink_mst(p_mst text, p_user_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments"
+     ],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/admin-mst.js:40"
+     ]
+    },
+    {
+     "routine": "public.autotax_admin_compensate_failed_order_v118(p_order_id uuid, p_reason text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073626_autotax_staging_003_functions_batch_04.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_admin_customer_activity_v209(p_user_id uuid, p_page integer, p_filter text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "PUBLIC",
+      "anon",
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_admin_hard_delete_v211(p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "PUBLIC",
+      "anon",
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_admin_set_tendoo_mst_v126(p_user_id uuid, p_mst text, p_enabled boolean, p_expires_at timestamp with time zone)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073638_autotax_staging_003_functions_batch_05.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_allocate_mst_renewal_v120()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/063_v120_mst_purchase_mode_duration.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_cancel_expired_qr_orders_v12412()",
+     "secdef": false,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": null,
+     "source": "UNRESOLVED",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_claim_invoice_quota_v118(p_items jsonb)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/100_mst_share_contract_hardening.sql",
+     "client_calls": [
+      "web:docs/web/web.js:903",
+      "addon:hddt-mini-license.js:25",
+      "addon:native-runner.js:152"
+     ]
+    },
+    {
+     "routine": "public.autotax_cloud_claim_purges_v2(p_limit integer)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/20261128090000_autotax_cloud_purge_claim_v2.sql",
+     "client_calls": [
+      "web:cloudflare/xml-sync/purge.mjs:78"
+     ]
+    },
+    {
+     "routine": "public.autotax_cloud_due_purges_v1(p_limit integer)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/20261127180000_autotax_cloud_purge_rpc_v1.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_cloud_share_allowed_v1(p_mst text, p_owner uuid, p_group uuid)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": null,
+     "source": "UNRESOLVED",
+     "client_calls": [
+      "web:cloudflare/xml-sync/grant.mjs:82"
+     ]
+    },
+    {
+     "routine": "public.autotax_combo_companion_lot_v118()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073638_autotax_staging_003_functions_batch_05.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_combo_suspend_companion_v118()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073638_autotax_staging_003_functions_batch_05.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_create_package_order_v119(p_package_code text, p_coupon_code text, p_replace_order_id uuid)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073638_autotax_staging_003_functions_batch_05.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_create_package_order_v123a(p_package_code text, p_coupon_code text, p_replace_order_id uuid, p_mst_purchase_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/066_v123a_zero_coupon_footer_links.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_mst_consent_decide_v128(p_mst text, p_grant boolean)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_assignments",
+      "autotax_mst_consent_v128"
+     ],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/web/web.js:945"
+     ]
+    },
+    {
+     "routine": "public.autotax_mst_consent_status_v128(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/web/web.js:937"
+     ]
+    },
+    {
+     "routine": "public.autotax_my_entitlements_v118()",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_usage_modes"
+     ],
+     "source": "migration:web:supabase/migrations/100_mst_share_contract_hardening.sql",
+     "client_calls": [
+      "web:docs/combo-portal-v118.js:47",
+      "web:docs/customer.js:999",
+      "web:docs/web/query-controls-v1.js:47",
+      "web:docs/web/web.js:600",
+      "addon:hddt-mini-license.js:13",
+      "addon:license.js:430",
+      "addon:native-auth.js:638"
+     ]
+    },
+    {
+     "routine": "public.autotax_personal_claim_invoice_quota_v119(p_items jsonb)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_personal_entitlements_v119()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_personal_verify_mst_v119(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_sepay_credit_v200(p_payment_reference text, p_provider_event_id text, p_amount_vnd bigint, p_bank_account text, p_payload_sha256 text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_package_lots"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_set_mst_purchase_mode_v120(p_order_id uuid, p_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/063_v120_mst_purchase_mode_duration.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_set_usage_mode_v118(p_mode text)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_usage_modes"
+     ],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073645_autotax_staging_003_functions_batch_07.sql",
+     "client_calls": [
+      "web:docs/web/web.js:2071"
+     ]
+    },
+    {
+     "routine": "public.autotax_share_authorized_v1(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "catalog-definition",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_share_capacity_v1()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/096_mst_share_cleanroom_v1.sql",
+     "client_calls": [
+      "web:docs/mst-share-v1.js:257",
+      "web:docs/web/web.js:591"
+     ]
+    },
+    {
+     "routine": "public.autotax_share_password_write_v1(p_group uuid, p_mst text, p_password text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/096_mst_share_cleanroom_v1.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_share_profiles_v1()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/096_mst_share_cleanroom_v1.sql",
+     "client_calls": [
+      "web:docs/web/web.js:629",
+      "addon:hddt-mini-license.js:17"
+     ]
+    },
+    {
+     "routine": "public.autotax_share_set_msts_v1(p_group uuid, p_user uuid, p_msts text[])",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:web:supabase/migrations/096_mst_share_cleanroom_v1.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_tendoo_checkout_v126(p_mst text)",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073648_autotax_staging_003_functions_batch_08.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_tendoo_entitlement_v125(p_mst text)",
+     "secdef": false,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073648_autotax_staging_003_functions_batch_08.sql",
+     "client_calls": [
+      "web:docs/tendoo365-checkout-v126.js:170",
+      "web:docs/tendoo365-checkout-v126.js:221",
+      "addon:tendoo-checkout-v126.js:146",
+      "addon:tendoo-checkout-v126.js:207",
+      "addon:tendoo-feature-gate-v125.js:25"
+     ]
+    },
+    {
+     "routine": "public.autotax_tendoo_reserve_mutation_v125(p_user_id uuid, p_mst text, p_store_id text, p_action text, p_request_id uuid, p_payload_sha256 text, p_resources text[])",
+     "secdef": false,
+     "writes_detected_catalog": false,
+     "executors": [
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:docs/security/staging-baseline-20261115/20261115073648_autotax_staging_003_functions_batch_08.sql",
+     "client_calls": []
+    },
+    {
+     "routine": "public.autotax_tracuu_access_v1()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "migration:tax@517bb0df:addon-portal/supabase/migrations/093_tracuu_one_immutable_mst.sql",
+     "client_calls": [
+      "web:docs/web/web.js:612",
+      "web:docs/web/web.js:1081",
+      "addon:hddt-mini-license.js:13",
+      "addon:local-xml-bridge.js:22"
+     ]
+    },
+    {
+     "routine": "public.autotax_vault_replace_v2(p_expected jsonb, p_rows jsonb, p_rotate boolean)",
+     "secdef": true,
+     "writes_detected_catalog": true,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [
+      "addon_mst_password_v118",
+      "addon_profiles"
+     ],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/mst-vault-v2.js:250",
+      "addon:mst-vault-v2.js:250"
+     ]
+    },
+    {
+     "routine": "public.autotax_vault_snapshot_v2()",
+     "secdef": true,
+     "writes_detected_catalog": false,
+     "executors": [
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "catalog-definition",
+     "client_calls": [
+      "web:docs/mst-vault-v2.js:161",
+      "addon:mst-vault-v2.js:161"
+     ]
+    },
+    {
+     "routine": "public.autotax_vault_write_guard_v2()",
+     "secdef": false,
+     "writes_detected_catalog": false,
+     "executors": [
+      "PUBLIC",
+      "anon",
+      "authenticated",
+      "postgres",
+      "service_role"
+     ],
+     "writes": [],
+     "source": "catalog-definition",
+     "client_calls": []
+    }
+   ],
+   "tables": [
+    {
+     "table": "public.addon_mst_assignments",
+     "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres,service_role=arwdDxt/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": [
+      "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()"
+     ]
+    },
+    {
+     "table": "public.addon_mst_password_v118",
+     "acl": "{postgres=arwdDxtm/postgres,authenticated=arwd/postgres,service_role=arwdDxt/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": [
+      "CREATE TRIGGER autotax_vault_write_guard_v2 BEFORE INSERT OR DELETE OR UPDATE ON public.addon_mst_password_v118 FOR EACH ROW EXECUTE FUNCTION autotax_vault_write_guard_v2()"
+     ]
+    },
+    {
+     "table": "public.addon_package_lots",
+     "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres,service_role=arwdDxt/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": [
+      "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()",
+      "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()",
+      "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()",
+      "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()"
+     ]
+    },
+    {
+     "table": "public.addon_profiles",
+     "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres,service_role=arwdDxt/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    },
+    {
+     "table": "public.addon_usage_modes",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxt/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    },
+    {
+     "table": "public.autotax_mst_consent_v128",
+     "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxt/postgres}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    },
+    {
+     "table": "auth.sessions",
+     "acl": "{postgres=ar*wdDxtm/supabase_auth_admin,supabase_auth_admin=arwdDxtm/supabase_auth_admin,dashboard_user=arwdDxtm/supabase_auth_admin}",
+     "rls": true,
+     "force_rls": false,
+     "triggers": []
+    }
+   ],
+   "policies": [
+    {
+     "table": "addon_mst_assignments",
+     "policy": "addon_mst_assignments_read",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_mst_password_v118",
+     "policy": "v118_delete_owner",
+     "cmd": "DELETE",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_mst_password_v118",
+     "policy": "v118_insert_owner",
+     "cmd": "INSERT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_mst_password_v118",
+     "policy": "v118_select_owner",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_mst_password_v118",
+     "policy": "v118_update_owner",
+     "cmd": "UPDATE",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_package_lots",
+     "policy": "addon_lots_read",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_profiles",
+     "policy": "profile self or admin",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    },
+    {
+     "table": "addon_usage_modes",
+     "policy": "tendoo126_usage_mode_read_own",
+     "cmd": "SELECT",
+     "roles": [
+      "authenticated"
+     ]
+    }
+   ],
+   "public_exec": [
+    {
+     "md5": "ff5b80d0f2e53dceb91eb8cb7be596b8",
+     "args": "",
+     "name": "autotax_order_cancelled_at_v136",
+     "schema": "public"
+    },
+    {
+     "md5": "b8fd87d03b62c05ca451ca7f63c4d448",
+     "args": "",
+     "name": "autotax_tracuu_no_mst_reset_v2",
+     "schema": "public"
+    },
+    {
+     "md5": "23f6eb8c52fc41ddac6eb35c65b643f1",
+     "args": "p_user_id uuid, p_page integer, p_filter text",
+     "name": "autotax_admin_customer_activity_v209",
+     "schema": "public"
+    },
+    {
+     "md5": "5249d34c31ab722c669e3c5950c69bdd",
+     "args": "p_user_id uuid, p_page integer",
+     "name": "autotax_admin_customer_consumption_v206",
+     "schema": "public"
+    },
+    {
+     "md5": "b16b8756d459269e5832b79f8322891f",
+     "args": "p_actor uuid, p_target uuid, p_expected_email text, p_confirmation text, p_execute boolean",
+     "name": "autotax_admin_hard_delete_v211",
+     "schema": "public"
+    },
+    {
+     "md5": "e64d995037a7dbdc86cf2b76d926e0af",
+     "args": "",
+     "name": "autotax_vault_write_guard_v2",
+     "schema": "public"
+    }
+   ]
+  }
+ },
+ "client_sites": [
+  {
+   "repo": "web",
+   "file": "cloudflare/xml-sync/grant.mjs",
+   "line": 38,
+   "kind": "rpc",
+   "target": "autotax_cloud_paid_snapshot_v1"
+  },
+  {
+   "repo": "web",
+   "file": "cloudflare/xml-sync/grant.mjs",
+   "line": 64,
+   "kind": "rpc",
+   "target": "autotax_cloud_personal_allowed_v1"
+  },
+  {
+   "repo": "web",
+   "file": "cloudflare/xml-sync/grant.mjs",
+   "line": 82,
+   "kind": "rpc",
+   "target": "autotax_cloud_share_allowed_v1"
+  },
+  {
+   "repo": "web",
+   "file": "cloudflare/xml-sync/purge.mjs",
+   "line": 78,
+   "kind": "rpc",
+   "target": "autotax_cloud_claim_purges_v2"
+  },
+  {
+   "repo": "web",
+   "file": "cloudflare/xml-sync/purge.mjs",
+   "line": 87,
+   "kind": "rpc",
+   "target": "autotax_cloud_fence_purge_v2"
+  },
+  {
+   "repo": "web",
+   "file": "cloudflare/xml-sync/purge.mjs",
+   "line": 92,
+   "kind": "rpc",
+   "target": "autotax_cloud_mark_purged_v2"
+  },
+  {
+   "repo": "web",
+   "file": "docs/account-settings-v120.js",
+   "line": 55,
+   "kind": "rpc",
+   "target": "autotax_my_username_v130"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-feedback.js",
+   "line": 48,
+   "kind": "rpc",
+   "target": "addon_admin_feedback_list"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-feedback.js",
+   "line": 73,
+   "kind": "rpc",
+   "target": "addon_admin_feedback_delete_reply"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-feedback.js",
+   "line": 89,
+   "kind": "rpc",
+   "target": "addon_admin_feedback_reply"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-feedback.js",
+   "line": 101,
+   "kind": "rpc",
+   "target": "addon_admin_feedback_delete"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-issuers-v1.js",
+   "line": 43,
+   "kind": "rpc",
+   "target": "autotax_issuer_footer_admin_list_v3"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-issuers-v1.js",
+   "line": 95,
+   "kind": "rpc",
+   "target": "autotax_issuer_footer_admin_update_v3"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-mode-v120.js",
+   "line": 33,
+   "kind": "rpc",
+   "target": "addon_admin_set_usage_mode_v120"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-mst.js",
+   "line": 30,
+   "kind": "rpc",
+   "target": "addon_admin_set_mst_profile_name"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-mst.js",
+   "line": 40,
+   "kind": "rpc",
+   "target": "addon_unlink_mst"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-mst.js",
+   "line": 50,
+   "kind": "rpc",
+   "target": "addon_admin_list_mst_assignments"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-sepay-v203.js",
+   "line": 25,
+   "kind": "rpc",
+   "target": "autotax_admin_sepay_setup_status_v203"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-sepay-v203.js",
+   "line": 55,
+   "kind": "rpc",
+   "target": "autotax_admin_sepay_save_new_bank_v203"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin-sepay-v203.js",
+   "line": 70,
+   "kind": "rpc",
+   "target": "autotax_admin_rotate_sepay_secret_v203"
+  },
+  {
+   "repo": "web",
+   "file": "docs/combo-portal-v118.js",
+   "line": 12,
+   "kind": "rpc",
+   "target": "addon_list_packages"
+  },
+  {
+   "repo": "web",
+   "file": "docs/combo-portal-v118.js",
+   "line": 47,
+   "kind": "rpc",
+   "target": "autotax_my_entitlements_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/customer-feedback.js",
+   "line": 65,
+   "kind": "rpc",
+   "target": "addon_feedback_delete_thread"
+  },
+  {
+   "repo": "web",
+   "file": "docs/customer-feedback.js",
+   "line": 99,
+   "kind": "rpc",
+   "target": "addon_feedback_my_inbox"
+  },
+  {
+   "repo": "web",
+   "file": "docs/customer-feedback.js",
+   "line": 127,
+   "kind": "rpc",
+   "target": "addon_feedback_hide_reply"
+  },
+  {
+   "repo": "web",
+   "file": "docs/customer-feedback.js",
+   "line": 153,
+   "kind": "rpc",
+   "target": "addon_feedback_submit"
+  },
+  {
+   "repo": "web",
+   "file": "docs/customer.js",
+   "line": 57,
+   "kind": "rpc",
+   "target": "addon_is_admin"
+  },
+  {
+   "repo": "web",
+   "file": "docs/customer.js",
+   "line": 999,
+   "kind": "rpc",
+   "target": "autotax_my_entitlements_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/issuer-reference-v1.js",
+   "line": 8,
+   "kind": "rpc",
+   "target": "autotax_issuer_footer_capture_v3"
+  },
+  {
+   "repo": "web",
+   "file": "docs/member-cache-reset-v122.js",
+   "line": 7,
+   "kind": "rpc",
+   "target": "autotax_my_invoice_cache_reset_v122"
+  },
+  {
+   "repo": "web",
+   "file": "docs/mst-share-v1.js",
+   "line": 257,
+   "kind": "rpc",
+   "target": "autotax_share_capacity_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/mst-share-v1.js",
+   "line": 258,
+   "kind": "rpc",
+   "target": "autotax_share_groups_list_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/mst-share-v1.js",
+   "line": 154,
+   "kind": "table",
+   "target": "addon_mst_assignments",
+   "op": "select"
+  },
+  {
+   "repo": "web",
+   "file": "docs/mst-sync.js",
+   "line": 8,
+   "kind": "rest",
+   "target": "addon_mst_password_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/mst-vault-v2.js",
+   "line": 161,
+   "kind": "rpc",
+   "target": "autotax_vault_snapshot_v2"
+  },
+  {
+   "repo": "web",
+   "file": "docs/mst-vault-v2.js",
+   "line": 237,
+   "kind": "rpc",
+   "target": "autotax_vault_write_fence_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/mst-vault-v2.js",
+   "line": 250,
+   "kind": "rpc",
+   "target": "autotax_vault_replace_v2"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tendoo365-checkout-v126.js",
+   "line": 34,
+   "kind": "rpc",
+   "target": "autotax_tendoo_catalog_v126"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tendoo365-checkout-v126.js",
+   "line": 83,
+   "kind": "rpc",
+   "target": "addon_list_my_mst_assignments"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tendoo365-checkout-v126.js",
+   "line": 170,
+   "kind": "rpc",
+   "target": "autotax_tendoo_entitlement_v125"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tendoo365-checkout-v126.js",
+   "line": 221,
+   "kind": "rpc",
+   "target": "autotax_tendoo_entitlement_v125"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 466,
+   "kind": "rpc",
+   "target": "addon_is_admin"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 512,
+   "kind": "rpc",
+   "target": "addon_admin_list_packages"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 518,
+   "kind": "rpc",
+   "target": "autotax_tendoo_catalog_v126"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 574,
+   "kind": "rpc",
+   "target": "addon_admin_delete_custom_package"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 592,
+   "kind": "rpc",
+   "target": "autotax_admin_update_package_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 599,
+   "kind": "rpc",
+   "target": "addon_admin_set_package_active"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 615,
+   "kind": "rpc",
+   "target": "autotax_admin_set_tendoo_price_v126"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 659,
+   "kind": "rpc",
+   "target": "autotax_admin_create_package_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 720,
+   "kind": "rpc",
+   "target": "autotax_admin_customer_packages_v208"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 778,
+   "kind": "rpc",
+   "target": "addon_admin_search_package_transactions_v32"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 961,
+   "kind": "rpc",
+   "target": "addon_admin_list_mst_assignments"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 1011,
+   "kind": "rpc",
+   "target": "addon_admin_grant_package_v32"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 1014,
+   "kind": "rpc",
+   "target": "autotax_admin_grant_selected_msts_v127"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 1029,
+   "kind": "rpc",
+   "target": "addon_admin_list_users_v32"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 1031,
+   "kind": "rpc",
+   "target": "addon_admin_list_users"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 1041,
+   "kind": "rpc",
+   "target": "autotax_admin_user_names_v120"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 1147,
+   "kind": "rpc",
+   "target": "addon_admin_list_logs"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 1184,
+   "kind": "rpc",
+   "target": "autotax_admin_permanent_delete_v213"
+  },
+  {
+   "repo": "web",
+   "file": "docs/admin/index.html",
+   "line": 1354,
+   "kind": "rpc",
+   "target": "addon_admin_publish_announcement"
+  },
+  {
+   "repo": "web",
+   "file": "docs/signin/signin-auth-v1.js",
+   "line": 274,
+   "kind": "rpc",
+   "target": "autotax_username_available_v130"
+  },
+  {
+   "repo": "web",
+   "file": "docs/signin/r28/signin-auth-v1.js",
+   "line": 279,
+   "kind": "rpc",
+   "target": "autotax_username_available_v130"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tp/app.js",
+   "line": 73,
+   "kind": "rpc",
+   "target": "tp_admin_status"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tp/app.js",
+   "line": 526,
+   "kind": "rpc",
+   "target": "tp_admin_accounts"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tp/app.js",
+   "line": 539,
+   "kind": "rpc",
+   "target": "tp_admin_grant_leader"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tp/app.js",
+   "line": 555,
+   "kind": "rpc",
+   "target": "tp_accept_invite"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tp/app.js",
+   "line": 561,
+   "kind": "rpc",
+   "target": "tp_revoke_invite"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tp/app.js",
+   "line": 580,
+   "kind": "rpc",
+   "target": "tp_remove_member"
+  },
+  {
+   "repo": "web",
+   "file": "docs/tp/app.js",
+   "line": 653,
+   "kind": "rpc",
+   "target": "tp_decide_handover"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/account-modal.js",
+   "line": 48,
+   "kind": "rpc",
+   "target": "autotax_my_username_v130"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/account-modal.js",
+   "line": 208,
+   "kind": "rpc",
+   "target": "autotax_username_available_v130"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/chat-friends-v1.js",
+   "line": 23,
+   "kind": "rpc",
+   "target": "autotax_chat_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/pricing-native-v12.js",
+   "line": 75,
+   "kind": "rpc",
+   "target": "addon_list_packages"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/pricing-native-v12.js",
+   "line": 187,
+   "kind": "rpc",
+   "target": "addon_feedback_submit"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/query-controls-v1.js",
+   "line": 46,
+   "kind": "rpc",
+   "target": "addon_list_my_mst_assignments"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/query-controls-v1.js",
+   "line": 47,
+   "kind": "rpc",
+   "target": "autotax_my_entitlements_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/query-controls-v1.js",
+   "line": 76,
+   "kind": "rpc",
+   "target": "autotax_mst_permission_set_v129"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/vault.js",
+   "line": 180,
+   "kind": "rpc",
+   "target": "autotax_share_password_read_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/vault.js",
+   "line": 301,
+   "kind": "rpc",
+   "target": "autotax_share_owner_password_sync_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 591,
+   "kind": "rpc",
+   "target": "autotax_share_capacity_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 600,
+   "kind": "rpc",
+   "target": "autotax_my_entitlements_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 612,
+   "kind": "rpc",
+   "target": "autotax_tracuu_access_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 623,
+   "kind": "rpc",
+   "target": "addon_list_my_mst_assignments"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 629,
+   "kind": "rpc",
+   "target": "autotax_share_profiles_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 791,
+   "kind": "rpc",
+   "target": "addon_add_mst_profile_v33"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 797,
+   "kind": "rpc",
+   "target": "addon_mark_mst_password_updated"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 854,
+   "kind": "rpc",
+   "target": "autotax_verify_session_mst_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 875,
+   "kind": "rpc",
+   "target": "autotax_free_invoice_quota_v120"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 903,
+   "kind": "rpc",
+   "target": "autotax_claim_invoice_quota_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 937,
+   "kind": "rpc",
+   "target": "autotax_mst_consent_status_v128"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 945,
+   "kind": "rpc",
+   "target": "autotax_mst_consent_decide_v128"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 1081,
+   "kind": "rpc",
+   "target": "autotax_tracuu_access_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 1306,
+   "kind": "rpc",
+   "target": "autotax_cloud_paid_snapshot_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 1321,
+   "kind": "rpc",
+   "target": "autotax_cloud_status_v1"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 2071,
+   "kind": "rpc",
+   "target": "autotax_set_usage_mode_v118"
+  },
+  {
+   "repo": "web",
+   "file": "docs/web/web.js",
+   "line": 642,
+   "kind": "table",
+   "target": "addon_mst_assignments",
+   "op": "select"
+  },
+  {
+   "repo": "web",
+   "file": "functions/api/gdt-auth.js",
+   "line": 76,
+   "kind": "rpc",
+   "target": "addon_verify_session_mst_v33"
+  },
+  {
+   "repo": "web",
+   "file": "functions/api/gdt-auth.js",
+   "line": 85,
+   "kind": "rpc",
+   "target": "autotax_tracuu_verify_v1"
+  },
+  {
+   "repo": "web",
+   "file": "functions/api/gdt-auth.js",
+   "line": 97,
+   "kind": "rpc",
+   "target": "autotax_free_invoice_quota_v120"
+  },
+  {
+   "repo": "web",
+   "file": "functions/api/gdt-auth.js",
+   "line": 111,
+   "kind": "rpc",
+   "target": "autotax_tracuu_record_lookup_v2"
+  },
+  {
+   "repo": "web",
+   "file": "functions/tp/_password.js",
+   "line": 28,
+   "kind": "rpc",
+   "target": "tp_password_gate_installed"
+  },
+  {
+   "repo": "web",
+   "file": "supabase/functions/autotax-admin-email-v118/index.ts",
+   "line": 20,
+   "kind": "rpc",
+   "target": "addon_is_admin"
+  },
+  {
+   "repo": "web",
+   "file": "supabase/functions/autotax-web-gateway/index.ts",
+   "line": 184,
+   "kind": "rpc",
+   "target": "addon_verify_session_mst_v33"
+  },
+  {
+   "repo": "web",
+   "file": "supabase/functions/autotax-web-gateway/index.ts",
+   "line": 192,
+   "kind": "rpc",
+   "target": "autotax_tracuu_verify_v1"
+  },
+  {
+   "repo": "web",
+   "file": "supabase/functions/autotax-web-gateway/index.ts",
+   "line": 204,
+   "kind": "rpc",
+   "target": "autotax_free_invoice_quota_v120"
+  },
+  {
+   "repo": "web",
+   "file": "supabase/functions/autotax-web-gateway/index.ts",
+   "line": 216,
+   "kind": "rpc",
+   "target": "autotax_tracuu_record_lookup_v2"
+  },
+  {
+   "repo": "addon",
+   "file": "hddt-mini-license.js",
+   "line": 13,
+   "kind": "rpc",
+   "target": "autotax_my_entitlements_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "hddt-mini-license.js",
+   "line": 13,
+   "kind": "rpc",
+   "target": "autotax_tracuu_access_v1"
+  },
+  {
+   "repo": "addon",
+   "file": "hddt-mini-license.js",
+   "line": 17,
+   "kind": "rpc",
+   "target": "addon_list_my_mst_assignments"
+  },
+  {
+   "repo": "addon",
+   "file": "hddt-mini-license.js",
+   "line": 17,
+   "kind": "rpc",
+   "target": "autotax_share_profiles_v1"
+  },
+  {
+   "repo": "addon",
+   "file": "hddt-mini-license.js",
+   "line": 20,
+   "kind": "rpc",
+   "target": "autotax_verify_session_mst_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "hddt-mini-license.js",
+   "line": 25,
+   "kind": "rpc",
+   "target": "autotax_claim_invoice_quota_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "issuer-reference-v1.js",
+   "line": 8,
+   "kind": "rpc",
+   "target": "autotax_issuer_footer_capture_v3"
+  },
+  {
+   "repo": "addon",
+   "file": "license.js",
+   "line": 430,
+   "kind": "rpc",
+   "target": "autotax_my_entitlements_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "license.js",
+   "line": 534,
+   "kind": "rpc",
+   "target": "autotax_username_available_v130"
+  },
+  {
+   "repo": "addon",
+   "file": "local-xml-bridge.js",
+   "line": 22,
+   "kind": "rpc",
+   "target": "autotax_verify_session_mst_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "local-xml-bridge.js",
+   "line": 22,
+   "kind": "rpc",
+   "target": "autotax_tracuu_access_v1"
+  },
+  {
+   "repo": "addon",
+   "file": "mst-sync.js",
+   "line": 8,
+   "kind": "rest",
+   "target": "addon_mst_password_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "mst-sync.js",
+   "line": 9,
+   "kind": "rest",
+   "target": "autotax_tendoo_identity_v1"
+  },
+  {
+   "repo": "addon",
+   "file": "mst-vault-v2.js",
+   "line": 161,
+   "kind": "rpc",
+   "target": "autotax_vault_snapshot_v2"
+  },
+  {
+   "repo": "addon",
+   "file": "mst-vault-v2.js",
+   "line": 237,
+   "kind": "rpc",
+   "target": "autotax_vault_write_fence_v1"
+  },
+  {
+   "repo": "addon",
+   "file": "mst-vault-v2.js",
+   "line": 250,
+   "kind": "rpc",
+   "target": "autotax_vault_replace_v2"
+  },
+  {
+   "repo": "addon",
+   "file": "native-auth.js",
+   "line": 637,
+   "kind": "rpc",
+   "target": "addon_list_my_mst_assignments"
+  },
+  {
+   "repo": "addon",
+   "file": "native-auth.js",
+   "line": 638,
+   "kind": "rpc",
+   "target": "autotax_my_entitlements_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "native-auth.js",
+   "line": 667,
+   "kind": "rpc",
+   "target": "autotax_mst_permission_set_v129"
+  },
+  {
+   "repo": "addon",
+   "file": "native-runner.js",
+   "line": 94,
+   "kind": "rpc",
+   "target": "autotax_verify_session_mst_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "native-runner.js",
+   "line": 152,
+   "kind": "rpc",
+   "target": "autotax_claim_invoice_quota_v118"
+  },
+  {
+   "repo": "addon",
+   "file": "panel.js",
+   "line": 561,
+   "kind": "rpc",
+   "target": "autotax_tendoo_catalog_v126"
+  },
+  {
+   "repo": "addon",
+   "file": "tendoo-checkout-v126.js",
+   "line": 115,
+   "kind": "rpc",
+   "target": "autotax_tendoo_catalog_v126"
+  },
+  {
+   "repo": "addon",
+   "file": "tendoo-checkout-v126.js",
+   "line": 146,
+   "kind": "rpc",
+   "target": "autotax_tendoo_entitlement_v125"
+  },
+  {
+   "repo": "addon",
+   "file": "tendoo-checkout-v126.js",
+   "line": 207,
+   "kind": "rpc",
+   "target": "autotax_tendoo_entitlement_v125"
+  },
+  {
+   "repo": "addon",
+   "file": "tendoo-feature-gate-v125.js",
+   "line": 25,
+   "kind": "rpc",
+   "target": "autotax_tendoo_entitlement_v125"
+  }
+ ]
+}

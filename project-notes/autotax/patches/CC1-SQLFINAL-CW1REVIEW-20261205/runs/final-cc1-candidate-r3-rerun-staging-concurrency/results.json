@@ -1,0 +1,68 @@
+{
+ "runtime": "postgres (PostgreSQL) 17.11",
+ "results": [
+  {
+   "scenario": "staging-concurrency",
+   "id": "F",
+   "desc": "staging/01-v129.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "F",
+   "desc": "upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "F",
+   "desc": "staging/03-broker-acl-review.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "F",
+   "desc": "trial/staging/forward.sql applies",
+   "status": "PASS",
+   "detail": "exit=0 "
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "C0",
+   "desc": "session 1 holds owner A vault lock (snapshot in open txn)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "C1",
+   "desc": "concurrent legacy write fails fast with MST_VAULT_WRITE_CONFLICT (no blind overwrite)",
+   "status": "PASS",
+   "detail": "0.07s unction autotax_private.lock_mst_vault_writer_v1(uuid) line 8 at RAISE\nPL/pgSQL function autotax_private.guard_mst_vault_legacy_write_v1() line 13 at assignment"
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "C2",
+   "desc": "concurrent second V2 writer does not proceed while lock held",
+   "status": "PASS",
+   "detail": "8.08s T pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mst-vault:'||u::text,0))\"\nPL/pgSQL function public.autotax_vault_snapshot_v2() line 5 at PERFORM"
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "C3",
+   "desc": "other owner B unaffected by A lock",
+   "status": "PASS",
+   "detail": "{\"sub\": \"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\", \"role\": \"authenticated\"}"
+  },
+  {
+   "scenario": "staging-concurrency",
+   "id": "C4",
+   "desc": "after release, owner A legacy write proceeds (pre-upgrade)",
+   "status": "PASS",
+   "detail": "{\"sub\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\", \"role\": \"authenticated\"}"
+  }
+ ]
+}

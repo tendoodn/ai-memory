@@ -1,0 +1,83 @@
+runtime: postgres (PostgreSQL) 17.11; bundle=G:\AutoTax\work\cc1-pg17\bundle-cc1r; fixture=G:\AutoTax\work\cc1-pg17\fixture; started 2026-12-05T12:57:00+0700
+
+================ SCENARIO staging-concurrency ================
+$ psql <<SQL
+create database cc1_staging;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-cc1r\staging\01-v129.sql -> exit 0
+### RESULT staging-concurrency F PASS :: staging/01-v129.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-cc1r\upstream\20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+### RESULT staging-concurrency F PASS :: upstream/20261203190000_autotax_vault_v2_writer_fence.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-cc1r\staging\03-broker-acl-review.sql -> exit 0
+### RESULT staging-concurrency F PASS :: staging/03-broker-acl-review.sql applies :: exit=0 
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-cc1r\trial\staging\forward.sql -> exit 0
+### RESULT staging-concurrency F PASS :: trial/staging/forward.sql applies :: exit=0 
+$ psql <<SQL
+select count(*) from pg_locks where locktype='advisory' and granted and objid=(hashtextextended('mst-vault:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',0) & 4294967295)::oid;
+SQL -> exit 0
+1
+### RESULT staging-concurrency C0 PASS :: session 1 holds owner A vault lock (snapshot in open txn) :: 
+$ psql <<SQL
+\set ON_ERROR_STOP on
+set statement_timeout = '8s';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}', true);
+update public.addon_mst_password_v118 set ciphertext='Q0lQSEVSVEVYVF9GSVhUVVJFXzAy' where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and mst='1234567893';
+commit;
+SQL -> exit 3
+{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}
+ERROR:  MST_VAULT_WRITE_CONFLICT
+CONTEXT:  PL/pgSQL function autotax_private.lock_mst_vault_writer_v1(uuid) line 8 at RAISE
+PL/pgSQL function autotax_private.guard_mst_vault_legacy_write_v1() line 13 at assignment
+### RESULT staging-concurrency C1 PASS :: concurrent legacy write fails fast with MST_VAULT_WRITE_CONFLICT (no blind overwrite) :: 0.07s unction autotax_private.lock_mst_vault_writer_v1(uuid) line 8 at RAISE
+PL/pgSQL function autotax_private.guard_mst_vault_legacy_write_v1() line 13 at assignment
+$ psql <<SQL
+\set ON_ERROR_STOP on
+set statement_timeout = '8s';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}', true);
+select public.autotax_vault_replace_v2(public.autotax_vault_snapshot_v2(),'[]'::jsonb,false);
+commit;
+SQL -> exit 3
+{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}
+ERROR:  canceling statement due to statement timeout
+CONTEXT:  SQL statement "SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mst-vault:'||u::text,0))"
+PL/pgSQL function public.autotax_vault_snapshot_v2() line 5 at PERFORM
+### RESULT staging-concurrency C2 PASS :: concurrent second V2 writer does not proceed while lock held :: 8.08s T pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mst-vault:'||u::text,0))"
+PL/pgSQL function public.autotax_vault_snapshot_v2() line 5 at PERFORM
+$ psql <<SQL
+\set ON_ERROR_STOP on
+set statement_timeout = '8s';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "role": "authenticated"}', true);
+update public.addon_mst_password_v118 set ciphertext='Q0lQSEVSVEVYVF9GSVhUVVJFXzAy' where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and mst='1234567890';
+commit;
+SQL -> exit 0
+{"sub": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "role": "authenticated"}
+### RESULT staging-concurrency C3 PASS :: other owner B unaffected by A lock :: {"sub": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "role": "authenticated"}
+$ psql <<SQL
+\set ON_ERROR_STOP on
+set statement_timeout = '8s';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}', true);
+update public.addon_mst_password_v118 set ciphertext='Q0lQSEVSVEVYVF9GSVhUVVJFXzAy' where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and mst='1234567893';
+commit;
+SQL -> exit 0
+{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}
+### RESULT staging-concurrency C4 PASS :: after release, owner A legacy write proceeds (pre-upgrade) :: {"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}
+TOTAL PASS=9 FAIL=0

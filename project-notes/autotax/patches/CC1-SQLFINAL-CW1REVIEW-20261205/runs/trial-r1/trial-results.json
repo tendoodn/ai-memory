@@ -1,0 +1,289 @@
+[
+ {
+  "scenario": "production-trial",
+  "id": "TR0",
+  "desc": "forward Trial definitions match reviewed postimage md5",
+  "status": "PASS",
+  "detail": "addon_start_dual_trial=e5388b8dedd16a22bc2d6b60025ae594,auto_dual_trial_v121=1a761ab80c4de74d09edd95520d58f0f"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR1",
+  "desc": "start_dual_trial executable by authenticated/service_role, not anon",
+  "status": "PASS",
+  "detail": "anon:false,authenticated:true,service_role:true"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR2",
+  "desc": "new user: MST1x1 + T100x100 trial lots (7d, price 0), registry, audit, mode=mst",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000001\", \"role\": \"authenticated\"}\n{\"days\": 7, \"mode\": \"mst\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:19.640197+07:00\", \"invoice_limit\": 100} | {'lots': [{'code': 'MST1', 'family': 'mst', 'q': 1, 'r': 1, 'price': 0, 'kind': 'trial', 'days': 7}, {'code': 'T100', 'family': 'invoice', 'q': 100, 'r': 100, 'price': 0, 'kind': 'trial', 'days': 7}], 'registry': ['new1@example.invalid'], 'mode': 'mst', 'audit': ['trial_dual_started_v113']}"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR3",
+  "desc": "same user second call refused (trial_email_already_used), nothing added",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000001\", \"role\": \"authenticated\"}\nERROR:  trial_email_already_used\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR4",
+  "desc": "second account with case/space-variant of a used email refused",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000003\", \"role\": \"authenticated\"}\nERROR:  trial_email_already_used\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR5",
+  "desc": "account with an existing paid lot is not eligible",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000004\", \"role\": \"authenticated\"}\nERROR:  existing_package_account_not_eligible_for_trial\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 13 at RAISE"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR6",
+  "desc": "account with a package revocation is not eligible",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000005\", \"role\": \"authenticated\"}\nERROR:  existing_package_account_not_eligible_for_trial\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 13 at RAISE"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR7",
+  "desc": "existing usage mode is preserved (invoice stays invoice; reported mode=invoice)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000006\", \"role\": \"authenticated\"}\n{\"days\": 7, \"mode\": \"invoice\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:20.52043+07:00\", \"invoice_limit\": 100}"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR8",
+  "desc": "anon cannot call Trial",
+  "status": "PASS",
+  "detail": "ERROR:  permission denied for function addon_start_dual_trial"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR9",
+  "desc": "JWT for a user without email/row refused (email_required)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000099\", \"role\": \"authenticated\"}\nERROR:  email_required\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 6 at RAISE"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR10",
+  "desc": "user with null email refused (email_required)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000012\", \"role\": \"authenticated\"}\nERROR:  email_required\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 6 at RAISE"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR11",
+  "desc": "production: user with a prior trial claim refused",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000010\", \"role\": \"authenticated\"}\nERROR:  trial_email_already_used\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR12",
+  "desc": "catalog missing: refused and no registry/lot/mode/audit written (atomic)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000011\", \"role\": \"authenticated\"}\nERROR:  trial_catalog_package_missing\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 16 at RAISE | {'lots': None, 'registry': None, 'mode': None, 'audit': None}"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR13",
+  "desc": "concurrent double-start on one account: exactly one succeeds, 2 lots total",
+  "status": "PASS",
+  "detail": "[(0, '{\"sub\": \"7a000000-0000-4000-8000-000000000009\", \"role\": \"authenticated\"}\\n{\"days\": 7, \"mode\": \"mst\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:21.29681+07:00\", \"invoice_limit\": 100}'), (3, '{\"sub\": \"7a000000-0000-4000-8000-000000000009\", \"role\": \"authenticated\"}\\nERROR:  trial_email_already_used\\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE')] lots=2"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR14",
+  "desc": "auto_dual_trial_v121 not executable by API roles",
+  "status": "PASS",
+  "detail": "anon:false,authenticated:false,service_role:false"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR15",
+  "desc": "auto path grants the same Trial, mode=mst, audit trial_dual_auto_started_v121",
+  "status": "PASS",
+  "detail": "{'lots': [{'code': 'MST1', 'family': 'mst', 'q': 1, 'r': 1, 'price': 0, 'kind': 'trial', 'days': 7}, {'code': 'T100', 'family': 'invoice', 'q': 100, 'r': 100, 'price': 0, 'kind': 'trial', 'days': 7}], 'registry': ['auto@example.invalid'], 'mode': 'mst', 'audit': ['trial_dual_auto_started_v121']}"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR16",
+  "desc": "auto path is idempotent (second call false, nothing added)",
+  "status": "PASS",
+  "detail": "f"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR17",
+  "desc": "auto path never grants Trial to an admin",
+  "status": "PASS",
+  "detail": "f"
+ },
+ {
+  "scenario": "production-trial",
+  "id": "TR18",
+  "desc": "auto path preserves an existing usage mode",
+  "status": "PASS",
+  "detail": "t"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR0",
+  "desc": "forward Trial definitions match reviewed postimage md5",
+  "status": "PASS",
+  "detail": "addon_start_dual_trial=3d10432018228ecd91d798f385d18214"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR1",
+  "desc": "start_dual_trial executable by authenticated/service_role, not anon",
+  "status": "PASS",
+  "detail": "anon:false,authenticated:true,service_role:true"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR2",
+  "desc": "new user: MST1x1 + T100x100 trial lots (7d, price 0), registry, audit, mode=mst",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000001\", \"role\": \"authenticated\"}\n{\"days\": 7, \"mode\": \"mst\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:29.245536+07:00\", \"invoice_limit\": 100} | {'lots': [{'code': 'MST1', 'family': 'mst', 'q': 1, 'r': 1, 'price': 0, 'kind': 'trial', 'days': 7}, {'code': 'T100', 'family': 'invoice', 'q': 100, 'r': 100, 'price': 0, 'kind': 'trial', 'days': 7}], 'registry': ['new1@example.invalid'], 'mode': 'mst', 'audit': ['trial_dual_started_v113']}"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR3",
+  "desc": "same user second call refused (trial_email_already_used), nothing added",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000001\", \"role\": \"authenticated\"}\nERROR:  trial_email_already_used\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR4",
+  "desc": "second account with case/space-variant of a used email refused",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000003\", \"role\": \"authenticated\"}\nERROR:  trial_email_already_used\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR5",
+  "desc": "account with an existing paid lot is not eligible",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000004\", \"role\": \"authenticated\"}\nERROR:  existing_package_account_not_eligible_for_trial\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 13 at RAISE"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR6",
+  "desc": "account with a package revocation is not eligible",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000005\", \"role\": \"authenticated\"}\nERROR:  existing_package_account_not_eligible_for_trial\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 13 at RAISE"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR7",
+  "desc": "existing usage mode is preserved (invoice stays invoice; reported mode=invoice)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000006\", \"role\": \"authenticated\"}\n{\"days\": 7, \"mode\": \"invoice\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:29.883116+07:00\", \"invoice_limit\": 100}"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR8",
+  "desc": "anon cannot call Trial",
+  "status": "PASS",
+  "detail": "ERROR:  permission denied for function addon_start_dual_trial"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR9",
+  "desc": "JWT for a user without email/row refused (email_required)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000099\", \"role\": \"authenticated\"}\nERROR:  email_required\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 6 at RAISE"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR10",
+  "desc": "user with null email refused (email_required)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000012\", \"role\": \"authenticated\"}\nERROR:  email_required\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 6 at RAISE"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR11",
+  "desc": "staging: prior-claim user is NOT refused (pre-existing staging/production drift, recorded)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000010\", \"role\": \"authenticated\"}\n{\"days\": 7, \"mode\": \"mst\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:30.22366+07:00\", \"invoice_limit\": 100}"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR12",
+  "desc": "catalog missing: refused and no registry/lot/mode/audit written (atomic)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000011\", \"role\": \"authenticated\"}\nERROR:  trial_catalog_package_missing\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 16 at RAISE | {'lots': None, 'registry': None, 'mode': None, 'audit': None}"
+ },
+ {
+  "scenario": "staging-trial",
+  "id": "TR13",
+  "desc": "concurrent double-start on one account: exactly one succeeds, 2 lots total",
+  "status": "PASS",
+  "detail": "[(3, '{\"sub\": \"7a000000-0000-4000-8000-000000000009\", \"role\": \"authenticated\"}\\nERROR:  trial_email_already_used\\nCONTEXT:  PL/pgSQL function public.addon_start_dual_trial() line 10 at RAISE'), (0, '{\"sub\": \"7a000000-0000-4000-8000-000000000009\", \"role\": \"authenticated\"}\\n{\"days\": 7, \"mode\": \"mst\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:30.569862+07:00\", \"invoice_limit\": 100}')] lots=2"
+ },
+ {
+  "scenario": "production-trial-rollback",
+  "id": "TB1",
+  "desc": "Trial rollback restores exact preimage md5",
+  "status": "PASS",
+  "detail": "addon_start_dual_trial=f0640cc09f925b029db396c40719de6e,auto_dual_trial_v121=40ddc0f9801905a1fa617d7e22b346cb"
+ },
+ {
+  "scenario": "production-trial-rollback",
+  "id": "TB2",
+  "desc": "after rollback the preimage behaviour returns (mode forced to invoice)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000006\", \"role\": \"authenticated\"}\n{\"days\": 7, \"mode\": \"invoice\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:37.456666+07:00\", \"invoice_limit\": 100}"
+ },
+ {
+  "scenario": "production-trial-rollback",
+  "id": "TB3",
+  "desc": "second rollback refused by its preimage guard (no blind re-apply)",
+  "status": "PASS",
+  "detail": "psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/trial/production/rollback.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()\nCONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE\n"
+ },
+ {
+  "scenario": "production-trial-rollback",
+  "id": "TB4",
+  "desc": "forward re-applies after rollback to the reviewed postimage",
+  "status": "PASS",
+  "detail": "addon_start_dual_trial=e5388b8dedd16a22bc2d6b60025ae594,auto_dual_trial_v121=1a761ab80c4de74d09edd95520d58f0f"
+ },
+ {
+  "scenario": "staging-trial-rollback",
+  "id": "TB1",
+  "desc": "Trial rollback restores exact preimage md5",
+  "status": "PASS",
+  "detail": "addon_start_dual_trial=652c2bb968db650cf4bfdd663b5856c2"
+ },
+ {
+  "scenario": "staging-trial-rollback",
+  "id": "TB2",
+  "desc": "after rollback the preimage behaviour returns (mode forced to invoice)",
+  "status": "PASS",
+  "detail": "{\"sub\": \"7a000000-0000-4000-8000-000000000006\", \"role\": \"authenticated\"}\n{\"days\": 7, \"mode\": \"invoice\", \"success\": true, \"mst_limit\": 1, \"expires_at\": \"2026-12-12T12:39:43.204571+07:00\", \"invoice_limit\": 100}"
+ },
+ {
+  "scenario": "staging-trial-rollback",
+  "id": "TB3",
+  "desc": "second rollback refused by its preimage guard (no blind re-apply)",
+  "status": "PASS",
+  "detail": "psql:G:/AutoTax/work/cc1-pg17/bundle-cc1r/trial/staging/rollback.sql:16: ERROR:  Unexpected Trial definition: public.addon_start_dual_trial()\nCONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE\n"
+ },
+ {
+  "scenario": "staging-trial-rollback",
+  "id": "TB4",
+  "desc": "forward re-applies after rollback to the reviewed postimage",
+  "status": "PASS",
+  "detail": "addon_start_dual_trial=3d10432018228ecd91d798f385d18214"
+ }
+]

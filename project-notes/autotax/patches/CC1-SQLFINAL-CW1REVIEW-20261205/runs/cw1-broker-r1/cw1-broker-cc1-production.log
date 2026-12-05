@@ -1,0 +1,26 @@
+preimage=cc1-production exit=1
+fingerprints:
+autotax_private.autotax_vault_replace_v2(jsonb,jsonb,boolean) ff7ee0622d8f0fae52ab9c13dbb8d5e0
+autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) 210295e2e92ed3afe53659dc34f87152
+autotax_vault_replace_v2(jsonb,jsonb,boolean) 35af252c9476fa4c74fd424ea202b847
+autotax_vault_snapshot_v2() e65e2e82f43b7914996a4b0a5442e838
+autotax_vault_write_fence_v1() abe9f2da20be818fbf560b21bfe284be
+
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'0' !== '1'
+
+    at file:///G:/AutoTax/work/cc1-review/broker-port/qa/vault/broker-cloudflare.mjs:156:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '0',
+  expected: '1',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.0

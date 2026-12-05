@@ -1,0 +1,70 @@
+preimage=cc1-staging exit=0
+fingerprints:
+autotax_private.autotax_vault_replace_v2(jsonb,jsonb,boolean) ff7ee0622d8f0fae52ab9c13dbb8d5e0
+autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) 210295e2e92ed3afe53659dc34f87152
+autotax_vault_replace_v2(jsonb,jsonb,boolean) 35af252c9476fa4c74fd424ea202b847
+autotax_vault_snapshot_v2() e65e2e82f43b7914996a4b0a5442e838
+autotax_vault_write_fence_v1() abe9f2da20be818fbf560b21bfe284be
+
+{
+  "cases": [
+    {
+      "status": "PASS",
+      "case": "cold relay without approved assurance or envelope stays locked"
+    },
+    {
+      "status": "PASS",
+      "case": "direct password proof enrolls only an encrypted KMS envelope"
+    },
+    {
+      "status": "PASS",
+      "case": "independent new device recovers into a nonextractable key and restores cloud data"
+    },
+    {
+      "status": "PASS",
+      "case": "device nonce, owner, session and one-time challenge bind recovery"
+    },
+    {
+      "status": "PASS",
+      "case": "AAL2 bearer and RSA proof without the exact signed device grant cannot release a key"
+    },
+    {
+      "status": "PASS",
+      "case": "opaque enrollment cannot replace the key with material that cannot decrypt the vault"
+    },
+    {
+      "status": "PASS",
+      "case": "KMS outage fails closed and never returns an unwrapped key"
+    },
+    {
+      "status": "PASS",
+      "case": "rekey rejects old-epoch challenges and enrolls the exact new key for another device"
+    },
+    {
+      "status": "PASS",
+      "case": "logout after issuance invalidates a previously verified device challenge"
+    },
+    {
+      "status": "PASS",
+      "case": "expired or revoked sessions and normal SQL roles cannot call the vault broker"
+    },
+    {
+      "status": "PASS",
+      "case": "scoped PostgREST role has access to the broker RPC only in the fixture"
+    },
+    {
+      "status": "PASS",
+      "case": "forward rotation, stale compare-and-swap, and rollback without envelope downgrade"
+    },
+    {
+      "status": "PASS",
+      "case": "outage and invalid scoped credential fail closed; no generic decryption route"
+    }
+  ],
+  "kms": "exact application-level Worker AES-GCM",
+  "database": "isolated PostgreSQL",
+  "device": "real WebCrypto RSA/ES256 with A2 adapter",
+  "provider": "synthetic Auth/issuer",
+  "results": 13,
+  "maxFetchesPerRequest": 5
+}

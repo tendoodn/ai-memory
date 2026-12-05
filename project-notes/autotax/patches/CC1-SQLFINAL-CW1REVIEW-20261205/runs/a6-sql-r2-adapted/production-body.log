@@ -1,0 +1,154 @@
+$ G:\AutoTax\tools\pg17\pgsql\bin\initdb -D G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted\data-production-body -U postgres --auth=trust -E UTF8 --no-locale
+The files belonging to this database system will be owned by user "Admin".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory G:/AutoTax/work/cc1-pg17/out/a6-sql-r2-adapted/data-production-body ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... windows
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... Asia/Bangkok
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    ^"G^:^\AutoTax^\tools^\pg17^\pgsql^\bin^\pg^_ctl^" -D ^"G^:^\AutoTax^\work^\cc1^-pg17^\out^\a6^-sql^-r2^-adapted^\data^-production^-body^" -l logfile start
+
+exit=0
+$ pg_ctl start port=55803
+exit=0
+## setup.sql sha256=6434e0a6dcc66171530a65a638cb2707d30822292f58c137410b72f428d2040a
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\setup.sql
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE FUNCTION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+exit=0
+## core.sql sha256=4027f07a5d104b1a322dd08d40f7565c92f08e1e4da12a3e01bed26607f48f54
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\core.sql
+BEGIN
+CREATE SCHEMA
+REVOKE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+REVOKE
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+COMMIT
+exit=0
+## production-body-fixture.sql sha256=363c435fea73a50f08d39c054447c57f999f64ed9d841d7f2c23f8284247eafe
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\production-body-fixture.sql
+CREATE SCHEMA
+CREATE EXTENSION
+CREATE TABLE
+CREATE FUNCTION
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE SCHEMA
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+exit=0
+## production-rpc-snapshot.sql sha256=12561dcc2d4ffe86458864d76842be6eb8b28141297811da7dda0e88613eb26b
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\production-rpc-snapshot.sql
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+exit=0
+## checkout.sql sha256=1070688a325151b17ed2f2aa00efe089e4abae9000122e32c71d7e55c0a96db7
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\checkout.sql
+BEGIN
+CREATE SCHEMA
+REVOKE
+CREATE TABLE
+CREATE INDEX
+ALTER TABLE
+REVOKE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+GRANT
+GRANT
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+GRANT
+COMMIT
+exit=0
+## production-body-tests.sql sha256=75e2adf80c893883b05abb790d5b72c220cc39e566b82e9e764e66333f5da60c
+$ G:\AutoTax\tools\pg17\pgsql\bin\psql -X -v ON_ERROR_STOP=1 -f G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted-src\production-body-tests.sql
+BEGIN
+INSERT 0 1
+INSERT 0 2
+INSERT 0 3
+INSERT 0 2
+INSERT 0 1
+INSERT 0 2
+INSERT 0 1
+INSERT 0 1
+              set_config              
+--------------------------------------
+ 00000000-0000-4000-8000-000000000001
+(1 row)
+
+              set_config              
+--------------------------------------
+ 10000000-0000-4000-8000-000000000001
+(1 row)
+
+DO
+                 result                  
+-----------------------------------------
+ 15 grouped production-body cases passed
+(1 row)
+
+ROLLBACK
+exit=0
+$ G:\AutoTax\tools\pg17\pgsql\bin\pg_ctl -D G:\AutoTax\work\cc1-pg17\out\a6-sql-r2-adapted\data-production-body -m fast -w stop
+waiting for server to shut down.... done
+server stopped
+exit=0

@@ -1,0 +1,13 @@
+﻿✔ valid first-party completion is correlated, single-use and cleans tab and listener (95.5348ms)
+✔ regular web pages, foreign origin, iframe, other tab, and reload cannot receive or finish request (7.9544ms)
+✔ AAL1, wrong owner, wrong session, expiry and revoked local authority fail before launch or callback (16.1516ms)
+✔ service worker restart between claim and callback preserves only the active request (25.7044ms)
+✔ abort, tab close, and navigation terminate wait; late callback and owner change cannot reopen (112.1465ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 528.2803

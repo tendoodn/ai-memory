@@ -1,0 +1,29 @@
+{
+ "harness": {
+  "qa/vault/broker-cloudflare.mjs": "abfd1edf01ed571ce3fd265acc3f9bfb7bc099d3f5961f02cb9e8bfb3ef10460",
+  "qa/vault/broker-fixture.sql": "24f78001854064d5160cc113d756be863ac7ca497b34fa1daa31b769b5b1f714",
+  "qa/vault/exact-rpc/seed.sql": "7413a2cfe2f6015274084ce4b7f59c34f7925324a2d4fa640ffc9f3a71ad7670",
+  "qa/vault/exact-rpc/stage-fixture.sql": "ba12ce1534b404ed40037ffac674c9b2becf6185d28fdc85c63c18d5ac68cdfa",
+  "a2/device-proof-adapter.mjs": "2decadfce53ddc76e4d99d436a41b03b0db22f4cb80ff6ed4a706151dbb3d7b8"
+ },
+ "summary": [
+  {
+   "preimage": "cw1-upstream",
+   "exit": 0,
+   "pass": 13,
+   "of": 13
+  },
+  {
+   "preimage": "cc1-production",
+   "exit": 0,
+   "pass": 13,
+   "of": 13
+  },
+  {
+   "preimage": "cc1-staging",
+   "exit": 0,
+   "pass": 13,
+   "of": 13
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "production-body": {
+  "result": "PASS",
+  "failed_at": null,
+  "files": [
+   "setup.sql",
+   "core.sql",
+   "production-body-fixture.sql",
+   "production-rpc-snapshot.sql",
+   "checkout.sql",
+   "production-body-tests.sql"
+  ]
+ }
+}

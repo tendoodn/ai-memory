@@ -1,0 +1,34 @@
+{
+ "unit": {
+  "result": "PASS",
+  "failed_at": null,
+  "files": [
+   "setup.sql",
+   "core.sql",
+   "tests.sql"
+  ]
+ },
+ "integration": {
+  "result": "PASS",
+  "failed_at": null,
+  "files": [
+   "setup.sql",
+   "core.sql",
+   "integration-fixture.sql",
+   "checkout.sql",
+   "integration-tests.sql"
+  ]
+ },
+ "production-body": {
+  "result": "FAIL",
+  "failed_at": "production-body-tests.sql",
+  "files": [
+   "setup.sql",
+   "core.sql",
+   "production-body-fixture.sql",
+   "production-rpc-snapshot.sql",
+   "checkout.sql",
+   "production-body-tests.sql"
+  ]
+ }
+}
