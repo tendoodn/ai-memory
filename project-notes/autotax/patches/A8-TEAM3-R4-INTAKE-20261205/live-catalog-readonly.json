@@ -1,0 +1,107 @@
+{
+  "scope": "SQL function definitions and metadata only; no customer rows; BEGIN READ ONLY / ROLLBACK; do not execute captured functions",
+  "cc1": "35155bb47993daf7a516171797ae81f7fdbf02c5",
+  "cw1": "635c24ec826eaba148df1a2dce00170945c525da",
+  "production": [
+    {
+      "read_only": "on",
+      "sig": "public.autotax_admin_grant_selected_msts_v127(uuid,text,text[])",
+      "present": true,
+      "fingerprint": "577f1f4bce5beb7d3ef375189f987b04",
+      "source": "CREATE OR REPLACE FUNCTION public.autotax_admin_grant_selected_msts_v127(p_user_id uuid, p_package_code text, p_msts text[] DEFAULT ARRAY[]::text[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n v_actor uuid := auth.uid();\n v_pkg public.addon_package_catalog%rowtype;\n v_selected text[];\n v_count int;\n v_capacity int;\n v_allowed int;\n v_until timestamptz;\n v_begin timestamptz;\n v_eid uuid;\n v_result jsonb;\nBEGIN\n IF v_actor IS NULL OR NOT public.addon_is_admin() THEN\n  RAISE EXCEPTION 'admin_required'; END IF;\n IF p_user_id IS NULL OR NOT EXISTS (SELECT 1 FROM auth.users WHERE id=p_user_id)\n THEN RAISE EXCEPTION 'customer_not_found'; END IF;\n IF p_package_code IS NULL OR p_package_code !~ '^[A-Z0-9_]{2,24}$'\n THEN RAISE EXCEPTION 'invalid_package'; END IF;\n SELECT coalesce(array_agg(DISTINCT s ORDER BY s),ARRAY[]::text[]) INTO v_selected\n FROM unnest(coalesce(p_msts,ARRAY[]::text[])) s;\n v_count := cardinality(v_selected);\n IF v_count>50 OR EXISTS(\n  SELECT 1 FROM unnest(v_selected) s WHERE s !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'\n ) THEN RAISE EXCEPTION 'invalid_mst_selection'; END IF;\n PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text,0));\n IF EXISTS(\n  SELECT 1 FROM unnest(v_selected) s WHERE NOT EXISTS(\n   SELECT 1 FROM public.addon_mst_assignments m WHERE m.user_id=p_user_id AND m.mst=s)\n ) THEN RAISE EXCEPTION 'mst_not_linked_to_user'; END IF;\n IF p_package_code='TENDOO365' THEN\n  IF v_count<>1 THEN RAISE EXCEPTION 'one_mst_required'; END IF;\n  PERFORM 1 FROM public.autotax_tendoo_plans_v125\n   WHERE code='TENDOO365' AND active IS TRUE AND validity_days=365 FOR SHARE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'package_unavailable'; END IF;\n  SELECT max(ends_at) INTO v_until FROM public.autotax_tendoo_entitlements_v125\n   WHERE user_id=p_user_id AND mst=v_selected[1] AND status='active'\n    AND ends_at>pg_catalog.now();\n  v_begin:=GREATEST(pg_catalog.now(),coalesce(v_until,pg_catalog.now()));\n  v_until:=v_begin+interval '365 days';\n  INSERT INTO public.autotax_tendoo_entitlements_v125(\n   user_id,mst,package_code,starts_at,ends_at,status,issued_by,paid_order_id)\n  VALUES(p_user_id,v_selected[1],'TENDOO365',v_begin,v_until,'active','admin_grant',NULL)\n  RETURNING id INTO v_eid;\n  INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)\n  VALUES(v_actor,p_user_id,'admin_tendoo365_granted_v127',\n   pg_catalog.jsonb_build_object('entitlement_id',v_eid,'mst',v_selected[1],\n    'expires_at',v_until,'issued_by','admin_grant'));\n  RETURN pg_catalog.jsonb_build_object('success',true,'package_code','TENDOO365',\n    'msts',to_jsonb(v_selected),'expires_at',v_until,'entitlement_id',v_eid);\n END IF;\n SELECT * INTO v_pkg FROM public.addon_package_catalog\n WHERE code=p_package_code AND active IS TRUE FOR SHARE;\n IF NOT FOUND THEN RAISE EXCEPTION 'package_unavailable'; END IF;\n IF v_pkg.family='mst' THEN\n  IF v_count=0 OR v_count>v_pkg.quantity THEN RAISE EXCEPTION 'mst_selection_exceeds_package'; END IF;\n ELSIF v_count>0 THEN\n  RAISE EXCEPTION 'mst_selection_only_for_mst_packages';\n END IF;\n v_result:=public.addon_admin_grant_package_v32(p_user_id,p_package_code);\n IF v_pkg.family='mst' THEN\n  SELECT coalesce(sum(quantity),0)::int INTO v_capacity\n  FROM public.addon_package_lots WHERE user_id=p_user_id AND family='mst'\n   AND (expires_at IS NULL OR expires_at>pg_catalog.now());\n  SELECT count(*) INTO v_allowed FROM public.addon_mst_assignments\n  WHERE user_id=p_user_id AND (mst_allowed OR mst=ANY(v_selected));\n  IF v_allowed>v_capacity THEN RAISE EXCEPTION 'mst_capacity_reached'; END IF;\n  UPDATE public.addon_mst_assignments SET mst_allowed=TRUE\n   WHERE user_id=p_user_id AND mst=ANY(v_selected) AND mst_allowed IS DISTINCT FROM TRUE;\n END IF;\n INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)\n VALUES(v_actor,p_user_id,'admin_package_mst_selected_v127',\n  pg_catalog.jsonb_build_object('package_code',p_package_code,'msts',to_jsonb(v_selected),\n   'lot_id',v_result->>'lot_id'));\n RETURN v_result||pg_catalog.jsonb_build_object('msts',to_jsonb(v_selected));\nEND;\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "sig": "public.autotax_create_package_order_v200(text,text,uuid,text)",
+      "present": true,
+      "fingerprint": "3c66f78544396cf323cafeb93d0cd9ef",
+      "source": null
+    },
+    {
+      "read_only": "on",
+      "sig": "public.autotax_create_cloud_order_v1(text,text)",
+      "present": true,
+      "fingerprint": "7e0d1c52927341f05f82cd55df30e091",
+      "source": null
+    },
+    {
+      "read_only": "on",
+      "sig": "public.autotax_tendoo_checkout_v127(text,text,uuid)",
+      "present": true,
+      "fingerprint": "cd1849f2a98acde5fe8c8f5edbf4c517",
+      "source": null
+    },
+    {
+      "read_only": "on",
+      "sig": "public.addon_start_dual_trial()",
+      "present": true,
+      "fingerprint": "f0640cc09f925b029db396c40719de6e",
+      "source": "CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid(); e text; expired timestamptz:=now()+interval '7 days';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n select lower(btrim(email)) into e from auth.users where id=u;\n if e is null or e='' then raise exception 'email_required'; end if;\n perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)\n then raise exception 'trial_email_already_used'; end if;\n if exists(select 1 from public.addon_package_lots where user_id=u)\n or exists(select 1 from public.addon_package_revocations where user_id=u)\n then raise exception 'existing_package_account_not_eligible_for_trial'; end if;\n if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')\n or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')\n then raise exception 'trial_catalog_package_missing'; end if;\n insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);\n insert into public.addon_package_lots\n  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values (u,'MST1','mst',1,1,0,now(),expired,'trial'),\n        (u,'T100','invoice',100,100,0,now(),expired,'trial');\n insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')\n on conflict(user_id) do update set mode='invoice',updated_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'trial_dual_started_v113',jsonb_build_object('mst_limit',1,'invoice_limit',100,'expires_at',expired));\n return jsonb_build_object('success',true,'mst_limit',1,'invoice_limit',100,\n  'expires_at',expired,'days',7,'mode','invoice');\nend\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "sig": "public.addon_is_admin()",
+      "present": true,
+      "fingerprint": "d1d72be99afc04d9ffcee123e14c87e9",
+      "source": "CREATE OR REPLACE FUNCTION public.addon_is_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1 from public.addon_admins\r\n    where user_id = (select auth.uid())\r\n  );\r\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "sig": "public.addon_admin_grant_package_v32(uuid,text)",
+      "present": true,
+      "fingerprint": "ca4a72c90cd429336f28ed200a556195",
+      "source": null
+    }
+  ],
+  "staging": [
+    {
+      "read_only": "on",
+      "sig": "public.autotax_admin_grant_selected_msts_v127(uuid,text,text[])",
+      "present": false,
+      "fingerprint": null,
+      "source": null
+    },
+    {
+      "read_only": "on",
+      "sig": "public.autotax_create_package_order_v200(text,text,uuid,text)",
+      "present": true,
+      "fingerprint": "3c66f78544396cf323cafeb93d0cd9ef",
+      "source": null
+    },
+    {
+      "read_only": "on",
+      "sig": "public.autotax_create_cloud_order_v1(text,text)",
+      "present": true,
+      "fingerprint": "b689fcc4143f5914914340602b61e7e6",
+      "source": null
+    },
+    {
+      "read_only": "on",
+      "sig": "public.autotax_tendoo_checkout_v127(text,text,uuid)",
+      "present": false,
+      "fingerprint": null,
+      "source": null
+    },
+    {
+      "read_only": "on",
+      "sig": "public.addon_start_dual_trial()",
+      "present": true,
+      "fingerprint": "652c2bb968db650cf4bfdd663b5856c2",
+      "source": "CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare u uuid:=auth.uid(); e text; expired timestamptz:=now()+interval '7 days';\nbegin\n if u is null then raise exception 'authentication_required'; end if;\n select lower(btrim(email)) into e from auth.users where id=u;\n if e is null or e='' then raise exception 'email_required'; end if;\n perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));\n perform pg_advisory_xact_lock(hashtextextended(u::text,0));\n if exists(select 1 from public.addon_trial_email_registry where email_normalized=e)\n then raise exception 'trial_email_already_used'; end if;\n if exists(select 1 from public.addon_package_lots where user_id=u)\n or exists(select 1 from public.addon_package_revocations where user_id=u)\n then raise exception 'existing_package_account_not_eligible_for_trial'; end if;\n if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')\n or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')\n then raise exception 'trial_catalog_package_missing'; end if;\n insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);\n insert into public.addon_package_lots\n  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values (u,'MST1','mst',1,1,0,now(),expired,'trial'),\n        (u,'T100','invoice',100,100,0,now(),expired,'trial');\n insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')\n on conflict(user_id) do update set mode='invoice',updated_at=now();\n insert into public.addon_audit_logs(actor_id,target_user_id,action,details)\n values(u,u,'trial_dual_started_v113',jsonb_build_object('mst_limit',1,'invoice_limit',100,'expires_at',expired));\n return jsonb_build_object('success',true,'mst_limit',1,'invoice_limit',100,\n  'expires_at',expired,'days',7,'mode','invoice');\nend\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "sig": "public.addon_is_admin()",
+      "present": true,
+      "fingerprint": "d1d72be99afc04d9ffcee123e14c87e9",
+      "source": "CREATE OR REPLACE FUNCTION public.addon_is_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\n  select exists (\r\n    select 1 from public.addon_admins\r\n    where user_id = (select auth.uid())\r\n  );\r\n$function$\n"
+    },
+    {
+      "read_only": "on",
+      "sig": "public.addon_admin_grant_package_v32(uuid,text)",
+      "present": true,
+      "fingerprint": "ca4a72c90cd429336f28ed200a556195",
+      "source": null
+    }
+  ]
+}
