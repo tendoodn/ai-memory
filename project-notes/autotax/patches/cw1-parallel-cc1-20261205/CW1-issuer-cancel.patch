@@ -1,0 +1,135 @@
+diff --git a/cloudflare/vault-key-service/issuer/device-route.mjs b/cloudflare/vault-key-service/issuer/device-route.mjs
+index b9bdd1d5bafc00fa00943ae916b8dd85ebd1dc6b..e9f1b55dca9703e05ee95ace550fe83408e51783 100644
+--- a/cloudflare/vault-key-service/issuer/device-route.mjs
++++ b/cloudflare/vault-key-service/issuer/device-route.mjs
+@@ -52,7 +52,8 @@ export async function deviceGrant(request,env,{origin,authenticate,db,callStore}
+  try{
+   const body=await jsonBody(request,32768);
+   const result=body.action==='begin'?await route.begin(bearer,body.binding):
+-              body.action==='complete'?{grant:await route.complete(bearer,body)}:null;
++              body.action==='complete'?{grant:await route.complete(bearer,body)}:
++              body.action==='cancel'?await route.cancel(bearer,body):null;
+   return result?Response.json(result,{
+    headers:{'Cache-Control':'no-store','Content-Security-Policy':"frame-ancestors 'none'"},
+   }):deny();
+diff --git a/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+index 060bbc31eee9bd9411dfff370df8d5e573e32e5c..c3a338310eca2fffc27ba1d9ad503a783eb705c0 100644
+--- a/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
++++ b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+@@ -33,6 +33,16 @@ export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenti
+     if(!p||!same(b,p)||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now())throw deny();
+     return p;
+   }
++  async function activeTicket(authInput,ticket) {
++    if(typeof ticket!=='string'||!uuid.test(ticket))throw deny();
++    const record=await store.read(ticket);
++    if(!record||record.expiresAt<=now())throw deny();
++    const binding=tuple(record.binding);
++    await authority(authInput,binding);
++    if(record.expiresAt<=now())throw deny();
++    return {record,binding};
++  }
++  const canCancel=typeof store.discard==='function';
+   return Object.freeze({
+     async begin(authInput,input) {
+       const b=tuple(input), p=await authority(authInput,b);
+@@ -45,15 +55,20 @@ export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenti
+       const ticket=crypto.randomUUID(), challenge=b64u(crypto.getRandomValues(new Uint8Array(32)));
+       // Atomic issue: validate pending broker binding and live scope again, limit outstanding ceremonies.
+       if(!await store.issue({ticket,binding:b,challenge,expiresAt,credentials:eligible.map(c=>({id:c.id,revision:c.revision}))}))throw deny();
+-      return {ticket,publicKey:{challenge,rpId,timeout:Math.max(1,expiresAt-now()),userVerification:'required',
+-        allowCredentials:eligible.map(c=>({type:'public-key',id:c.id}))}};
++      const remaining=expiresAt-now();
++      if(remaining<=0)throw deny();
++      return {ticket,...(canCancel?{canCancel:true}:{}),
++        publicKey:{challenge,rpId,timeout:remaining,userVerification:'required',
++          allowCredentials:eligible.map(c=>({type:'public-key',id:c.id}))}};
++    },
++    async cancel(authInput,{ticket}={}) {
++      if(!canCancel)throw deny();
++      const {binding}=await activeTicket(authInput,ticket);
++      if(!await store.discard({ticket,binding}))throw deny();
++      return {cancelled:true};
+     },
+     async complete(authInput,{ticket,response}={}) {
+-      if(typeof ticket!=='string'||!uuid.test(ticket))throw deny();
+-      const record=await store.read(ticket);
+-      if(!record||record.expiresAt<=now())throw deny();
+-      const b=tuple(record.binding);
+-      await authority(authInput,b);
++      const {record,binding:b}=await activeTicket(authInput,ticket);
+       let credential,v;
+       try{
+         if(!response||typeof response.id!=='string'||!idFormat.test(response.id))throw deny();
+@@ -67,7 +82,7 @@ export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenti
+       }catch{
+         // A rejected assertion never advances the authenticator counter.
+         // Only discard through a separately authorized, binding-scoped store operation.
+-        if(typeof store.discard==='function'){
++        if(canCancel){
+           try{await store.discard({ticket,binding:b});}catch{}
+         }
+         throw deny();
+diff --git a/docs/vault-device-proof-web-v1.mjs b/docs/vault-device-proof-web-v1.mjs
+index 6ef916c74e547c81edd39c02745f1c99745932da..53718b24567b31b126095605e995d170f164c103 100644
+--- a/docs/vault-device-proof-web-v1.mjs
++++ b/docs/vault-device-proof-web-v1.mjs
+@@ -10,6 +10,11 @@ export async function proveVaultDevice(binding,authority,signal){
+  signal?.throwIfAborted();
+  const state=await authority();
+  if(!state?.token)throw denied();
++ async function currentAuthority(){
++  const current=await authority();
++  if(current?.token!==state.token||current.generation!==state.generation)throw denied();
++  return current;
++ }
+  async function request(body,signal){
+   const response=await fetch(endpoint,{
+    method:'POST',headers:{Authorization:'Bearer '+state.token,'Content-Type':'application/json'},
+@@ -22,23 +27,34 @@ export async function proveVaultDevice(binding,authority,signal){
+  const prove=createVaultDeviceProof({
+   currentContext:async()=>{
+    signal?.throwIfAborted();
+-   const current=await authority();
+-   if(current?.token!==state.token)throw denied();
+-   return current;
++   return currentAuthority();
+   },
+   async requestTrustedGrant(publicBinding,deadline){
+    const ceremony=signal?AbortSignal.any([signal,deadline]):deadline;
+    ceremony.throwIfAborted();
+    const enrollment=await request({action:'begin',binding:publicBinding},ceremony);
+-   if(enrollment?.publicKey?.rpId!==location.hostname||enrollment.publicKey.userVerification!=='required'||
+-      !Array.isArray(enrollment.publicKey.allowCredentials)||!enrollment.publicKey.allowCredentials.length)throw denied();
+-   await authority();
+-   const credential=await navigator.credentials.get({
+-    publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(enrollment.publicKey),signal:ceremony,
+-   });
+-   if(typeof credential?.toJSON!=='function')throw denied();
+-   await authority();
+-   const result=await request({action:'complete',ticket:enrollment.ticket,response:credential.toJSON()},ceremony);
++   let response;
++   try{
++    if(enrollment?.publicKey?.rpId!==location.hostname||enrollment.publicKey.userVerification!=='required'||
++       !Array.isArray(enrollment.publicKey.allowCredentials)||!enrollment.publicKey.allowCredentials.length)throw denied();
++    await currentAuthority();
++    const credential=await navigator.credentials.get({
++     publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(enrollment.publicKey),signal:ceremony,
++    });
++    if(typeof credential?.toJSON!=='function')throw denied();
++    response=credential.toJSON();
++    await currentAuthority();
++   }catch(error){
++    // Cancel only before sending a completion whose outcome may be unknown.
++    if(enrollment?.canCancel===true&&typeof enrollment.ticket==='string'){
++     try{
++      await currentAuthority();
++      await request({action:'cancel',ticket:enrollment.ticket},AbortSignal.timeout(1500));
++     }catch{}
++    }
++    throw error;
++   }
++   const result=await request({action:'complete',ticket:enrollment.ticket,response},ceremony);
+    return result?.grant;
+   },
+  });

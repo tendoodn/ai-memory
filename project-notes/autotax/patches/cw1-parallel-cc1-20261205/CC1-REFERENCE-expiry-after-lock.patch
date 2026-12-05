@@ -1,0 +1,10 @@
+--- a/cc1/05-vault-ceremony-store.sql
++++ b/cc1/05-vault-ceremony-store.sql
+@@ -172,6 +172,7 @@
+ 
+   -- Serialise with the V2 writer (epoch changes), the broker (challenge consume/issue) and other ceremonies.
+   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mst-vault:' || v_owner::text, 0));
++  v_now := pg_catalog.clock_timestamp();
+ 
+   -- Live Auth: the exact session must still exist, belong to the owner, be AAL2 and unexpired.
+   if not exists (select from auth.sessions s where s.id = v_session and s.user_id = v_owner
