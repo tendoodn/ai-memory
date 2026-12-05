@@ -1,0 +1,5 @@
+### RESULT U0 PASS old Add-on loads on the fresh TEST profile with synthetic data seeded :: {"v":"1.3.0.28","bg":"fd51d7eea7224bf16e4346355446a8a1bc0910cade5186bd515d4166cca0858a","keys":["autotax_auth_sync_v1","autotax_first_install_logout_v124g","autotax_license_session_v1","cc1_upd_history","cc1_upd_marker","cc1_upd_profile"]}
+### RESULT U1 PASS update to the exact candidate: same Extension ID, new background.js bytes active :: {"v":"1.3.0.28","bg":"6cff1db8d87b9d3339ca4d5f879deae655978248dc4a26269c6a5ea3fc2250c3","oldBg":"fd51d7eea7224bf16e4346355446a8a1bc0910cade5186bd515d4166cca0858a"}
+### RESULT U2 PASS update preserves all seeded storage.local entries and every pre-existing key :: {"lost":[]}
+### RESULT U3 PASS panel configured after update (index.html, openPanelOnActionClick) :: {"panel":{"enabled":true,"path":"index.html"},"beh":{"openPanelOnActionClick":true}}
+### RESULT U4 PASS rollback to the previous Add-on keeps the ID and all data (old + written by new) :: {"v":"1.3.0.28","bg":"fd51d7eea7224bf16e4346355446a8a1bc0910cade5186bd515d4166cca0858a"}

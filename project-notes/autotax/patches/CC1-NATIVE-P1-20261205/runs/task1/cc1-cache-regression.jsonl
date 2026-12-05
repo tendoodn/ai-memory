@@ -1,0 +1,14 @@
+{"surface":"root","test":"legacy control","status":"PASS","chromium":"159.0.8154.6","assetRequests":["/web/query-controls-v1.css?v=20261129-excel46","/web/query-controls-v1.js?v=20261129-cloudsummary"],"picker":false}
+{"surface":"root","test":"old HTML after new worker activation","status":"PASS","chromium":"159.0.8154.6","assetRequests":["/web/query-controls-v1.css?v=20261129-excel46","/web/query-controls-v1.js?v=20261129-cloudsummary"],"picker":false}
+{"surface":"root","test":"new HTML with standalone picker unavailable","status":"PASS","chromium":"159.0.8154.6","assetRequests":[],"picker":true}
+{"surface":"root","test":"unknown revisions bypass scoped cache","status":"PASS"}
+{"surface":"root","test":"new HTML in flight after worker rollback","status":"PASS","chromium":"159.0.8154.6","assetRequests":[],"picker":true}
+{"surface":"root","test":"old and new tabs stay functional after activation and rollback","status":"PASS"}
+{"surface":"root","test":"partial update retains old worker and storage","status":"PASS","chromium":"159.0.8154.6"}
+{"surface":"lite","test":"legacy control","status":"PASS","chromium":"159.0.8154.6","assetRequests":["/web/query-controls-v1.css?v=20261129-excel46","/web/query-controls-v1.js?v=20261129-cloudsummary"],"picker":false}
+{"surface":"lite","test":"old HTML after new worker activation","status":"PASS","chromium":"159.0.8154.6","assetRequests":["/web/query-controls-v1.css?v=20261129-excel46","/web/query-controls-v1.js?v=20261129-cloudsummary"],"picker":false}
+{"surface":"lite","test":"new HTML with standalone picker unavailable","status":"PASS","chromium":"159.0.8154.6","assetRequests":[],"picker":true}
+{"surface":"lite","test":"unknown revisions bypass scoped cache","status":"PASS"}
+{"surface":"lite","test":"new HTML in flight after worker rollback","status":"PASS","chromium":"159.0.8154.6","assetRequests":[],"picker":true}
+{"surface":"lite","test":"old and new tabs stay functional after activation and rollback","status":"PASS"}
+{"surface":"lite","test":"partial update retains old worker and storage","status":"PASS","chromium":"159.0.8154.6"}

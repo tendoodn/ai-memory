@@ -1,0 +1,18 @@
+{
+  "tool": "AutoTax local packager 1.0",
+  "git_or_actions_required": false,
+  "source_version": "1.3.0.28",
+  "extension_id": "mkiaplokedmdchiblhfgjgopbfnibhij",
+  "tests_run": 0,
+  "packaging_mode": "None",
+  "build_finished_utc": "2026-12-05T16:29:16.706277+00:00",
+  "uploaded": false,
+  "production_changed": false,
+  "artifacts": [
+    {
+      "name": "AutoTax.1.3.0.28-LOCAL.zip",
+      "bytes": 2229759,
+      "sha256": "ee5c11766c22c667f1b1b8155d94dee410cf7a4c4cc179af861484ef1a94fa12"
+    }
+  ]
+}
