@@ -1,0 +1,38 @@
+--- a/docs/web/legal-checkout-v1.js
++++ b/docs/web/legal-checkout-v1.js
+@@ -45,6 +45,23 @@
+   return {receipt:reply.receipt_id,transactionId:reply.transaction_id,kind,scope:s,recovery:c.recovery||reply.replayed,result:reply.replayed?null:v,serverTime:reply.server_time,consent:c};
+  });
+  const ack=async(out,current)=>lock(out.consent.owner,async()=>{const c=out.consent;await check(c,current);const r=await store.get(key(c.owner));if(!same(r,c)||r.quote.quote_id!==c.quoteId)throw fail();await store.remove(key(c.owner));});
++ const pendingForOwner=async(owner,current=()=>true)=>{
++  const start=await readId();
++  if(!start||start.owner!==owner||!current())throw fail();
++  const rows=await rpc('autotax_legal_checkout_pending_v1',{},start.token);
++  await check(start,current);
++  if(!Array.isArray(rows))throw fail();
++  return rows.map(row=>{
++   const {receipt_id,transaction_id,transaction_kind,kind,package_code,mst,amount_vnd,policy_version,accepted_at}=row||{};
++   if(!uuid(receipt_id)||!uuid(transaction_id)||!['package','cloud','tendoo'].includes(kind)||
++      transaction_kind!==(kind==='tendoo'?'tendoo_order':kind)||!/^[A-Z0-9_]{2,24}$/.test(package_code||'')||
++      (kind==='package'?mst!==null:typeof mst!=='string'||!/^\d{10}(?:\d{2,3})?$/.test(mst))||
++      !Number.isSafeInteger(amount_vnd)||amount_vnd<0||typeof policy_version!=='string'||!policy_version||
++      !Number.isFinite(Date.parse(accepted_at)))throw fail();
++   return {receipt:receipt_id,transactionId:transaction_id,transactionKind:transaction_kind,
++    kind,packageCode:package_code,mst,amountVnd:amount_vnd,policyVersion:policy_version,acceptedAt:accepted_at};
++  });
++ };
+  const reconcile=async(out,current)=>{
+   const x=await check(out.consent,current);
+   const label='Biên nhận '+out.receipt+' · giao dịch '+out.transactionId;
+@@ -56,9 +73,9 @@
+   }
+   return label+' · '+(status==='pending'?'đang chờ thanh toán':'chưa đối soát')+'. Giữ yêu cầu cũ; liên hệ hỗ trợ nếu cần QR, không tạo đơn mới.';
+  };
+- return {begin,confirm,ack,readId,check,reconcile};
++ return {begin,confirm,ack,pendingForOwner,readId,check,reconcile};
+ }
+-const rpcTransport=(base,key)=>async(name,body,token)=>{const u=new URL(base);if(u.protocol!=='https:'||!/^([a-z0-9-]+)\.supabase\.co$/.test(u.hostname)||u.username||u.password||u.port||u.pathname!=='/'||!key||!/^autotax_legal_(quote|confirm)_v1$/.test(name))throw fail();const r=await fetch(u.origin+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000),cache:'no-store'});const data=await r.json();if(!r.ok){const e=Error(String(data?.message||'Máy chủ chưa xác nhận giao dịch.'));e.code=data?.code;throw e;}return data;};
++const rpcTransport=(base,key)=>async(name,body,token)=>{const u=new URL(base);if(u.protocol!=='https:'||!/^([a-z0-9-]+)\.supabase\.co$/.test(u.hostname)||u.username||u.password||u.port||u.pathname!=='/'||!key||!/^autotax_legal_(quote|confirm|checkout_pending)_v1$/.test(name))throw fail();const r=await fetch(u.origin+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000),cache:'no-store'});const data=await r.json();if(!r.ok){const e=Error(String(data?.message||'Máy chủ chưa xác nhận giao dịch.'));e.code=data?.code;throw e;}return data;};
+ const statusTransport=(base,key)=>async(out,token)=>{
+  const u=new URL(base);if(u.protocol!=='https:'||!/^([a-z0-9-]+)\.supabase\.co$/.test(u.hostname)||u.username||u.password||u.port||u.pathname!=='/'||!key||!uuid(out.transactionId))throw fail();
+  const headers={apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'};

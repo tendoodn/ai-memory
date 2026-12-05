@@ -1,0 +1,22 @@
+{
+  "webOrigin": "https://autotax-staging.example.invalid",
+  "supabaseUrl": "https://vzunqerkttcctnxzmfot.supabase.co",
+  "cancellation": false,
+  "broker": {
+    "issuer": "https://broker-issuer.example.invalid",
+    "jwksUrl": "https://broker-issuer.example.invalid/jwks.json",
+    "audience": "replace-with-approved-broker-audience",
+    "principal": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "kid": "replace-with-broker-kid",
+    "spki": "replace-with-broker-public-key"
+  },
+  "ceremony": {
+    "issuer": "https://ceremony-issuer.example.invalid",
+    "jwksUrl": "https://ceremony-issuer.example.invalid/jwks.json",
+    "audience": "replace-with-approved-ceremony-audience",
+    "principal": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "kid": "replace-with-ceremony-kid",
+    "spki": "replace-with-ceremony-public-key"
+  },
+  "deviceProofSpki": "replace-with-independent-device-proof-public-key"
+}

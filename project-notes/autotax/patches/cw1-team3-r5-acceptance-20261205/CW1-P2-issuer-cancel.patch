@@ -1,0 +1,84 @@
+From fdfe5736765c58155c43361ed22c56b99a3df661 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 11:43:26 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Propose gated Vault cancellation
+ for R5 ceremony store
+
+---
+ .../vault-key-service/issuer/device-route.mjs |  3 +-
+ .../issuer/trusted-grant-issuer.mjs           | 28 ++++++++++++++-----
+ 2 files changed, 23 insertions(+), 8 deletions(-)
+
+diff --git a/cloudflare/vault-key-service/issuer/device-route.mjs b/cloudflare/vault-key-service/issuer/device-route.mjs
+index b9bdd1d5..e9f1b55d 100644
+--- a/cloudflare/vault-key-service/issuer/device-route.mjs
++++ b/cloudflare/vault-key-service/issuer/device-route.mjs
+@@ -52,7 +52,8 @@ export async function deviceGrant(request,env,{origin,authenticate,db,callStore}
+  try{
+   const body=await jsonBody(request,32768);
+   const result=body.action==='begin'?await route.begin(bearer,body.binding):
+-              body.action==='complete'?{grant:await route.complete(bearer,body)}:null;
++              body.action==='complete'?{grant:await route.complete(bearer,body)}:
++              body.action==='cancel'?await route.cancel(bearer,body):null;
+   return result?Response.json(result,{
+    headers:{'Cache-Control':'no-store','Content-Security-Policy':"frame-ancestors 'none'"},
+   }):deny();
+diff --git a/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+index 060bbc31..42025f88 100644
+--- a/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
++++ b/cloudflare/vault-key-service/issuer/trusted-grant-issuer.mjs
+@@ -33,6 +33,16 @@ export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenti
+     if(!p||!same(b,p)||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now())throw deny();
+     return p;
+   }
++  async function authorizedTicket(authInput,ticket) {
++    if(typeof ticket!=='string'||!uuid.test(ticket))throw deny();
++    const record=await store.read(ticket);
++    if(!record||record.expiresAt<=now())throw deny();
++    const binding=tuple(record.binding);
++    await authority(authInput,binding);
++    if(record.expiresAt<=now())throw deny();
++    return {record,binding};
++  }
++  const canCancel=typeof store.discard==='function';
+   return Object.freeze({
+     async begin(authInput,input) {
+       const b=tuple(input), p=await authority(authInput,b);
+@@ -45,15 +55,19 @@ export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenti
+       const ticket=crypto.randomUUID(), challenge=b64u(crypto.getRandomValues(new Uint8Array(32)));
+       // Atomic issue: validate pending broker binding and live scope again, limit outstanding ceremonies.
+       if(!await store.issue({ticket,binding:b,challenge,expiresAt,credentials:eligible.map(c=>({id:c.id,revision:c.revision}))}))throw deny();
+-      return {ticket,publicKey:{challenge,rpId,timeout:Math.max(1,expiresAt-now()),userVerification:'required',
++      const timeout=expiresAt-now();
++      if(timeout<=0)throw deny();
++      return {ticket,...(canCancel?{canCancel:true}:{}),publicKey:{challenge,rpId,timeout,userVerification:'required',
+         allowCredentials:eligible.map(c=>({type:'public-key',id:c.id}))}};
+     },
++    async cancel(authInput,{ticket}={}) {
++      if(!canCancel)throw deny();
++      const {binding}=await authorizedTicket(authInput,ticket);
++      if(await store.discard({ticket,binding})!==true)throw deny();
++      return {cancelled:true};
++    },
+     async complete(authInput,{ticket,response}={}) {
+-      if(typeof ticket!=='string'||!uuid.test(ticket))throw deny();
+-      const record=await store.read(ticket);
+-      if(!record||record.expiresAt<=now())throw deny();
+-      const b=tuple(record.binding);
+-      await authority(authInput,b);
++      const {record,binding:b}=await authorizedTicket(authInput,ticket);
+       let credential,v;
+       try{
+         if(!response||typeof response.id!=='string'||!idFormat.test(response.id))throw deny();
+@@ -67,7 +81,7 @@ export function createTrustedGrantIssuer({issuer,origin,rpId,signingKey,authenti
+       }catch{
+         // A rejected assertion never advances the authenticator counter.
+         // Only discard through a separately authorized, binding-scoped store operation.
+-        if(typeof store.discard==='function'){
++        if(canCancel){
+           try{await store.discard({ticket,binding:b});}catch{}
+         }
+         throw deny();
+-- 
+2.56.1
+
