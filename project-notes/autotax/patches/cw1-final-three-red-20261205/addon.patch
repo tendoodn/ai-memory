@@ -1,0 +1,315 @@
+From f071ed25827cc46ea8bad2317b271d837084a606 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 15:32:37 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Fence profile cleanup to its
+ original account epoch
+
+---
+ background.js     | 22 +++++++++++
+ index.html        |  4 +-
+ license.js        | 96 ++++++++++++++++++++++-------------------------
+ secure-storage.js | 18 +++++++++
+ 4 files changed, 87 insertions(+), 53 deletions(-)
+
+diff --git a/background.js b/background.js
+index 6b6deb4..e0aca60 100644
+--- a/background.js
++++ b/background.js
+@@ -351,6 +351,24 @@ const nativeCredentialSender=sender=>{
+  try{return sender.id===chrome.runtime.id&&new URL(sender.url).href.startsWith(chrome.runtime.getURL('index.html'))&&new URL(sender.url).pathname==='/index.html'}
+  catch{return false}
+ };
++async function cleanRemovedMstProfiles(msg,sender){
++ if(!nativeCredentialSender(sender)||typeof msg.epoch!=='string'||!msg.epoch||
++    typeof msg.active!=='boolean'||!Array.isArray(msg.removed)||msg.removed.length===0||
++    msg.removed.some(mst=>typeof mst!=='string'||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)))return {ok:false};
++ const authority={ownerId:msg.userId,epoch:msg.epoch,active:msg.active};
++ const removed=new Set(msg.removed);
++ // Serialize durable cleanup with Auth commits, including the pending logout write.
++ const result=await withWorkerAuthority(authority,async()=>{
++  await editInvoiceHistory(authority.ownerId,()=>true,records=>{
++   const entries=Object.entries(records);
++   const keep=entries.filter(([key,row])=>!removed.has(String(row.mst||key.split('|')[0])));
++   return keep.length===entries.length?null:Object.fromEntries(keep);
++  });
++  for(const mst of removed)await DemoSecureStorage.removeItem('gdt:'+authority.ownerId+':'+mst).catch(()=>{});
++  return {ok:true};
++ });
++ return result||{ok:false};
++}
+ async function tendooPanelJournal(msg,sender){
+  if(!nativeCredentialSender(sender))return {ok:false};
+  const authority=await tendooWorkerAuthority();
+@@ -1683,6 +1701,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+       reason_code:'server_unavailable'}));
+     return true;
+   }
++  if(msg?.type==='autotax-mst-profile-cleanup-v1'){
++    cleanRemovedMstProfiles(msg,sender).then(reply,()=>reply({ok:false}));
++    return true;
++  }
+   if(msg?.type==='autotax-ai-panel-fence'||msg?.type==='autotax-ai-panel-journal'){
+     tendooPanelJournal(msg,sender).then(reply,()=>reply({ok:false}));
+     return true;
+diff --git a/index.html b/index.html
+index 085c9f5..907d045 100644
+--- a/index.html
++++ b/index.html
+@@ -489,7 +489,7 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+   <script src="./web/period-k.js"></script>
+   <script src="./web/issuer-portals.js"></script>
+   <script src="./web/hddt-api.js?v=20261204-p1p2-final1"></script>
+-  <script src="./secure-storage.js?v=20261204-p1p2-final1"></script>
++  <script src="./secure-storage.js?v=20261205-p1-epoch1"></script>
+   <script src="./mst-vault-v2.js?v=20261205-auto-vault1"></script>
+   <script src="./vault-proof-transport.js?v=20261205-auto-vault1"></script>
+   <script src="./mst-sync.js?v=20261205-final-core1"></script>
+@@ -497,7 +497,7 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+   <script src="./account-flow.js"></script>
+   <script src="./mst-share-v1.js"></script>
+   <script src="./mst-grant-dialog.js"></script>
+-  <script src="./license.js?v=20261205-final-p1"></script>
++  <script src="./license.js?v=20261205-p1-epoch1"></script>
+   <script src="./mst-marquee.js"></script>
+   <script src="./native-auth.js?v=20261204-p1p2-final1"></script>
+   <script src="./mst-quick-import.js?v=20261204-p1p2-final1"></script>
+diff --git a/license.js b/license.js
+index 09a24cc..367e85b 100644
+--- a/license.js
++++ b/license.js
+@@ -1,21 +1,3 @@
+-// Per-owner invoice history. Legacy unscoped records are retained without attribution.
+-function invoiceHistoryStoreKey(owner){
+- return 'autotax_invoice_history_v2:'+owner;
+-}
+-async function editInvoiceHistory(owner,isCurrent,edit){
+- if(!owner||!isCurrent())return false;
+- const key=invoiceHistoryStoreKey(owner);
+- return navigator.locks.request(key,async()=>{
+-  if(!isCurrent())return false;
+-  const stored=(await chrome.storage.local.get(key))[key];
+-  const records=stored?.owner===owner?stored.records:{};
+-  if(!records||!isCurrent())return false;
+-  const next=edit(records);
+-  if(!isCurrent())return false;
+-  if(next)await chrome.storage.local.set({[key]:{version:2,owner,records:next}});
+-  return isCurrent();
+- });
+-}
+ (() => {
+  const CONTRACT=globalThis.AutoTaxContract;
+  const BASE=CONTRACT?.supabase.url||'https://lggtdlxztweyyzdcjkbg.supabase.co';
+@@ -37,7 +19,7 @@ async function editInvoiceHistory(owner,isCurrent,edit){
+   const fingerprint=JSON.stringify([owner,operationEpoch,[...ownMsts].sort()]);
+   if(hydratedVault===fingerprint)return;
+   const check=()=>{
+-   if(owner!==session?.user?.id||operationEpoch!==authActionEpoch)throw Error('Tài khoản MST đã thay đổi.');
++   if(owner!==session?.user?.id||operationEpoch!==authActionEpoch||pendingLogout)throw Error('Tài khoản MST đã thay đổi.');
+   };
+   try{
+    check();
+@@ -51,38 +33,40 @@ async function editInvoiceHistory(owner,isCurrent,edit){
+    hydratedVault=fingerprint;
+   }catch{}
+  }
+- async function flushPendingMstPasswords(){
++ async function flushPendingMstPasswords(owner=session?.user?.id,operationEpoch=authActionEpoch){
+   if(flushMstPromise)return flushMstPromise;
+   flushMstPromise=(async()=>{
+-   const owner=session?.user?.id;
+-   if(!owner||!(await window.AutoTaxSharedMstVault?.unlocked())||!profileMsts.length)return 0;
++   const current=()=>!!owner&&owner===session?.user?.id&&operationEpoch===authActionEpoch&&!pendingLogout;
++   if(!current()||!(await window.AutoTaxSharedMstVault?.unlocked())||!current()||!profileMsts.length)return 0;
+    const key=PENDING_MST_PREFIX+owner;
+    const queued=(await chrome.storage.local.get(key))[key];
+    let synced=0;
+    for(const mst of Array.isArray(queued)?queued:[]){
+-    if(session?.user?.id!==owner)break;
++    if(!current())break;
+     if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(String(mst)))continue;
+     if(!profileMsts.includes(mst)||sharedProfileMsts.includes(mst))continue;
+     try{
+      const credential='gdt:'+owner+':'+mst;
+      const original=await globalThis.DemoSecureStorage?.getItem(credential);
++     if(!current())break;
+      if(original){
+       // Legacy queued entries may come from cache reads. Never overwrite a cloud password.
+       await window.AutoTaxSharedMstVault.importLocal(mst,original,owner);
+       if((await globalThis.DemoSecureStorage?.getItem(credential))!==original)continue;
+      }
+      const fresh=(await chrome.storage.local.get(key))[key];
++     if(!current())break;
+      if(Array.isArray(fresh))await chrome.storage.local.set({[key]:fresh.filter(item=>item!==mst)});
+      synced++;
+     }catch(error){
+      console.warn('MST '+mst+' chờ đồng bộ:',error.message);
+      const status=$('lic-mst-vault-status');
+-     if(status&&session?.user?.id===owner){status.dataset.owner=owner;status.textContent='MST '+mst+' đã lưu trên máy, đồng bộ chưa xong.';}
++     if(status&&current()){status.dataset.owner=owner;status.textContent='MST '+mst+' đã lưu trên máy, đồng bộ chưa xong.';}
+     }
+    }
+    if(synced){
+     const status=$('lic-mst-vault-status');
+-    if(status&&session?.user?.id===owner){status.dataset.owner=owner;status.textContent='Đã đồng bộ '+synced+' mật khẩu MST.';}
++    if(status&&current()){status.dataset.owner=owner;status.textContent='Đã đồng bộ '+synced+' mật khẩu MST.';}
+    }
+    return synced;
+   })().finally(()=>{flushMstPromise=null});
+@@ -93,19 +77,20 @@ async function editInvoiceHistory(owner,isCurrent,edit){
+    void flushPendingMstPasswords().catch(e=>console.warn('Đồng bộ MST chờ:',e.message));
+  });
+ 
+- async function migratePreviousMstPasswords(msts){
+-  const owner=session?.user?.id;
+-  if(!owner||!await window.AutoTaxSharedMstVault?.unlocked())return;
++ async function migratePreviousMstPasswords(msts,owner=session?.user?.id,operationEpoch=authActionEpoch){
++  const current=()=>!!owner&&owner===session?.user?.id&&operationEpoch===authActionEpoch&&!pendingLogout;
++  if(!current()||!await window.AutoTaxSharedMstVault?.unlocked()||!current())return;
+   // Migration is non-destructive and never overwrites existing encrypted cloud data.
+   for(const mst of msts){
+-   if(session?.user?.id!==owner)break;
++   if(!current())break;
+    if(!profileMsts.includes(mst)||sharedProfileMsts.includes(mst))continue;
+    const id=owner+':'+mst;
+    if(migratedLegacyMst.has(id))continue;
+    try{
+     const password=await globalThis.DemoSecureStorage.getItem('gdt:'+id);
++    if(!current())break;
+     if(password)await window.AutoTaxSharedMstVault.importLocal(mst,password,owner);
+-    migratedLegacyMst.add(id);
++    if(current())migratedLegacyMst.add(id);
+    }catch(e){console.warn('MST legacy sync pending for '+mst+':',e.message)}
+   }
+  }
+@@ -876,48 +861,55 @@ async function editInvoiceHistory(owner,isCurrent,edit){
+    profileMsts=[];profileAllowedMsts=[];profileNames={};sharedProfileMsts=[];emitProfiles();return;
+   }
+   const requestedUserId=session.user?.id,requestedEpoch=authActionEpoch;
++  const authority=nativeViewAuthority;
++  const current=()=>!!requestedUserId&&session?.user?.id===requestedUserId&&requestedEpoch===authActionEpoch&&
++   !!authority?.epoch&&authority.epoch===nativeViewAuthority?.epoch&&!pendingLogout;
++  if(!current())return;
+   try{
+    const [rows,sharedProfiles]=await Promise.all([
+       rpc('addon_list_my_mst_assignments'),
+       Array.isArray(sharedFromEntitlement)?Promise.resolve(sharedFromEntitlement):rpc('autotax_share_profiles_v1')
+    ]);
+-   if(!requestedUserId||session?.user?.id!==requestedUserId)return;
++   if(!current())return;
++   const live=await readNativeAuthority();
++   if(!current()||live.pendingLogout||live.authority.state!=='signed_in'||
++      live.authority.ownerId!==requestedUserId||live.authority.epoch!==authority.epoch)return;
+    const shared=Array.isArray(sharedProfiles)?sharedProfiles:[];
+-   sharedProfileMsts=shared.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean);
++   const nextSharedMsts=shared.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean);
+    // Shared MSTs grant tax-ID access, not invoice quota.
+    const sharedMstPackageMsts=shared.filter(x=>
+      x.shared_readonly===true)
+      .map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean);
+-   const current=globalThis.AutoTaxGdtProfile;
+-   const approved=verifiedName(current?.company),
+-    verifiedMst=String(current?.mst||'').replace(/\D/g,'');
++   const gdt=globalThis.AutoTaxGdtProfile;
++   const approved=verifiedName(gdt?.company),
++    verifiedMst=String(gdt?.mst||'').replace(/\D/g,'');
+    if(approved){
+     const match=(rows||[]).find(x=>String(x.mst||'').replace(/\D/g,'')===verifiedMst);
+     if(match&&!match.name_verified_at){
+      try{
+       await rpc('addon_confirm_gdt_mst_name',{p_mst:verifiedMst,p_display_name:approved});
++      if(!current())return;
+       match.display_name=approved;match.name_verified_at=new Date().toISOString();
+      }catch(error){console.warn('Chưa đồng bộ được tên NNT:',error.message)}
+     }
+    }
++   if(!current())return;
+    const shareMsts=(license?.share_mst_allowed||[]).map(x=>String(x||'').replace(/\D/g,'')).filter(Boolean);
+    const nextProfiles=[...new Set([...(rows||[]).map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean),
+      ...shared.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean),...shareMsts])];
+    const removed=profileMsts.filter(m=>!nextProfiles.includes(m));
+-   if(removed.length&&session.user?.id){
+-    const operationEpoch=authActionEpoch;
+-    const current=()=>session?.user?.id===requestedUserId&&authActionEpoch===operationEpoch&&!pendingLogout;
+-    await editInvoiceHistory(requestedUserId,current,records=>{
+-     const keep=Object.entries(records).filter(([key,row])=>!removed.includes(String(row.mst||key.split('|')[0])));
+-     return keep.length===Object.keys(records).length?null:Object.fromEntries(keep);
+-    });
+-    if(!current())return;
+-    for(const mst of removed)
+-     await globalThis.DemoSecureStorage?.removeItem('gdt:'+requestedUserId+':'+mst).catch(()=>{});
+-    if(!current())return;
++   if(removed.length){
++    const result=await chrome.runtime.sendMessage({type:'autotax-mst-profile-cleanup-v1',
++     userId:requestedUserId,epoch:authority.epoch,active:authority.active,removed});
++    if(!current()||result?.ok!==true)return;
++   }else if(approved){
++    const live=await readNativeAuthority();
++    if(!current()||live.pendingLogout||live.authority.state!=='signed_in'||
++       live.authority.ownerId!==requestedUserId||live.authority.epoch!==authority.epoch)return;
+    }
+    profileMsts=nextProfiles;
+-   void migratePreviousMstPasswords(nextProfiles);
++   sharedProfileMsts=nextSharedMsts;
++   void migratePreviousMstPasswords(nextProfiles,requestedUserId,requestedEpoch);
+    // ✓ means active MST-package entitlement only; do not count invoice-only
+    // sharing here. Invoice permissions are checked separately above.
+    profileAllowedMsts=[...new Set([...(rows||[]).filter(x=>x.mst_allowed===true)
+@@ -937,14 +929,15 @@ async function editInvoiceHistory(owner,isCurrent,edit){
+      /^(?:\d{10}|\d{12}|\d{13})$/.test(mst)&&!sharedProfileMsts.includes(mst)));
+     void restoreMstDevice(requestedUserId,requestedEpoch,ownMsts);
+    }
+-   void flushPendingMstPasswords().catch(error=>console.warn('Đang chờ đồng bộ MST:',error.message));
+-   void showPasswordAgeReminder(rows||[]).catch(()=>{});
++   void flushPendingMstPasswords(requestedUserId,requestedEpoch).catch(error=>console.warn('Đang chờ đồng bộ MST:',error.message));
++   void showPasswordAgeReminder(rows||[],current).catch(()=>{});
+   }catch(error){
++   if(!current())return;
+    profileMsts=[];profileAllowedMsts=[];profileNames={};sharedProfileMsts=[];emitProfiles();
+    message('Không tải được danh sách hồ sơ MST: '+error.message,true);
+   }
+  }
+- async function showPasswordAgeReminder(rows){
++ async function showPasswordAgeReminder(rows,isCurrent=()=>true){
+   if(license?.mode!=='mst'||!session?.user?.id)return;
+   const due=(rows||[]).find(row=>row.password_updated_at&&
+    Date.now()-new Date(row.password_updated_at).getTime()>=80*86400000);
+@@ -952,8 +945,9 @@ async function editInvoiceHistory(owner,isCurrent,edit){
+   const key='autotax-gdt-pwd-reminder-v113-'+session.user.id+':'+due.mst;
+   const today=new Date().toISOString().slice(0,10);
+   const saved=await chrome.storage.local.get(key);
+-  if(saved[key]===today)return;
++  if(!isCurrent()||saved[key]===today)return;
+   await chrome.storage.local.set({[key]:today});
++  if(!isCurrent())return;
+   const popup=$('lic-password-age-dialog');
+   if(popup&&!popup.open){
+    const days=Math.floor((Date.now()-new Date(due.password_updated_at).getTime())/86400000);
+diff --git a/secure-storage.js b/secure-storage.js
+index 17ba14f..7f8c898 100644
+--- a/secure-storage.js
++++ b/secure-storage.js
+@@ -1,3 +1,21 @@
++// Per-owner invoice history. Legacy unscoped records are retained without attribution.
++function invoiceHistoryStoreKey(owner){
++ return 'autotax_invoice_history_v2:'+owner;
++}
++async function editInvoiceHistory(owner,isCurrent,edit){
++ if(!owner||!isCurrent())return false;
++ const key=invoiceHistoryStoreKey(owner);
++ return navigator.locks.request(key,async()=>{
++  if(!isCurrent())return false;
++  const stored=(await chrome.storage.local.get(key))[key];
++  const records=stored?.owner===owner?stored.records:{};
++  if(!records||!isCurrent())return false;
++  const next=edit(records);
++  if(!isCurrent())return false;
++  if(next)await chrome.storage.local.set({[key]:{version:2,owner,records:next}});
++  return isCurrent();
++ });
++}
+ /* AutoTax Demo: encrypted device-local Supabase auth session.
+  * No service-role keys or tax passwords sync to Supabase.
+  */
+-- 
+2.56.1
+

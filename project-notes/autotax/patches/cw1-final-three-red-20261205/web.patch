@@ -1,0 +1,294 @@
+From 68d86e1617162dd001b8155c398f687cdfb4f334 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sat, 5 Dec 2026 15:32:37 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Preserve Trial expiry and keep
+ query controls with their shell
+
+---
+ cloudflare/pages/build.mjs                    | 13 ++++
+ docs/lite/sw.js                               | 27 +++++---
+ docs/sw.js                                    | 27 ++++++--
+ docs/web/query-controls-v1.js                 | 11 ++-
+ supabase/trial-expiry/production/forward.sql  | 68 +++++++++++++++++++
+ supabase/trial-expiry/production/rollback.sql | 60 ++++++++++++++++
+ 6 files changed, 190 insertions(+), 16 deletions(-)
+ create mode 100644 supabase/trial-expiry/production/forward.sql
+ create mode 100644 supabase/trial-expiry/production/rollback.sql
+
+diff --git a/cloudflare/pages/build.mjs b/cloudflare/pages/build.mjs
+index 75b6e490..e8227cba 100644
+--- a/cloudflare/pages/build.mjs
++++ b/cloudflare/pages/build.mjs
+@@ -963,6 +963,19 @@ if(cloudXmlCheckout){
+  const html=readFileSync(account,'utf8');
+  writeFileSync(account,html.replace(/<\/head>/i,'<meta name="autotax-cloud-xml-checkout">\n</head>'),'utf8');
+ }
++// Keep the signed-off query controls, picker and styles with the HTML that
++// owns their DOM. A later deployment or rollback cannot mix these bytes.
++const queryPicker=readFileSync(join(OUTPUT,'web/date-range-picker-v1.js'),'utf8');
++assert(!/<\/script/i.test(queryPicker+queryJs)&&!/<\/style/i.test(queryCss),'Unsafe query asset terminator');
++for(const page of ['index.html','lite/index.html']){
++ const path=join(OUTPUT,page);
++ const html=readFileSync(path,'utf8');
++ const styleTag=/<link rel="stylesheet" href="\/web\/query-controls-v1\.css\?v=[\w.-]+">/;
++ const scripts=/<script src="\/web\/date-range-picker-v1\.js\?v=[\w.-]+"><\/script>\s*<script src="\/web\/query-controls-v1\.js\?v=[\w.-]+"><\/script>/;
++ assert(styleTag.test(html)&&scripts.test(html),'Cannot pin query assets to '+page);
++ writeFileSync(path,html.replace(styleTag,()=>'<style id="autotax-query-styles">\n'+queryCss+'\n</style>')
++  .replace(scripts,()=>'<script id="autotax-query-cohort">\n'+queryPicker+'\n'+queryJs+'\n</script>'),'utf8');
++}
+ const headers=['/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: no-referrer'];
+ if(mode==='staging'){
+  const banner="(function(){'use strict';const f=()=>{if(document.getElementById('autotax-cf-staging'))return;const e=document.createElement('div');e.id='autotax-cf-staging';e.setAttribute('role','status');e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483550;background:#9a3412;color:white;padding:5px;text-align:center;font:700 12px system-ui;pointer-events:none';e.textContent='AUTOTAX CLOUDFLARE STAGING — KHÔNG PHẢI WEBSITE CHÍNH THỨC / KHÔNG THANH TOÁN';document.body.appendChild(e)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',f,{once:true}):f()})();";
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index 51278eb4..939bf3db 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -1,7 +1,7 @@
+ /* AutoTax Lite PWA static accelerator v1.2.4.
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+-const STATIC_CACHE='autotax-lite-static-v313-20261205-final-p1';
++const STATIC_CACHE='autotax-lite-static-v314-20261205-query-cohort1';
+ const STATIC_ASSETS=['/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261204-p1p2-final1','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261205-final-core1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261205-final-core1','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261205-team3-cloud1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261205-final-core1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
+@@ -47,19 +47,24 @@ const STATIC_ASSETS=['/web/issuer-reference-provider-registry.js?v=20261118stand
+  '/apple-touch-icon.png?v=12441'
+ ];
+ 
++// Keep the exact previous production query URL for pages already open.
++const LEGACY_QUERY='/web/query-controls-v1.js?v=20261129-cloudsummary';
++STATIC_ASSETS.push(LEGACY_QUERY,'/web/query-controls-v1.css?v=20261129-excel46');
+ const STATIC_URLS=new Set(STATIC_ASSETS.map(path=>new URL(path,self.location.origin).href));
+ 
+-self.addEventListener('install',event=>{
+- self.skipWaiting();
+- event.waitUntil((async()=>{
+-  const cache=await caches.open(STATIC_CACHE);
+-  await Promise.allSettled(STATIC_ASSETS.map(async url=>{
++self.addEventListener('install',event=>event.waitUntil((async()=>{
++ const cache=await caches.open(STATIC_CACHE);
++ try{
++  const put=async url=>{
+    const res=await fetch(url,{cache:'reload'});
+-   if(res.ok)await cache.put(url,res);
+-  }));
+- })());
+-});
+-
++   if(!res.ok)throw Error('Cannot precache '+url);
++   await cache.put(url,res);
++  };
++  await put(LEGACY_QUERY);
++  await Promise.allSettled(STATIC_ASSETS.filter(path=>path!==LEGACY_QUERY).map(put));
++ }catch(error){await caches.delete(STATIC_CACHE);throw error;}
++ await self.skipWaiting();
++})()));
+ self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+   const keys=await caches.keys();
+diff --git a/docs/sw.js b/docs/sw.js
+index 6c3f2d40..b741ceb2 100644
+--- a/docs/sw.js
++++ b/docs/sw.js
+@@ -1,12 +1,31 @@
+-const CACHE='autotax-root-static-v320-20261205-final-core1';
++const CACHE='autotax-root-static-v321-20261205-query-cohort1';
+ const STATIC=['/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/zip.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261203-auth-simple6','/web/interactive-hover-v1.css?v=20261205-final-core1','/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1','/web/hddt-api.js?v=20261204-p1p2-final1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261205-final-core1','/web/query-controls-v1.css?v=20261205-final-core1','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261205-team3-cloud1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261205-final-core1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261205-final-core1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261205-final-core1','/web/invoice-cache-v120.js?v=20261205-team3-cloud1','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3','/auth-start-v19.js?v=20261203-login-settings2','/signin/signin-auth-v1.js?v=20261204-p1p2-final1','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261205-final-core1','/ui-v15.css?v=20261124-inbox-r95','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261205-team3-cloud1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/pricing-native-v12.js?v=20261203-sidebar1','/web/sidebar-pricing-v14.css?v=20261205-team3-cloud1','/web/mobile-fit-v20.css?v=20261205-team3-cloud1','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
+-self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(STATIC.map(u=>c.add(u)))))});
++// Keep the exact previous production query URL for pages already open.
++const LEGACY_QUERY='/web/query-controls-v1.js?v=20261129-cloudsummary';
++STATIC.push(LEGACY_QUERY,'/web/query-controls-v1.css?v=20261129-excel46');
++const STATIC_URLS=new Set(STATIC.map(path=>new URL(path,self.location.origin).href));
++self.addEventListener('install',event=>event.waitUntil((async()=>{
++ const cache=await caches.open(CACHE);
++ try{
++  await cache.add(LEGACY_QUERY);
++  await Promise.allSettled(STATIC.filter(path=>path!==LEGACY_QUERY).map(path=>cache.add(path)));
++ }catch(error){await caches.delete(CACHE);throw error;}
++ await self.skipWaiting();
++})()));
+ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('autotax-root-static-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+ const offlinePage=()=>new Response('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoTax</title><body style="font:16px system-ui;padding:32px;background:#f5f7fa;color:#19232d"><h2>AutoTax</h2><p>Đang khôi phục kết nối. Dữ liệu trên thiết bị vẫn được giữ nguyên.</p><button onclick="location.reload()">Thử lại</button></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+ self.addEventListener('fetch',event=>{
+  const req=event.request;if(req.method!=='GET')return;
+  const url=new URL(req.url);if(url.origin!==self.location.origin)return;
+  if(req.mode==='navigate'){event.respondWith(fetch(req,{cache:'no-store'}).catch(offlinePage));return}
+- if(!STATIC.some(item=>new URL(item,self.location.origin).pathname===url.pathname))return;
+- event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);if(hit&&url.searchParams.has('v')&&STATIC.some(item=>new URL(item,self.location.origin).href===url.href))return hit;try{const fresh=await fetch(req,{cache:'no-cache'});if(fresh.ok)void cache.put(req,fresh.clone());return fresh.ok?fresh:(hit||fresh)}catch{return hit||Response.error()}})());
++ if(!STATIC_URLS.has(url.href))return;
++ event.respondWith((async()=>{
++  const cache=await caches.open(CACHE),hit=await cache.match(req);
++  if(hit&&url.searchParams.has('v'))return hit;
++  try{
++   const fresh=await fetch(req,{cache:'no-cache'});
++   if(fresh.ok)event.waitUntil(cache.put(req,fresh.clone()));
++   return fresh.ok?fresh:(hit||fresh);
++  }catch{return hit||Response.error();}
++ })());
+ });
+diff --git a/docs/web/query-controls-v1.js b/docs/web/query-controls-v1.js
+index d45e7aad..2ac1328a 100644
+--- a/docs/web/query-controls-v1.js
++++ b/docs/web/query-controls-v1.js
+@@ -600,7 +600,16 @@ function init(){
+  $('atLedgerDateRange')?.addEventListener('click',()=>openRange('display'));
+  // "Chọn" opens saved invoices (device/Cloud) for the period at once; "Tra cứu" is the live Tax search.
+  $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,false));
+- rangePicker=window.AutoTaxDateRangePicker.createRangePicker({from:$('atRangeFrom'),to:$('atRangeTo'),fromText:$('atRangeFromText'),toText:$('atRangeToText'),anchor:$('atRangeDialog').querySelector('.at-range-inputs')});
++ const from=$('atRangeFrom'),to=$('atRangeTo'),fromText=$('atRangeFromText'),toText=$('atRangeToText');
++ const createPicker=window.AutoTaxDateRangePicker?.createRangePicker;
++ if(fromText&&toText&&typeof createPicker==='function'){
++  rangePicker=createPicker({from,to,fromText,toText,anchor:$('atRangeDialog').querySelector('.at-range-inputs')});
++ }else if(fromText&&toText){
++  // A directly served shell may temporarily lack the separately published picker.
++  from.type=to.type='date';
++  from.setAttribute('aria-label','Từ ngày');to.setAttribute('aria-label','Đến ngày');
++  fromText.hidden=toText.hidden=true;
++ }
+  document.addEventListener('autotax-query-profiles',refresh);
+  document.addEventListener('autotax-cloud-status',()=>{if($('atMstList').open)renderList()});
+  document.addEventListener('autotax-tier-change',refresh);
+diff --git a/supabase/trial-expiry/production/forward.sql b/supabase/trial-expiry/production/forward.sql
+new file mode 100644
+index 00000000..f0a08636
+--- /dev/null
++++ b/supabase/trial-expiry/production/forward.sql
+@@ -0,0 +1,68 @@
++-- RED 01: Trial grant expiry. Production fingerprint from A8 009d5094.
++-- This migration changes only the trigger routine and does not rewrite existing lots.
++begin;
++set local lock_timeout='5s';
++lock table public.addon_package_lots in share row exclusive mode;
++do $check$
++begin
++ if not exists (
++   select 1 from pg_catalog.pg_proc p
++   where p.oid='public.autotax_apply_package_validity_v118()'::regprocedure
++     and pg_catalog.md5(pg_catalog.pg_get_functiondef(p.oid))='4d1726108320d6c2ce115dc99cc3acd7'
++     and pg_catalog.pg_get_userbyid(p.proowner)='postgres'
++     and p.proacl::text='{postgres=X/postgres,service_role=X/postgres}'
++ ) or not exists (
++   select 1 from pg_catalog.pg_trigger t
++   where t.tgrelid='public.addon_package_lots'::regclass
++     and t.tgname='autotax_apply_package_validity_v118' and t.tgenabled='O'
++     and t.tgtype=7 and t.tgfoid='public.autotax_apply_package_validity_v118()'::regprocedure
++ ) then
++   raise exception 'AUTOTAX_TRIAL_EXPIRY_PREIMAGE_MISMATCH';
++ end if;
++end
++$check$;
++
++CREATE OR REPLACE FUNCTION public.autotax_apply_package_validity_v118()
++ RETURNS trigger
++ LANGUAGE plpgsql
++ SECURITY DEFINER
++ SET search_path TO ''
++AS $function$
++declare v_days integer;v_family text;
++begin
++ if new.family not in ('mst','invoice') then return new; end if;
++ -- Preserve original lot expiry during admin restoration, not current catalog duration.
++ if exists(select 1 from public.addon_package_revocations r
++  where r.lot_id=new.id and r.restored_at is null) then return new; end if;
++ -- Trial callers supply the actual expiration; the paid catalogue does not apply.
++ if new.grant_kind='trial' then
++   if new.starts_at is null or new.expires_at is null or new.expires_at<=new.starts_at
++      or new.expires_at>new.starts_at+interval '7 days' then
++     raise exception using errcode='22023',message='invalid_trial_expiry';
++   end if;
++   return new;
++ end if;
++ select family,validity_days into v_family,v_days
++ from public.addon_package_catalog where code=new.package_code;
++ if not found or v_family<>new.family then return new; end if;
++ if new.order_id is not null then
++   select package_validity_days_snapshot into v_days
++   from public.addon_orders where id=new.order_id;
++ end if;
++ if v_days between 1 and 3650 then
++   new.expires_at:=new.starts_at+make_interval(days=>v_days);
++ elsif new.family='invoice' then
++   new.expires_at:=null;
++ end if;
++ return new;
++end $function$;
++
++do $check$
++begin
++ if pg_catalog.md5(pg_catalog.pg_get_functiondef('public.autotax_apply_package_validity_v118()'::regprocedure))
++    is distinct from '271dd2736425a0e9b931bcc81bffec56' then
++   raise exception 'AUTOTAX_TRIAL_EXPIRY_POSTIMAGE_MISMATCH';
++ end if;
++end
++$check$;
++commit;
+diff --git a/supabase/trial-expiry/production/rollback.sql b/supabase/trial-expiry/production/rollback.sql
+new file mode 100644
+index 00000000..14ccea63
+--- /dev/null
++++ b/supabase/trial-expiry/production/rollback.sql
+@@ -0,0 +1,60 @@
++-- RED 01: Trial grant expiry. Production fingerprint from A8 009d5094.
++-- This migration changes only the trigger routine and does not rewrite existing lots.
++begin;
++set local lock_timeout='5s';
++lock table public.addon_package_lots in share row exclusive mode;
++do $check$
++begin
++ if not exists (
++   select 1 from pg_catalog.pg_proc p
++   where p.oid='public.autotax_apply_package_validity_v118()'::regprocedure
++     and pg_catalog.md5(pg_catalog.pg_get_functiondef(p.oid))='271dd2736425a0e9b931bcc81bffec56'
++     and pg_catalog.pg_get_userbyid(p.proowner)='postgres'
++     and p.proacl::text='{postgres=X/postgres,service_role=X/postgres}'
++ ) or not exists (
++   select 1 from pg_catalog.pg_trigger t
++   where t.tgrelid='public.addon_package_lots'::regclass
++     and t.tgname='autotax_apply_package_validity_v118' and t.tgenabled='O'
++     and t.tgtype=7 and t.tgfoid='public.autotax_apply_package_validity_v118()'::regprocedure
++ ) then
++   raise exception 'AUTOTAX_TRIAL_EXPIRY_PREIMAGE_MISMATCH';
++ end if;
++end
++$check$;
++
++CREATE OR REPLACE FUNCTION public.autotax_apply_package_validity_v118()
++ RETURNS trigger
++ LANGUAGE plpgsql
++ SECURITY DEFINER
++ SET search_path TO ''
++AS $function$
++declare v_days integer;v_family text;
++begin
++ if new.family not in ('mst','invoice') then return new; end if;
++ -- Preserve original lot expiry during admin restoration, not current catalog duration.
++ if exists(select 1 from public.addon_package_revocations r
++  where r.lot_id=new.id and r.restored_at is null) then return new; end if;
++ select family,validity_days into v_family,v_days
++ from public.addon_package_catalog where code=new.package_code;
++ if not found or v_family<>new.family then return new; end if;
++ if new.order_id is not null then
++   select package_validity_days_snapshot into v_days
++   from public.addon_orders where id=new.order_id;
++ end if;
++ if v_days between 1 and 3650 then
++   new.expires_at:=new.starts_at+make_interval(days=>v_days);
++ elsif new.family='invoice' then
++   new.expires_at:=null;
++ end if;
++ return new;
++end $function$;
++
++do $check$
++begin
++ if pg_catalog.md5(pg_catalog.pg_get_functiondef('public.autotax_apply_package_validity_v118()'::regprocedure))
++    is distinct from '4d1726108320d6c2ce115dc99cc3acd7' then
++   raise exception 'AUTOTAX_TRIAL_EXPIRY_POSTIMAGE_MISMATCH';
++ end if;
++end
++$check$;
++commit;
+-- 
+2.56.1
+
