@@ -1,0 +1,28 @@
+SQL 0: d1944ba1639146870f72d0ee90d9146114188cc5cfc88d6a8c24a46a0d5ff333 05-vault-ceremony-store.sql
+SQL 1: 50abf85085cf1b97bc1a480a2efab0537288cbf899d189652954f08f5673bd54 05-vault-ceremony-store-operational-stop.sql
+SQL 2: ab81f235aa13cc0cb0efc84b26a2fd45d91c9652a386187b253337ed70a53652 05-vault-ceremony-store-reforward.sql
+Traceback (most recent call last):
+  File "G:\AutoTax\work\cc1-r5\cw1-life-adapted\qa\run-lifecycle.py", line 44, in <module>
+    raise RuntimeError(p.stderr)
+RuntimeError: node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- true
+
+    at runDiscard (file:///G:/AutoTax/work/cc1-r5/cw1-life-adapted/qa/lifecycle-worker.mjs:202:9)
+    at async file:///G:/AutoTax/work/cc1-r5/cw1-life-adapted/qa/lifecycle-worker.mjs:295:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.0
+

@@ -1,0 +1,8 @@
+PASS E1 [RAW] Chromium 159.0.8154.6 loads the candidate MV3 service worker; Extension ID equals mkiaplokedmdchiblhfgjgopbfnibhij
+PASS E2 [RAW] all 134 candidate files served by the loaded extension are byte-identical (SHA256) to disk
+PASS E3 [RAW] runtime manifest: MV3 1.3.0.28, side_panel index.html, service_worker background.js, key present
+PASS E4 [RAW] global side panel configured by background.js: path index.html enabled, openPanelOnActionClick
+PASS S1 [RAW] chrome.sidePanel.open from a real click opens exactly one AutoTax side panel (index.html)
+PASS S2 [RAW] side panel document is live and rendered (CDP target attach + screenshot)
+PASS S3 [RAW] side panel persists across 6 real tab activations (same documentId, never reloaded)
+FAIL QX [RAW] QA run completed without harness error

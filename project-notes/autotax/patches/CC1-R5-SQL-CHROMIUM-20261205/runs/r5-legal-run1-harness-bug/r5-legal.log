@@ -1,0 +1,576 @@
+$ psql -f setup.sql -> exit 0
+$ psql -f production-body-fixture.sql -> exit 0
+$ psql <<SQL
+alter table auth.sessions add column not_after timestamptz;
+SQL -> exit 0
+$ psql -f production-rpc-snapshot.sql -> exit 0
+$ psql <<SQL
+grant usage on schema auth, public to anon, authenticated, service_role;grant execute on all functions in schema auth to anon, authenticated, service_role;
+SQL -> exit 0
+$ psql -f 08-legal-consent-backend.sql -> exit 0
+### RESULT r5-legal-cross-client-production X0 PASS :: r5 production 08 applies (live production fingerprints 3/3) :: 
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-0000000000c1','{}'),('00000000-0000-4000-8000-0000000000c2','{}');
+insert into auth.sessions(id,user_id,not_after) values('10000000-0000-4000-8000-0000000000c1','00000000-0000-4000-8000-0000000000c1',null),('10000000-0000-4000-8000-0000000000cf','00000000-0000-4000-8000-0000000000c1',now()-interval '1 minute'),('10000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000c2',null);
+insert into public.addon_package_catalog values('MST30','mst',15000,1,30,true,null);
+insert into public.autotax_tendoo_plans_v125 values('TENDOO365',90000,365,'tendoo_import_stock',true);
+insert into public.addon_usage_modes values('00000000-0000-4000-8000-0000000000c1','mst');
+insert into public.addon_mst_assignments values('00000000-0000-4000-8000-0000000000c1','0000000000');
+select 1;
+SQL -> exit 0
+1
+$ psql <<SQL
+insert into auth.sessions(id,user_id,not_after) values('10000000-0000-4000-8000-0000000000cb','00000000-0000-4000-8000-0000000000c1',null);insert into public.addon_package_catalog values('MST90','mst',40000,3,90,true,null); select 1;
+SQL -> exit 0
+1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_checkout_pending_v1();
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+[]
+### RESULT r5-legal-cross-client-production X1 PASS :: pending lookup is empty and inert before any policy/receipt :: []
+$ psql <<SQL
+insert into autotax_legal_private.policy_versions(version,terms_sha256,privacy_sha256,enabled) values('CC1-SYNTH-1',repeat('c',64),repeat('d',64),true); select 1;
+SQL -> exit 0
+1
+$ psql <<SQL
+select count(*) from public.addon_orders where user_id='00000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+0
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_quote_v1('package','MST30',null,null,null,'capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"kind": "package", "offer": {"currency": "VND", "quantity": 1, "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "validity_days": 30}, "scope": {"mst": null, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "replace_order_id": null}, "quote_id": "2ea84a36-6e46-4ed2-ac2e-8d2691967cce", "expires_at": "2026-12-05T17:29:54.611584+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cb',true);
+select public.autotax_legal_quote_v1('package','MST30',null,null,null,'capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cb
+{"kind": "package", "offer": {"currency": "VND", "quantity": 1, "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "validity_days": 30}, "scope": {"mst": null, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "replace_order_id": null}, "quote_id": "0ae56f30-49c3-4bb8-9130-84bcd4226416", "expires_at": "2026-12-05T17:29:54.743888+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_confirm_v1('2ea84a36-6e46-4ed2-ac2e-8d2691967cce','CC1-SYNTH-1',true);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"result": {"payment": {"bank_code": "TEST", "amount_vnd": 15000, "expires_at": "2026-12-05T17:37:54.943374+07:00", "account_name": "SYNTHETIC ONLY", "bank_account": "0000000000", "transfer_content": "ADDON49DBDDA41C"}, "success": true, "order_id": "1180e94a-c585-4992-b205-f33373644fb3", "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "qr_expires_at": "2026-12-05T17:37:54.943374+07:00", "auto_activated": false, "mst_purchase_mode": "capacity", "payment_reference": "ADDON49DBDDA41C", "discount_amount_vnd": 0, "original_amount_vnd": 15000}, "replayed": false, "receipt_id": "a1c29a4b-4354-462e-9943-b79363641c02", "server_time": "2026-12-05T17:27:54.973261+07:00", "transaction_id": "1180e94a-c585-4992-b205-f33373644fb3", "transaction_kind": "package"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cb',true);
+select public.autotax_legal_confirm_v1('0ae56f30-49c3-4bb8-9130-84bcd4226416','CC1-SYNTH-1',true);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cb
+{"replayed": true, "receipt_id": "a1c29a4b-4354-462e-9943-b79363641c02", "transaction_id": "1180e94a-c585-4992-b205-f33373644fb3", "pending_existing": true, "transaction_kind": "package"}
+$ psql <<SQL
+select count(*) from public.addon_orders where user_id='00000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+1
+### RESULT r5-legal-cross-client-production X2 PASS :: Web and Add-on sessions confirm the same package scope: one order; the second gets the first receipt (pending_existing) :: {'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:37:54.943374+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON49DBDDA41C'}, 'success': True, 'order_id': '1180e94a-c585-4992-b205-f33373644fb3', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-05T17:37:54.943374
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cb',true);
+select public.autotax_legal_checkout_pending_v1();
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cb
+[{"mst": null, "kind": "package", "amount_vnd": 15000, "receipt_id": "a1c29a4b-4354-462e-9943-b79363641c02", "accepted_at": "2026-12-05T17:27:54.971532+07:00", "package_code": "MST30", "policy_version": "CC1-SYNTH-1", "transaction_id": "1180e94a-c585-4992-b205-f33373644fb3", "transaction_kind": "package"}]
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c2',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c2',true);
+select public.autotax_legal_checkout_pending_v1();
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c2
+10000000-0000-4000-8000-0000000000c2
+[]
+$ psql <<SQL
+begin;
+set local role anon;
+select set_config('test.uid','',true);
+select set_config('test.sid','',true);
+select public.autotax_legal_checkout_pending_v1();
+commit;
+SQL -> exit 3
+
+
+ERROR:  permission denied for function autotax_legal_checkout_pending_v1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cf',true);
+select public.autotax_legal_checkout_pending_v1();
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cf
+ERROR:  legal_session_required
+CONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE
+PL/pgSQL function autotax_legal_api_private.pending_checkouts() line 2 during statement block local variable initialization
+SQL function "autotax_legal_checkout_pending_v1" statement 1
+### RESULT r5-legal-cross-client-production X3 PASS :: pending lookup: owner sees the order from either session; other owner empty; anon denied; expired session refused :: [{'mst': None, 'kind': 'package', 'amount_vnd': 15000, 'receipt_id': 'a1c29a4b-4354-462e-9943-b79363641c02', 'accepted_at': '2026-12-05T17:27:54.971532+07:00', 'package_code': 'MST30', 'policy_version': 'CC1-SYNTH-1', 'transaction_id': '1180e94a-c585-4992-b205-f33373644fb3', 'transaction_kind': 'package'}] | []
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_quote_v1('package','MST90',null,null,null,'capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"kind": "package", "offer": {"currency": "VND", "quantity": 3, "amount_vnd": 40000, "coupon_code": null, "package_code": "MST90", "purchase_mode": "capacity", "validity_days": 90}, "scope": {"mst": null, "coupon_code": null, "package_code": "MST90", "purchase_mode": "capacity", "replace_order_id": null}, "quote_id": "bc09fabc-8ca7-40a5-b414-f5a2f7724128", "expires_at": "2026-12-05T17:29:55.713048+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_confirm_v1('bc09fabc-8ca7-40a5-b414-f5a2f7724128','CC1-SYNTH-1',true);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"result": {"payment": {"bank_code": "TEST", "amount_vnd": 40000, "expires_at": "2026-12-05T17:37:55.788518+07:00", "account_name": "SYNTHETIC ONLY", "bank_account": "0000000000", "transfer_content": "ADDONA6295D9723"}, "success": true, "order_id": "67a2bd1f-60db-424f-9b28-51ecc83229da", "amount_vnd": 40000, "coupon_code": null, "package_code": "MST90", "qr_expires_at": "2026-12-05T17:37:55.788518+07:00", "auto_activated": false, "mst_purchase_mode": "capacity", "payment_reference": "ADDONA6295D9723", "discount_amount_vnd": 0, "original_amount_vnd": 40000}, "replayed": false, "receipt_id": "c878b5c3-5c4b-454f-9e83-98305cd02afa", "server_time": "2026-12-05T17:27:55.819562+07:00", "transaction_id": "67a2bd1f-60db-424f-9b28-51ecc83229da", "transaction_kind": "package"}
+$ psql <<SQL
+select count(*) from public.addon_orders where user_id='00000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+2
+### RESULT r5-legal-cross-client-production X4 PASS :: a different package scope is a separate purchase (new order) :: {'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 40000, 'expires_at': '2026-12-05T17:37:55.788518+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDONA6295D9723'}, 'success': True, 'order_id': '67a2bd1f-60db-424f-9b28-51ecc83229da', 'amount_vnd': 40000, 'coupon_code': None, 'package_code': 'MST90', 'qr_expires_at': '2026-12-05T17:37:55.788518
+$ psql <<SQL
+update public.addon_orders set qr_expires_at=now()-interval '1 second' where id='1180e94a-c585-4992-b205-f33373644fb3';
+SQL -> exit 0
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_quote_v1('package','MST30',null,null,null,'capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"kind": "package", "offer": {"currency": "VND", "quantity": 1, "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "validity_days": 30}, "scope": {"mst": null, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "replace_order_id": null}, "quote_id": "52d6cd5f-52cb-446c-b14c-3117d971ec0b", "expires_at": "2026-12-05T17:29:56.066811+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_confirm_v1('52d6cd5f-52cb-446c-b14c-3117d971ec0b','CC1-SYNTH-1',true);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"result": {"payment": {"bank_code": "TEST", "amount_vnd": 15000, "expires_at": "2026-12-05T17:37:56.141161+07:00", "account_name": "SYNTHETIC ONLY", "bank_account": "0000000000", "transfer_content": "ADDON17F5491A88"}, "success": true, "order_id": "0e67be75-b15f-45bc-9675-25a45e844e4a", "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "qr_expires_at": "2026-12-05T17:37:56.141161+07:00", "auto_activated": false, "mst_purchase_mode": "capacity", "payment_reference": "ADDON17F5491A88", "discount_amount_vnd": 0, "original_amount_vnd": 15000}, "replayed": false, "receipt_id": "210fa47f-0fe5-46a0-a8d9-b2c6b74234e7", "server_time": "2026-12-05T17:27:56.170752+07:00", "transaction_id": "0e67be75-b15f-45bc-9675-25a45e844e4a", "transaction_kind": "package"}
+$ psql <<SQL
+select count(*) from public.addon_orders where user_id='00000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+3
+### RESULT r5-legal-cross-client-production X5 PASS :: after the pending order's QR expired, the same scope creates a new order :: {'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:37:56.141161+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON17F5491A88'}, 'success': True, 'order_id': '0e67be75-b15f-45bc-9675-25a45e844e4a', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-05T17:37:56.141161
+$ psql <<SQL
+update public.addon_orders set qr_expires_at=now()-interval '1 second' where id='0e67be75-b15f-45bc-9675-25a45e844e4a';
+SQL -> exit 0
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_quote_v1('package','MST30',null,null,null,'capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"kind": "package", "offer": {"currency": "VND", "quantity": 1, "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "validity_days": 30}, "scope": {"mst": null, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "replace_order_id": null}, "quote_id": "4a6bb01e-c80b-4db6-83c1-2d41dba2340b", "expires_at": "2026-12-05T17:29:56.490206+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cb',true);
+select public.autotax_legal_quote_v1('package','MST30',null,null,null,'capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cb
+{"kind": "package", "offer": {"currency": "VND", "quantity": 1, "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "validity_days": 30}, "scope": {"mst": null, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "replace_order_id": null}, "quote_id": "82f0d5a3-803e-451e-b7cf-8e797c7557e8", "expires_at": "2026-12-05T17:29:56.578146+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+concurrent: [('00000000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\n\n{"replayed": true, "receipt_id": "aeda11a9-0a88-4756-b109-5b28cf6342dd", "transaction_id": "4e7cefab-cbca-4b53-bed4-0ec093293607", "pending_existing": true, "transaction_kind": "package"}\n', ''), ('00000000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000cb\n\n{"result": {"payment": {"bank_code": "TEST", "amount_vnd": 15000, "expires_at": "2026-12-05T17:37:56.663365+07:00", "account_name": "SYNTHETIC ONLY", "bank_account": "0000000000", "transfer_content": "ADDONB86C3FAA7C"}, "success": true, "order_id": "4e7cefab-cbca-4b53-bed4-0ec093293607", "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "qr_expires_at": "2026-12-05T17:37:56.663365+07:00", "auto_activated": false, "mst_purchase_mode": "capacity", "payment_reference": "ADDONB86C3FAA7C", "discount_amount_vnd": 0, "original_amount_vnd": 15000}, "replayed": false, "receipt_id": "aeda11a9-0a88-4756-b109-5b28cf6342dd", "server_time": "2026-12-05T17:27:56.920793+07:00", "transaction_id": "4e7cefab-cbca-4b53-bed4-0ec093293607", "transaction_kind": "package"}\n', '')]
+$ psql <<SQL
+select count(*) from public.addon_orders where user_id='00000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+4
+### RESULT r5-legal-cross-client-production X6 PASS :: two concurrent confirms of two quotes (two sessions, same scope): exactly one new order, both get one receipt :: [{'replayed': True, 'receipt_id': 'aeda11a9-0a88-4756-b109-5b28cf6342dd', 'transaction_id': '4e7cefab-cbca-4b53-bed4-0ec093293607', 'pending_existing': True, 'transaction_kind': 'package'}, {'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:37:56.663365+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDONB86C
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_quote_v1('package','MST30',null,null,'4e7cefab-cbca-4b53-bed4-0ec093293607','capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"kind": "package", "offer": {"currency": "VND", "quantity": 1, "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "validity_days": 30}, "scope": {"mst": null, "coupon_code": null, "package_code": "MST30", "purchase_mode": "capacity", "replace_order_id": "4e7cefab-cbca-4b53-bed4-0ec093293607"}, "quote_id": "1c0b3eca-e9f6-44be-8b01-3814e3d7b857", "expires_at": "2026-12-05T17:29:57.338917+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_confirm_v1('1c0b3eca-e9f6-44be-8b01-3814e3d7b857','CC1-SYNTH-1',true);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"result": {"payment": {"bank_code": "TEST", "amount_vnd": 15000, "expires_at": "2026-12-05T17:37:57.414557+07:00", "account_name": "SYNTHETIC ONLY", "bank_account": "0000000000", "transfer_content": "ADDON9BD519E6EA"}, "success": true, "order_id": "19f3dc00-d9f7-457e-b252-ce519e6d0ab9", "amount_vnd": 15000, "coupon_code": null, "package_code": "MST30", "qr_expires_at": "2026-12-05T17:37:57.414557+07:00", "auto_activated": false, "mst_purchase_mode": "capacity", "payment_reference": "ADDON9BD519E6EA", "discount_amount_vnd": 0, "original_amount_vnd": 15000}, "replayed": false, "receipt_id": "802655bb-ec87-488b-880c-a0d3cd6b905a", "server_time": "2026-12-05T17:27:57.446989+07:00", "transaction_id": "19f3dc00-d9f7-457e-b252-ce519e6d0ab9", "transaction_kind": "package"}
+$ psql <<SQL
+select status from public.addon_orders where id='4e7cefab-cbca-4b53-bed4-0ec093293607';
+SQL -> exit 0
+cancelled
+### RESULT r5-legal-cross-client-production X7 PASS :: explicit replacement quote (replace_order_id = pending order) is not short-circuited :: {'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:37:57.414557+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON9BD519E6EA'}, 'success': True, 'order_id': '19f3dc00-d9f7-457e-b252-ce519e6d0ab9', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-05T17:37:57.414557
+$ psql <<SQL
+select count(*) from public.autotax_tendoo_orders_v125 where user_id='00000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+0
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_quote_v1('tendoo','TENDOO365','0000000000',null,null,'capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"kind": "tendoo", "offer": {"currency": "VND", "amount_vnd": 90000, "coupon_code": null, "package_code": "TENDOO365", "validity_days": 365}, "scope": {"mst": "0000000000", "coupon_code": null, "package_code": "TENDOO365", "purchase_mode": "capacity", "replace_order_id": null}, "quote_id": "1ee7d519-ed64-4aa5-a888-690dd4c157e0", "expires_at": "2026-12-05T17:29:57.753018+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_confirm_v1('1ee7d519-ed64-4aa5-a888-690dd4c157e0','CC1-SYNTH-1',true);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+{"result": {"mst": "0000000000", "payment": {"bank_code": "TEST", "amount_vnd": 90000, "expires_at": "2026-12-05T17:37:57.835246+07:00", "account_name": "SYNTHETIC ONLY", "bank_account": "0000000000", "transfer_content": "TDOF64A55192FF368"}, "success": true, "order_id": "5418d79e-2936-452a-abd3-3a3e52a7086f", "amount_vnd": 90000, "coupon_code": null, "package_code": "TENDOO365", "validity_days": 365, "discount_amount_vnd": 0, "original_amount_vnd": 90000}, "replayed": false, "receipt_id": "b10df846-ae6a-49c3-8786-5cdbf3f2f6a0", "server_time": "2026-12-05T17:27:57.865758+07:00", "transaction_id": "5418d79e-2936-452a-abd3-3a3e52a7086f", "transaction_kind": "tendoo_order"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cb',true);
+select public.autotax_legal_quote_v1('tendoo','TENDOO365','0000000000',null,null,'capacity','CC1-SYNTH-1');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cb
+{"kind": "tendoo", "offer": {"currency": "VND", "amount_vnd": 90000, "coupon_code": null, "package_code": "TENDOO365", "validity_days": 365}, "scope": {"mst": "0000000000", "coupon_code": null, "package_code": "TENDOO365", "purchase_mode": "capacity", "replace_order_id": null}, "quote_id": "b8649710-6690-41cd-b4f6-8e470b698736", "expires_at": "2026-12-05T17:29:57.975421+07:00", "terms_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "policy_version": "CC1-SYNTH-1", "privacy_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cb',true);
+select public.autotax_legal_confirm_v1('b8649710-6690-41cd-b4f6-8e470b698736','CC1-SYNTH-1',true);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cb
+{"replayed": true, "receipt_id": "b10df846-ae6a-49c3-8786-5cdbf3f2f6a0", "transaction_id": "5418d79e-2936-452a-abd3-3a3e52a7086f", "pending_existing": true, "transaction_kind": "tendoo_order"}
+$ psql <<SQL
+select count(*) from public.autotax_tendoo_orders_v125 where user_id='00000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+1
+### RESULT r5-legal-cross-client-production X8 PASS :: Tendoo v127 (no pending limit) from two sessions: one Tendoo order; second gets pending_existing :: {'result': {'mst': '0000000000', 'payment': {'bank_code': 'TEST', 'amount_vnd': 90000, 'expires_at': '2026-12-05T17:37:57.835246+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'TDOF64A55192FF368'}, 'success': True, 'order_id': '5418d79e-2936-452a-abd3-3a3e52a7086f', 'amount_vnd': 90000, 'coupon_code': None, 'package_code': 'TENDOO365', 'validity_days': 
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_create_package_order_v200('MST30',null,null,'capacity')->>'success';
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+true
+### RESULT r5-legal-cross-client-production X9 PASS :: old client: legacy v200 still works unchanged (legacy enforcement is a later separate step) :: 00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+true
+$ psql -f 08-legal-consent-backend-disable.sql -> exit 0
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_checkout_pending_v1();
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  permission denied for function autotax_legal_checkout_pending_v1
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+6
+### RESULT r5-legal-cross-client-production X10 PASS :: disable revokes the pending lookup together with quote/confirm; receipts kept :: 00000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  permission denied for function autotax_legal_checkout_pending_v1
+$ psql -f setup.sql -> exit 0
+$ psql -f production-body-fixture.sql -> exit 0
+$ psql <<SQL
+alter table auth.sessions add column not_after timestamptz;
+SQL -> exit 0
+$ psql -f production-rpc-snapshot.sql -> exit 0
+$ psql <<SQL
+grant usage on schema auth, public to anon, authenticated, service_role;grant execute on all functions in schema auth to anon, authenticated, service_role;
+SQL -> exit 0
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_create_cloud_order_v1(p_package_code text,p_mst text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $order$
+DECLARE
+ subject uuid:=auth.uid();
+ channel autotax_private.sepay_channel_v200%rowtype;
+ plan public.addon_package_catalog%rowtype;
+ checkout public.addon_orders%rowtype;
+ reference text;
+ bank_hash text;
+BEGIN
+ IF subject IS NULL OR p_mst IS NULL OR p_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'
+  OR p_package_code IS NULL OR p_package_code NOT IN('CLOUDXML30','CLOUDXML365') THEN
+  RAISE EXCEPTION 'invalid_cloud_checkout_scope';
+ END IF;
+ PERFORM 1 FROM autotax_cloud_private.checkout_config WHERE id=1 AND enabled FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'cloud_sale_disabled'; END IF;
+ IF public.autotax_cloud_personal_allowed_v1(p_mst) IS DISTINCT FROM true THEN
+  RAISE EXCEPTION 'cloud_mst_not_authorized';
+ END IF;
+
+ SELECT * INTO plan FROM public.addon_package_catalog
+ WHERE code=p_package_code AND family='storage' AND active=false AND archived_at IS NULL
+  AND quantity=1 AND price_vnd BETWEEN 1000 AND 100000000
+  AND validity_days=CASE p_package_code WHEN 'CLOUDXML30' THEN 30 ELSE 365 END FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'cloud_plan_unavailable'; END IF;
+ SELECT * INTO channel FROM autotax_private.sepay_channel_v200
+ WHERE id=1 AND enabled AND account_number ~ '^[0-9]{6,25}$'
+  AND bank_code ~ '^[A-Z0-9]{2,16}$' FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'sepay_not_configured'; END IF;
+ bank_hash:=pg_catalog.encode(extensions.digest(channel.account_number,'sha256'),'hex');
+
+ -- One open QR per account and MST. Retrying the same checkout reuses it.
+ PERFORM pg_catalog.pg_advisory_xact_lock(
+  pg_catalog.hashtextextended('AUTOTAX_CLOUD_CHECKOUT:'||subject::text||':'||p_mst,0));
+ SELECT o.* INTO checkout FROM public.addon_orders o
+ JOIN autotax_cloud_private.checkout_scope s ON s.order_id=o.id
+ WHERE o.user_id=subject AND s.mst=p_mst AND o.status='pending' AND o.qr_expires_at>now()
+ ORDER BY o.created_at DESC LIMIT 1 FOR UPDATE OF o;
+ IF FOUND THEN
+  IF checkout.package_code IS DISTINCT FROM plan.code OR checkout.sepay_bank_sha256 IS DISTINCT FROM bank_hash THEN
+   RAISE EXCEPTION 'cloud_checkout_already_pending';
+  END IF;
+ ELSE
+  LOOP
+   reference:='ADDON'||pg_catalog.upper(pg_catalog.encode(extensions.gen_random_bytes(5),'hex'));
+   INSERT INTO public.addon_orders(user_id,package_code,amount_vnd,currency,status,payment_reference,
+    payment_provider,package_quantity_snapshot,package_validity_days_snapshot,qr_expires_at,sepay_bank_sha256)
+   VALUES(subject,plan.code,plan.price_vnd,'VND','pending',reference,'sepay',1,plan.validity_days,
+    now()+interval '10 minutes',bank_hash)
+   ON CONFLICT (payment_reference) DO NOTHING RETURNING * INTO checkout;
+   EXIT WHEN FOUND;
+  END LOOP;
+  INSERT INTO autotax_cloud_private.checkout_scope(order_id,mst) VALUES(checkout.id,p_mst);
+ END IF;
+ RETURN pg_catalog.jsonb_build_object('success',true,'order_id',checkout.id,'mst',p_mst,
+  'package_code',checkout.package_code,'validity_days',checkout.package_validity_days_snapshot,
+  'payment',pg_catalog.jsonb_build_object('bank_code',channel.bank_code,'bank_account',channel.account_number,
+   'account_name',channel.account_name,'amount_vnd',checkout.amount_vnd,
+   'transfer_content',checkout.payment_reference,'expires_at',checkout.qr_expires_at));
+END
+$order$;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('public.autotax_create_cloud_order_v1(text,text)'::regprocedure));
+SQL -> exit 0
+b689fcc4143f5914914340602b61e7e6
+$ psql <<SQL
+drop function public.autotax_tendoo_checkout_v127(text,text,uuid);drop table if exists public.autotax_tendoo_coupon_redemptions_v127 cascade;drop table if exists public.autotax_tendoo_plans_v125 cascade; select 1;
+SQL -> exit 0
+1
+### RESULT r5-legal-staging-variant G0 PASS :: staging cloud body from hddv 0c73ee86 reproduces the live staging fingerprint b689fcc4 :: b689fcc4143f5914914340602b61e7e6
+$ psql -f 08-legal-consent-backend.sql -> exit 3
+psql:bundle-r5/cc1/08-legal-consent-backend.sql:56: ERROR:  CC1 08 preimage: public.autotax_tendoo_coupon_redemptions_v127 missing
+CONTEXT:  PL/pgSQL function inline_code_block line 12 at RAISE
+### RESULT r5-legal-staging-variant G1 FAIL :: production 08 refuses the staging-shaped target (gate kept, not bypassed) :: t-backend.sql:56: ERROR:  CC1 08 preimage: public.autotax_tendoo_coupon_redemptions_v127 missing
+CONTEXT:  PL/pgSQL function inline_code_block line 12 at RAISE
+$ psql <<SQL
+select string_agg(p.oid::regprocedure||' '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default'),';' order by 1)
+ from pg_proc p where p.proname in ('autotax_create_package_order_v200','autotax_create_cloud_order_v1','autotax_tendoo_checkout_v127','autotax_tendoo_checkout_v126');
+SQL -> exit 0
+autotax_create_package_order_v200(text,text,uuid,text) 3c66f78544396cf323cafeb93d0cd9ef default;autotax_tendoo_checkout_v126(text) 13281401312c9d972ad2fc7185c9a966 default;autotax_create_cloud_order_v1(text,text) b689fcc4143f5914914340602b61e7e6 default
+$ psql -f 08-legal-consent-backend-staging.sql -> exit 0
+$ psql <<SQL
+select string_agg(p.oid::regprocedure||' '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default'),';' order by 1)
+ from pg_proc p where p.proname in ('autotax_create_package_order_v200','autotax_create_cloud_order_v1','autotax_tendoo_checkout_v127','autotax_tendoo_checkout_v126');
+SQL -> exit 0
+autotax_create_package_order_v200(text,text,uuid,text) 3c66f78544396cf323cafeb93d0cd9ef default;autotax_tendoo_checkout_v126(text) 13281401312c9d972ad2fc7185c9a966 default;autotax_create_cloud_order_v1(text,text) b689fcc4143f5914914340602b61e7e6 default
+### RESULT r5-legal-staging-variant G2 PASS :: staging 08 applies on the staging shape; legacy bodies/ACL unchanged :: 
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-0000000000c1','{}'),('00000000-0000-4000-8000-0000000000c2','{}');
+insert into auth.sessions(id,user_id,not_after) values('10000000-0000-4000-8000-0000000000c1','00000000-0000-4000-8000-0000000000c1',null),('10000000-0000-4000-8000-0000000000cf','00000000-0000-4000-8000-0000000000c1',now()-interval '1 minute'),('10000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000c2',null);
+insert into public.addon_package_catalog values('MST30','mst',15000,1,30,true,null);
+insert into public.autotax_tendoo_plans_v125 values('TENDOO365',90000,365,'tendoo_import_stock',true);
+insert into public.addon_usage_modes values('00000000-0000-4000-8000-0000000000c1','mst');
+insert into public.addon_mst_assignments values('00000000-0000-4000-8000-0000000000c1','0000000000');
+select 1;
+SQL -> exit 3
+ERROR:  relation "public.autotax_tendoo_plans_v125" does not exist
+LINE 1: insert into public.autotax_tendoo_plans_v125 values('TENDOO3...
+                    ^
+### RESULT r5-legal-staging-variant GX FAIL :: scenario completed without harness error :: evidence query failed: ERROR:  relation "public.autotax_tendoo_plans_v125" does not exist
+LINE 1: insert into public.autotax_tendoo_plans_v125 values('TENDOO3...
+                    ^
+$ psql -f setup.sql -> exit 0
+$ psql -f production-body-fixture.sql -> exit 0
+$ psql <<SQL
+alter table auth.sessions add column not_after timestamptz;
+SQL -> exit 0
+$ psql -f production-rpc-snapshot.sql -> exit 0
+$ psql <<SQL
+grant usage on schema auth, public to anon, authenticated, service_role;grant execute on all functions in schema auth to anon, authenticated, service_role;
+SQL -> exit 0
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_create_cloud_order_v1(p_package_code text,p_mst text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $order$
+DECLARE
+ subject uuid:=auth.uid();
+ channel autotax_private.sepay_channel_v200%rowtype;
+ plan public.addon_package_catalog%rowtype;
+ checkout public.addon_orders%rowtype;
+ reference text;
+ bank_hash text;
+BEGIN
+ IF subject IS NULL OR p_mst IS NULL OR p_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'
+  OR p_package_code IS NULL OR p_package_code NOT IN('CLOUDXML30','CLOUDXML365') THEN
+  RAISE EXCEPTION 'invalid_cloud_checkout_scope';
+ END IF;
+ PERFORM 1 FROM autotax_cloud_private.checkout_config WHERE id=1 AND enabled FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'cloud_sale_disabled'; END IF;
+ IF public.autotax_cloud_personal_allowed_v1(p_mst) IS DISTINCT FROM true THEN
+  RAISE EXCEPTION 'cloud_mst_not_authorized';
+ END IF;
+
+ SELECT * INTO plan FROM public.addon_package_catalog
+ WHERE code=p_package_code AND family='storage' AND active=false AND archived_at IS NULL
+  AND quantity=1 AND price_vnd BETWEEN 1000 AND 100000000
+  AND validity_days=CASE p_package_code WHEN 'CLOUDXML30' THEN 30 ELSE 365 END FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'cloud_plan_unavailable'; END IF;
+ SELECT * INTO channel FROM autotax_private.sepay_channel_v200
+ WHERE id=1 AND enabled AND account_number ~ '^[0-9]{6,25}$'
+  AND bank_code ~ '^[A-Z0-9]{2,16}$' FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'sepay_not_configured'; END IF;
+ bank_hash:=pg_catalog.encode(extensions.digest(channel.account_number,'sha256'),'hex');
+
+ -- One open QR per account and MST. Retrying the same checkout reuses it.
+ PERFORM pg_catalog.pg_advisory_xact_lock(
+  pg_catalog.hashtextextended('AUTOTAX_CLOUD_CHECKOUT:'||subject::text||':'||p_mst,0));
+ SELECT o.* INTO checkout FROM public.addon_orders o
+ JOIN autotax_cloud_private.checkout_scope s ON s.order_id=o.id
+ WHERE o.user_id=subject AND s.mst=p_mst AND o.status='pending' AND o.qr_expires_at>now()
+ ORDER BY o.created_at DESC LIMIT 1 FOR UPDATE OF o;
+ IF FOUND THEN
+  IF checkout.package_code IS DISTINCT FROM plan.code OR checkout.sepay_bank_sha256 IS DISTINCT FROM bank_hash THEN
+   RAISE EXCEPTION 'cloud_checkout_already_pending';
+  END IF;
+ ELSE
+  LOOP
+   reference:='ADDON'||pg_catalog.upper(pg_catalog.encode(extensions.gen_random_bytes(5),'hex'));
+   INSERT INTO public.addon_orders(user_id,package_code,amount_vnd,currency,status,payment_reference,
+    payment_provider,package_quantity_snapshot,package_validity_days_snapshot,qr_expires_at,sepay_bank_sha256)
+   VALUES(subject,plan.code,plan.price_vnd,'VND','pending',reference,'sepay',1,plan.validity_days,
+    now()+interval '10 minutes',bank_hash)
+   ON CONFLICT (payment_reference) DO NOTHING RETURNING * INTO checkout;
+   EXIT WHEN FOUND;
+  END LOOP;
+  INSERT INTO autotax_cloud_private.checkout_scope(order_id,mst) VALUES(checkout.id,p_mst);
+ END IF;
+ RETURN pg_catalog.jsonb_build_object('success',true,'order_id',checkout.id,'mst',p_mst,
+  'package_code',checkout.package_code,'validity_days',checkout.package_validity_days_snapshot,
+  'payment',pg_catalog.jsonb_build_object('bank_code',channel.bank_code,'bank_account',channel.account_number,
+   'account_name',channel.account_name,'amount_vnd',checkout.amount_vnd,
+   'transfer_content',checkout.payment_reference,'expires_at',checkout.qr_expires_at));
+END
+$order$;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('public.autotax_create_cloud_order_v1(text,text)'::regprocedure));
+SQL -> exit 0
+b689fcc4143f5914914340602b61e7e6
+$ psql <<SQL
+drop function public.autotax_tendoo_checkout_v127(text,text,uuid);drop table if exists public.autotax_tendoo_coupon_redemptions_v127 cascade;drop table if exists public.autotax_tendoo_plans_v125 cascade; select 1;
+SQL -> exit 0
+1
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_toast%'
+ union all select 'rel '||c.oid::regclass||' '||c.relkind::text||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_toast%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname not like 'pg_%' and nspname<>'information_schema'
+ union all select 'trg '||tgrelid::regclass||'.'||tgname from pg_trigger where not tgisinternal
+) s;
+SQL -> exit 0
+038ac34d2693f3d645c6670c67312630
+$ psql -f 08-legal-consent-backend-staging.sql -> exit 0
+$ psql -f 08-legal-consent-backend-rollback-before-use.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_toast%'
+ union all select 'rel '||c.oid::regclass||' '||c.relkind::text||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_toast%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname not like 'pg_%' and nspname<>'information_schema'
+ union all select 'trg '||tgrelid::regclass||'.'||tgname from pg_trigger where not tgisinternal
+) s;
+SQL -> exit 0
+038ac34d2693f3d645c6670c67312630
+### RESULT r5-legal-staging-rollback G6 PASS :: staging variant before-use rollback restores the exact pre-forward digest :: 
+$ psql -f 08-legal-consent-backend-staging.sql -> exit 0
+### RESULT r5-legal-staging-rollback G7 PASS :: staging variant re-applies after rollback :: 
+$ psql -f setup.sql -> exit 0
+$ psql -f production-body-fixture.sql -> exit 0
+$ psql <<SQL
+alter table auth.sessions add column not_after timestamptz;
+SQL -> exit 0
+$ psql -f production-rpc-snapshot.sql -> exit 0
+$ psql <<SQL
+grant usage on schema auth, public to anon, authenticated, service_role;grant execute on all functions in schema auth to anon, authenticated, service_role;
+SQL -> exit 0
+$ psql -f 08-legal-consent-backend-staging.sql -> exit 3
+psql:bundle-r5/cc1/08-legal-consent-backend-staging.sql:57: ERROR:  CC1 08 preimage: public.autotax_tendoo_checkout_v127(text,text,uuid) present: this is the staging variant
+CONTEXT:  PL/pgSQL function inline_code_block line 22 at RAISE
+### RESULT r5-legal-staging-on-production G8 PASS :: staging 08 refuses a production-shaped target (v127 present / cloud 7e0d1c52) :: eimage: public.autotax_tendoo_checkout_v127(text,text,uuid) present: this is the staging variant
+CONTEXT:  PL/pgSQL function inline_code_block line 22 at RAISE
+TOTAL 16/18 PASS

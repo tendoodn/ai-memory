@@ -1,0 +1,134 @@
+{
+ "autotax_private.lock_mst_vault_writer_v1@production/02-v2-and-fence-atomic.sql": {
+  "calls_v115": false,
+  "locks": [
+   "'mst-vault:' || p_user::text, 0"
+  ],
+  "owner_lock_before_first_write": false,
+  "writes": {
+   "vault_private": 1
+  }
+ },
+ "public.addon_register_gdt_signin_v115@fixture": {
+  "calls_v115": false,
+  "locks": [
+   "u::text,0",
+   "'trial-mst:'||m,20"
+  ],
+  "owner_lock_before_first_write": true,
+  "writes": {
+   "assignments": 2
+  }
+ },
+ "public.addon_remove_mst_profile_v113@fixture": {
+  "calls_v115": false,
+  "locks": [
+   "u::text,0"
+  ],
+  "owner_lock_before_first_write": true,
+  "writes": {
+   "assignments": 1
+  }
+ },
+ "public.addon_remove_mst_profile_v33@fixture": {
+  "calls_v115": false,
+  "locks": [
+   "v_user::text,0"
+  ],
+  "owner_lock_before_first_write": true,
+  "writes": {
+   "assignments": 1
+  }
+ },
+ "public.addon_set_allowed_msts_v115@fixture": {
+  "calls_v115": false,
+  "locks": [
+   "u::text,0",
+   "'trial-mst:'||rec.v,20"
+  ],
+  "owner_lock_before_first_write": true,
+  "writes": {
+   "assignments": 1
+  }
+ },
+ "public.addon_unlink_mst@fixture": {
+  "calls_v115": false,
+  "locks": [
+   "target::text,0"
+  ],
+  "owner_lock_before_first_write": true,
+  "writes": {
+   "assignments": 1
+  }
+ },
+ "public.autotax_admin_grant_selected_msts_v127@live-v127": {
+  "calls_v115": false,
+  "locks": [
+   "p_user_id::text,0"
+  ],
+  "owner_lock_before_first_write": true,
+  "writes": {
+   "assignments": 1
+  }
+ },
+ "public.autotax_mst_consent_decide_v128@cc1/07-v128-owner-lock.sql": {
+  "calls_v115": true,
+  "locks": [
+   "'consent-mst:'||u::text||':'||m,0",
+   "u::text,0"
+  ],
+  "owner_lock_before_first_write": true,
+  "writes": {
+   "assignments": 1
+  }
+ },
+ "public.autotax_mst_consent_decide_v128@fixture": {
+  "calls_v115": true,
+  "locks": [
+   "'consent-mst:'||u::text||':'||m,0"
+  ],
+  "owner_lock_before_first_write": false,
+  "writes": {
+   "assignments": 1
+  }
+ },
+ "public.autotax_mst_permission_set_v129@fixture": {
+  "calls_v115": true,
+  "locks": [
+   "'consent-mst:'||u::text||':'||m,0",
+   "u::text,0"
+  ],
+  "owner_lock_before_first_write": true,
+  "writes": {
+   "assignments": 1
+  }
+ },
+ "public.autotax_vault_broker_v1@production/03-broker-acl-review.sql": {
+  "calls_v115": false,
+  "locks": [
+   "'mst-vault:' || p_owner::text, 0"
+  ],
+  "owner_lock_before_first_write": false,
+  "writes": {
+   "vault_private": 5
+  }
+ },
+ "public.autotax_vault_ceremony_v1@cc1/05-vault-ceremony-store.sql": {
+  "calls_v115": false,
+  "locks": [
+   "'mst-vault:' || v_owner::text, 0"
+  ],
+  "owner_lock_before_first_write": false,
+  "writes": {
+   "vault_private": 6
+  }
+ },
+ "public.autotax_vault_replace_v2@production/02-v2-and-fence-atomic.sql": {
+  "calls_v115": false,
+  "locks": [],
+  "owner_lock_before_first_write": false,
+  "writes": {
+   "vault_private": 2
+  }
+ }
+}

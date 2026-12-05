@@ -1,0 +1,559 @@
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql -f cc1/07-v128-owner-lock.sql -> exit 0
+$ psql <<SQL
+create table if not exists public.addon_admins(user_id uuid primary key references auth.users(id) on delete cascade);
+SQL -> exit 0
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_is_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1 from public.addon_admins
+    where user_id = (select auth.uid())
+  );
+$function$;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_is_admin()')));
+SQL -> exit 0
+d1d72be99afc04d9ffcee123e14c87e9
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_admin_grant_package_v32(p_user_id uuid, p_package_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := auth.uid();
+  v_package public.addon_package_catalog%rowtype;
+  v_granted public.addon_package_lots%rowtype;
+  v_expires timestamptz;
+begin
+  if v_actor is null or not public.addon_is_admin() then
+    raise exception 'admin_required';
+  end if;
+
+  if p_user_id is null or not exists(
+    select 1 from auth.users where id=p_user_id
+  ) then
+    raise exception 'customer_not_found';
+  end if;
+
+  if p_package_code is null or p_package_code !~ '^[A-Z0-9_]{2,24}$' then
+    raise exception 'invalid_package_code';
+  end if;
+
+  select * into v_package
+  from public.addon_package_catalog
+  where code=p_package_code and active=true
+  for share;
+  if not found then raise exception 'package_unavailable'; end if;
+
+  if v_package.family='mst' then
+    if v_package.validity_days is null or v_package.validity_days not between 1 and 3650 then
+      raise exception 'mst_validity_not_configured';
+    end if;
+    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>v_package.validity_days);
+  elsif v_package.family='storage' then
+    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>coalesce(v_package.validity_days,365));
+  elsif v_package.family<>'invoice' then
+    raise exception 'unsupported_package_family';
+  end if;
+
+  -- Admin direct grants have no charge or payment transaction.
+  insert into public.addon_package_lots(
+    user_id,package_code,family,quantity,remaining,
+    price_snapshot,starts_at,expires_at,grant_kind
+  ) values (
+    p_user_id,v_package.code,v_package.family,
+    v_package.quantity,v_package.quantity,0,
+    pg_catalog.now(),v_expir
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_admin_grant_package_v32(uuid,text)')));
+SQL -> exit 0
+ca4a72c90cd429336f28ed200a556195
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_admin_grant_selected_msts_v127(p_user_id uuid, p_package_code text, p_msts text[] DEFAULT ARRAY[]::text[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_actor uuid := auth.uid();
+ v_pkg public.addon_package_catalog%rowtype;
+ v_selected text[];
+ v_count int;
+ v_capacity int;
+ v_allowed int;
+ v_until timestamptz;
+ v_begin timestamptz;
+ v_eid uuid;
+ v_result jsonb;
+BEGIN
+ IF v_actor IS NULL OR NOT public.addon_is_admin() THEN
+  RAISE EXCEPTION 'admin_required'; END IF;
+ IF p_user_id IS NULL OR NOT EXISTS (SELECT 1 FROM auth.users WHERE id=p_user_id)
+ THEN RAISE EXCEPTION 'customer_not_found'; END IF;
+ IF p_package_code IS NULL OR p_package_code !~ '^[A-Z0-9_]{2,24}$'
+ THEN RAISE EXCEPTION 'invalid_package'; END IF;
+ SELECT coalesce(array_agg(DISTINCT s ORDER BY s),ARRAY[]::text[]) INTO v_selected
+ FROM unnest(coalesce(p_msts,ARRAY[]::text[])) s;
+ v_count := cardinality(v_selected);
+ IF v_count>50 OR EXISTS(
+  SELECT 1 FROM unnest(v_selected) s WHERE s !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'
+ ) THEN RAISE EXCEPTION 'invalid_mst_selection'; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text,0));
+ IF EXISTS(
+  SELECT 1 FROM unnest(v_selected) s WHERE NOT EXISTS(
+   SELECT 1 FROM public.addon_mst_assignments m WHERE m.user_id=p_user_id AND m.mst=s)
+ ) THEN RAISE EXCEPTION 'mst_not_linked_to_user'; END IF;
+ IF p_package_code='TENDOO365' THEN
+  IF v_count<>1 THEN RAISE EXCEPTION 'one_mst_required'; END IF;
+  PERFORM 1 FROM public.autotax_tendoo_plans_v125
+   WHERE code='TENDOO365' AND active IS TRUE AND validity_days=365 FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'package_unavailable'; END IF;
+  SELECT max(ends_at) INTO v_until FROM public.
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.autotax_admin_grant_selected_msts_v127(uuid,text,text[])')));
+SQL -> exit 0
+577f1f4bce5beb7d3ef375189f987b04
+$ psql <<SQL
+-- ADAPTED synthetic stubs (shapes taken from the referencing function bodies; not in the catalog fixture)
+create table if not exists public.addon_admins(user_id uuid primary key references auth.users(id) on delete cascade);
+alter table public.addon_package_catalog add column if not exists family text, add column if not exists quantity int,
+ add column if not exists validity_days int, add column if not exists active boolean default true;
+create table if not exists public.autotax_tendoo_plans_v125(code text primary key, active boolean, validity_days int);
+create table if not exists public.autotax_tendoo_entitlements_v125(id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade, mst text not null, package_code text not null,
+ starts_at timestamptz not null, ends_at timestamptz not null, status text not null, issued_by text, paid_order_id uuid);
+insert into public.addon_package_catalog(code,family,quantity,validity_days,active) values
+ ('MST1','mst',1,365,true),('MST3','mst',3,365,true),('T100','invoice',100,null,true),('OLDMST','mst',1,365,false),
+ ('STOR','storage',1,null,true) on conflict (code) do update set family=excluded.family,quantity=excluded.quantity,
+ validity_days=excluded.validity_days,active=excluded.active;
+insert into public.autotax_tendoo_plans_v125 values ('TENDOO365',true,365);
+insert into auth.users(id,email) values ('ad000000-0000-4000-8000-0000000000ad','adm@example.invalid'),('c0000000-0000-4000-8000-0000000000c1','cust@example.invalid'),
+ ('c0000000-0000-4000-8000-0000000000c2','oth@example.invalid'),('c0000000-0000-4000-8000-0000000000c3','non@example.invalid');
+insert into public.addon_admins values ('ad000000-0000-4000-8000-0000000000ad');
+-- Supabase default privileges (ADAPTED: live ACL 
+SQL -> exit 0
+NOTICE:  relation "addon_admins" already exists, skipping
+### RESULT production-r5-admin-v127 A0-is_admin PASS :: is_admin loaded from captured/source bytes reproduces the live fingerprint d1d72be9 :: got d1d72be99afc04d9ffcee123e14c87e9
+### RESULT production-r5-admin-v127 A0-v32 PASS :: v32 loaded from captured/source bytes reproduces the live fingerprint ca4a72c9 :: got ca4a72c90cd429336f28ed200a556195
+### RESULT production-r5-admin-v127 A0-v127 PASS :: v127 loaded from captured/source bytes reproduces the live fingerprint 577f1f4b :: got 577f1f4bce5beb7d3ef375189f987b04
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c3"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 3
+ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A1 PASS :: non-admin authenticated caller is refused admin_required; nothing written :: ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE
+$ psql <<SQL
+set role anon; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 3
+ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE
+### RESULT production-r5-admin-v127 A2 PASS :: anon (no JWT sub) is refused admin_required even with default EXECUTE :: ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE
+$ psql <<SQL
+set role service_role; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 3
+ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE
+### RESULT production-r5-admin-v127 A2b PASS :: service_role without an admin JWT is refused admin_required (no service bypass) :: ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c3"}'; set role authenticated; select public.addon_admin_grant_package_v32('c0000000-0000-4000-8000-0000000000c1','MST1');
+SQL -> exit 3
+ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.addon_admin_grant_package_v32(uuid,text) line 9 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A2c PASS :: direct v32 call by non-admin is refused admin_required (no gate bypass via inner function) :: ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.addon_admin_grant_package_v32(uuid,text) line 9 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000009']::text[]);
+SQL -> exit 3
+ERROR:  mst_not_linked_to_user
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 30 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A3 PASS :: MST not linked to the customer (0100000009) -> mst_not_linked_to_user; no lot, no flag, no audit :: ERROR:  mst_not_linked_to_user
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 30 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0399999999']::text[]);
+SQL -> exit 3
+ERROR:  mst_not_linked_to_user
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 30 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A3b PASS :: MST not linked to the customer (0399999999) -> mst_not_linked_to_user; no lot, no flag, no audit :: ERROR:  mst_not_linked_to_user
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 30 at RAISE
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c1' and mst in ('0100000001','0100000002');
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000003']::text[]);
+SQL -> exit 3
+ERROR:  mst_capacity_reached
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 67 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : ["0100000001", "0100000002"], "ent" : 0, "writes" : ["public.addon_mst_assignments:UPDATE"]}
+### RESULT production-r5-admin-v127 A4 PASS :: capacity overflow -> mst_capacity_reached and the v32 gift lot + audit are rolled back atomically :: {'lots': [], 'audit': [], 'allowed': ['0100000001', '0100000002'], 'ent': 0, 'writes': ['public.addon_mst_assignments:UPDATE']}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "family": "mst", "lot_id": "d9d656db-b07d-4a8e-9f2d-5f1eb2e1eec0", "success": true, "quantity": 1, "expires_at": "2027-12-05T17:37:59.353757+07:00", "package_code": "MST1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1}], "audit" : ["admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "ent" : 0, "writes" : ["public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT"]}
+### RESULT production-r5-admin-v127 A5 PASS :: MST grant: gift lot + mst_allowed(M1) + v32/v127 audit; write-set exactly {lots INSERT, audit INSERT, assignments UPDATE} :: {'lots': [{'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1}], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'ent': 0, 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']}
+### RESULT production-r5-admin-v127 A5b PASS :: no Vault table (addon_mst_password_v118, autotax_private.*) written by v127/v32 (row probe) :: ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "family": "mst", "lot_id": "c1aa5445-3c85-442f-beef-cbfad6c6601b", "success": true, "quantity": 1, "expires_at": "2027-12-05T17:37:59.517291+07:00", "package_code": "MST1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1}, {"code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1}], "audit" : ["admin_package_granted_v32", "admin_package_mst_selected_v127", "admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "ent" : 0, "writes" : ["public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT"]}
+### RESULT production-r5-admin-v127 A5c PASS :: re-grant of an already-allowed MST adds a lot but does not re-UPDATE the flag (IS DISTINCT FROM guard) :: {'lots': [{'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1}, {'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1}], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127', 'admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'ent': 0, 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.add
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001','0100000002']::text[]);
+SQL -> exit 3
+ERROR:  mst_selection_exceeds_package
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 56 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A6a PASS :: MST1 ['0100000001', '0100000002'] -> mst_selection_exceeds_package; nothing written :: ERROR:  mst_selection_exceeds_package
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 56 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array[]::text[]);
+SQL -> exit 3
+ERROR:  mst_selection_exceeds_package
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 56 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A6b PASS :: MST1 [] -> mst_selection_exceeds_package; nothing written :: ERROR:  mst_selection_exceeds_package
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 56 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','T100',array['0100000001']::text[]);
+SQL -> exit 3
+ERROR:  mst_selection_only_for_mst_packages
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 58 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A6c PASS :: T100 ['0100000001'] -> mst_selection_only_for_mst_packages; nothing written :: ERROR:  mst_selection_only_for_mst_packages
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 58 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','OLDMST',array['0100000001']::text[]);
+SQL -> exit 3
+ERROR:  package_unavailable
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 54 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A6d PASS :: OLDMST ['0100000001'] -> package_unavailable; nothing written :: ERROR:  package_unavailable
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 54 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['12345']::text[]);
+SQL -> exit 3
+ERROR:  invalid_mst_selection
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 25 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A6e PASS :: MST1 ['12345'] -> invalid_mst_selection; nothing written :: ERROR:  invalid_mst_selection
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 25 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','mst1',array['0100000001']::text[]);
+SQL -> exit 3
+ERROR:  invalid_package
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 19 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A6f PASS :: mst1 ['0100000001'] -> invalid_package; nothing written :: ERROR:  invalid_package
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 19 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','NOPE',array[]::text[]);
+SQL -> exit 3
+ERROR:  package_unavailable
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 54 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : [], "allowed" : [], "ent" : 0, "writes" : []}
+### RESULT production-r5-admin-v127 A6g PASS :: NOPE [] -> package_unavailable; nothing written :: ERROR:  package_unavailable
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 54 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000ff','MST1',array['0100000001']::text[]);
+SQL -> exit 3
+ERROR:  customer_not_found
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 17 at RAISE
+### RESULT production-r5-admin-v127 A6h PASS :: unknown customer -> customer_not_found :: ERROR:  customer_not_found
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 17 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001','0100000001','0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "family": "mst", "lot_id": "d1bc8e54-63ea-4416-95d7-a81ac6a7b09e", "success": true, "quantity": 1, "expires_at": "2027-12-05T17:38:01.013171+07:00", "package_code": "MST1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1}], "audit" : ["admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "ent" : 0, "writes" : ["public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT"]}
+### RESULT production-r5-admin-v127 A6i PASS :: duplicate MST entries are de-duplicated (counted once) :: {'lots': [{'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1}], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'ent': 0, 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','T100',array[]::text[]);
+SQL -> exit 0
+{"msts": [], "family": "invoice", "lot_id": "d179a290-0128-452b-83fe-8f82c7bf7664", "success": true, "quantity": 100, "expires_at": null, "package_code": "T100"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"code" : "T100", "family" : "invoice", "kind" : "gift", "q" : 100}], "audit" : ["admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : [], "ent" : 0, "writes" : ["public.addon_audit_logs:INSERT", "public.addon_package_lots:INSERT"]}
+### RESULT production-r5-admin-v127 A6j PASS :: invoice package: lot only, no MST flag change, write-set {lots, audit} :: {'lots': [{'code': 'T100', 'family': 'invoice', 'kind': 'gift', 'q': 100}], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': [], 'ent': 0, 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_package_lots:INSERT']}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','TENDOO365',array[]::text[]);
+SQL -> exit 3
+ERROR:  one_mst_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 32 at RAISE
+### RESULT production-r5-admin-v127 A7a PASS :: TENDOO365 with 0 MST -> one_mst_required :: ERROR:  one_mst_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 32 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','TENDOO365',array['0100000001','0100000002']::text[]);
+SQL -> exit 3
+ERROR:  one_mst_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 32 at RAISE
+### RESULT production-r5-admin-v127 A7b PASS :: TENDOO365 with 2 MST -> one_mst_required :: ERROR:  one_mst_required
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 32 at RAISE
+$ psql <<SQL
+update public.autotax_tendoo_plans_v125 set active=false;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','TENDOO365',array['0100000001']::text[]);
+SQL -> exit 3
+ERROR:  package_unavailable
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 35 at RAISE
+### RESULT production-r5-admin-v127 A7c PASS :: inactive TENDOO365 plan -> package_unavailable :: ERROR:  package_unavailable
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 35 at RAISE
+$ psql <<SQL
+update public.autotax_tendoo_plans_v125 set active=true; delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','TENDOO365',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "success": true, "expires_at": "2027-12-05T17:38:02.061947+07:00", "package_code": "TENDOO365", "entitlement_id": "1cfd5ae6-cae7-4888-923c-36f3b2530be2"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('code',package_code,'family',family,'kind',grant_kind,'q',quantity) order by created_at),'[]') from public.addon_package_lots),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'ent',(select count(*) from public.autotax_tendoo_entitlements_v125),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "audit" : ["admin_tendoo365_granted_v127"], "allowed" : [], "ent" : 1, "writes" : ["public.addon_audit_logs:INSERT", "public.autotax_tendoo_entitlements_v125:INSERT"]}
+### RESULT production-r5-admin-v127 A7d PASS :: TENDOO365 grant writes only an entitlement + audit; no lot, no mst_allowed, no Vault :: {'lots': [], 'audit': ['admin_tendoo365_granted_v127'], 'allowed': [], 'ent': 1, 'writes': ['public.addon_audit_logs:INSERT', 'public.autotax_tendoo_entitlements_v125:INSERT']}
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','TENDOO365',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "success": true, "expires_at": "2028-12-04T17:38:02.061947+07:00", "package_code": "TENDOO365", "entitlement_id": "64ec78c2-ac30-4817-ba4a-4688d222c9c8"}
+$ psql <<SQL
+select bool_and(x) from (select starts_at = lag(ends_at) over (order by starts_at) x from public.autotax_tendoo_entitlements_v125) s where x is not null;
+SQL -> exit 0
+t
+### RESULT production-r5-admin-v127 A7e PASS :: second TENDOO365 grant stacks from the previous end (no overlap) :: t
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST1','mst',1,1,0,now(),now()+interval '365 days','gift'); delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c1' and mst='0100000001';
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_mst_permission_set_v129('0100000001',false);
+SQL -> exit 0
+{"mst": "0100000001", "allowed": false, "success": true}
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "family": "mst", "lot_id": "e3055a31-c704-4a1e-a9cb-8e0329216df8", "success": true, "quantity": 1, "expires_at": "2027-12-05T17:38:02.700114+07:00", "package_code": "MST1"}
+$ psql <<SQL
+select coalesce((select choice::text from public.autotax_mst_consent_v128 where user_id='c0000000-0000-4000-8000-0000000000c1' and mst='0100000001'),'none');
+SQL -> exit 0
+false
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_mst_consent_status_v128('0100000001');
+SQL -> exit 0
+{"mst": "0100000001", "asked": true, "choice": false, "allowed": true, "should_ask": false}
+### RESULT production-r5-admin-v127 A8 PASS :: OBSERVATION: owner revoked M1 via v129 (choice=false); admin v127 re-sets mst_allowed=true without touching the consent row; v128 status then reports allowed=true :: {'consent_row': 'false', 'status': {'mst': '0100000001', 'asked': True, 'choice': False, 'allowed': True, 'should_ask': False}, 'v127': '8e0329216df8", "success": true, "quantity": 1, "expires_at": "2027-12-05T17:38:02.700114+07:00", "package_code": "MST1"}'}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST1','mst',3,3,0,now(),now()+interval '365 days','gift'); delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c1' and mst='0100000001';
+SQL -> exit 0
+$ psql <<SQL
+select count(*) from pg_locks where locktype='advisory' and not granted;
+SQL -> exit 0
+1
+$ psql <<SQL
+select mst_allowed from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst='0100000001';
+SQL -> exit 0
+t
+### RESULT production-r5-admin-v127-locks L1 PASS :: owner v129 holds consent+owner locks; admin v127 waits on the owner lock, then commits (no deadlock); last writer wins (allowed=t) :: {'waiting': 1, 'admin_dt': 1.5, 'final': 't', 'o1': '{"mst": "0100000001", "allowed": false, "success": true}', 'o2': '5f90aabe9afc", "success": true, "quantity": 1, "expires_at": "2027-12-05T17:38:03.875379+07:00", "package_code": "MST1"}'}
+$ psql <<SQL
+select count(*) from pg_locks where locktype='advisory' and not granted;
+SQL -> exit 0
+1
+### RESULT production-r5-admin-v127-locks L2 PASS :: admin v127 holds the owner lock; owner v128 (cc1/07) takes consent then waits on owner; both commit, no deadlock :: {'waiting': 1, 'owner_dt': 1.49, 'o1': '{"mst": "0100000003", "asked": true, "choice": false, "allowed": false}', 'o2': 'ab7f467b2f23", "success": true, "quantity": 1, "expires_at": "2027-12-05T17:38:05.449546+07:00", "package_code": "MST1"}'}
+$ psql <<SQL
+select mst_allowed from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst='0100000001';
+SQL -> exit 0
+f
+### RESULT production-r5-admin-v127-locks L3 PASS :: admin first / owner revoke second on the same MST: serialized, owner revoke wins (allowed=f) :: {'final': 'f', 'owner_dt': 1.5}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST1','mst',1,1,0,now(),now()+interval '365 days','gift'); delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+select (select count(*) from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed)
+ <= (select coalesce(sum(quantity),0) from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1' and family='mst' and expires_at>now());
+SQL -> exit 0
+t
+### RESULT production-r5-admin-v127-locks L4 PASS :: stress 36 interleaved v127/v128/v129 txns x4 workers: no deadlock, only business refusals, allowed <= capacity :: {'n': 36, 'refused': 0, 'bad': [], 'invariant': 't'}
+### RESULT static W1 PASS :: v127 is a writer of addon_mst_assignments only (no Vault rows / autotax_private), owner lock before first write :: {'writes': {'assignments': 1}, 'locks': ['p_user_id::text,0'], 'owner_lock_before_first_write': True, 'calls_v115': False}
+### RESULT static W2 PASS :: INFO: addon_mst_assignments writers without a direct owner lock before their first write (see matrix) :: ['public.autotax_mst_consent_decide_v128@fixture']
+TOTAL 35/35 PASS

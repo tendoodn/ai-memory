@@ -1,0 +1,49 @@
+diff --git a/a/qa/lifecycle-worker.mjs b/b/qa/lifecycle-worker.mjs
+index bb984b9..22bc116 100644
+--- a/a/qa/lifecycle-worker.mjs
++++ b/b/qa/lifecycle-worker.mjs
+@@ -42,7 +42,7 @@ const web='fixture.'+b64u(JSON.stringify({sub:user,session_id:session,aal:'aal2'
+ 
+ function pgArgs(){
+  const {CW1_PSQL,CW1_SOCKET,CW1_PORT,CW1_DB}=process.env;
+- assert.ok(CW1_SOCKET?.startsWith('/workspace/'));
++ assert.ok(CW1_SOCKET?.startsWith(process.env.CC1_LAB_ROOT)); // CC1 ADAPTED (Windows): socket under the disposable lab, not /workspace/
+  return ['-h',CW1_SOCKET,'-p',CW1_PORT,'-U','postgres','-d',CW1_DB,'-XqAt','-v','ON_ERROR_STOP=1'];
+ }
+ function pg(sql){
+@@ -110,7 +110,7 @@ const app=createHandler(env,async(target,options)=>{
+ });
+ const post=async(path,payload)=>app(new Request(origin+path,{method:'POST',
+  headers:{Origin:origin,Authorization:'Bearer '+web},body:JSON.stringify(payload)}));
+-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',chromiumSandbox:true});
++const browser=await chromium.launch({chromiumSandbox:true}); // CC1 ADAPTED (Windows): Playwright 1.65.2 bundled Chromium instead of /usr/bin/chromium
+ try{
+ const context=await browser.newContext({serviceWorkers:'block'});
+ await context.route('**/*',route=>route.request().url()===origin+'/fixture'
+@@ -292,7 +292,7 @@ assert.deepEqual(await operation('recover'),Buffer.from(raw));
+ assert.equal(counter()-original.counter,1);
+ evidence('forward-enroll-stop-reforward-recover',mode==='next'?'PASS':'CONTROL_PASS',
+  'same WebAuthn credential, complete byte fingerprints of credential/envelope preserved, recover returned same key');
+-await runDiscard();
++if(process.env.CC1_SKIP_DISCARD==='1')evidence('atomic-discard','BLOCKED','CC1 ADAPTED: issuer begin has no canCancel/cancel in any published Web commit (4c1d279a); SQL discard proven separately'); else await runDiscard(); // CC1 ADAPTED gate
+ await runExpiry();
+ }
+ raw.fill(0);
+diff --git a/a/qa/pg-fixture.py b/b/qa/pg-fixture.py
+index fa2d024..d36df10 100644
+--- a/a/qa/pg-fixture.py
++++ b/b/qa/pg-fixture.py
+@@ -57,11 +57,11 @@ class Cluster:
+         subprocess.run([os.path.join(PG_BIN, "initdb"), "-D", data, "-U", "postgres", "-A", "trust",
+                         "--no-locale", "-E", "UTF8"], check=True, capture_output=True)
+         self.socket = os.path.join(self.dir, "socket")
+-        os.mkdir(self.socket, 0o700)
++        os.mkdir(self.socket)  # CC1 ADAPTED (Windows): 0o700 becomes an owner-only ACL the postmaster's restricted token cannot write
+         with open(os.path.join(data, "pg_hba.conf"), "w") as h:
+             h.write("local all all trust\n")
+         with open(os.path.join(data, "postgresql.auto.conf"), "a") as h:
+-            h.write(f"listen_addresses = ''\nunix_socket_directories = '{self.socket}'\nport = {self.port}\n"
++            h.write(f"listen_addresses = ''\nunix_socket_directories = '{self.socket.replace(os.sep, '/')}'\nport = {self.port}\n"
+                     "max_connections = 40\ndeadlock_timeout = '200ms'\n")
+         # DEVNULL, not a pipe: the postmaster inherits the handles and would keep a pipe open forever.
+         subprocess.run([os.path.join(PG_BIN, "pg_ctl"), "-D", data, "-l", os.path.join(self.dir, "server.log"),

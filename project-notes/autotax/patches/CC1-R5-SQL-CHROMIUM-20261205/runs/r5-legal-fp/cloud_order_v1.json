@@ -1,0 +1,56 @@
+{
+ "signature": "public.autotax_create_cloud_order_v1(text,text)",
+ "live": [
+  "b689fcc4143f5914914340602b61e7e6",
+  "7e0d1c52927341f05f82cd55df30e091"
+ ],
+ "fixture_md5": "",
+ "candidates": [
+  {
+   "md5": "7e0d1c52927341f05f82cd55df30e091",
+   "error": "",
+   "match": true,
+   "where": [
+    "hddv@0c73ee86:cloudflare/xml-sync/cloud-checkout.production.sql",
+    "hddv@21b77dd8:cloudflare/xml-sync/cloud-checkout.production.sql",
+    "hddv@321dd844:cloudflare/xml-sync/cloud-checkout.production.sql",
+    "web@0c73ee86:cloudflare/xml-sync/cloud-checkout.production.sql"
+   ],
+   "text_sha256": "72e5f35334d5643dc0a32848562e85e44610f2a1e8ff066a03ad4ca9d1da5099"
+  },
+  {
+   "md5": "b689fcc4143f5914914340602b61e7e6",
+   "error": "",
+   "match": true,
+   "where": [
+    "hddv@0c73ee86:cloudflare/xml-sync/cloud-checkout.staging.sql",
+    "hddv@21b77dd8:cloudflare/xml-sync/cloud-checkout.staging.sql",
+    "hddv@321dd844:cloudflare/xml-sync/cloud-checkout.staging.sql",
+    "hddv@5dbd7f20:cloudflare/xml-sync/cloud-checkout.staging.sql",
+    "hddv@d3f69904:cloudflare/xml-sync/cloud-checkout.staging.sql",
+    "web@0c73ee86:cloudflare/xml-sync/cloud-checkout.staging.sql",
+    "web@5dbd7f20:cloudflare/xml-sync/cloud-checkout.staging.sql"
+   ],
+   "text_sha256": "b6401d179478ceab584cfb29cad93dec020902cb5a5222228b568da903ce0e93"
+  },
+  {
+   "md5": "a8e61fa98b1217d6c924582a0b04ae43",
+   "error": "",
+   "match": false,
+   "where": [
+    "hddv@21b77dd8:reports/legal-consent-prototype/integration-fixture.sql",
+    "hddv@321dd844:reports/legal-consent-prototype/integration-fixture.sql"
+   ],
+   "text_sha256": "f96c1aa886017fe9f548b07c6f9a0514a929f23d45e6c43e048b6b23deffd8da"
+  },
+  {
+   "md5": "7e0d1c52927341f05f82cd55df30e091",
+   "error": "",
+   "match": true,
+   "where": [
+    "hddv@21b77dd8:reports/legal-consent-prototype/production-rpc-snapshot.sql"
+   ],
+   "text_sha256": "5a767fe96b2762f2bf8a410e1f7b07a3238aac3e13a6d9d80d85e2461336d451"
+  }
+ ]
+}

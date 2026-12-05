@@ -1,0 +1,25 @@
+PASS E1 [RAW] Chromium 159.0.8154.6 loads the candidate MV3 service worker; Extension ID equals mkiaplokedmdchiblhfgjgopbfnibhij
+PASS E2 [RAW] all 134 candidate files served by the loaded extension are byte-identical (SHA256) to disk
+PASS E3 [RAW] runtime manifest: MV3 1.3.0.28, side_panel index.html, service_worker background.js, key present
+PASS E4 [RAW] global side panel configured by background.js: path index.html enabled, openPanelOnActionClick
+PASS S1 [RAW] chrome.sidePanel.open from a real click opens exactly one AutoTax side panel (index.html)
+PASS S2 [RAW] side panel document is live and rendered (CDP target attach + screenshot)
+PASS S3 [RAW] side panel persists across 6 real tab activations (same documentId, never reloaded)
+PASS W0 [RAW] logged-out Web root redirects to /signin/ before pwa-install runs (root/Lite workspace SW needs a signed-in TEST account)
+PASS W1 [ADAPTED] Web 4c1d279a root sw.js installs and activates (scope /), static cache v319 populated
+PASS W2 [ADAPTED] page is SW-controlled after reload; add-on content script (web-auth-sync) posts its state to the page
+FAIL W3 [ADAPTED] SW update to the Web candidate (A8 patch): new worker activates (skipWaiting/claim), cache v320 present and old v319 deleted
+PASS W4 [ADAPTED] candidate /signin/ page loads mst-sync.js?v=20261205-final-core1 (A8 cache-bust revision)
+FAIL W5 [ADAPTED] Lite sw.js (candidate) installs in its own /lite/ scope; lite cache v312 populated
+FAIL W6-pdf [RAW] public /pdf/ PWA (unmodified page flow): pwa-install registers its SW; Chromium reports no installability errors
+FAIL W6-baogia [RAW] public /baogia/ PWA (unmodified page flow): pwa-install registers its SW; Chromium reports no installability errors
+PASS W7 [ADAPTED] origin offline: root SW serves its offline page (HTTP 503, AutoTax text) instead of a browser network error
+PASS W8 [ADAPTED] origin back online: /signin/ reloads normally under the candidate SW
+FAIL R1 [RAW] extension SW stopped (CDP stopAllWorkers) then woken by an event: new SW instance, session+local state intact, panel options intact, side panel survived
+PASS B1 [RAW] browser restart (same TEST profile): same Extension ID, local storage kept, session storage cleared, panel configured on startup
+PASS B2 [ADAPTED] after restart the Web/Lite SW registrations and caches persist; page controlled
+PASS B3 [RAW] hard kill of the browser process tree (crash) then relaunch: extension loads with same ID, prior local state intact, panel configured
+PASS B4 [RAW] side panel opens and renders after crash recovery
+FAIL N1 [RAW] no TCP connection to any non-loopback address in any Chromium net-log (production/Supabase unreachable)
+PASS P1 [RAW] Owner profile directory not touched (mtime and entry count unchanged; files never opened)
+TOTAL 18/24 PASS

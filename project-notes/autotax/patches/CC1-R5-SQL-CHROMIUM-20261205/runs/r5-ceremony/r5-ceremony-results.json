@@ -1,0 +1,576 @@
+[
+ {
+  "scenario": "production-r5-discard",
+  "id": "D0",
+  "desc": "r2 owner-only op burn no longer exists (rejected, ticket kept)",
+  "status": "PASS",
+  "detail": "('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 67 at RAISE')"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D1",
+  "desc": "discard with any one binding field different returns false; ticket survives (6/6 fields)",
+  "status": "PASS",
+  "detail": "{'owner': False, 'session': False, 'epoch': False, 'purpose': False, 'challenge': False, 'publicKeyHash': False}"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D2",
+  "desc": "exact binding discards once: true then false (idempotent); read null; consume refused",
+  "status": "PASS",
+  "detail": "True False"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D3",
+  "desc": "discard never mutates the credential row/counter/revision",
+  "status": "PASS",
+  "detail": "5:1"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D4",
+  "desc": "another live ticket of the same owner is untouched",
+  "status": "PASS",
+  "detail": "True"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D5",
+  "desc": "two concurrent discards of one ticket: exactly one true, one false; ticket gone; counter unchanged",
+  "status": "PASS",
+  "detail": "['false', 'true']"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D6",
+  "desc": "expired ticket: discard returns false and removes the stale row",
+  "status": "PASS",
+  "detail": "False"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D7",
+  "desc": "malformed discard args return false/invalid without side effects",
+  "status": "PASS",
+  "detail": "[False, False, False, False] ('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 67 at RAISE')"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D8",
+  "desc": "discard not callable by anon/authenticated/service_role/broker; ticket survives",
+  "status": "PASS",
+  "detail": "[('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')]"
+ },
+ {
+  "scenario": "production-r5-discard",
+  "id": "D9",
+  "desc": "after logout the exact binding can still clean up its own ticket",
+  "status": "PASS",
+  "detail": "True"
+ },
+ {
+  "scenario": "production-r5-expiry-r4-raw",
+  "id": "E0",
+  "desc": "RAW r4 05: call queued before expiry returns STALE binding metadata after expiry (CW1 finding reproduced)",
+  "status": "PASS",
+  "detail": "{'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'recover', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': '933d6a39-f0ec-4e3e-8bed-bc2a85a3c11b', 'expiresAt': 1796465887827, 'publicKeyHash': '3d8782f7dd7d10ce6827396d95d10fdcde72a200c254d83175ccb5abc51ec91d'}"
+ },
+ {
+  "scenario": "production-r5-expiry-r3",
+  "id": "E1",
+  "desc": "r3 05: call queued before expiry decides with the post-lock clock and returns null",
+  "status": "PASS",
+  "detail": "None"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S1",
+  "desc": "operational stop: ceremony role cannot execute the store; outstanding ticket cleared",
+  "status": "PASS",
+  "detail": "('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S2",
+  "desc": "stop preserves credential registration (row md5 incl. counter/revision) and envelope bytes",
+  "status": "PASS",
+  "detail": "('6354f3f33bf2dd2e6f4b2532b2d40c48', '1cbbda2d169fa28ef34483ed9df72104', '1')"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S3",
+  "desc": "second stop refused (already stopped)",
+  "status": "PASS",
+  "detail": "vault-ceremony-store-operational-stop.sql:20: ERROR:  CC1_CEREMONY_STOP_PREIMAGE: already stopped\nCONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S4",
+  "desc": "re-forward applies with the exact r3 fingerprint gate",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S5",
+  "desc": "after re-forward the same credential and envelope remain byte-identical",
+  "status": "PASS",
+  "detail": "('6354f3f33bf2dd2e6f4b2532b2d40c48', '1cbbda2d169fa28ef34483ed9df72104')"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S6",
+  "desc": "after re-forward the same credential completes a new ceremony (counter 5 -> 6)",
+  "status": "PASS",
+  "detail": "True"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S7",
+  "desc": "re-forward refused while running",
+  "status": "PASS",
+  "detail": "lt-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: store is not stopped\nCONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S8",
+  "desc": "re-forward refuses a store whose body drifted while stopped (fingerprint gate kept)",
+  "status": "PASS",
+  "detail": "t-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: unexpected store body\nCONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S9",
+  "desc": "destructive rollback refused while credentials exist (stop is the after-use path)",
+  "status": "PASS",
+  "detail": "l:24: ERROR:  CC1_CEREMONY_ROLLBACK_REFUSED_IN_USE: device credentials exist; use operational stop\nCONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE"
+ },
+ {
+  "scenario": "production-r5-stop-reforward",
+  "id": "S10",
+  "desc": "legitimate account deletion still cascades the owner's credentials/envelopes while stopped",
+  "status": "PASS",
+  "detail": "0"
+ },
+ {
+  "scenario": "production-r5-rollback-before-use",
+  "id": "RB1",
+  "desc": "before-use rollback restores the exact pre-ceremony schema/ACL/role digest",
+  "status": "PASS",
+  "detail": "d0681e86215b20d4691409ce7c3367bb d0681e86215b20d4691409ce7c3367bb"
+ },
+ {
+  "scenario": "production-r5-rollback-before-use",
+  "id": "RB2",
+  "desc": "second rollback refused by its preimage guard",
+  "status": "PASS",
+  "detail": "ore-rollback-before-use.sql:15: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present\nCONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE"
+ },
+ {
+  "scenario": "production-r5-rollback-before-use",
+  "id": "RB3",
+  "desc": "forward re-applies cleanly after rollback",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT1",
+  "desc": "begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT2",
+  "desc": "complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT3",
+  "desc": "authenticator counter CAS-updated in the store (10 -> 11)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT4",
+  "desc": "replaying the same ticket+assertion is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT5",
+  "desc": "cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT5b",
+  "desc": "RAW: issuer refusal discards its ticket through the binding-scoped store op (read null at once)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT5c",
+  "desc": "RAW: a retry on the discarded ticket is denied and the counter is unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT6",
+  "desc": "assertion over a different challenge is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT7",
+  "desc": "another account cannot complete the owner's ticket",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT8",
+  "desc": "a credential outside allowCredentials is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT9",
+  "desc": "logout between begin and complete denies the grant",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT10",
+  "desc": "credential revision change between begin and complete denies the grant",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT11",
+  "desc": "a synced/backed-up credential is not offered (begin denied)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT12",
+  "desc": "begin with a binding that does not match the pending broker challenge is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "IT13",
+  "desc": "once the broker challenge is consumed no new ceremony can start for it",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-issuer-it",
+  "id": "ITZ",
+  "desc": "issuer integration script exited 0",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D0",
+  "desc": "r2 owner-only op burn no longer exists (rejected, ticket kept)",
+  "status": "PASS",
+  "detail": "('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 67 at RAISE')"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D1",
+  "desc": "discard with any one binding field different returns false; ticket survives (6/6 fields)",
+  "status": "PASS",
+  "detail": "{'owner': False, 'session': False, 'epoch': False, 'purpose': False, 'challenge': False, 'publicKeyHash': False}"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D2",
+  "desc": "exact binding discards once: true then false (idempotent); read null; consume refused",
+  "status": "PASS",
+  "detail": "True False"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D3",
+  "desc": "discard never mutates the credential row/counter/revision",
+  "status": "PASS",
+  "detail": "5:1"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D4",
+  "desc": "another live ticket of the same owner is untouched",
+  "status": "PASS",
+  "detail": "True"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D5",
+  "desc": "two concurrent discards of one ticket: exactly one true, one false; ticket gone; counter unchanged",
+  "status": "PASS",
+  "detail": "['false', 'true']"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D6",
+  "desc": "expired ticket: discard returns false and removes the stale row",
+  "status": "PASS",
+  "detail": "False"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D7",
+  "desc": "malformed discard args return false/invalid without side effects",
+  "status": "PASS",
+  "detail": "[False, False, False, False] ('ERR', 'ERROR:  MST_DEVICE_INVALID_OPERATION\\nCONTEXT:  PL/pgSQL function public.autotax_vault_ceremony_v1(text,jsonb) line 67 at RAISE')"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D8",
+  "desc": "discard not callable by anon/authenticated/service_role/broker; ticket survives",
+  "status": "PASS",
+  "detail": "[('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1'), ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')]"
+ },
+ {
+  "scenario": "staging-r5-discard",
+  "id": "D9",
+  "desc": "after logout the exact binding can still clean up its own ticket",
+  "status": "PASS",
+  "detail": "True"
+ },
+ {
+  "scenario": "staging-r5-expiry-r4-raw",
+  "id": "E0",
+  "desc": "RAW r4 05: call queued before expiry returns STALE binding metadata after expiry (CW1 finding reproduced)",
+  "status": "PASS",
+  "detail": "{'epoch': 1, 'owner': 'ce000000-0000-4000-8000-00000000000a', 'purpose': 'recover', 'session': 'ce5e5510-0000-4000-8000-0000000000a2', 'challenge': 'f44d6eb6-3cc7-4988-b342-45a59f098970', 'expiresAt': 1796465947146, 'publicKeyHash': 'fe47a8777c99745d4a093fd19e616580f72590ef57e30b8e3cee6c8fe096584c'}"
+ },
+ {
+  "scenario": "staging-r5-expiry-r3",
+  "id": "E1",
+  "desc": "r3 05: call queued before expiry decides with the post-lock clock and returns null",
+  "status": "PASS",
+  "detail": "None"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S1",
+  "desc": "operational stop: ceremony role cannot execute the store; outstanding ticket cleared",
+  "status": "PASS",
+  "detail": "('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S2",
+  "desc": "stop preserves credential registration (row md5 incl. counter/revision) and envelope bytes",
+  "status": "PASS",
+  "detail": "('ea7a90b73c63192a10bd6c9c4cbfc625', 'c3c9f2705403e51fbac4aa5f85f68d1b', '1')"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S3",
+  "desc": "second stop refused (already stopped)",
+  "status": "PASS",
+  "detail": "vault-ceremony-store-operational-stop.sql:20: ERROR:  CC1_CEREMONY_STOP_PREIMAGE: already stopped\nCONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S4",
+  "desc": "re-forward applies with the exact r3 fingerprint gate",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S5",
+  "desc": "after re-forward the same credential and envelope remain byte-identical",
+  "status": "PASS",
+  "detail": "('ea7a90b73c63192a10bd6c9c4cbfc625', 'c3c9f2705403e51fbac4aa5f85f68d1b')"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S6",
+  "desc": "after re-forward the same credential completes a new ceremony (counter 5 -> 6)",
+  "status": "PASS",
+  "detail": "True"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S7",
+  "desc": "re-forward refused while running",
+  "status": "PASS",
+  "detail": "lt-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: store is not stopped\nCONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S8",
+  "desc": "re-forward refuses a store whose body drifted while stopped (fingerprint gate kept)",
+  "status": "PASS",
+  "detail": "t-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: unexpected store body\nCONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S9",
+  "desc": "destructive rollback refused while credentials exist (stop is the after-use path)",
+  "status": "PASS",
+  "detail": "l:24: ERROR:  CC1_CEREMONY_ROLLBACK_REFUSED_IN_USE: device credentials exist; use operational stop\nCONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE"
+ },
+ {
+  "scenario": "staging-r5-stop-reforward",
+  "id": "S10",
+  "desc": "legitimate account deletion still cascades the owner's credentials/envelopes while stopped",
+  "status": "PASS",
+  "detail": "0"
+ },
+ {
+  "scenario": "staging-r5-rollback-before-use",
+  "id": "RB1",
+  "desc": "before-use rollback restores the exact pre-ceremony schema/ACL/role digest",
+  "status": "PASS",
+  "detail": "d92881d4c03c0d37dd594156722bfbfe d92881d4c03c0d37dd594156722bfbfe"
+ },
+ {
+  "scenario": "staging-r5-rollback-before-use",
+  "id": "RB2",
+  "desc": "second rollback refused by its preimage guard",
+  "status": "PASS",
+  "detail": "ore-rollback-before-use.sql:15: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present\nCONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE"
+ },
+ {
+  "scenario": "staging-r5-rollback-before-use",
+  "id": "RB3",
+  "desc": "forward re-applies cleanly after rollback",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT1",
+  "desc": "begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT2",
+  "desc": "complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT3",
+  "desc": "authenticator counter CAS-updated in the store (10 -> 11)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT4",
+  "desc": "replaying the same ticket+assertion is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT5",
+  "desc": "cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT5b",
+  "desc": "RAW: issuer refusal discards its ticket through the binding-scoped store op (read null at once)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT5c",
+  "desc": "RAW: a retry on the discarded ticket is denied and the counter is unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT6",
+  "desc": "assertion over a different challenge is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT7",
+  "desc": "another account cannot complete the owner's ticket",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT8",
+  "desc": "a credential outside allowCredentials is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT9",
+  "desc": "logout between begin and complete denies the grant",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT10",
+  "desc": "credential revision change between begin and complete denies the grant",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT11",
+  "desc": "a synced/backed-up credential is not offered (begin denied)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT12",
+  "desc": "begin with a binding that does not match the pending broker challenge is denied",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "IT13",
+  "desc": "once the broker challenge is consumed no new ceremony can start for it",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-issuer-it",
+  "id": "ITZ",
+  "desc": "issuer integration script exited 0",
+  "status": "PASS",
+  "detail": ""
+ }
+]

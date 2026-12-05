@@ -1,0 +1,247 @@
+[
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A0-is_admin",
+  "desc": "is_admin loaded from captured/source bytes reproduces the live fingerprint d1d72be9",
+  "status": "PASS",
+  "detail": "got d1d72be99afc04d9ffcee123e14c87e9"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A0-v32",
+  "desc": "v32 loaded from captured/source bytes reproduces the live fingerprint ca4a72c9",
+  "status": "PASS",
+  "detail": "got ca4a72c90cd429336f28ed200a556195"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A0-v127",
+  "desc": "v127 loaded from captured/source bytes reproduces the live fingerprint 577f1f4b",
+  "status": "PASS",
+  "detail": "got 577f1f4bce5beb7d3ef375189f987b04"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A1",
+  "desc": "non-admin authenticated caller is refused admin_required; nothing written",
+  "status": "PASS",
+  "detail": "ERROR:  admin_required\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A2",
+  "desc": "anon (no JWT sub) is refused admin_required even with default EXECUTE",
+  "status": "PASS",
+  "detail": "ERROR:  admin_required\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A2b",
+  "desc": "service_role without an admin JWT is refused admin_required (no service bypass)",
+  "status": "PASS",
+  "detail": "ERROR:  admin_required\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 15 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A2c",
+  "desc": "direct v32 call by non-admin is refused admin_required (no gate bypass via inner function)",
+  "status": "PASS",
+  "detail": "ERROR:  admin_required\nCONTEXT:  PL/pgSQL function public.addon_admin_grant_package_v32(uuid,text) line 9 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A3",
+  "desc": "MST not linked to the customer (0100000009) -> mst_not_linked_to_user; no lot, no flag, no audit",
+  "status": "PASS",
+  "detail": "ERROR:  mst_not_linked_to_user\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 30 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A3b",
+  "desc": "MST not linked to the customer (0399999999) -> mst_not_linked_to_user; no lot, no flag, no audit",
+  "status": "PASS",
+  "detail": "ERROR:  mst_not_linked_to_user\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 30 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A4",
+  "desc": "capacity overflow -> mst_capacity_reached and the v32 gift lot + audit are rolled back atomically",
+  "status": "PASS",
+  "detail": "{'lots': [], 'audit': [], 'allowed': ['0100000001', '0100000002'], 'ent': 0, 'writes': ['public.addon_mst_assignments:UPDATE']}"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A5",
+  "desc": "MST grant: gift lot + mst_allowed(M1) + v32/v127 audit; write-set exactly {lots INSERT, audit INSERT, assignments UPDATE}",
+  "status": "PASS",
+  "detail": "{'lots': [{'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1}], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'ent': 0, 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']}"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A5b",
+  "desc": "no Vault table (addon_mst_password_v118, autotax_private.*) written by v127/v32 (row probe)",
+  "status": "PASS",
+  "detail": "['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A5c",
+  "desc": "re-grant of an already-allowed MST adds a lot but does not re-UPDATE the flag (IS DISTINCT FROM guard)",
+  "status": "PASS",
+  "detail": "{'lots': [{'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1}, {'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1}], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127', 'admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'ent': 0, 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']}"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6a",
+  "desc": "MST1 ['0100000001', '0100000002'] -> mst_selection_exceeds_package; nothing written",
+  "status": "PASS",
+  "detail": "ERROR:  mst_selection_exceeds_package\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 56 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6b",
+  "desc": "MST1 [] -> mst_selection_exceeds_package; nothing written",
+  "status": "PASS",
+  "detail": "ERROR:  mst_selection_exceeds_package\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 56 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6c",
+  "desc": "T100 ['0100000001'] -> mst_selection_only_for_mst_packages; nothing written",
+  "status": "PASS",
+  "detail": "ERROR:  mst_selection_only_for_mst_packages\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 58 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6d",
+  "desc": "OLDMST ['0100000001'] -> package_unavailable; nothing written",
+  "status": "PASS",
+  "detail": "ERROR:  package_unavailable\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 54 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6e",
+  "desc": "MST1 ['12345'] -> invalid_mst_selection; nothing written",
+  "status": "PASS",
+  "detail": "ERROR:  invalid_mst_selection\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 25 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6f",
+  "desc": "mst1 ['0100000001'] -> invalid_package; nothing written",
+  "status": "PASS",
+  "detail": "ERROR:  invalid_package\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 19 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6g",
+  "desc": "NOPE [] -> package_unavailable; nothing written",
+  "status": "PASS",
+  "detail": "ERROR:  package_unavailable\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 54 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6h",
+  "desc": "unknown customer -> customer_not_found",
+  "status": "PASS",
+  "detail": "ERROR:  customer_not_found\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 17 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6i",
+  "desc": "duplicate MST entries are de-duplicated (counted once)",
+  "status": "PASS",
+  "detail": "{'lots': [{'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1}], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'ent': 0, 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_mst_assignments:UPDATE', 'public.addon_package_lots:INSERT']}"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A6j",
+  "desc": "invoice package: lot only, no MST flag change, write-set {lots, audit}",
+  "status": "PASS",
+  "detail": "{'lots': [{'code': 'T100', 'family': 'invoice', 'kind': 'gift', 'q': 100}], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': [], 'ent': 0, 'writes': ['public.addon_audit_logs:INSERT', 'public.addon_package_lots:INSERT']}"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A7a",
+  "desc": "TENDOO365 with 0 MST -> one_mst_required",
+  "status": "PASS",
+  "detail": "ERROR:  one_mst_required\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 32 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A7b",
+  "desc": "TENDOO365 with 2 MST -> one_mst_required",
+  "status": "PASS",
+  "detail": "ERROR:  one_mst_required\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 32 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A7c",
+  "desc": "inactive TENDOO365 plan -> package_unavailable",
+  "status": "PASS",
+  "detail": "ERROR:  package_unavailable\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 35 at RAISE"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A7d",
+  "desc": "TENDOO365 grant writes only an entitlement + audit; no lot, no mst_allowed, no Vault",
+  "status": "PASS",
+  "detail": "{'lots': [], 'audit': ['admin_tendoo365_granted_v127'], 'allowed': [], 'ent': 1, 'writes': ['public.addon_audit_logs:INSERT', 'public.autotax_tendoo_entitlements_v125:INSERT']}"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A7e",
+  "desc": "second TENDOO365 grant stacks from the previous end (no overlap)",
+  "status": "PASS",
+  "detail": "t"
+ },
+ {
+  "scenario": "production-r5-admin-v127",
+  "id": "A8",
+  "desc": "OBSERVATION: owner revoked M1 via v129 (choice=false); admin v127 re-sets mst_allowed=true without touching the consent row; v128 status then reports allowed=true",
+  "status": "PASS",
+  "detail": "{'consent_row': 'false', 'status': {'mst': '0100000001', 'asked': True, 'choice': False, 'allowed': True, 'should_ask': False}, 'v127': '8e0329216df8\", \"success\": true, \"quantity\": 1, \"expires_at\": \"2027-12-05T17:38:02.700114+07:00\", \"package_code\": \"MST1\"}'}"
+ },
+ {
+  "scenario": "production-r5-admin-v127-locks",
+  "id": "L1",
+  "desc": "owner v129 holds consent+owner locks; admin v127 waits on the owner lock, then commits (no deadlock); last writer wins (allowed=t)",
+  "status": "PASS",
+  "detail": "{'waiting': 1, 'admin_dt': 1.5, 'final': 't', 'o1': '{\"mst\": \"0100000001\", \"allowed\": false, \"success\": true}', 'o2': '5f90aabe9afc\", \"success\": true, \"quantity\": 1, \"expires_at\": \"2027-12-05T17:38:03.875379+07:00\", \"package_code\": \"MST1\"}'}"
+ },
+ {
+  "scenario": "production-r5-admin-v127-locks",
+  "id": "L2",
+  "desc": "admin v127 holds the owner lock; owner v128 (cc1/07) takes consent then waits on owner; both commit, no deadlock",
+  "status": "PASS",
+  "detail": "{'waiting': 1, 'owner_dt': 1.49, 'o1': '{\"mst\": \"0100000003\", \"asked\": true, \"choice\": false, \"allowed\": false}', 'o2': 'ab7f467b2f23\", \"success\": true, \"quantity\": 1, \"expires_at\": \"2027-12-05T17:38:05.449546+07:00\", \"package_code\": \"MST1\"}'}"
+ },
+ {
+  "scenario": "production-r5-admin-v127-locks",
+  "id": "L3",
+  "desc": "admin first / owner revoke second on the same MST: serialized, owner revoke wins (allowed=f)",
+  "status": "PASS",
+  "detail": "{'final': 'f', 'owner_dt': 1.5}"
+ },
+ {
+  "scenario": "production-r5-admin-v127-locks",
+  "id": "L4",
+  "desc": "stress 36 interleaved v127/v128/v129 txns x4 workers: no deadlock, only business refusals, allowed <= capacity",
+  "status": "PASS",
+  "detail": "{'n': 36, 'refused': 0, 'bad': [], 'invariant': 't'}"
+ },
+ {
+  "scenario": "static",
+  "id": "W1",
+  "desc": "v127 is a writer of addon_mst_assignments only (no Vault rows / autotax_private), owner lock before first write",
+  "status": "PASS",
+  "detail": "{'writes': {'assignments': 1}, 'locks': ['p_user_id::text,0'], 'owner_lock_before_first_write': True, 'calls_v115': False}"
+ },
+ {
+  "scenario": "static",
+  "id": "W2",
+  "desc": "INFO: addon_mst_assignments writers without a direct owner lock before their first write (see matrix)",
+  "status": "PASS",
+  "detail": "['public.autotax_mst_consent_decide_v128@fixture']"
+ }
+]

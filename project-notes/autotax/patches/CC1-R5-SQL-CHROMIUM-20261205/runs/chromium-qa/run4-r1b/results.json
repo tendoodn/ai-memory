@@ -1,0 +1,104 @@
+{
+ "results": [
+  {
+   "id": "R1b",
+   "label": "RAW",
+   "desc": "extension SW really stops (chrome://serviceworker-internals: RUNNING -> STOPPED) and an event wakes a fresh instance (RUNNING, new global scope)",
+   "status": "FAIL",
+   "detail": {
+    "s0": {
+     "running": "RUNNING",
+     "version": "0"
+    },
+    "s1": {
+     "running": "STARTING",
+     "version": "0"
+    },
+    "s2": {
+     "running": "RUNNING",
+     "version": "0"
+    },
+    "versions": [
+     "0"
+    ],
+    "wake": {
+     "reply": null
+    },
+    "instanceBefore": "r5-aa48d148-7d26-4dd9-aa21-a917b5ca1493",
+    "instanceAfter": null
+   }
+  },
+  {
+   "id": "R1c",
+   "label": "RAW",
+   "desc": "after the restart: chrome.storage.session + local markers intact, global side panel options/behaviour intact, open side panel survived (same documentId)",
+   "status": "PASS",
+   "detail": {
+    "before": {
+     "instance": "r5-aa48d148-7d26-4dd9-aa21-a917b5ca1493",
+     "panel": [
+      "D3A5F7ECD3E28B9ACCA6073423991CC4"
+     ]
+    },
+    "after": {
+     "instance": null,
+     "s": {
+      "cc1_session_marker": "r5-session"
+     },
+     "l": {
+      "cc1_local_marker": "r5-local"
+     },
+     "o": {
+      "enabled": true,
+      "path": "index.html"
+     },
+     "b": {
+      "openPanelOnActionClick": true
+     },
+     "panel": [
+      "D3A5F7ECD3E28B9ACCA6073423991CC4"
+     ]
+    }
+   }
+  },
+  {
+   "id": "R1d",
+   "label": "RAW",
+   "desc": "no extension clients: SW stop observed as STOPPED (and stays stopped 3 s); an event from a new extension page wakes a fresh instance with storage/panel config intact",
+   "status": "FAIL",
+   "detail": {
+    "d1": {
+     "running": "STARTING",
+     "version": "0"
+    },
+    "d2": {
+     "running": "RUNNING",
+     "version": "0"
+    },
+    "d3": {
+     "running": "RUNNING",
+     "version": "0"
+    },
+    "wake2": {
+     "reply": null
+    },
+    "aft": {
+     "instance": null,
+     "s": {
+      "cc1_session_marker": "r5-session"
+     },
+     "l": {
+      "cc1_local_marker": "r5-local"
+     },
+     "o": {
+      "enabled": true,
+      "path": "index.html"
+     },
+     "b": {
+      "openPanelOnActionClick": true
+     }
+    }
+   }
+  }
+ ]
+}

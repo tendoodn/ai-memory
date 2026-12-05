@@ -1,0 +1,9 @@
+SQL 0: d1944ba1639146870f72d0ee90d9146114188cc5cfc88d6a8c24a46a0d5ff333 05-vault-ceremony-store.sql
+SQL 1: 50abf85085cf1b97bc1a480a2efab0537288cbf899d189652954f08f5673bd54 05-vault-ceremony-store-operational-stop.sql
+SQL 2: ab81f235aa13cc0cb0efc84b26a2fd45d91c9652a386187b253337ed70a53652 05-vault-ceremony-store-reforward.sql
+{"target":"production","mode":"next","browser":"159.0.8154.6","name":"forward-enroll-stop-reforward-recover","status":"PASS","detail":"same WebAuthn credential, complete byte fingerprints of credential/envelope preserved, recover returned same key"}
+{"target":"production","mode":"next","browser":"159.0.8154.6","name":"atomic-discard","status":"BLOCKED","detail":"CC1 ADAPTED: issuer begin has no canCancel/cancel in any published Web commit (4c1d279a); SQL discard proven separately"}
+{"target":"production","mode":"next","browser":"159.0.8154.6","name":"session-expiry-after-lock","status":"PASS","detail":{"expiry":"2026-12-05 17:45:09.011848+07","decision":"closed"}}
+{"target":"staging","mode":"next","browser":"159.0.8154.6","name":"forward-enroll-stop-reforward-recover","status":"PASS","detail":"same WebAuthn credential, complete byte fingerprints of credential/envelope preserved, recover returned same key"}
+{"target":"staging","mode":"next","browser":"159.0.8154.6","name":"atomic-discard","status":"BLOCKED","detail":"CC1 ADAPTED: issuer begin has no canCancel/cancel in any published Web commit (4c1d279a); SQL discard proven separately"}
+{"target":"staging","mode":"next","browser":"159.0.8154.6","name":"session-expiry-after-lock","status":"PASS","detail":{"expiry":"2026-12-05 17:45:25.981067+07","decision":"closed"}}

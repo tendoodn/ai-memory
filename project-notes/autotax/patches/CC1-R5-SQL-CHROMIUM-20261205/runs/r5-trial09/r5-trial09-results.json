@@ -1,0 +1,86 @@
+[
+ {
+  "scenario": "live-bodies",
+  "id": "T0",
+  "desc": "live production and staging Trial bodies differ only in the eligibility condition line",
+  "status": "PASS",
+  "detail": "[(' if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)', ' if exists(select 1 from public.addon_trial_email_registry where email_normalized=e)')]"
+ },
+ {
+  "scenario": "production-r5-trial09-live-bytes",
+  "id": "T1",
+  "desc": "captured live production body loaded verbatim on PG17 reproduces the live fingerprint f0640cc09f925b029db396c40719de6e",
+  "status": "PASS",
+  "detail": "fixture f0640cc09f925b029db396c40719de6e live-bytes f0640cc09f925b029db396c40719de6e"
+ },
+ {
+  "scenario": "production-r5-trial09-live-bytes",
+  "id": "T2",
+  "desc": "catalog fixture body was already byte-equivalent to the live body (r4 fixture faithful)",
+  "status": "PASS",
+  "detail": "f0640cc09f925b029db396c40719de6e"
+ },
+ {
+  "scenario": "production-r5-trial09-live-bytes",
+  "id": "T3",
+  "desc": "A4 trial/production/forward.sql preimage gate accepts the live bytes and yields e5388b8dedd16a22bc2d6b60025ae594",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "production-r5-trial09-live-bytes",
+  "id": "T4",
+  "desc": "cc1/09 refuses production (staging-only; production Trial unchanged)",
+  "status": "PASS",
+  "detail": "17/bundle-r5/cc1/09-staging-trial-eligibility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition\nCONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE"
+ },
+ {
+  "scenario": "production-r5-trial09-live-bytes",
+  "id": "T6",
+  "desc": "cc1/09 refuses the raw live preimage (A4 trial forward must run first; no gate bypass)",
+  "status": "PASS",
+  "detail": "ility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition\nCONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE"
+ },
+ {
+  "scenario": "staging-r5-trial09-live-bytes",
+  "id": "T1",
+  "desc": "captured live staging body loaded verbatim on PG17 reproduces the live fingerprint 652c2bb968db650cf4bfdd663b5856c2",
+  "status": "PASS",
+  "detail": "fixture 652c2bb968db650cf4bfdd663b5856c2 live-bytes 652c2bb968db650cf4bfdd663b5856c2"
+ },
+ {
+  "scenario": "staging-r5-trial09-live-bytes",
+  "id": "T2",
+  "desc": "catalog fixture body was already byte-equivalent to the live body (r4 fixture faithful)",
+  "status": "PASS",
+  "detail": "652c2bb968db650cf4bfdd663b5856c2"
+ },
+ {
+  "scenario": "staging-r5-trial09-live-bytes",
+  "id": "T3",
+  "desc": "A4 trial/staging/forward.sql preimage gate accepts the live bytes and yields 3d10432018228ecd91d798f385d18214",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-trial09-live-bytes",
+  "id": "T4",
+  "desc": "cc1/09 gate accepts the post-A4 staging body; postimage equals the production Trial postimage",
+  "status": "PASS",
+  "detail": "e5388b8dedd16a22bc2d6b60025ae594"
+ },
+ {
+  "scenario": "staging-r5-trial09-live-bytes",
+  "id": "T5",
+  "desc": "cc1/09 rollback restores the exact post-A4 staging body",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "staging-r5-trial09-live-bytes",
+  "id": "T6",
+  "desc": "cc1/09 refuses the raw live preimage (A4 trial forward must run first; no gate bypass)",
+  "status": "PASS",
+  "detail": "ility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition\nCONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE"
+ }
+]

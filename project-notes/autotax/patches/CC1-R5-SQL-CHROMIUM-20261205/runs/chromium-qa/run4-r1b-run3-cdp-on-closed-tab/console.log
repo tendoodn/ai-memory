@@ -1,0 +1,3 @@
+FAIL R1b [RAW] extension SW really stops (chrome://serviceworker-internals: RUNNING -> STOPPED) and an event wakes a fresh instance (RUNNING, new global scope)
+PASS R1c [RAW] after the restart: chrome.storage.session + local markers intact, global side panel options/behaviour intact, open side panel survived (same documentId)
+FAIL R1d [RAW] no extension clients: SW stop observed as STOPPED (and stays stopped 3 s); an event from a new extension page wakes a fresh instance with storage/panel config intact

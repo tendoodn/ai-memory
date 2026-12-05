@@ -1,0 +1,65 @@
+{
+ "results": [
+  {
+   "id": "R1b",
+   "label": "RAW",
+   "desc": "extension SW really stops (chrome://serviceworker-internals: RUNNING -> STOPPED) and an event wakes a fresh instance (RUNNING, new global scope)",
+   "status": "FAIL",
+   "detail": {
+    "s0": {
+     "running": "RUNNING",
+     "version": "0"
+    },
+    "s1": {
+     "running": "RUNNING",
+     "version": "0"
+    },
+    "s2": {
+     "running": "RUNNING",
+     "version": "0"
+    },
+    "versions": [
+     "0"
+    ],
+    "wake": {
+     "reply": null
+    },
+    "instanceBefore": "r5-41478147-2a9d-47ac-81dc-0ef231337c14",
+    "instanceAfter": null
+   }
+  },
+  {
+   "id": "R1c",
+   "label": "RAW",
+   "desc": "after the restart: chrome.storage.session + local markers intact, global side panel options/behaviour intact, open side panel survived (same documentId)",
+   "status": "PASS",
+   "detail": {
+    "before": {
+     "instance": "r5-41478147-2a9d-47ac-81dc-0ef231337c14",
+     "panel": [
+      "92B0E262B64FC6986475723CD6E273E9"
+     ]
+    },
+    "after": {
+     "instance": null,
+     "s": {
+      "cc1_session_marker": "r5-session"
+     },
+     "l": {
+      "cc1_local_marker": "r5-local"
+     },
+     "o": {
+      "enabled": true,
+      "path": "index.html"
+     },
+     "b": {
+      "openPanelOnActionClick": true
+     },
+     "panel": [
+      "92B0E262B64FC6986475723CD6E273E9"
+     ]
+    }
+   }
+  }
+ ]
+}

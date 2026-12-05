@@ -1,0 +1,142 @@
+[
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X0",
+  "desc": "r5 production 08 applies (live production fingerprints 3/3)",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X1",
+  "desc": "pending lookup is empty and inert before any policy/receipt",
+  "status": "PASS",
+  "detail": "[]"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X2",
+  "desc": "Web and Add-on sessions confirm the same package scope: one order; the second gets the first receipt (pending_existing)",
+  "status": "PASS",
+  "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:38:59.19127+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDONCCFD781556'}, 'success': True, 'order_id': '4d44b8d3-1d84-48fd-8a08-169d28a86d44', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-05T17:38:59.19127+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDONCCFD781556', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': '3c5d"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X3",
+  "desc": "pending lookup: owner sees the order from either session; other owner empty; anon denied; expired session refused",
+  "status": "PASS",
+  "detail": "[{'mst': None, 'kind': 'package', 'amount_vnd': 15000, 'receipt_id': '3c5d787a-5f7a-40d4-b28f-80224e334d7d', 'accepted_at': '2026-12-05T17:28:59.233247+07:00', 'package_code': 'MST30', 'policy_version': 'CC1-SYNTH-1', 'transaction_id': '4d44b8d3-1d84-48fd-8a08-169d28a86d44', 'transaction_kind': 'package'}] | []"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X4",
+  "desc": "a different package scope is a separate purchase (new order)",
+  "status": "PASS",
+  "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 40000, 'expires_at': '2026-12-05T17:39:00.115276+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON2D8A64C405'}, 'success': True, 'order_id': '96f0c2cd-9219-4b3c-9709-c8d5bd0a396d', 'amount_vnd': 40000, 'coupon_code': None, 'package_code': 'MST90', 'qr_expires_at': '2026-12-05T17:39:00.115276+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDON2D8A64C405', 'discount_amount_vnd': 0, 'original_amount_vnd': 40000}, 'replayed': False, 'receipt_id': 'e7"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X5",
+  "desc": "after the pending order's QR expired, the same scope creates a new order",
+  "status": "PASS",
+  "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:39:00.49056+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDOND1A5838AEA'}, 'success': True, 'order_id': 'c3055b24-4aac-497b-9806-3175c1eba99d', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-05T17:39:00.49056+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDOND1A5838AEA', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': '1351"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X6",
+  "desc": "two concurrent confirms of two quotes (two sessions, same scope): exactly one new order, both get one receipt",
+  "status": "PASS",
+  "detail": "[{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:39:01.050987+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON527F0AA6F8'}, 'success': True, 'order_id': 'a059bb71-512f-4771-bb0f-bfa7674f9d11', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-05T17:39:01.050987+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDON527F0AA6F8', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': 'b"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X7",
+  "desc": "explicit replacement quote (replace_order_id = pending order) is not short-circuited",
+  "status": "PASS",
+  "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:39:01.778194+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDONFDE9307EB0'}, 'success': True, 'order_id': '4761b668-0362-4b24-814c-85557737d5df', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-05T17:39:01.778194+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDONFDE9307EB0', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': 'ac"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X8",
+  "desc": "Tendoo v127 (no pending limit) from two sessions: one Tendoo order; second gets pending_existing",
+  "status": "PASS",
+  "detail": "{'result': {'mst': '0000000000', 'payment': {'bank_code': 'TEST', 'amount_vnd': 90000, 'expires_at': '2026-12-05T17:39:02.281544+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'TDO754852D7CD9B50'}, 'success': True, 'order_id': 'ea420520-f173-44c1-bfa3-0ac62472d7de', 'amount_vnd': 90000, 'coupon_code': None, 'package_code': 'TENDOO365', 'validity_days': 365, 'discount_amount_vnd': 0, 'original_amount_vnd': 90000}, 'replayed': False, 'receipt_id': '00af3772-bf42-4563-a5a4-77954d57c538', 'server_time': '2026-12-05T17:29:02.317957+07:00', 'transaction_i"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X9",
+  "desc": "old client: legacy v200 still works unchanged (legacy enforcement is a later separate step)",
+  "status": "PASS",
+  "detail": "00000000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\ntrue"
+ },
+ {
+  "scenario": "r5-legal-cross-client-production",
+  "id": "X10",
+  "desc": "disable revokes the pending lookup together with quote/confirm; receipts kept",
+  "status": "PASS",
+  "detail": "00000000c1\n10000000-0000-4000-8000-0000000000c1\nERROR:  permission denied for function autotax_legal_checkout_pending_v1"
+ },
+ {
+  "scenario": "r5-legal-staging-variant",
+  "id": "G0",
+  "desc": "staging cloud body from hddv 0c73ee86 reproduces the live staging fingerprint b689fcc4",
+  "status": "PASS",
+  "detail": "b689fcc4143f5914914340602b61e7e6"
+ },
+ {
+  "scenario": "r5-legal-staging-variant",
+  "id": "G1",
+  "desc": "production 08 refuses the staging-shaped target (gate kept, not bypassed)",
+  "status": "PASS",
+  "detail": "t-backend.sql:56: ERROR:  CC1 08 preimage: public.autotax_tendoo_coupon_redemptions_v127 missing\nCONTEXT:  PL/pgSQL function inline_code_block line 12 at RAISE\n"
+ },
+ {
+  "scenario": "r5-legal-staging-variant",
+  "id": "G2",
+  "desc": "staging 08 applies on the staging shape; legacy bodies/ACL unchanged",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "r5-legal-staging-variant",
+  "id": "G3",
+  "desc": "staging: package quote/confirm works and the cross-client guard gives one order",
+  "status": "PASS",
+  "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-05T17:39:10.225947+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON1C17DF0B43'}, 'success': True, 'order_id': '50ce29af-3848-4521-bfd8-ed3c8653fc5f', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-05T17:39:10.225947+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDON1C17DF0B43', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': '78"
+ },
+ {
+  "scenario": "r5-legal-staging-variant",
+  "id": "G4",
+  "desc": "staging: Tendoo through the legal path refused tendoo_sale_not_ready (v127 absent)",
+  "status": "PASS",
+  "detail": "('ERR', '00c1\\n10000000-0000-4000-8000-0000000000c1\\nERROR:  tendoo_sale_not_ready\\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.issue_quote(text,text,text,text,uuid,text,text) line 54 at RAISE\\nSQL function \"autotax_legal_quote_v1\" statement 1')"
+ },
+ {
+  "scenario": "r5-legal-staging-variant",
+  "id": "G5",
+  "desc": "staging pending lookup works without any Tendoo table",
+  "status": "PASS",
+  "detail": "[{'mst': None, 'kind': 'package', 'amount_vnd': 15000, 'receipt_id': '780b5f08-a56f-4627-bd1a-f93191798f0d', 'accepted_at': '2026-12-05T17:29:10.255928+07:00', 'package_code': 'MST30', 'policy_version': 'CC1-SYNTH-1', 'transaction_id': '50ce29af-3848-4521-bfd8-ed3c8653fc5f', 'transaction_kind': 'package'}]"
+ },
+ {
+  "scenario": "r5-legal-staging-rollback",
+  "id": "G6",
+  "desc": "staging variant before-use rollback restores the exact pre-forward digest",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "r5-legal-staging-rollback",
+  "id": "G7",
+  "desc": "staging variant re-applies after rollback",
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "scenario": "r5-legal-staging-on-production",
+  "id": "G8",
+  "desc": "staging 08 refuses a production-shaped target (v127 present / cloud 7e0d1c52)",
+  "status": "PASS",
+  "detail": "eimage: public.autotax_tendoo_checkout_v127(text,text,uuid) present: this is the staging variant\nCONTEXT:  PL/pgSQL function inline_code_block line 22 at RAISE\n"
+ }
+]

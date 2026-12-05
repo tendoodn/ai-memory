@@ -1,0 +1,206 @@
+### RESULT live-bodies T0 PASS :: live production and staging Trial bodies differ only in the eligibility condition line :: [(' if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)', ' if exists(select 1 from public.addon_trial_email_registry where email_normalized=e)')]
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+f0640cc09f925b029db396c40719de6e
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); e text; expired timestamptz:=now()+interval '7 days';
+begin
+ if u is null then raise exception 'authentication_required'; end if;
+ select lower(btrim(email)) into e from auth.users where id=u;
+ if e is null or e='' then raise exception 'email_required'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));
+ perform pg_advisory_xact_lock(hashtextextended(u::text,0));
+ if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)
+ then raise exception 'trial_email_already_used'; end if;
+ if exists(select 1 from public.addon_package_lots where user_id=u)
+ or exists(select 1 from public.addon_package_revocations where user_id=u)
+ then raise exception 'existing_package_account_not_eligible_for_trial'; end if;
+ if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')
+ or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')
+ then raise exception 'trial_catalog_package_missing'; end if;
+ insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);
+ insert into public.addon_package_lots
+  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values (u,'MST1','mst',1,1,0,now(),expired,'trial'),
+        (u,'T100','invoice',100,100,0,now(),expired,'trial');
+ insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')
+ on conflict(user_id) do update set mode='invoice',updated_at=now();
+ insert into p
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+f0640cc09f925b029db396c40719de6e
+### RESULT production-r5-trial09-live-bytes T1 PASS :: captured live production body loaded verbatim on PG17 reproduces the live fingerprint f0640cc09f925b029db396c40719de6e :: fixture f0640cc09f925b029db396c40719de6e live-bytes f0640cc09f925b029db396c40719de6e
+### RESULT production-r5-trial09-live-bytes T2 PASS :: catalog fixture body was already byte-equivalent to the live body (r4 fixture faithful) :: f0640cc09f925b029db396c40719de6e
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+e5388b8dedd16a22bc2d6b60025ae594
+### RESULT production-r5-trial09-live-bytes T3 PASS :: A4 trial/production/forward.sql preimage gate accepts the live bytes and yields e5388b8dedd16a22bc2d6b60025ae594 :: 
+$ psql -f cc1/09-staging-trial-eligibility-align.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/09-staging-trial-eligibility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+e5388b8dedd16a22bc2d6b60025ae594
+### RESULT production-r5-trial09-live-bytes T4 PASS :: cc1/09 refuses production (staging-only; production Trial unchanged) :: 17/bundle-r5/cc1/09-staging-trial-eligibility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); e text; expired timestamptz:=now()+interval '7 days';
+begin
+ if u is null then raise exception 'authentication_required'; end if;
+ select lower(btrim(email)) into e from auth.users where id=u;
+ if e is null or e='' then raise exception 'email_required'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));
+ perform pg_advisory_xact_lock(hashtextextended(u::text,0));
+ if exists(select 1 from public.addon_trial_email_registry where email_normalized=e or first_user_id=u) or exists(select 1 from public.addon_trial_claims where email_normalized=e or user_id=u)
+ then raise exception 'trial_email_already_used'; end if;
+ if exists(select 1 from public.addon_package_lots where user_id=u)
+ or exists(select 1 from public.addon_package_revocations where user_id=u)
+ then raise exception 'existing_package_account_not_eligible_for_trial'; end if;
+ if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')
+ or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')
+ then raise exception 'trial_catalog_package_missing'; end if;
+ insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);
+ insert into public.addon_package_lots
+  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values (u,'MST1','mst',1,1,0,now(),expired,'trial'),
+        (u,'T100','invoice',100,100,0,now(),expired,'trial');
+ insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')
+ on conflict(user_id) do update set mode='invoice',updated_at=now();
+ insert into p
+SQL -> exit 0
+$ psql -f cc1/09-staging-trial-eligibility-align.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/09-staging-trial-eligibility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+f0640cc09f925b029db396c40719de6e
+### RESULT production-r5-trial09-live-bytes T6 PASS :: cc1/09 refuses the raw live preimage (A4 trial forward must run first; no gate bypass) :: ility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+652c2bb968db650cf4bfdd663b5856c2
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); e text; expired timestamptz:=now()+interval '7 days';
+begin
+ if u is null then raise exception 'authentication_required'; end if;
+ select lower(btrim(email)) into e from auth.users where id=u;
+ if e is null or e='' then raise exception 'email_required'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));
+ perform pg_advisory_xact_lock(hashtextextended(u::text,0));
+ if exists(select 1 from public.addon_trial_email_registry where email_normalized=e)
+ then raise exception 'trial_email_already_used'; end if;
+ if exists(select 1 from public.addon_package_lots where user_id=u)
+ or exists(select 1 from public.addon_package_revocations where user_id=u)
+ then raise exception 'existing_package_account_not_eligible_for_trial'; end if;
+ if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')
+ or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')
+ then raise exception 'trial_catalog_package_missing'; end if;
+ insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);
+ insert into public.addon_package_lots
+  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values (u,'MST1','mst',1,1,0,now(),expired,'trial'),
+        (u,'T100','invoice',100,100,0,now(),expired,'trial');
+ insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')
+ on conflict(user_id) do update set mode='invoice',updated_at=now();
+ insert into public.addon_audit_logs(actor_id,target_user_id,action,details)
+ values(u,u,'trial_dual_started_v113',jsonb_b
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+652c2bb968db650cf4bfdd663b5856c2
+### RESULT staging-r5-trial09-live-bytes T1 PASS :: captured live staging body loaded verbatim on PG17 reproduces the live fingerprint 652c2bb968db650cf4bfdd663b5856c2 :: fixture 652c2bb968db650cf4bfdd663b5856c2 live-bytes 652c2bb968db650cf4bfdd663b5856c2
+### RESULT staging-r5-trial09-live-bytes T2 PASS :: catalog fixture body was already byte-equivalent to the live body (r4 fixture faithful) :: 652c2bb968db650cf4bfdd663b5856c2
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+3d10432018228ecd91d798f385d18214
+### RESULT staging-r5-trial09-live-bytes T3 PASS :: A4 trial/staging/forward.sql preimage gate accepts the live bytes and yields 3d10432018228ecd91d798f385d18214 :: 
+$ psql -f cc1/09-staging-trial-eligibility-align.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+e5388b8dedd16a22bc2d6b60025ae594
+### RESULT staging-r5-trial09-live-bytes T4 PASS :: cc1/09 gate accepts the post-A4 staging body; postimage equals the production Trial postimage :: e5388b8dedd16a22bc2d6b60025ae594
+$ psql -f cc1/09-staging-trial-eligibility-align-rollback.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+3d10432018228ecd91d798f385d18214
+### RESULT staging-r5-trial09-live-bytes T5 PASS :: cc1/09 rollback restores the exact post-A4 staging body :: 
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_start_dual_trial()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); e text; expired timestamptz:=now()+interval '7 days';
+begin
+ if u is null then raise exception 'authentication_required'; end if;
+ select lower(btrim(email)) into e from auth.users where id=u;
+ if e is null or e='' then raise exception 'email_required'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));
+ perform pg_advisory_xact_lock(hashtextextended(u::text,0));
+ if exists(select 1 from public.addon_trial_email_registry where email_normalized=e)
+ then raise exception 'trial_email_already_used'; end if;
+ if exists(select 1 from public.addon_package_lots where user_id=u)
+ or exists(select 1 from public.addon_package_revocations where user_id=u)
+ then raise exception 'existing_package_account_not_eligible_for_trial'; end if;
+ if not exists(select 1 from public.addon_package_catalog where code='MST1' and family='mst')
+ or not exists(select 1 from public.addon_package_catalog where code='T100' and family='invoice')
+ then raise exception 'trial_catalog_package_missing'; end if;
+ insert into public.addon_trial_email_registry(email_normalized,first_user_id) values(e,u);
+ insert into public.addon_package_lots
+  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values (u,'MST1','mst',1,1,0,now(),expired,'trial'),
+        (u,'T100','invoice',100,100,0,now(),expired,'trial');
+ insert into public.addon_usage_modes(user_id,mode) values(u,'invoice')
+ on conflict(user_id) do update set mode='invoice',updated_at=now();
+ insert into public.addon_audit_logs(actor_id,target_user_id,action,details)
+ values(u,u,'trial_dual_started_v113',jsonb_b
+SQL -> exit 0
+$ psql -f cc1/09-staging-trial-eligibility-align.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/09-staging-trial-eligibility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.addon_start_dual_trial()')));
+SQL -> exit 0
+652c2bb968db650cf4bfdd663b5856c2
+### RESULT staging-r5-trial09-live-bytes T6 PASS :: cc1/09 refuses the raw live preimage (A4 trial forward must run first; no gate bypass) :: ility-align.sql:14: ERROR:  CC1 09 preimage: unexpected public.addon_start_dual_trial() definition
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+TOTAL 12/12 PASS

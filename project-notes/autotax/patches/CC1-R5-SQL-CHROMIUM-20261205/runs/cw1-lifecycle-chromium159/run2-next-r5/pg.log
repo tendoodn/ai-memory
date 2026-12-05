@@ -1,0 +1,40 @@
+$ psql <<SQL
+create database cc1_production;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+insert into public.autotax_tendoo_identity_v1(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\production/03-broker-acl-review.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\trial/production/forward.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\cc1\05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+create database cc1_staging;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql <<SQL
+set session_replication_role = replica;  -- seed only: bypass user triggers for synthetic rows
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid',now());
+insert into public.addon_profiles(user_id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture-a@example.invalid'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','fixture-b@example.invalid'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','fixture-c@example.invalid');
+insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893',true),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890',true),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896',true);
+insert into public.addon_mst_password_v118(user_id,mst,iv,ciphertext) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567893','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','1234567890','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx'),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','1234567896','QUFBQUFBQUFBQUFB','Q0lQSEVSVEVYVF9GSVhUVVJFXzAx');
+insert into public.autotax_mst_consent_v128(user_id,mst,choice) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','1234567890',true);
+insert into public.addon_usage_modes(user_id,mode) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','invoice');
+reset session_replication_role;
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\staging/01-v129.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\staging/03-broker-acl-review.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\trial/staging/forward.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\cc1\05-vault-ceremony-store.sql -> exit 0

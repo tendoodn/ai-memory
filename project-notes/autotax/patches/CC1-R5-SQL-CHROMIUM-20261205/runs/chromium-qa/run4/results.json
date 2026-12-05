@@ -1,0 +1,433 @@
+{
+ "chromium": "159.0.8154.6",
+ "playwright": "1.65.2",
+ "node": "v26.13.0",
+ "results": [
+  {
+   "id": "E1",
+   "label": "RAW",
+   "desc": "Chromium 159.0.8154.6 loads the candidate MV3 service worker; Extension ID equals mkiaplokedmdchiblhfgjgopbfnibhij",
+   "status": "PASS",
+   "detail": {
+    "extId": "mkiaplokedmdchiblhfgjgopbfnibhij",
+    "sw": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/background.js",
+    "version": "159.0.8154.6"
+   }
+  },
+  {
+   "id": "E2",
+   "label": "RAW",
+   "desc": "all 134 candidate files served by the loaded extension are byte-identical (SHA256) to disk",
+   "status": "PASS",
+   "detail": {
+    "files": 134,
+    "diff": []
+   }
+  },
+  {
+   "id": "E3",
+   "label": "RAW",
+   "desc": "runtime manifest: MV3 1.3.0.28, side_panel index.html, service_worker background.js, key present",
+   "status": "PASS",
+   "detail": {
+    "mv": 3,
+    "v": "1.3.0.28",
+    "panel": {
+     "default_path": "index.html"
+    },
+    "bg": {
+     "service_worker": "background.js"
+    }
+   }
+  },
+  {
+   "id": "E4",
+   "label": "RAW",
+   "desc": "global side panel configured by background.js: path index.html enabled, openPanelOnActionClick",
+   "status": "PASS",
+   "detail": {
+    "o": {
+     "enabled": true,
+     "path": "index.html"
+    },
+    "b": {
+     "openPanelOnActionClick": true
+    }
+   }
+  },
+  {
+   "id": "S1",
+   "label": "RAW",
+   "desc": "chrome.sidePanel.open from a real click opens exactly one AutoTax side panel (index.html)",
+   "status": "PASS",
+   "detail": {
+    "opened": "ok",
+    "p0": [
+     {
+      "documentId": "28AE3616609AFB1B1FA5C96818576361",
+      "windowId": -1,
+      "tabId": -1,
+      "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+     }
+    ]
+   }
+  },
+  {
+   "id": "S2",
+   "label": "RAW",
+   "desc": "side panel document is live and rendered (CDP target attach + screenshot)",
+   "status": "PASS",
+   "detail": {
+    "ok": true,
+    "targetId": "01B11E1AF1DF0285C2709DAEC86AC0CA",
+    "type": "page",
+    "info": {
+     "title": "AutoTax 1.3.0.4.18 · Tải hóa đơn điện tử",
+     "ready": "complete",
+     "origin": 1796468734694.3,
+     "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+     "bodyLen": 429
+    }
+   }
+  },
+  {
+   "id": "S3",
+   "label": "RAW",
+   "desc": "side panel persists across 6 real tab activations (same documentId, never reloaded)",
+   "status": "PASS",
+   "detail": {
+    "documentId": "28AE3616609AFB1B1FA5C96818576361",
+    "seen": [
+     [
+      "28AE3616609AFB1B1FA5C96818576361"
+     ],
+     [
+      "28AE3616609AFB1B1FA5C96818576361"
+     ],
+     [
+      "28AE3616609AFB1B1FA5C96818576361"
+     ],
+     [
+      "28AE3616609AFB1B1FA5C96818576361"
+     ],
+     [
+      "28AE3616609AFB1B1FA5C96818576361"
+     ],
+     [
+      "28AE3616609AFB1B1FA5C96818576361"
+     ]
+    ],
+    "timeOrigin": [
+     1796468734694.3,
+     1796468734694.3
+    ]
+   }
+  },
+  {
+   "id": "W0",
+   "label": "ADAPTED",
+   "desc": "logged-out Web root redirects to /signin/ before pwa-install runs (root/Lite workspace SW needs a signed-in TEST account)",
+   "status": "PASS",
+   "detail": {
+    "landing": "https://tracuuhoadon.top/signin/?next=%2F",
+    "now": "https://tracuuhoadon.top/signin/?next=%2F"
+   }
+  },
+  {
+   "id": "W1",
+   "label": "ADAPTED",
+   "desc": "Web 4c1d279a root sw.js installs and activates (scope /), static cache v319 populated",
+   "status": "PASS",
+   "detail": {
+    "scope": "https://tracuuhoadon.top/",
+    "active": "https://tracuuhoadon.top/sw.js?v=20261124-clean-r89",
+    "caches": [
+     "autotax-root-static-v319-20261205-auto-vault1"
+    ],
+    "ms": 1294
+   }
+  },
+  {
+   "id": "W2",
+   "label": "ADAPTED",
+   "desc": "page is SW-controlled after reload; add-on content script (web-auth-sync) posts its state to the page",
+   "status": "PASS",
+   "detail": {
+    "controlled": true,
+    "bridge": [
+     "autotax-extension-auth-v1:state",
+     "autotax-web-auth-v1:pull"
+    ]
+   }
+  },
+  {
+   "id": "W3",
+   "label": "ADAPTED",
+   "desc": "SW update to the Web candidate (A8 patch): new worker activates (skipWaiting/claim), cache v320 present and old v319 deleted",
+   "status": "PASS",
+   "detail": {
+    "scope": "https://tracuuhoadon.top/",
+    "active": "https://tracuuhoadon.top/sw.js?v=20261124-clean-r89",
+    "caches": [
+     "autotax-root-static-v320-20261205-final-core1"
+    ],
+    "ms": 2838
+   }
+  },
+  {
+   "id": "W4",
+   "label": "ADAPTED",
+   "desc": "candidate /signin/ page loads mst-sync.js?v=20261205-final-core1 (A8 cache-bust revision)",
+   "status": "PASS",
+   "detail": [
+    "https://tracuuhoadon.top/mst-sync.js?v=20261205-final-core1"
+   ]
+  },
+  {
+   "id": "W5",
+   "label": "ADAPTED",
+   "desc": "Lite sw.js (candidate) installs in its own /lite/ scope; lite cache v312 populated",
+   "status": "PASS",
+   "detail": {
+    "scope": "https://tracuuhoadon.top/lite/",
+    "active": "https://tracuuhoadon.top/lite/sw.js?v=20261124-clean-r89",
+    "caches": [
+     "autotax-root-static-v320-20261205-final-core1",
+     "autotax-lite-static-v312-20261205-final-core1"
+    ],
+    "ms": 1285
+   }
+  },
+  {
+   "id": "W6-pdf",
+   "label": "RAW",
+   "desc": "public /pdf/ PWA (unmodified page flow): pwa-install registers its SW; Chromium reports no installability errors",
+   "status": "PASS",
+   "detail": {
+    "reg": {
+     "scope": "https://tracuuhoadon.top/pdf/",
+     "active": "https://tracuuhoadon.top/pdf/sw.js",
+     "caches": [
+      "autotax-root-static-v320-20261205-final-core1",
+      "autotax-lite-static-v312-20261205-final-core1"
+     ],
+     "ms": 2
+    },
+    "installabilityErrors": [],
+    "manifestUrl": "https://tracuuhoadon.top/pdf/manifest.webmanifest?v=20261121-newlogo17",
+    "manifestErrors": []
+   }
+  },
+  {
+   "id": "W6-baogia",
+   "label": "RAW",
+   "desc": "public /baogia/ PWA (unmodified page flow): pwa-install registers its SW; Chromium reports no installability errors",
+   "status": "PASS",
+   "detail": {
+    "reg": {
+     "scope": "https://tracuuhoadon.top/baogia/",
+     "active": "https://tracuuhoadon.top/baogia/sw.js",
+     "caches": [
+      "autotax-root-static-v320-20261205-final-core1",
+      "autotax-lite-static-v312-20261205-final-core1"
+     ],
+     "ms": 30
+    },
+    "installabilityErrors": [],
+    "manifestUrl": "https://tracuuhoadon.top/baogia/manifest.webmanifest?v=20261121-newlogo17",
+    "manifestErrors": []
+   }
+  },
+  {
+   "id": "W7",
+   "label": "ADAPTED",
+   "desc": "origin offline: root SW serves its offline page (HTTP 503, AutoTax text) instead of a browser network error",
+   "status": "PASS",
+   "detail": {
+    "status": 503,
+    "text": "AutoTax\n\nĐang khôi phục kết nối. Dữ liệu trên thiết bị vẫn được giữ nguyên.\n\nThử lại"
+   }
+  },
+  {
+   "id": "W8",
+   "label": "ADAPTED",
+   "desc": "origin back online: /signin/ reloads normally under the candidate SW",
+   "status": "PASS",
+   "detail": {
+    "controlled": true,
+    "title": "AutoTax — Tra cứu hóa đơn & AI nhập hàng nhanh Tendoo"
+   }
+  },
+  {
+   "id": "R1",
+   "label": "RAW",
+   "desc": "extension SW stopped (CDP stopAllWorkers) then woken by an event: new SW instance, session+local state intact, panel options intact, side panel survived",
+   "status": "FAIL",
+   "detail": {
+    "wasClosed": false,
+    "stopVia": [
+     "CDP stopWorker 0"
+    ],
+    "newInstance": false,
+    "after": {
+     "s": {
+      "cc1_session_marker": "r5-session"
+     },
+     "l": {
+      "cc1_local_marker": "r5-local"
+     },
+     "o": {
+      "enabled": true,
+      "path": "index.html"
+     },
+     "p": [
+      "28AE3616609AFB1B1FA5C96818576361"
+     ]
+    },
+    "before": [
+     {
+      "documentId": "28AE3616609AFB1B1FA5C96818576361",
+      "windowId": -1,
+      "tabId": -1,
+      "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B1",
+   "label": "RAW",
+   "desc": "browser restart (same TEST profile): same Extension ID, local storage kept, session storage cleared, panel configured on startup",
+   "status": "PASS",
+   "detail": {
+    "id": "mkiaplokedmdchiblhfgjgopbfnibhij",
+    "l": {
+     "cc1_graceful_marker": "r5-graceful",
+     "cc1_local_marker": "r5-local"
+    },
+    "s": {},
+    "o": {
+     "enabled": true,
+     "path": "index.html"
+    },
+    "b": {
+     "openPanelOnActionClick": true
+    }
+   }
+  },
+  {
+   "id": "B2",
+   "label": "ADAPTED",
+   "desc": "after restart the Web/Lite SW registrations and caches persist; page controlled",
+   "status": "PASS",
+   "detail": {
+    "regs": [
+     "https://tracuuhoadon.top/",
+     "https://tracuuhoadon.top/lite/",
+     "https://tracuuhoadon.top/pdf/",
+     "https://tracuuhoadon.top/baogia/"
+    ],
+    "caches": [
+     "autotax-root-static-v320-20261205-final-core1",
+     "autotax-lite-static-v312-20261205-final-core1"
+    ],
+    "controlled": true
+   }
+  },
+  {
+   "id": "B3",
+   "label": "RAW",
+   "desc": "hard kill of the browser process tree (crash) then relaunch: extension loads with same ID, prior local state intact, panel configured",
+   "status": "PASS",
+   "detail": {
+    "pids": [
+     "11288"
+    ],
+    "id": "mkiaplokedmdchiblhfgjgopbfnibhij",
+    "l": {
+     "cc1_crash_marker": "r5-crash",
+     "cc1_graceful_marker": "r5-graceful",
+     "cc1_local_marker": "r5-local"
+    },
+    "o": {
+     "enabled": true,
+     "path": "index.html"
+    },
+    "crashMarkerSurvived": true
+   }
+  },
+  {
+   "id": "B4",
+   "label": "RAW",
+   "desc": "side panel opens and renders after crash recovery",
+   "status": "PASS",
+   "detail": {
+    "ok": true,
+    "targetId": "EA7B05180B2B4CB39F3D6E0F694E3668",
+    "type": "page",
+    "info": {
+     "title": "AutoTax 1.3.0.4.18 · Tải hóa đơn điện tử",
+     "ready": "complete",
+     "origin": 1796468816976.3,
+     "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+     "bodyLen": 429
+    }
+   }
+  },
+  {
+   "id": "N1",
+   "label": "RAW",
+   "desc": "no TCP connection to any non-loopback address in any Chromium net-log (production/Supabase unreachable)",
+   "status": "PASS",
+   "detail": {
+    "tcp": [],
+    "externalHostsAttempted": [
+     "cdn.jsdelivr.net",
+     "lggtdlxztweyyzdcjkbg.supabase.co",
+     "cdnjs.cloudflare.com",
+     "static.tendoo.vn",
+     "tingee.vn",
+     "giaiphapdoanhnghiepviettel.vn",
+     "sme.viettel.vn",
+     "encrypted-tbn1.gstatic.com",
+     "i.ibb.co",
+     "pos365.vn",
+     "upload.wikimedia.org",
+     "canpos.vn"
+    ],
+    "served": 479
+   }
+  },
+  {
+   "id": "N2",
+   "label": "RAW",
+   "desc": "non-loopback UDP sockets are only Chromium connect() route probes with zero payload bytes sent (observation)",
+   "status": "PASS",
+   "detail": {
+    "udpConnectTargets": [
+     "[2001:4860:4860::8888]:443"
+    ],
+    "count": 38,
+    "udpBytesSent": []
+   }
+  },
+  {
+   "id": "P1",
+   "label": "RAW",
+   "desc": "Owner profile directory not touched (mtime and entry count unchanged; files never opened)",
+   "status": "PASS",
+   "detail": {
+    "ownerBefore": {
+     "exists": true,
+     "mtime": 1796464870792.1782,
+     "entries": 15
+    },
+    "ownerAfter": {
+     "exists": true,
+     "mtime": 1796464870792.1782,
+     "entries": 15
+    }
+   }
+  }
+ ]
+}

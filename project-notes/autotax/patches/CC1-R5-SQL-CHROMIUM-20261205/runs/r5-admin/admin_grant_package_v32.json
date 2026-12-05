@@ -1,0 +1,40 @@
+{
+ "signature": "public.addon_admin_grant_package_v32(uuid,text)",
+ "live": [
+  "ca4a72c90cd429336f28ed200a556195"
+ ],
+ "fixture_md5": "",
+ "candidates": [
+  {
+   "md5": "33e90cefb1e41e1de5c618549166eed7",
+   "error": "",
+   "match": false,
+   "where": [
+    "hddv@dbc47a98:addon-portal/supabase/migrations/021_admin_direct_package_grant.sql",
+    "tax@4384f66f:addon-portal/supabase/migrations/021_admin_direct_package_grant.sql",
+    "tax@5fcb275d:addon-portal/supabase/migrations/021_admin_direct_package_grant.sql",
+    "tax@8ef1a1a6:addon-portal/supabase/migrations/021_admin_direct_package_grant.sql",
+    "web@dbc47a98:addon-portal/supabase/migrations/021_admin_direct_package_grant.sql"
+   ],
+   "text_sha256": "b53801c3863758deefc2f7925917dd40d5486ecb67107934f6740e6e45862cb8"
+  },
+  {
+   "md5": "ca4a72c90cd429336f28ed200a556195",
+   "error": "",
+   "match": true,
+   "where": [
+    "tax@4384f66f:docs/security/staging-baseline-20261115/20261115073603_autotax_staging_003_functions_batch_01.sql"
+   ],
+   "text_sha256": "ec1c37ebc109762afa39161b770fcd57b2bc78f34c2ea237bfda4b2006e9c0f8"
+  },
+  {
+   "md5": "ca4a72c90cd429336f28ed200a556195",
+   "error": "",
+   "match": true,
+   "where": [
+    "tax@8ef1a1a6:docs/migration-supabase/005_functions_batch_01.sql"
+   ],
+   "text_sha256": "76c6faa8bc929b540084f227c175378394218804617616bab9e7f3dc663c8e5c"
+  }
+ ]
+}

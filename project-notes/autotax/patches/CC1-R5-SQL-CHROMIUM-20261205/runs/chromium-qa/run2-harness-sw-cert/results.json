@@ -1,0 +1,141 @@
+{
+ "results": [
+  {
+   "id": "E1",
+   "label": "RAW",
+   "desc": "Chromium 159.0.8154.6 loads the candidate MV3 service worker; Extension ID equals mkiaplokedmdchiblhfgjgopbfnibhij",
+   "status": "PASS",
+   "detail": {
+    "extId": "mkiaplokedmdchiblhfgjgopbfnibhij",
+    "sw": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/background.js",
+    "version": "159.0.8154.6"
+   }
+  },
+  {
+   "id": "E2",
+   "label": "RAW",
+   "desc": "all 134 candidate files served by the loaded extension are byte-identical (SHA256) to disk",
+   "status": "PASS",
+   "detail": {
+    "files": 134,
+    "diff": []
+   }
+  },
+  {
+   "id": "E3",
+   "label": "RAW",
+   "desc": "runtime manifest: MV3 1.3.0.28, side_panel index.html, service_worker background.js, key present",
+   "status": "PASS",
+   "detail": {
+    "mv": 3,
+    "v": "1.3.0.28",
+    "panel": {
+     "default_path": "index.html"
+    },
+    "bg": {
+     "service_worker": "background.js"
+    }
+   }
+  },
+  {
+   "id": "E4",
+   "label": "RAW",
+   "desc": "global side panel configured by background.js: path index.html enabled, openPanelOnActionClick",
+   "status": "PASS",
+   "detail": {
+    "o": {
+     "enabled": true,
+     "path": "index.html"
+    },
+    "b": {
+     "openPanelOnActionClick": true
+    }
+   }
+  },
+  {
+   "id": "S1",
+   "label": "RAW",
+   "desc": "chrome.sidePanel.open from a real click opens exactly one AutoTax side panel (index.html)",
+   "status": "PASS",
+   "detail": {
+    "opened": "ok",
+    "p0": [
+     {
+      "documentId": "E17D2C61B2C5B69909465C496A1A8C3C",
+      "windowId": -1,
+      "tabId": -1,
+      "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"
+     }
+    ]
+   }
+  },
+  {
+   "id": "S2",
+   "label": "RAW",
+   "desc": "side panel document is live and rendered (CDP target attach + screenshot)",
+   "status": "PASS",
+   "detail": {
+    "ok": true,
+    "targetId": "0CF4EC876878D975C456B90952665998",
+    "type": "page",
+    "info": {
+     "title": "AutoTax 1.3.0.4.18 · Tải hóa đơn điện tử",
+     "ready": "complete",
+     "origin": 1796468330829.9,
+     "href": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html",
+     "bodyLen": 429
+    }
+   }
+  },
+  {
+   "id": "S3",
+   "label": "RAW",
+   "desc": "side panel persists across 6 real tab activations (same documentId, never reloaded)",
+   "status": "PASS",
+   "detail": {
+    "documentId": "E17D2C61B2C5B69909465C496A1A8C3C",
+    "seen": [
+     [
+      "E17D2C61B2C5B69909465C496A1A8C3C"
+     ],
+     [
+      "E17D2C61B2C5B69909465C496A1A8C3C"
+     ],
+     [
+      "E17D2C61B2C5B69909465C496A1A8C3C"
+     ],
+     [
+      "E17D2C61B2C5B69909465C496A1A8C3C"
+     ],
+     [
+      "E17D2C61B2C5B69909465C496A1A8C3C"
+     ],
+     [
+      "E17D2C61B2C5B69909465C496A1A8C3C"
+     ]
+    ],
+    "timeOrigin": [
+     1796468330829.9,
+     1796468330829.9
+    ]
+   }
+  },
+  {
+   "id": "W0",
+   "label": "RAW",
+   "desc": "logged-out Web root redirects to /signin/ before pwa-install runs (root/Lite workspace SW needs a signed-in TEST account)",
+   "status": "PASS",
+   "detail": {
+    "landing": "https://tracuuhoadon.top/signin/?next=%2F",
+    "now": "https://tracuuhoadon.top/signin/?next=%2F"
+   }
+  },
+  {
+   "id": "QX",
+   "label": "RAW",
+   "desc": "QA run completed without harness error",
+   "status": "FAIL",
+   "detail": "page.evaluate: SecurityError: Failed to register a ServiceWorker for scope ('https://tracuuhoadon.top/') with script ('https://tracuuhoadon.top/sw.js?v=20261124-clean-r89'): An unknown error occurred when fetching the script.\n    at ev (G:\\AutoTax\\work\\cc1-r5\\chromium-qa\\qa-chromium.cjs:195:29)\n    at G:\\AutoTax\\work\\cc1-r5\\chromium-qa\\qa-chromium.cjs:213:9"
+  }
+ ]
+}

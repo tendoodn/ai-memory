@@ -1,0 +1,736 @@
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.autotax_vault_ceremony_v1(text,jsonb)')));
+SQL -> exit 0
+b6baf9b250e6b9cff6d600c0643be370
+r3 store fingerprint b6baf9b250e6b9cff6d600c0643be370
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credD',decode('c6f28af770f859bd91d0368d109e7f84da27897e50201764171f2d17a4e11bce85c648bd5a74e8af7888798fe42591e697d1e77403ee36dabe2aab8ffa037a09ae5a879ccf0bae570093296339','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "1c8ef1d8-435f-4ae4-ab6e-54f33bfaf0a3", "purpose": "recover", "public_key": "7XmqEGZQ9kHxYo03Y7MDC6fbtrKkg8Yz6qHQLqiM/jGMMwa1AoKkEur0u1xTVK/NvWjK7U6SS1pLonusgtDSxZU0ccqkeLLsZ9q9K+VpdUeN+4xC83oksAmPHmX85UQdDYsbvt2e2CaxgY8+A3RVzHSx79UWCn/pZ4lurLjHziT9UA4PkFL/DpThGI287jwKyAEFKRsh5kMPiSHDjaO2CHVV6iguowgcCcVrynQ1APpdrosuSUO8WrI/ID3y1p6yZx75DG3P12ycIYm5YSsivCMoo8UhfRcTi6P0WDXHPrFPtRcQfb37tDzntPxzvg3opqzAvv9KFMULhxmY0RW66RidkL7/jfhhgiKuN9N6BevjhWnA08dp/6JFhzN3ZKD0wo5AxCR1", "nonce_hash": "facbc88a67b4bdccb6e0ec160d28a5517bd1bb56223bd2341faffefb0a3017f0"}'::jsonb);
+SQL -> exit 3
+ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+### RESULT production-r5-discard DX FAIL :: scenario completed without harness error :: ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\cc1\05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "266a749a-1e42-44da-81a8-d4c5f2856faa", "purpose": "recover", "public_key": "vuE/3PQyboz4oeJBtFf4vFouFIBywa7T/OXw7uoH8n7WVLRIrRrSqwZqrSrJpULkzDWHmjdeIgKtoHmOa7/WXOTRh7NqoO13sxo7x+PwuzVZUPU0lADPAp96QiR/X5es3+k+ZCV5GbLgnyMAIp1fsdUDWouf6edlvfY37utfknrAU+e+0VH1M89quInQHRKkfAX3yCVjfvhoUfLJ7aC1kn39IvReb9Ie8YDmLQBn3F2vpT5DobIQqpeFZQ4cdH5E1hD+Mp850FA+9u3uEiOhAbwepQsE4N6G3OJJTNSS5yEzKpe42dozqrOqSJKLprqphOJ2DKLGhNI2nEuLxY/LGc0FWVEB5VzrHI9QD2n7/4g8ENXfl9HPcr4hBklGSfzVibYaMRo7", "nonce_hash": "ac41af6c47048d0dff7ec8ec40cd3196e52b7b4191df8803c9236c6277d04916"}'::jsonb);
+SQL -> exit 3
+ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+### RESULT production-r5-expiry-r4-raw EX FAIL :: scenario completed without harness error :: ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\cc1\05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "afe06485-b6e1-46c8-9f52-0dfe1aa7367d", "purpose": "recover", "public_key": "MuElIjCVY02SPY/BeVjqJKPiIxT/m+h2z3mlIPboE7rmVvMJ5HuxPRS/JFFu8w+T9EUNwyb7Q4QQnmT8kieHSt2WO3+o347GVw9RL4Xl/t49YSf9Tw+fTsgCVI8q4/1lhMCu0pwrIxWysVCciCKO7iptupOsAF7e7mggVtfvDO2IwyzqMrRUxsUyKgon8F1V8JyeSIcLQGm5OozYVm1f6bzF+6hWjbObZLqDMYtJyITq8X8VdXsfAjqTjfGpmkTOexkgeDd7ylt6X3gNVQQaPuhzXyamJWGTUugneyGDuwoCkoDL7aPgRayk1PTbzh+EdNsLdJpnEMM5q/uCHrv4sZx2sD7tjgrduR3Mc3hqaMlTspBLdJ+ExHAtiz0gzA7Zz3zi0Ptv", "nonce_hash": "042cdec7efb86f8523f63f61d5d60e0dd03d7be7df81bc081f0037c12c1e8fd4"}'::jsonb);
+SQL -> exit 3
+ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+### RESULT production-r5-expiry-r3 EX FAIL :: scenario completed without harness error :: ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+select string_agg(attname||':'||format_type(atttypid,atttypmod)||':'||attnotnull, ',' order by attnum) from pg_attribute where attrelid='autotax_private.mst_vault_envelopes_v1'::regclass and attnum>0 and not attisdropped;
+SQL -> exit 0
+user_id:uuid:true,epoch:integer:true,envelope:text:true,created_at:timestamp with time zone:true
+envelope columns: user_id:uuid:true,epoch:integer:true,envelope:text:true,created_at:timestamp with time zone:true
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credS',decode('ea3bde43c90c1fcad46dc8bfa363a22330e5fafc72a91f22bdc632a9919c241107d1808f6e0ccd41e12fcf290625fb10f4754bf6c0a5757a7c04c48097907c252a8325bd21fd985e7abe3cf0fc','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_envelopes_v1(user_id,epoch,envelope) values ('ce000000-0000-4000-8000-00000000000a',1,'cfk1.v1.'||substr(translate(encode(sha256(random()::text::bytea)||sha256(random()::text::bytea),'base64'),E'\n=',''),1,80));
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "c3271f4a-10e7-4dee-9933-60f66f606dac", "purpose": "recover", "public_key": "L0xfU6F30QyX70hczKvZEsdm8xESGe6MPwxljboNv8kjY94JnLZcUkH+ZWs9Qj+Sjaw9erl1qODP1BywRvWATtPGkhHIAE/INn7dveNBHAn2pxhke5Xc8xuZI2KFSqInvhe4pn1OvdQ0QSF0WQTHREpGyEdXa3pF+hpcpZ5YlL/Ztx7viSq8+LY/+cZS0YXJ/kmWLYDOwSxkSf4LKFII0rXQBe7F6n99YncgHKwhJNPMECswXz48IED4OiHwlYYmO7bsncLn/IPgDcQ0R4EUthb2Y7CW/IL9/u/mlH0O9Cpg97E3wmL04XD7E9IROVI+wQ9QNQ+Gi/xFaoPjceEpTXyUWFEpys47YZT1IV0mvrvOiXhzApuXQVNyqc+SqUmq9634fFKw", "nonce_hash": "7a618606afc605d3a276979f25b11a70cd000526230a9e441a09163072aecb0f"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "d61ab1be-ba0d-41af-8185-b2127e243311", "binding": {"challenge": "c3271f4a-10e7-4dee-9933-60f66f606dac", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "fafb7ed6b5194f8ad74ca2633766b20ea08358cf98a63a0ae5054569bb41abc4"}, "challenge": "1JEFH6SguFJmRxKh2s15bKmkEntVmmnFt-okvrvE07g", "expiresAt": 1796465510004, "credentials": [{"id": "credS", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(c)::text, '|' order by credential_id)),'none') from autotax_private.mst_vault_device_credentials_v1 c;
+SQL -> exit 0
+c552cc3ddade4fd18dd6f66c3e9b6e9a
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(e)::text, '|' order by row_to_json(e)::text)),'none') from autotax_private.mst_vault_envelopes_v1 e;
+SQL -> exit 0
+54290b41fc5beba03b873770fa23ba68
+$ psql <<SQL
+select count(*) from autotax_private.mst_vault_envelopes_v1;
+SQL -> exit 0
+1
+$ psql -f cc1/05-vault-ceremony-store-operational-stop.sql -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["d61ab1be-ba0d-41af-8185-b2127e243311"]'::jsonb);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_ceremony_v1
+$ psql <<SQL
+select has_function_privilege('autotax_vault_ceremony','public.autotax_vault_ceremony_v1(text,jsonb)','execute');
+SQL -> exit 0
+f
+$ psql <<SQL
+select count(*) from autotax_private.mst_vault_ceremony_tickets_v1;
+SQL -> exit 0
+0
+### RESULT production-r5-stop-reforward S1 PASS :: operational stop: ceremony role cannot execute the store; outstanding ticket cleared :: ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(c)::text, '|' order by credential_id)),'none') from autotax_private.mst_vault_device_credentials_v1 c;
+SQL -> exit 0
+c552cc3ddade4fd18dd6f66c3e9b6e9a
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(e)::text, '|' order by row_to_json(e)::text)),'none') from autotax_private.mst_vault_envelopes_v1 e;
+SQL -> exit 0
+54290b41fc5beba03b873770fa23ba68
+### RESULT production-r5-stop-reforward S2 PASS :: stop preserves credential registration (row md5 incl. counter/revision) and envelope bytes :: ('c552cc3ddade4fd18dd6f66c3e9b6e9a', '54290b41fc5beba03b873770fa23ba68', '1')
+$ psql -f cc1/05-vault-ceremony-store-operational-stop.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-operational-stop.sql:20: ERROR:  CC1_CEREMONY_STOP_PREIMAGE: already stopped
+CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
+### RESULT production-r5-stop-reforward S3 PASS :: second stop refused (already stopped) :: vault-ceremony-store-operational-stop.sql:20: ERROR:  CC1_CEREMONY_STOP_PREIMAGE: already stopped
+CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
+$ psql -f cc1/05-vault-ceremony-store-reforward.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.autotax_vault_ceremony_v1(text,jsonb)')));
+SQL -> exit 0
+b6baf9b250e6b9cff6d600c0643be370
+### RESULT production-r5-stop-reforward S4 PASS :: re-forward applies with the exact r3 fingerprint gate :: 
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(c)::text, '|' order by credential_id)),'none') from autotax_private.mst_vault_device_credentials_v1 c;
+SQL -> exit 0
+c552cc3ddade4fd18dd6f66c3e9b6e9a
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(e)::text, '|' order by row_to_json(e)::text)),'none') from autotax_private.mst_vault_envelopes_v1 e;
+SQL -> exit 0
+54290b41fc5beba03b873770fa23ba68
+### RESULT production-r5-stop-reforward S5 PASS :: after re-forward the same credential and envelope remain byte-identical :: ('c552cc3ddade4fd18dd6f66c3e9b6e9a', '54290b41fc5beba03b873770fa23ba68')
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "712946e2-9ee7-4407-bd1a-15afc735b0af", "purpose": "recover", "public_key": "Hpyd7/lYX2tm6tunyTC2JS1AtMJGwv7HjDxJeApWcMX5Pvgp+gi40BIo7edm5cjdlLP8Kb/JBszBDEzgScCeosbWAIdnHrrtAbJz3y6iiVajQMw0ATJtzPZUip5t1JsvyjHP5RR0bW8Aym5SGwNwHUiej4xtFqBF6Hul27+Jj7xOFqAVXlsbyECvoTB4dNEnhcH2Mea3nCshE8lSp24WAElfV5jHjagRKEnroMN7j7taqpja3UMc0L9ZUOvn2rddrP5y+RhUGQo7IDMln6t47VuMTCiW8yIhSuB0ajgCkzRD13h0kUmgWKAN2lhRqm0xa5sgNAkB01v3BOe0q1ld1hlyxQtLiuydPMGio9EJ/wgmJlN0jzkUPp06R7niuo5GoVMKQP4G", "nonce_hash": "8288f52fc30cb5b6e65bfb03e14784c2fc0318a1f388691b4c3a68e18bd331a4"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "e8fdd0b4-030f-4eb5-b5e5-b52d5d7b12b1", "binding": {"challenge": "712946e2-9ee7-4407-bd1a-15afc735b0af", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "0426cc0c8780bd75aa7674f9cdc7579db32fa9863a91adbd75e2caed1c85845b"}, "challenge": "6Na065U5z8Xn0ZO59oHaFYaPGJ4sBBjN7zij6oO4OSw", "expiresAt": 1796465511305, "credentials": [{"id": "credS", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "e8fdd0b4-030f-4eb5-b5e5-b52d5d7b12b1", "binding": {"challenge": "712946e2-9ee7-4407-bd1a-15afc735b0af", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "0426cc0c8780bd75aa7674f9cdc7579db32fa9863a91adbd75e2caed1c85845b"}, "credentialId": "credS", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credS';
+SQL -> exit 0
+6
+### RESULT production-r5-stop-reforward S6 PASS :: after re-forward the same credential completes a new ceremony (counter 5 -> 6) :: True
+$ psql -f cc1/05-vault-ceremony-store-reforward.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: store is not stopped
+CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
+### RESULT production-r5-stop-reforward S7 PASS :: re-forward refused while running :: lt-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: store is not stopped
+CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
+$ psql -f cc1/05-vault-ceremony-store-operational-stop.sql -> exit 0
+$ psql <<SQL
+alter function public.autotax_vault_ceremony_v1(text,jsonb) set statement_timeout = '1s';
+SQL -> exit 0
+$ psql -f cc1/05-vault-ceremony-store-reforward.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: unexpected store body
+CONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE
+$ psql <<SQL
+select has_function_privilege('autotax_vault_ceremony','public.autotax_vault_ceremony_v1(text,jsonb)','execute');
+SQL -> exit 0
+f
+### RESULT production-r5-stop-reforward S8 PASS :: re-forward refuses a store whose body drifted while stopped (fingerprint gate kept) :: t-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: unexpected store body
+CONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE
+$ psql <<SQL
+alter function public.autotax_vault_ceremony_v1(text,jsonb) reset statement_timeout;
+SQL -> exit 0
+$ psql -f cc1/05-vault-ceremony-store-rollback-before-use.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-rollback-before-use.sql:24: ERROR:  CC1_CEREMONY_ROLLBACK_REFUSED_IN_USE: device credentials exist; use operational stop
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(c)::text, '|' order by credential_id)),'none') from autotax_private.mst_vault_device_credentials_v1 c;
+SQL -> exit 0
+cde513af9a99bc263767d3a114c2132d
+### RESULT production-r5-stop-reforward S9 PASS :: destructive rollback refused while credentials exist (stop is the after-use path) :: l:24: ERROR:  CC1_CEREMONY_ROLLBACK_REFUSED_IN_USE: device credentials exist; use operational stop
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+delete from auth.users where id='ce000000-0000-4000-8000-00000000000a';
+SQL -> exit 0
+$ psql <<SQL
+select (select count(*) from autotax_private.mst_vault_device_credentials_v1)+(select count(*) from autotax_private.mst_vault_envelopes_v1 where user_id='ce000000-0000-4000-8000-00000000000a');
+SQL -> exit 0
+0
+### RESULT production-r5-stop-reforward S10 PASS :: legitimate account deletion still cascades the owner's credentials/envelopes while stopped :: 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "9f382227-15cf-48cd-8644-ae792f4f570c", "purpose": "enroll", "public_key": "MvKxZ3c3Cv9JO/0JG99QZENx3hh8cWRoEYWURP6Ip92RF074NKXh0C6dWLd63M+6MkI6RUO1N3W53yMK6Iz8XDg76gXBaQ8Hx0Q4/7Q5+aYbWgDmUZWv6bKgcxKrnHlHjBnl2EiFy3VVA3I5FSn7IEJCkReghAMOUDowVIaeziAknC+XXLjXrvfG9q/YWvIrzOZS+EbqiE+EHZKy1zW6Hto/6RkvwqSK6EOIzdLsm0r2Zk7qpBYZ8QryC7tj+gK8l2gjFDfzBTq1IgJCDGgoZ4v3mvlzqprxD/wBjfIWRjXffSqjyE+J7OTu8kR7Gw6+TIoGz1XdE/9RcALJOeY8JnYzyAyrkMn8lOr0GfPBAt8qDgLnmkmbbCkUlg28e0tVL7mzc5+5", "nonce_hash": "17241a5c7d0563ae71267057534bb9985cd39ffefef6477d439c386e54dcd8a6"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credTmp',decode('005f779ed5b2e80dd709a8023a5d1042f9e11b50ddb79c7c04b49f63c06234f7eecf6570971ebcb8d09f99ddc6b0eb5b26a3e3f1f5832324ec1b5f25e69c1a75f290f4241054fb68c44cfb9a7c','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "e2f6d604-cd9f-40a3-a1b6-e8ed8257573a", "binding": {"challenge": "9f382227-15cf-48cd-8644-ae792f4f570c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "983360a9cb3ba97f1fb60a4bd01792fcc6de4cec1f57f9e372543beb8a38b54b"}, "challenge": "VolT6zEqZINbuUsaueCKDHevETX4m5wZYSO3ml1DFxg", "expiresAt": 1796465518931, "credentials": [{"id": "credTmp", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+delete from autotax_private.mst_vault_device_credentials_v1;
+SQL -> exit 0
+$ psql -f cc1/05-vault-ceremony-store-rollback-before-use.sql -> exit 0
+$ psql <<SQL
+delete from auth.sessions where user_id='ce000000-0000-4000-8000-00000000000a'; delete from public.addon_profiles where user_id in ('ce000000-0000-4000-8000-00000000000a','ce000000-0000-4000-8000-00000000000b'); delete from autotax_private.mst_vault_challenges_v1; delete from auth.users where id in ('ce000000-0000-4000-8000-00000000000a','ce000000-0000-4000-8000-00000000000b');
+SQL -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+### RESULT production-r5-rollback-before-use RB1 PASS :: before-use rollback restores the exact pre-ceremony schema/ACL/role digest :: d0681e86215b20d4691409ce7c3367bb d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store-rollback-before-use.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-rollback-before-use.sql:15: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present
+CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
+### RESULT production-r5-rollback-before-use RB2 PASS :: second rollback refused by its preimage guard :: ore-rollback-before-use.sql:15: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present
+CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+### RESULT production-r5-rollback-before-use RB3 PASS :: forward re-applies cleanly after rollback :: 
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d0681e86215b20d4691409ce7c3367bb
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+node exit 0
+IT IT1 PASS begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s
+IT IT2 PASS complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s)
+IT IT3 PASS authenticator counter CAS-updated in the store (10 -> 11)
+IT IT4 PASS replaying the same ticket+assertion is denied
+IT IT5 PASS cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged
+IT IT5b PASS RAW: issuer refusal discards its ticket through the binding-scoped store op (read null at once)
+IT IT5c PASS RAW: a retry on the discarded ticket is denied and the counter is unchanged
+IT IT6 PASS assertion over a different challenge is denied
+IT IT7 PASS another account cannot complete the owner's ticket
+IT IT8 PASS a credential outside allowCredentials is denied
+IT IT9 PASS logout between begin and complete denies the grant
+IT IT10 PASS credential revision change between begin and complete denies the grant
+IT IT11 PASS a synced/backed-up credential is not offered (begin denied)
+IT IT12 PASS begin with a binding that does not match the pending broker challenge is denied
+IT IT13 PASS once the broker challenge is consumed no new ceremony can start for it
+### RESULT production-r5-issuer-it IT1 PASS :: begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s :: 
+### RESULT production-r5-issuer-it IT2 PASS :: complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s) :: 
+### RESULT production-r5-issuer-it IT3 PASS :: authenticator counter CAS-updated in the store (10 -> 11) :: 
+### RESULT production-r5-issuer-it IT4 PASS :: replaying the same ticket+assertion is denied :: 
+### RESULT production-r5-issuer-it IT5 PASS :: cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged :: 
+### RESULT production-r5-issuer-it IT5b PASS :: RAW: issuer refusal discards its ticket through the binding-scoped store op (read null at once) :: 
+### RESULT production-r5-issuer-it IT5c PASS :: RAW: a retry on the discarded ticket is denied and the counter is unchanged :: 
+### RESULT production-r5-issuer-it IT6 PASS :: assertion over a different challenge is denied :: 
+### RESULT production-r5-issuer-it IT7 PASS :: another account cannot complete the owner's ticket :: 
+### RESULT production-r5-issuer-it IT8 PASS :: a credential outside allowCredentials is denied :: 
+### RESULT production-r5-issuer-it IT9 PASS :: logout between begin and complete denies the grant :: 
+### RESULT production-r5-issuer-it IT10 PASS :: credential revision change between begin and complete denies the grant :: 
+### RESULT production-r5-issuer-it IT11 PASS :: a synced/backed-up credential is not offered (begin denied) :: 
+### RESULT production-r5-issuer-it IT12 PASS :: begin with a binding that does not match the pending broker challenge is denied :: 
+### RESULT production-r5-issuer-it IT13 PASS :: once the broker challenge is consumed no new ceremony can start for it :: 
+### RESULT production-r5-issuer-it ITZ PASS :: issuer integration script exited 0 :: 
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credD',decode('89dff4950e817e0d5bc505bb86baca7e3d120918285072919cd3cbff75545045298b820fc3f8cc23b792a71834e66fa0cb1d810a50d7528dc1f1e1c122a02da3d3101787f611e31664e155e23e','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "bfe432fe-4bbd-4765-9f8c-45e212816fbb", "purpose": "recover", "public_key": "K6zR+PrBo5yp3FENGTLtqCR2c8QSqt86yzSWpl3I029I3P3yHU7pFjdm4D3mpLNhYhi8DPn93egmg0s0ZTIrodfYNLwRaxIfqZDnPliuMfLzbV2sxTHzfHN0Q0ZY94uQF7ZLHGlJ1yz6lNxidwIyDKU63IAt29FuEE0SEkcOkC4wHmKTCGtOur4Lxk8MemYY1Keh4jUJpQU6M0sCmlMQIwIPqT6HFn+jnAc1OC1y44opslDPDgSs02KQgEWhndnZSNeK/Z4Ls6S8MoKYvJgKudFEFyT3qObDPAyLQyC2IR6jt0oDoGNNS6WS9it6utuOkF2nun9LyLHUrZCew6yOormZ+X3lDTNfDwFtFL0XG3Ube+g4N4uQt7cCpzr0+nHAdFZ+PN6t", "nonce_hash": "527b03d5c2473f595ee0b083cbaf8ac12378fed4aff2808aae959230bbd256f4"}'::jsonb);
+SQL -> exit 3
+ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+### RESULT staging-r5-discard DX FAIL :: scenario completed without harness error :: ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r4\cc1\05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "c83e13ce-bcbc-4a5a-ad61-76460c3962d2", "purpose": "recover", "public_key": "8PPPSKJiyQYcHijFWzH8qilbWT8/Cm5xlkprwyNlJRa4k66ReD+Sm87yfHEwKGgBCkalxqgxMpJYCJ4KSn05NL0tjeoCiLejpB7gTGASaNfoUNcIel7pQQrdIyfbG+k9a7Uo93giJ5zg6EpPap8XY+ZqntjwjZME6oQAqX72lmrJCOOF0itJrWVvTx36AERU83XXkhuF0jY+Dlhwl76HhgUzi4qI4J/SIrtXsvhMyekiHvZtBcaU+ibdpctuwPPR88pCDpcOIsvVIuQ+0d9GsUdpoVPi0/F72es2Y821s8869Ba7AWVjrGc/3kkjnwYSyM44Gtz6FggXOcc5leD/GXSQgMcWA4HGvCzpyzeUXUXoYVY4U4UTyLw27Hx08lRSVgi9Ek+K", "nonce_hash": "32ef76e75c5749152a2fccd7886fae069e0b1a5bdcf158e4191891cba2f47f86"}'::jsonb);
+SQL -> exit 3
+ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+### RESULT staging-r5-expiry-r4-raw EX FAIL :: scenario completed without harness error :: ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\bundle-r5\cc1\05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "8054d856-0427-4ce9-b9b4-7c343765d45d", "purpose": "recover", "public_key": "PXzoALBjJQzo+mlAUWbXpvfHIdx9rUShhFNW1EcVGuIgsJI7R82EbcJSRvmBhoh325mLCLE6SvEiBO9BHxC8GOGBaVay2wwI6K6GU6rlq2yOMXPp5x/RTZSF/jqRA5tWu5QzGUb1wZi3Mtu6yG2Nf752CnzkOPjLT7cuRC48ryhhTFCt6FOFS4O7CZU9BzvDnK6Z+4HTOB883ToMirg/U10i1sgJ+4Nfx6K5OD3Pt1GflAZ/r1mg7/BNK8P+oryzz7N+YFxKYp3ORirKq0tpV0Hgebd7DA9JqaW058gGlhKhzW9Nkt+4bQ6efPeQKUYUKq5kzYW/4mOxcfnFBWvdyyXdZXmTdXED3fobZyCdb4VbbDtjeC1aZXnmRfGVdJ2HFbeaeNmE", "nonce_hash": "9d577f428e83c8f39841417f4351778dcb19fe81d9c1fb15b625803b9c12f0c1"}'::jsonb);
+SQL -> exit 3
+ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+### RESULT staging-r5-expiry-r3 EX FAIL :: scenario completed without harness error :: ERROR:  MST_RECOVERY_NOT_ENROLLED
+CONTEXT:  PL/pgSQL function public.autotax_vault_broker_v1(text,uuid,uuid,integer,jsonb) line 37 at RAISE
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+select string_agg(attname||':'||format_type(atttypid,atttypmod)||':'||attnotnull, ',' order by attnum) from pg_attribute where attrelid='autotax_private.mst_vault_envelopes_v1'::regclass and attnum>0 and not attisdropped;
+SQL -> exit 0
+user_id:uuid:true,epoch:integer:true,envelope:text:true,created_at:timestamp with time zone:true
+envelope columns: user_id:uuid:true,epoch:integer:true,envelope:text:true,created_at:timestamp with time zone:true
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credS',decode('d46823f8638561fab3cf6fd00fa127507ed391000851a6b1ab09968d0a4fc83230c3a84ebf23cff3fe84d701f94ed3623c8841acaca4e4d6adf04d77a9d1427f63b8ef5f5698840de011073098','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_private.mst_vault_envelopes_v1(user_id,epoch,envelope) values ('ce000000-0000-4000-8000-00000000000a',1,'cfk1.v1.'||substr(translate(encode(sha256(random()::text::bytea)||sha256(random()::text::bytea),'base64'),E'\n=',''),1,80));
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "a9251900-ad89-4b58-9b3a-d15a9570ea5c", "purpose": "recover", "public_key": "qJUv6GTshDT72v/6zsd9T1edTL1J8fCq8czG/MBZf4RIjCCajeVJW5Pu1FNqsH1dastIFHM4jCWp7PJyKCSQaCPTqLmDwDt2CsMQzUB10RtzZ1OMslQkoE+za+vtZs5ilN/yTbMtJnLoxpcAI6vQ9+f6KnCogqYXphSjUBh/VxusEHSXLcSImjD38BrMvzbdMJwjme19lb2ZooQPiuIL/0mgtY/3BMXA3qA2ncvSjmg03ciM/H6+RZZ33VwUpfh70v3UrvYIqQ6Z3+7o6cCX8KH13EijMTHeDGG3ILchg69KmX94QQ3cZVNXM2YI4siXOdJU5J1rUvwugbTrVe5b5ZhKaDY3CfaIXb/C1e3p4Me8xMELIo6jr0gckTKWOxqTTSImUI2e", "nonce_hash": "ca85720e8fed8aafb4fb6427c27a8ccabb973bf58a61cb5ac9ccb0f1d00fd263"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "a750bc90-9715-4336-bbc4-a9c3cd1f7da4", "binding": {"challenge": "a9251900-ad89-4b58-9b3a-d15a9570ea5c", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "b768806c6b34924bcf4fdb17a3e10cb6853b5f5d29e3ee69b47502f537cc22e1"}, "challenge": "gELYFLti1yPs076YAxrjRey0fcmHdQCf1upQpjzDVQg", "expiresAt": 1796465559623, "credentials": [{"id": "credS", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(c)::text, '|' order by credential_id)),'none') from autotax_private.mst_vault_device_credentials_v1 c;
+SQL -> exit 0
+d68313a181903cc6ea82ee558136c594
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(e)::text, '|' order by row_to_json(e)::text)),'none') from autotax_private.mst_vault_envelopes_v1 e;
+SQL -> exit 0
+d71c5a737f49d0d5dc8891d57774ef02
+$ psql <<SQL
+select count(*) from autotax_private.mst_vault_envelopes_v1;
+SQL -> exit 0
+1
+$ psql -f cc1/05-vault-ceremony-store-operational-stop.sql -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('read', '["a750bc90-9715-4336-bbc4-a9c3cd1f7da4"]'::jsonb);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_vault_ceremony_v1
+$ psql <<SQL
+select has_function_privilege('autotax_vault_ceremony','public.autotax_vault_ceremony_v1(text,jsonb)','execute');
+SQL -> exit 0
+f
+$ psql <<SQL
+select count(*) from autotax_private.mst_vault_ceremony_tickets_v1;
+SQL -> exit 0
+0
+### RESULT staging-r5-stop-reforward S1 PASS :: operational stop: ceremony role cannot execute the store; outstanding ticket cleared :: ('ERR', 'ERROR:  permission denied for function autotax_vault_ceremony_v1')
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(c)::text, '|' order by credential_id)),'none') from autotax_private.mst_vault_device_credentials_v1 c;
+SQL -> exit 0
+d68313a181903cc6ea82ee558136c594
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(e)::text, '|' order by row_to_json(e)::text)),'none') from autotax_private.mst_vault_envelopes_v1 e;
+SQL -> exit 0
+d71c5a737f49d0d5dc8891d57774ef02
+### RESULT staging-r5-stop-reforward S2 PASS :: stop preserves credential registration (row md5 incl. counter/revision) and envelope bytes :: ('d68313a181903cc6ea82ee558136c594', 'd71c5a737f49d0d5dc8891d57774ef02', '1')
+$ psql -f cc1/05-vault-ceremony-store-operational-stop.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-operational-stop.sql:20: ERROR:  CC1_CEREMONY_STOP_PREIMAGE: already stopped
+CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
+### RESULT staging-r5-stop-reforward S3 PASS :: second stop refused (already stopped) :: vault-ceremony-store-operational-stop.sql:20: ERROR:  CC1_CEREMONY_STOP_PREIMAGE: already stopped
+CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
+$ psql -f cc1/05-vault-ceremony-store-reforward.sql -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef(to_regprocedure('public.autotax_vault_ceremony_v1(text,jsonb)')));
+SQL -> exit 0
+b6baf9b250e6b9cff6d600c0643be370
+### RESULT staging-r5-stop-reforward S4 PASS :: re-forward applies with the exact r3 fingerprint gate :: 
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(c)::text, '|' order by credential_id)),'none') from autotax_private.mst_vault_device_credentials_v1 c;
+SQL -> exit 0
+d68313a181903cc6ea82ee558136c594
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(e)::text, '|' order by row_to_json(e)::text)),'none') from autotax_private.mst_vault_envelopes_v1 e;
+SQL -> exit 0
+d71c5a737f49d0d5dc8891d57774ef02
+### RESULT staging-r5-stop-reforward S5 PASS :: after re-forward the same credential and envelope remain byte-identical :: ('d68313a181903cc6ea82ee558136c594', 'd71c5a737f49d0d5dc8891d57774ef02')
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "768bbe5b-fb5f-4cae-906a-37ecfec933bc", "purpose": "recover", "public_key": "UwpjkMDkGyIJAEvGpHyJp+xGJ+5LH+65AGz3f0RigleGVQfATknWt9o9NFfcE2/nX7UVE2AgP6eFmmjw6+8itxnj5Coo+B0+ysx+Ep7IBZPtmcJ9SuZHndQpZMOunPMltfUwHm8k1DJP59VpJ9v3JGoDlu6Esrzd3k5KTAwYYQfpfHpSS42RsB5IxuD6z7ULttkJsjwOCgsRra/zZY0hbXcUYyPEMV98oH6tr5+PuK7x0ennnsW7TALvlwxXxFMwIhO0MrYj0cNOJb/BakNrDE9+0Uy3u8c9qXd3AxuTTtmbdYwZHp07yomVU+xakwrzYgYg6P1Xro93xpHMbTRsCYQgag3aCBs4LM/+/ePFBCgll5jdRQ0F0r7OcL+W7GLztF+50c20", "nonce_hash": "608874b150830a3fd9a8385815d85c3104fd6e3a3d42fcb5d05ff7292806dd7a"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "071531e2-ceef-465f-8cfa-c8c9c75d62c9", "binding": {"challenge": "768bbe5b-fb5f-4cae-906a-37ecfec933bc", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "9e4897604346f821d90eae6d44641301fd1edc7fb057abfff98bba2afdda7324"}, "challenge": "l2wS4-QAv_dIzCFwiJPhS6mL8Hfbp3H8LzsnhysTDyA", "expiresAt": 1796465560920, "credentials": [{"id": "credS", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('consumeAuthorized', '[{"ticket": "071531e2-ceef-465f-8cfa-c8c9c75d62c9", "binding": {"challenge": "768bbe5b-fb5f-4cae-906a-37ecfec933bc", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "recover", "publicKeyHash": "9e4897604346f821d90eae6d44641301fd1edc7fb057abfff98bba2afdda7324"}, "credentialId": "credS", "revision": 1, "previousCounter": 5, "newCounter": 6}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+select counter from autotax_private.mst_vault_device_credentials_v1 where credential_id='credS';
+SQL -> exit 0
+6
+### RESULT staging-r5-stop-reforward S6 PASS :: after re-forward the same credential completes a new ceremony (counter 5 -> 6) :: True
+$ psql -f cc1/05-vault-ceremony-store-reforward.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: store is not stopped
+CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
+### RESULT staging-r5-stop-reforward S7 PASS :: re-forward refused while running :: lt-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: store is not stopped
+CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
+$ psql -f cc1/05-vault-ceremony-store-operational-stop.sql -> exit 0
+$ psql <<SQL
+alter function public.autotax_vault_ceremony_v1(text,jsonb) set statement_timeout = '1s';
+SQL -> exit 0
+$ psql -f cc1/05-vault-ceremony-store-reforward.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: unexpected store body
+CONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE
+$ psql <<SQL
+select has_function_privilege('autotax_vault_ceremony','public.autotax_vault_ceremony_v1(text,jsonb)','execute');
+SQL -> exit 0
+f
+### RESULT staging-r5-stop-reforward S8 PASS :: re-forward refuses a store whose body drifted while stopped (fingerprint gate kept) :: t-ceremony-store-reforward.sql:25: ERROR:  CC1_CEREMONY_REFORWARD_PREIMAGE: unexpected store body
+CONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE
+$ psql <<SQL
+alter function public.autotax_vault_ceremony_v1(text,jsonb) reset statement_timeout;
+SQL -> exit 0
+$ psql -f cc1/05-vault-ceremony-store-rollback-before-use.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-rollback-before-use.sql:24: ERROR:  CC1_CEREMONY_ROLLBACK_REFUSED_IN_USE: device credentials exist; use operational stop
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+select coalesce(md5(string_agg(row_to_json(c)::text, '|' order by credential_id)),'none') from autotax_private.mst_vault_device_credentials_v1 c;
+SQL -> exit 0
+75b283252f9a501a7cda7a3fe954d9c7
+### RESULT staging-r5-stop-reforward S9 PASS :: destructive rollback refused while credentials exist (stop is the after-use path) :: l:24: ERROR:  CC1_CEREMONY_ROLLBACK_REFUSED_IN_USE: device credentials exist; use operational stop
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+$ psql <<SQL
+delete from auth.users where id='ce000000-0000-4000-8000-00000000000a';
+SQL -> exit 0
+$ psql <<SQL
+select (select count(*) from autotax_private.mst_vault_device_credentials_v1)+(select count(*) from autotax_private.mst_vault_envelopes_v1 where user_id='ce000000-0000-4000-8000-00000000000a');
+SQL -> exit 0
+0
+### RESULT staging-r5-stop-reforward S10 PASS :: legitimate account deletion still cascades the owner's credentials/envelopes while stopped :: 0
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_broker; select public.autotax_vault_broker_v1('issue','ce000000-0000-4000-8000-00000000000a','ce5e5510-0000-4000-8000-0000000000a2',1,'{"id": "4c5ae6bf-1837-4bd1-84a5-6ac231f75620", "purpose": "enroll", "public_key": "VPxZ0q/mxJ4169/ezHyLdTbNjWUA6/1NgofY35Ruo1DXcpDvFNH40oTg3LbdCn9EgEMVGQ+oQRYkuFj6mxVqAPhG5xZ4I+m4o6MB2E8zJau2yNjxvPAWjbh++iFU9dOTLtmzP4vPDEfx9aSeG31TpbG7Glv+OOJU8Qlj03a8vnDkM6cqpfXxM7T+JaM9AzYg6NHoZLjvAq49qWV2Cq77/I2MCFZpZe9xemBNIg6Q3SQBTIQCVWkSov4K4+5EY2XH6ShYLremFtOkKLBGjxHDv/E6bj74tHMQmu0gjUb5gXwRLB9yaRUgZZ8QIRYTarNj7T5hSBGH2jE4gIlOMlX7T+G+t79b9RXLcNE3lvUyk8k3jmHudt2BNoWjGgEBEzKGecxku3w3", "nonce_hash": "42ffd0a259f2dc2a4bc7afcc7a53bba0e67111c8360d160d67565c48b84d7d32"}'::jsonb);
+SQL -> exit 0
+{}
+$ psql <<SQL
+insert into autotax_private.mst_vault_device_credentials_v1
+ (user_id,credential_id,cose_public_key,user_handle,transports,enrollment_trust,device_type,backed_up,active,revision,counter)
+ values ('ce000000-0000-4000-8000-00000000000a','credTmp',decode('0c214a44726e8d12448bed1797c7994ee99cc661f97693ff4501eaa2a56c65fdb5d2d3b1c3f0d2bb507887ead659067808b13c7d2fdfee8d0aad8d4a7264f129ca5bec16512101d787857750d3','hex'),'Y2UwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDA','{internal}','independently-approved',
+ 'singleDevice',false,true,1,5);
+SQL -> exit 0
+$ psql <<SQL
+set role autotax_vault_ceremony; select public.autotax_vault_ceremony_v1('issue', '[{"ticket": "951582e1-22bb-4013-9c5e-79aec38de03b", "binding": {"challenge": "4c5ae6bf-1837-4bd1-84a5-6ac231f75620", "owner": "ce000000-0000-4000-8000-00000000000a", "session": "ce5e5510-0000-4000-8000-0000000000a2", "epoch": 1, "purpose": "enroll", "publicKeyHash": "2534bced56f2fe0e55ea289c4e11e2e36696e1963d3f76ae5484c36482767f53"}, "challenge": "uwLhKktfaKtbKnRmrhlj9ygvu5r4VGHB2dJWWbBUVTQ", "expiresAt": 1796465569118, "credentials": [{"id": "credTmp", "revision": 1}]}]'::jsonb);
+SQL -> exit 0
+true
+$ psql <<SQL
+delete from autotax_private.mst_vault_device_credentials_v1;
+SQL -> exit 0
+$ psql -f cc1/05-vault-ceremony-store-rollback-before-use.sql -> exit 0
+$ psql <<SQL
+delete from auth.sessions where user_id='ce000000-0000-4000-8000-00000000000a'; delete from public.addon_profiles where user_id in ('ce000000-0000-4000-8000-00000000000a','ce000000-0000-4000-8000-00000000000b'); delete from autotax_private.mst_vault_challenges_v1; delete from auth.users where id in ('ce000000-0000-4000-8000-00000000000a','ce000000-0000-4000-8000-00000000000b');
+SQL -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+### RESULT staging-r5-rollback-before-use RB1 PASS :: before-use rollback restores the exact pre-ceremony schema/ACL/role digest :: d92881d4c03c0d37dd594156722bfbfe d92881d4c03c0d37dd594156722bfbfe
+$ psql -f cc1/05-vault-ceremony-store-rollback-before-use.sql -> exit 3
+psql:G:/AutoTax/work/cc1-pg17/bundle-r5/cc1/05-vault-ceremony-store-rollback-before-use.sql:15: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present
+CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
+### RESULT staging-r5-rollback-before-use RB2 PASS :: second rollback refused by its preimage guard :: ore-rollback-before-use.sql:15: ERROR:  CC1_CEREMONY_ROLLBACK_PREIMAGE: ceremony store not present
+CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+### RESULT staging-r5-rollback-before-use RB3 PASS :: forward re-applies cleanly after rollback :: 
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','autotax_private','auth')
+ union all select 'rel '||c.oid::regclass||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','autotax_private') and c.relkind in ('r','i')
+ union all select 'con '||conrelid::regclass||'.'||conname||' '||pg_get_constraintdef(oid) from pg_constraint where connamespace in ('public'::regnamespace,'autotax_private'::regnamespace)
+ union all select 'role '||rolname||' '||rolcanlogin||rolinherit||rolbypassrls from pg_roles where rolname like 'autotax%'
+ union all select 'member '||roleid::regrole||'>'||member::regrole||' '||inherit_option||set_option from pg_auth_members where roleid::regrole::text like 'autotax%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public','autotax_private')
+) s;
+SQL -> exit 0
+d92881d4c03c0d37dd594156722bfbfe
+$ psql -f cc1/05-vault-ceremony-store.sql -> exit 0
+$ psql <<SQL
+insert into auth.users(id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into public.addon_profiles(user_id,email) values ('ce000000-0000-4000-8000-00000000000a','ce-a@example.invalid'),('ce000000-0000-4000-8000-00000000000b','ce-b@example.invalid');
+insert into auth.sessions(id,user_id,aal,not_after) values ('ce5e5510-0000-4000-8000-0000000000a2','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000a1','ce000000-0000-4000-8000-00000000000a','aal1',null),
+ ('ce5e5510-0000-4000-8000-0000000000a3','ce000000-0000-4000-8000-00000000000a','aal2',null),('ce5e5510-0000-4000-8000-0000000000b2','ce000000-0000-4000-8000-00000000000b','aal2',null);
+SQL -> exit 0
+node exit 0
+IT IT1 PASS begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s
+IT IT2 PASS complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s)
+IT IT3 PASS authenticator counter CAS-updated in the store (10 -> 11)
+IT IT4 PASS replaying the same ticket+assertion is denied
+IT IT5 PASS cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged
+IT IT5b PASS RAW: issuer refusal discards its ticket through the binding-scoped store op (read null at once)
+IT IT5c PASS RAW: a retry on the discarded ticket is denied and the counter is unchanged
+IT IT6 PASS assertion over a different challenge is denied
+IT IT7 PASS another account cannot complete the owner's ticket
+IT IT8 PASS a credential outside allowCredentials is denied
+IT IT9 PASS logout between begin and complete denies the grant
+IT IT10 PASS credential revision change between begin and complete denies the grant
+IT IT11 PASS a synced/backed-up credential is not offered (begin denied)
+IT IT12 PASS begin with a binding that does not match the pending broker challenge is denied
+IT IT13 PASS once the broker challenge is consumed no new ceremony can start for it
+### RESULT staging-r5-issuer-it IT1 PASS :: begin issues a ticket with allowCredentials=[enrolled], UV required, timeout <= 45 s :: 
+### RESULT staging-r5-issuer-it IT2 PASS :: complete returns an ES256 grant bound to sub/sid/challenge/key_sha256/epoch/purpose (<= 30 s) :: 
+### RESULT staging-r5-issuer-it IT3 PASS :: authenticator counter CAS-updated in the store (10 -> 11) :: 
+### RESULT staging-r5-issuer-it IT4 PASS :: replaying the same ticket+assertion is denied :: 
+### RESULT staging-r5-issuer-it IT5 PASS :: cloned/stale authenticator (counter not increasing) is denied; stored counter unchanged :: 
+### RESULT staging-r5-issuer-it IT5b PASS :: RAW: issuer refusal discards its ticket through the binding-scoped store op (read null at once) :: 
+### RESULT staging-r5-issuer-it IT5c PASS :: RAW: a retry on the discarded ticket is denied and the counter is unchanged :: 
+### RESULT staging-r5-issuer-it IT6 PASS :: assertion over a different challenge is denied :: 
+### RESULT staging-r5-issuer-it IT7 PASS :: another account cannot complete the owner's ticket :: 
+### RESULT staging-r5-issuer-it IT8 PASS :: a credential outside allowCredentials is denied :: 
+### RESULT staging-r5-issuer-it IT9 PASS :: logout between begin and complete denies the grant :: 
+### RESULT staging-r5-issuer-it IT10 PASS :: credential revision change between begin and complete denies the grant :: 
+### RESULT staging-r5-issuer-it IT11 PASS :: a synced/backed-up credential is not offered (begin denied) :: 
+### RESULT staging-r5-issuer-it IT12 PASS :: begin with a binding that does not match the pending broker challenge is denied :: 
+### RESULT staging-r5-issuer-it IT13 PASS :: once the broker challenge is consumed no new ceremony can start for it :: 
+### RESULT staging-r5-issuer-it ITZ PASS :: issuer integration script exited 0 :: 
+TOTAL 58/64 PASS

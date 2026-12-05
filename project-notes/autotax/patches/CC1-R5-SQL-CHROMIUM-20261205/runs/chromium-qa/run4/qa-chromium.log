@@ -1,0 +1,91 @@
+[2026-12-05T11:05:31.179Z] addon=G:\AutoTax\work\cc1-r5\candidate-addon profile=G:\AutoTax\work\cc1-r5\chromium-qa\profile-test owner-profile-stamp={"exists":true,"mtime":1796464870792.1782,"entries":15}
+[2026-12-05T11:05:33.159Z] ### RESULT E1 PASS [RAW] Chromium 159.0.8154.6 loads the candidate MV3 service worker; Extension ID equals mkiaplokedmdchiblhfgjgopbfnibhij :: {"extId":"mkiaplokedmdchiblhfgjgopbfnibhij","sw":"chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/background.js","version":"159.0.8154.6"}
+[2026-12-05T11:05:34.367Z] ### RESULT E2 PASS [RAW] all 134 candidate files served by the loaded extension are byte-identical (SHA256) to disk :: {"files":134,"diff":[]}
+[2026-12-05T11:05:34.367Z] ### RESULT E3 PASS [RAW] runtime manifest: MV3 1.3.0.28, side_panel index.html, service_worker background.js, key present :: {"mv":3,"v":"1.3.0.28","panel":{"default_path":"index.html"},"bg":{"service_worker":"background.js"}}
+[2026-12-05T11:05:34.372Z] ### RESULT E4 PASS [RAW] global side panel configured by background.js: path index.html enabled, openPanelOnActionClick :: {"o":{"enabled":true,"path":"index.html"},"b":{"openPanelOnActionClick":true}}
+[2026-12-05T11:05:37.480Z] ### RESULT S1 PASS [RAW] chrome.sidePanel.open from a real click opens exactly one AutoTax side panel (index.html) :: {"opened":"ok","p0":[{"documentId":"28AE3616609AFB1B1FA5C96818576361","windowId":-1,"tabId":-1,"url":"chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"}]}
+[2026-12-05T11:05:37.548Z] ### RESULT S2 PASS [RAW] side panel document is live and rendered (CDP target attach + screenshot) :: {"ok":true,"targetId":"01B11E1AF1DF0285C2709DAEC86AC0CA","type":"page","info":{"title":"AutoTax 1.3.0.4.18 · Tải hóa đơn điện tử","ready":"complete","origin":1796468734694.3,"href":"chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html","bodyLen":429}}
+[2026-12-05T11:05:39.713Z] console[verbose] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o
+[2026-12-05T11:05:44.285Z] ### RESULT S3 PASS [RAW] side panel persists across 6 real tab activations (same documentId, never reloaded) :: {"documentId":"28AE3616609AFB1B1FA5C96818576361","seen":[["28AE3616609AFB1B1FA5C96818576361"],["28AE3616609AFB1B1FA5C96818576361"],["28AE3616609AFB1B1FA5C96818576361"],["28AE3616609AFB1B1FA5C96818576361"],["28AE3616609AFB1B1FA5C96818576361"],["28AE3616609AFB1B1FA5C96818576361"]],"timeOrigin":[1796468734694.3,1796468734694.3]}
+[2026-12-05T11:05:46.592Z] ### RESULT W0 PASS [ADAPTED] logged-out Web root redirects to /signin/ before pwa-install runs (root/Lite workspace SW needs a signed-in TEST account) :: {"landing":"https://tracuuhoadon.top/signin/?next=%2F","now":"https://tracuuhoadon.top/signin/?next=%2F"}
+[2026-12-05T11:05:47.952Z] ### RESULT W1 PASS [ADAPTED] Web 4c1d279a root sw.js installs and activates (scope /), static cache v319 populated :: {"scope":"https://tracuuhoadon.top/","active":"https://tracuuhoadon.top/sw.js?v=20261124-clean-r89","caches":["autotax-root-static-v319-20261205-auto-vault1"],"ms":1294}
+[2026-12-05T11:05:48.675Z] console[verbose] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o
+[2026-12-05T11:05:50.207Z] ### RESULT W2 PASS [ADAPTED] page is SW-controlled after reload; add-on content script (web-auth-sync) posts its state to the page :: {"controlled":true,"bridge":["autotax-extension-auth-v1:state","autotax-web-auth-v1:pull"]}
+[2026-12-05T11:05:53.092Z] ### RESULT W3 PASS [ADAPTED] SW update to the Web candidate (A8 patch): new worker activates (skipWaiting/claim), cache v320 present and old v319 deleted :: {"scope":"https://tracuuhoadon.top/","active":"https://tracuuhoadon.top/sw.js?v=20261124-clean-r89","caches":["autotax-root-static-v320-20261205-final-core1"],"ms":2838}
+[2026-12-05T11:05:53.702Z] console[verbose] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o
+[2026-12-05T11:05:55.224Z] ### RESULT W4 PASS [ADAPTED] candidate /signin/ page loads mst-sync.js?v=20261205-final-core1 (A8 cache-bust revision) :: ["https://tracuuhoadon.top/mst-sync.js?v=20261205-final-core1"]
+[2026-12-05T11:05:56.540Z] ### RESULT W5 PASS [ADAPTED] Lite sw.js (candidate) installs in its own /lite/ scope; lite cache v312 populated :: {"scope":"https://tracuuhoadon.top/lite/","active":"https://tracuuhoadon.top/lite/sw.js?v=20261124-clean-r89","caches":["autotax-root-static-v320-20261205-final-core1","autotax-lite-static-v312-20261205-final-core1"],"ms":1285}
+[2026-12-05T11:05:56.810Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:57.035Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:57.039Z] console[warning] Chưa đọc được thông báo AutoTax: Failed to fetch
+[2026-12-05T11:05:57.369Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:57.515Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:57.519Z] console[warning] Chưa đọc được thông báo AutoTax: Failed to fetch
+[2026-12-05T11:05:57.948Z] ### RESULT W6-pdf PASS [RAW] public /pdf/ PWA (unmodified page flow): pwa-install registers its SW; Chromium reports no installability errors :: {"reg":{"scope":"https://tracuuhoadon.top/pdf/","active":"https://tracuuhoadon.top/pdf/sw.js","caches":["autotax-root-static-v320-20261205-final-core1","autotax-lite-static-v312-20261205-final-core1"],"ms":2},"installabilityErrors":[],"manifestUrl":"https://tracuuhoadon.top/pdf/manifest.webmanifest?v=20261121-newlogo17","manifestErrors":[]}
+[2026-12-05T11:05:58.195Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.195Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.195Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.195Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.204Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.213Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.235Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.235Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.933Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.934Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.938Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.938Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.938Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.938Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.938Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.955Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.955Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.955Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.956Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.958Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.958Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:58.958Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.261Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.262Z] console[warning] Chưa đọc được thông báo AutoTax: Failed to fetch
+[2026-12-05T11:05:59.502Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.504Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.535Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.535Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.597Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.675Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.691Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.695Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.700Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.701Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.701Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.701Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.719Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.719Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.719Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.723Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.742Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.745Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.755Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.773Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.778Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:05:59.782Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:06:00.241Z] console[error] Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+[2026-12-05T11:06:00.241Z] console[warning] Chưa đọc được thông báo AutoTax: Failed to fetch
+[2026-12-05T11:06:00.924Z] ### RESULT W6-baogia PASS [RAW] public /baogia/ PWA (unmodified page flow): pwa-install registers its SW; Chromium reports no installability errors :: {"reg":{"scope":"https://tracuuhoadon.top/baogia/","active":"https://tracuuhoadon.top/baogia/sw.js","caches":["autotax-root-static-v320-20261205-final-core1","autotax-lite-static-v312-20261205-final-core1"],"ms":30},"installabilityErrors":[],"manifestUrl":"https://tracuuhoadon.top/baogia/manifest.webmanifest?v=20261121-newlogo17","manifestErrors":[]}
+[2026-12-05T11:06:01.243Z] console[error] Failed to load resource: the server responded with a status of 503 ()
+[2026-12-05T11:06:01.332Z] console[error] Failed to load resource: net::ERR_CONNECTION_REFUSED
+[2026-12-05T11:06:01.460Z] ### RESULT W7 PASS [ADAPTED] origin offline: root SW serves its offline page (HTTP 503, AutoTax text) instead of a browser network error :: {"status":503,"text":"AutoTax\n\nĐang khôi phục kết nối. Dữ liệu trên thiết bị vẫn được giữ nguyên.\n\nThử lại"}
+[2026-12-05T11:06:02.011Z] console[verbose] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o
+[2026-12-05T11:06:03.023Z] ### RESULT W8 PASS [ADAPTED] origin back online: /signin/ reloads normally under the candidate SW :: {"controlled":true,"title":"AutoTax — Tra cứu hóa đơn & AI nhập hàng nhanh Tendoo"}
+[2026-12-05T11:06:05.436Z] serviceworker-internals: {"hits":4,"sample":["<span class=\"value\"><!--?lit$942085012$-->chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/</span>","<span><!--?lit$942085012$-->chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/background.js</span>","<div>URL: <!--?lit$942085012$-->chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html</div>"]}
+[2026-12-05T11:06:23.245Z] R1 stopVia=["CDP stopWorker 0"] closed=false
+[2026-12-05T11:06:38.263Z] ### RESULT R1 FAIL [RAW] extension SW stopped (CDP stopAllWorkers) then woken by an event: new SW instance, session+local state intact, panel options intact, side panel survived :: {"wasClosed":false,"stopVia":["CDP stopWorker 0"],"newInstance":false,"after":{"s":{"cc1_session_marker":"r5-session"},"l":{"cc1_local_marker":"r5-local"},"o":{"enabled":true,"path":"index.html"},"p":["28AE3616609AFB1B1FA5C96818576361"]},"before":[{"documentId":"28AE3616609AFB1B1FA5C96818576361","windowId":-1,"tabId":-1,"url":"chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html"}]}
+[2026-12-05T11:06:42.230Z] ### RESULT B1 PASS [RAW] browser restart (same TEST profile): same Extension ID, local storage kept, session storage cleared, panel configured on startup :: {"id":"mkiaplokedmdchiblhfgjgopbfnibhij","l":{"cc1_graceful_marker":"r5-graceful","cc1_local_marker":"r5-local"},"s":{},"o":{"enabled":true,"path":"index.html"},"b":{"openPanelOnActionClick":true}}
+[2026-12-05T11:06:43.783Z] console[verbose] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o
+[2026-12-05T11:06:45.313Z] ### RESULT B2 PASS [ADAPTED] after restart the Web/Lite SW registrations and caches persist; page controlled :: {"regs":["https://tracuuhoadon.top/","https://tracuuhoadon.top/lite/","https://tracuuhoadon.top/pdf/","https://tracuuhoadon.top/baogia/"],"caches":["autotax-root-static-v320-20261205-final-core1","autotax-lite-static-v312-20261205-final-core1"],"controlled":true}
+[2026-12-05T11:06:52.486Z] crash: killing browser pids 11288
+[2026-12-05T11:06:56.709Z] ### RESULT B3 PASS [RAW] hard kill of the browser process tree (crash) then relaunch: extension loads with same ID, prior local state intact, panel configured :: {"pids":["11288"],"id":"mkiaplokedmdchiblhfgjgopbfnibhij","l":{"cc1_crash_marker":"r5-crash","cc1_graceful_marker":"r5-graceful","cc1_local_marker":"r5-local"},"o":{"enabled":true,"path":"index.html"},"crashMarkerSurvived":true}
+[2026-12-05T11:06:59.305Z] ### RESULT B4 PASS [RAW] side panel opens and renders after crash recovery :: {"ok":true,"targetId":"EA7B05180B2B4CB39F3D6E0F694E3668","type":"page","info":{"title":"AutoTax 1.3.0.4.18 · Tải hóa đơn điện tử","ready":"complete","origin":1796468816976.3,"href":"chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/index.html","bodyLen":429}}
+[2026-12-05T11:07:00.122Z] ### RESULT N1 PASS [RAW] no TCP connection to any non-loopback address in any Chromium net-log (production/Supabase unreachable) :: {"tcp":[],"externalHostsAttempted":["cdn.jsdelivr.net","lggtdlxztweyyzdcjkbg.supabase.co","cdnjs.cloudflare.com","static.tendoo.vn","tingee.vn","giaiphapdoanhnghiepviettel.vn","sme.viettel.vn","encrypted-tbn1.gstatic.com","i.ibb.co","pos365.vn","upload.wikimedia.org","canpos.vn"],"served":479}
+[2026-12-05T11:07:00.122Z] ### RESULT N2 PASS [RAW] non-loopback UDP sockets are only Chromium connect() route probes with zero payload bytes sent (observation) :: {"udpConnectTargets":["[2001:4860:4860::8888]:443"],"count":38,"udpBytesSent":[]}
+[2026-12-05T11:07:00.123Z] ### RESULT P1 PASS [RAW] Owner profile directory not touched (mtime and entry count unchanged; files never opened) :: {"ownerBefore":{"exists":true,"mtime":1796464870792.1782,"entries":15},"ownerAfter":{"exists":true,"mtime":1796464870792.1782,"entries":15}}
+[2026-12-05T11:07:00.132Z] TOTAL 24/25 PASS
