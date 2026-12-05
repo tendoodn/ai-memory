@@ -1,0 +1,18 @@
+[
+ {
+  "file": "netlog-1.json",
+  "sha256": "595b27f278cb2e1861219a6e96b990befe3dba300621a902984482e875f201c3",
+  "bytes": 709446,
+  "events": 4200,
+  "tcpConnectTargets": [],
+  "nonLoopbackTcp": [],
+  "udpConnectTargets": [
+   "[2001:4860:4860::8888]:443"
+  ],
+  "udpPayloadBytesToThoseTargets": 0,
+  "hostsResolvedOrRefused": [
+   "~NOTFOUND",
+   "~notfound"
+  ]
+ }
+]

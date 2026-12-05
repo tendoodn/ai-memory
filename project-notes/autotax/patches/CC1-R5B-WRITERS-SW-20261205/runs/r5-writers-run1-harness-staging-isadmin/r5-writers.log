@@ -1,0 +1,2073 @@
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\production-fixture.sql -> exit 0
+$ psql -f production/02-v2-and-fence-atomic.sql -> exit 0
+$ psql -f production/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/production/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql -f cc1/07-v128-owner-lock.sql -> exit 0
+$ psql <<SQL
+-- SRC-DDL: tax docs/security/staging-baseline-20261115 (001 tables, 002 keys, 004 defaults, 005 checks, 006 FKs)
+alter table public.addon_orders add column if not exists user_id uuid references auth.users(id) on delete cascade,
+ add column if not exists status text, add column if not exists qr_expires_at timestamptz,
+ add column if not exists package_code text, add column if not exists package_quantity_snapshot integer,
+ add column if not exists package_validity_days_snapshot integer, add column if not exists autotax_combo_invoice_qty_snapshot integer,
+ add column if not exists autotax_combo_invoice_days_snapshot integer, add column if not exists mst_purchase_mode text,
+ add column if not exists amount_vnd bigint default 0, add column if not exists created_at timestamptz default now();
+alter table public.addon_package_catalog add column if not exists family text, add column if not exists quantity int,
+ add column if not exists validity_days int, add column if not exists active boolean default true;
+create table if not exists public.addon_package_revocations (lot_id uuid primary key, user_id uuid not null, order_id uuid,
+ package_code text not null, lot_snapshot jsonb not null, revoked_at timestamptz not null, revoked_by uuid not null,
+ revoke_reason text not null, restored_at timestamptz, restored_by uuid, restore_reason text);
+create table if not exists public.autotax_combo_catalog_v118 (package_code text primary key references public.addon_package_catalog(code) on delete cascade,
+ invoice_quantity integer not null check (invoice_quantity >= 1 and invoice_quantity <= 10000000),
+ invoice_validity_days integer check (invoice_validity_days >= 1 and invoice_validity_days <= 3650),
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now(
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\tools\repro-v211-stubs.sql -> exit 0
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:3: NOTICE:  relation "addon_admins" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:4: NOTICE:  relation "addon_orders" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:11: NOTICE:  relation "autotax_tendoo_entitlements_v125" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:15: NOTICE:  relation "autotax_combo_suspensions_v118" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:16: NOTICE:  relation "addon_package_revocations" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:26: NOTICE:  column "user_id" of relation "addon_orders" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:26: NOTICE:  column "status" of relation "addon_orders" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:26: NOTICE:  column "qr_expires_at" of relation "addon_orders" already exists, skipping
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_is_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1 from public.addon_admins
+    where user_id = (select auth.uid())
+  );
+$function$;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('public.addon_is_admin()'::regprocedure));
+SQL -> exit 0
+d1d72be99afc04d9ffcee123e14c87e9
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION autotax_cloud_private.track_mst_grace()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ u uuid := coalesce(new.user_id, old.user_id);
+ m text := coalesce(new.mst, old.mst);
+ enrolled boolean;
+begin
+ perform autotax_cloud_private.grace_lock(u, m);
+ select exists(select 1 from autotax_cloud_private.paid_entitlements e where e.user_id=u) into enrolled;
+ if tg_op in ('INSERT','UPDATE') and new.mst_allowed is true then
+  delete from autotax_cloud_private.mst_grace g
+  where g.user_id=new.user_id and g.mst=new.mst and g.purged_at is null and g.claim_id is null;
+ elsif enrolled and ((tg_op='UPDATE' and old.mst_allowed is true and new.mst_allowed is not true)
+       or (tg_op='DELETE' and old.mst_allowed is true)) then
+  insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason)
+  values (u, m, now(), now()+interval '7 days', case when tg_op='DELETE' then 'profile_deleted' else 'grant_revoked' end)
+  on conflict (user_id,mst) do update
+   set revoked_at=excluded.revoked_at, delete_at=excluded.delete_at, reason=excluded.reason,
+       purged_at=null, claim_id=null, claimed_at=null, fenced_at=null
+   where autotax_cloud_private.mst_grace.purged_at is not null;
+ end if;
+ return null;
+end
+$function$;
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='autotax_cloud_private' and p.proname='track_mst_grace';
+SQL -> exit 0
+autotax_cloud_private.track_mst_grace()
+$ psql <<SQL
+revoke all on function autotax_cloud_private.track_mst_grace() from public, anon, authenticated, service_role;
+grant execute on function autotax_cloud_private.track_mst_grace() to public;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_cloud_private.track_mst_grace()'::regprocedure));
+SQL -> exit 0
+b7019ff79b82b85f782feec37ec31bb5
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_admin_grant_package_v32(p_user_id uuid, p_package_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := auth.uid();
+  v_package public.addon_package_catalog%rowtype;
+  v_granted public.addon_package_lots%rowtype;
+  v_expires timestamptz;
+begin
+  if v_actor is null or not public.addon_is_admin() then
+    raise exception 'admin_required';
+  end if;
+
+  if p_user_id is null or not exists(
+    select 1 from auth.users where id=p_user_id
+  ) then
+    raise exception 'customer_not_found';
+  end if;
+
+  if p_package_code is null or p_package_code !~ '^[A-Z0-9_]{2,24}$' then
+    raise exception 'invalid_package_code';
+  end if;
+
+  select * into v_package
+  from public.addon_package_catalog
+  where code=p_package_code and active=true
+  for share;
+  if not found then raise exception 'package_unavailable'; end if;
+
+  if v_package.family='mst' then
+    if v_package.validity_days is null or v_package.validity_days not between 1 and 3650 then
+      raise exception 'mst_validity_not_configured';
+    end if;
+    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>v_package.validity_days);
+  elsif v_package.family='storage' then
+    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>coalesce(v_package.validity_days,365));
+  elsif v_package.family<>'invoice' then
+    raise exception 'unsupported_package_family';
+  end if;
+
+  -- Admin direct grants have no charge or payment transaction.
+  insert into public.addon_package_lots(
+    user_id,package_code,family,quantity,remaining,
+    price_snapshot,starts_at,expires_at,grant_kind
+  ) values (
+    p_user_id,v_package.code,v_package.family,
+    v_package.quantity,v_package.quantity,0,
+    pg_catalog.now(),v_expir
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='addon_admin_grant_package_v32';
+SQL -> exit 0
+addon_admin_grant_package_v32(uuid,text)
+$ psql <<SQL
+revoke all on function addon_admin_grant_package_v32(uuid,text) from public, anon, authenticated, service_role;
+grant execute on function addon_admin_grant_package_v32(uuid,text) to service_role;
+grant execute on function addon_admin_grant_package_v32(uuid,text) to authenticated;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('addon_admin_grant_package_v32(uuid,text)'::regprocedure));
+SQL -> exit 0
+ca4a72c90cd429336f28ed200a556195
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_admin_grant_selected_msts_v127(p_user_id uuid, p_package_code text, p_msts text[] DEFAULT ARRAY[]::text[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_actor uuid := auth.uid();
+ v_pkg public.addon_package_catalog%rowtype;
+ v_selected text[];
+ v_count int;
+ v_capacity int;
+ v_allowed int;
+ v_until timestamptz;
+ v_begin timestamptz;
+ v_eid uuid;
+ v_result jsonb;
+BEGIN
+ IF v_actor IS NULL OR NOT public.addon_is_admin() THEN
+  RAISE EXCEPTION 'admin_required'; END IF;
+ IF p_user_id IS NULL OR NOT EXISTS (SELECT 1 FROM auth.users WHERE id=p_user_id)
+ THEN RAISE EXCEPTION 'customer_not_found'; END IF;
+ IF p_package_code IS NULL OR p_package_code !~ '^[A-Z0-9_]{2,24}$'
+ THEN RAISE EXCEPTION 'invalid_package'; END IF;
+ SELECT coalesce(array_agg(DISTINCT s ORDER BY s),ARRAY[]::text[]) INTO v_selected
+ FROM unnest(coalesce(p_msts,ARRAY[]::text[])) s;
+ v_count := cardinality(v_selected);
+ IF v_count>50 OR EXISTS(
+  SELECT 1 FROM unnest(v_selected) s WHERE s !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'
+ ) THEN RAISE EXCEPTION 'invalid_mst_selection'; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text,0));
+ IF EXISTS(
+  SELECT 1 FROM unnest(v_selected) s WHERE NOT EXISTS(
+   SELECT 1 FROM public.addon_mst_assignments m WHERE m.user_id=p_user_id AND m.mst=s)
+ ) THEN RAISE EXCEPTION 'mst_not_linked_to_user'; END IF;
+ IF p_package_code='TENDOO365' THEN
+  IF v_count<>1 THEN RAISE EXCEPTION 'one_mst_required'; END IF;
+  PERFORM 1 FROM public.autotax_tendoo_plans_v125
+   WHERE code='TENDOO365' AND active IS TRUE AND validity_days=365 FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'package_unavailable'; END IF;
+  SELECT max(ends_at) INTO v_until FROM public.
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_admin_grant_selected_msts_v127';
+SQL -> exit 0
+autotax_admin_grant_selected_msts_v127(uuid,text,text[])
+$ psql <<SQL
+revoke all on function autotax_admin_grant_selected_msts_v127(uuid,text,text[]) from public, anon, authenticated, service_role;
+grant execute on function autotax_admin_grant_selected_msts_v127(uuid,text,text[]) to authenticated;
+grant execute on function autotax_admin_grant_selected_msts_v127(uuid,text,text[]) to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_admin_grant_selected_msts_v127(uuid,text,text[])'::regprocedure));
+SQL -> exit 0
+577f1f4bce5beb7d3ef375189f987b04
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_allocate_mst_renewal_v120()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_mode text;v_days integer;v_order_status text;v_remaining integer;v_take integer;
+ v_old public.addon_package_lots%rowtype;v_split_id uuid;v_split_price bigint;v_new_expiry timestamptz;
+begin
+ if pg_trigger_depth()>1 or new.family<>'mst' or new.order_id is null then return new;end if;
+ select o.mst_purchase_mode,o.package_validity_days_snapshot,o.status into v_mode,v_days,v_order_status
+ from public.addon_orders o where o.id=new.order_id and o.user_id=new.user_id;
+ -- Cancelled/refunded/unpaid orders and admin gift compensation must never renew.
+ if v_mode is distinct from 'duration' or v_order_status is distinct from 'paid'
+    or new.grant_kind is distinct from 'paid' then return new;end if;
+ if v_days is null or v_days<1 or v_days>3650 then raise exception 'invalid_mst_renewal_days';end if;
+ v_remaining:=new.quantity;
+ for v_old in
+  select l.* from public.addon_package_lots l
+  where l.user_id=new.user_id and l.family='mst' and l.expires_at>now()
+    and l.starts_at<=now() and l.id<>new.id
+    and not exists(select 1 from public.autotax_combo_catalog_v118 c where c.package_code=l.package_code)
+    and not exists(select 1 from public.autotax_combo_lot_links_v118 link where link.primary_lot_id=l.id)
+  order by l.expires_at,l.id for update of l
+ loop
+  exit when v_remaining<=0;
+  v_take:=least(v_remaining,v_old.quantity);
+  v_new_expiry:=v_old.expires_at+pg_catalog.make_interval(days=>v_days);
+  if v_take=v_old.quantity then
+    update public.addon_package_lots set expires_at=v_new_expiry where id=v_old.id;
+    v_split_id:=v_old.id;
+  else
+    -- Keep old expiring capacity separate; renewed units become
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_allocate_mst_renewal_v120';
+SQL -> exit 0
+autotax_allocate_mst_renewal_v120()
+$ psql <<SQL
+revoke all on function autotax_allocate_mst_renewal_v120() from public, anon, authenticated, service_role;
+grant execute on function autotax_allocate_mst_renewal_v120() to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_allocate_mst_renewal_v120()'::regprocedure));
+SQL -> exit 0
+0ac117aa032044907588c0ac943633b1
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_apply_package_validity_v118()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_days integer;v_family text;
+begin
+ if new.family not in ('mst','invoice') then return new; end if;
+ -- Preserve original lot expiry during admin restoration, not current catalog duration.
+ if exists(select 1 from public.addon_package_revocations r
+  where r.lot_id=new.id and r.restored_at is null) then return new; end if;
+ select family,validity_days into v_family,v_days
+ from public.addon_package_catalog where code=new.package_code;
+ if not found or v_family<>new.family then return new; end if;
+ if new.order_id is not null then
+   select package_validity_days_snapshot into v_days
+   from public.addon_orders where id=new.order_id;
+ end if;
+ if v_days between 1 and 3650 then
+   new.expires_at:=new.starts_at+make_interval(days=>v_days);
+ elsif new.family='invoice' then
+   new.expires_at:=null;
+ end if;
+ return new;
+end $function$;
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_apply_package_validity_v118';
+SQL -> exit 0
+autotax_apply_package_validity_v118()
+$ psql <<SQL
+revoke all on function autotax_apply_package_validity_v118() from public, anon, authenticated, service_role;
+grant execute on function autotax_apply_package_validity_v118() to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_apply_package_validity_v118()'::regprocedure));
+SQL -> exit 0
+4d1726108320d6c2ce115dc99cc3acd7
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_combo_companion_lot_v118()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_qty integer;v_days integer;v_companion uuid;v_expires timestamptz;
+ v_suspend public.autotax_combo_suspensions_v118%rowtype;
+begin
+ if new.family<>'mst' then return new; end if;
+ select * into v_suspend from public.autotax_combo_suspensions_v118
+ where primary_lot_id=new.id and restored_at is null for update;
+ if found then
+  if exists(select 1 from public.addon_package_lots where id=v_suspend.companion_lot_id) then
+   update public.addon_package_lots
+   set remaining=v_suspend.remaining,expires_at=v_suspend.expires_at
+   where id=v_suspend.companion_lot_id;
+  else
+   insert into public.addon_package_lots
+    (id,user_id,package_code,family,quantity,remaining,price_snapshot,
+     starts_at,expires_at,grant_kind)
+   values(v_suspend.companion_lot_id,v_suspend.user_id,v_suspend.package_code,
+    'invoice',v_suspend.quantity,v_suspend.remaining,v_suspend.price_snapshot,
+    v_suspend.starts_at,v_suspend.expires_at,v_suspend.grant_kind);
+  end if;
+  insert into public.autotax_combo_lot_links_v118(primary_lot_id,companion_lot_id,order_id)
+  values(new.id,v_suspend.companion_lot_id,new.order_id);
+  update public.autotax_combo_suspensions_v118 set restored_at=now()
+  where primary_lot_id=new.id;
+  return new;
+ end if;
+ select invoice_quantity,invoice_validity_days into v_qty,v_days
+ from public.autotax_combo_catalog_v118 where package_code=new.package_code;
+ if not found then return new; end if;
+ if new.order_id is not null then
+  select autotax_combo_invoice_qty_snapshot,autotax_combo_invoice_days_snapshot
+  into v_qty,v_days from public.addon_orders where id=new.order_id;
+  if v_qty is null then return new; e
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_combo_companion_lot_v118';
+SQL -> exit 0
+autotax_combo_companion_lot_v118()
+$ psql <<SQL
+revoke all on function autotax_combo_companion_lot_v118() from public, anon, authenticated, service_role;
+grant execute on function autotax_combo_companion_lot_v118() to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_combo_companion_lot_v118()'::regprocedure));
+SQL -> exit 0
+a575be71eb4a24e57ed4296696e76e1d
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_combo_suspend_companion_v118()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_lot public.addon_package_lots%rowtype;
+begin
+ if old.family<>'mst' then return old; end if;
+ select l.* into v_lot from public.autotax_combo_lot_links_v118 x
+ join public.addon_package_lots l on l.id=x.companion_lot_id
+ where x.primary_lot_id=old.id for update of l;
+ if not found then return old; end if;
+ insert into public.autotax_combo_suspensions_v118
+  (primary_lot_id,companion_lot_id,user_id,package_code,quantity,remaining,
+   price_snapshot,starts_at,expires_at,grant_kind,suspended_at,restored_at)
+ values(old.id,v_lot.id,v_lot.user_id,v_lot.package_code,v_lot.quantity,v_lot.remaining,
+  v_lot.price_snapshot,v_lot.starts_at,v_lot.expires_at,v_lot.grant_kind,now(),null)
+ on conflict(primary_lot_id) do update set
+  companion_lot_id=excluded.companion_lot_id,user_id=excluded.user_id,
+  package_code=excluded.package_code,quantity=excluded.quantity,
+  remaining=excluded.remaining,price_snapshot=excluded.price_snapshot,
+  starts_at=excluded.starts_at,expires_at=excluded.expires_at,
+  grant_kind=excluded.grant_kind,suspended_at=now(),restored_at=null;
+ update public.addon_package_lots set remaining=0,expires_at=now() where id=v_lot.id;
+ return old;
+end $function$;
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_combo_suspend_companion_v118';
+SQL -> exit 0
+autotax_combo_suspend_companion_v118()
+$ psql <<SQL
+revoke all on function autotax_combo_suspend_companion_v118() from public, anon, authenticated, service_role;
+grant execute on function autotax_combo_suspend_companion_v118() to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_combo_suspend_companion_v118()'::regprocedure));
+SQL -> exit 0
+ad8dbb798dfb8f41b808da556fd92ab7
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION autotax_cloud_private.grace_lock(p_user uuid, p_mst text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+ select pg_advisory_xact_lock(hashtextextended('autotax_cloud_grace|'||p_user::text||'|'||p_mst, 0));
+$function$;
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='autotax_cloud_private' and p.proname='grace_lock';
+SQL -> exit 0
+autotax_cloud_private.grace_lock(uuid,text)
+$ psql <<SQL
+revoke all on function autotax_cloud_private.grace_lock(uuid,text) from public, anon, authenticated, service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_cloud_private.grace_lock(uuid,text)'::regprocedure));
+SQL -> exit 0
+61ead0de360ab22e90f96a8cb281db7c
+$ psql <<SQL
+-- Claim due rows. A claim older than 2 hours (crashed run) can be taken over;
+-- it keeps fenced_at so the deletion resumes instead of restarting.
+create or replace function public.autotax_cloud_claim_purges_v2(p_limit integer default 10)
+returns table(user_id uuid, mst text, claim_id uuid, fenced_at timestamptz)
+language plpgsql
+volatile
+security definer
+set search_path to ''
+as $function$
+#variable_conflict use_column
+declare r record; n integer := 0; lim integer := least(greatest(coalesce(p_limit,10),1),50);
+begin
+ for r in select g.user_id, g.mst from autotax_cloud_private.mst_grace g
+          where g.purged_at is null and g.delete_at <= now()
+            and (g.claim_id is null or g.claimed_at < now() - interval '2 hours')
+          order by g.delete_at limit lim*2 loop
+  exit when n >= lim;
+  perform autotax_cloud_private.grace_lock(r.user_id, r.mst);
+  return query
+   update autotax_cloud_private.mst_grace g
+   set claim_id=gen_random_uuid(), claimed_at=now()
+   where g.user_id=r.user_id and g.mst=r.mst and g.purged_at is null and g.delete_at<=now()
+     and (g.claim_id is null or g.claimed_at < now() - interval '2 hours')
+     and (g.claim_id is not null or not exists(select 1 from public.addon_mst_assignments a
+          where a.user_id=g.user_id and a.mst=g.mst and a.mst_allowed is true))
+   returning g.user_id, g.mst, g.claim_id, g.fenced_at;
+  if found then n := n + 1; end if;
+ end loop;
+end
+$function$;
+
+-- Record that D1 access for the old vault is shut (deletion may start 15 min later).
+create or replace function public.autotax_cloud_fence_purge_v2(p_user uuid, p_mst text, p_claim uuid)
+returns boolean language sql volatile security definer set search_path to '' as $function$
+ update autotax_cloud_private.mst_grace g set fenced_at=coalesce(g.fenced_at, n
+SQL -> exit 0
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_admin_adjust_package_lot_v32(p_lot_id uuid, p_action text, p_reason text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ v_actor uuid:=auth.uid();
+ v_reason text:=left(btrim(coalesce(p_reason,'')),500);
+ v_lot public.addon_package_lots%rowtype;
+ v_saved public.addon_package_revocations%rowtype;
+ v_snapshot jsonb;
+ v_user uuid;
+ v_now timestamptz:=clock_timestamp();
+begin
+ if v_actor is null or not public.addon_is_admin() then raise exception 'admin_required'; end if;
+ if p_lot_id is null or p_action is null or p_action not in ('revoke','restore') then
+  raise exception 'invalid_package_action';
+ end if;
+ if length(v_reason)<6 then raise exception 'adjustment_reason_required'; end if;
+
+ if p_action='revoke' then
+  select user_id into v_user from public.addon_package_lots where id=p_lot_id;
+  if v_user is null then raise exception 'active_package_lot_not_found'; end if;
+  -- Serialize with concurrent invoice quota claims and MST usage checks.
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text,774219));
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));
+  select * into v_lot from public.addon_package_lots where id=p_lot_id for update;
+  if not found then raise exception 'active_package_lot_not_found'; end if;
+  if exists(select 1 from public.addon_package_revocations
+    where lot_id=p_lot_id and restored_at is null)
+  then raise exception 'already_revoked'; end if;
+  insert into public.addon_package_revocations(
+   lot_id,user_id,order_id,package_code,lot_snapshot,revoked_at,revoked_by,
+   revoke_reason,restored_at,restored_by,restore_reason
+  ) values (
+   v_lot.id,v_lot.user_id,v_lot.order_id,v_lot.package_code,
+   to_jsonb(v_lot),v_now,v_actor,v_reason,n
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_catalog(code,family,quantity,validity_days,active) values
+ ('MST1','mst',1,365,true),('MST3','mst',3,365,true),('T100','invoice',100,null,true),('COMBO1','mst',1,365,true),
+ ('MSTDUR','mst',1,365,true)
+ on conflict (code) do update set family=excluded.family,quantity=excluded.quantity,validity_days=excluded.validity_days,active=excluded.active;
+insert into public.autotax_combo_catalog_v118(package_code,invoice_quantity,invoice_validity_days) values ('COMBO1',50,30)
+ on conflict do nothing;
+insert into public.autotax_tendoo_plans_v125 values ('TENDOO365',true,365) on conflict do nothing;
+insert into auth.users(id,email) values ('ad000000-0000-4000-8000-0000000000ad','adm@example.invalid'),('c0000000-0000-4000-8000-0000000000c1','cust@example.invalid'),
+ ('c0000000-0000-4000-8000-0000000000c2','oth@example.invalid'),('c0000000-0000-4000-8000-0000000000c3','non@example.invalid') on conflict do nothing;
+insert into public.addon_admins values ('ad000000-0000-4000-8000-0000000000ad') on conflict do nothing;
+SQL -> exit 0
+$ psql <<SQL
+create schema cc1_probe;
+create table cc1_probe.w(seq bigserial, tbl text, op text);
+create function cc1_probe.log() returns trigger language plpgsql security definer set search_path='' as $p$
+begin insert into cc1_probe.w(tbl,op) values (tg_table_schema||'.'||tg_table_name, tg_op); return null; end $p$;
+do $p$ declare r record; begin
+ for r in select c.oid::regclass t from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where c.relkind in ('r','p') and n.nspname in ('public','auth','autotax_private','autotax_cloud_private','storage') loop
+  execute format('create trigger zzz_cc1_probe after insert or update or delete on %s for each row execute function cc1_probe.log()', r.t);
+ end loop; end $p$;
+-- reset runs with triggers/FK actions off (replica) so instrumentation never fires the triggers under test
+create function cc1_probe.reset() returns void language plpgsql set session_replication_role='replica' as $r$
+begin
+ delete from public.autotax_combo_lot_links_v118; delete from public.autotax_combo_suspensions_v118;
+ delete from public.autotax_mst_renewal_allocations_v120; delete from public.addon_package_revocations;
+ delete from autotax_cloud_private.mst_grace; delete from autotax_cloud_private.paid_entitlements;
+ delete from public.addon_package_lots; delete from public.addon_orders; delete from public.addon_audit_logs;
+ delete from public.autotax_tendoo_entitlements_v125;
+ if to_regclass('public.autotax_mst_consent_v128') is not null then execute 'delete from public.autotax_mst_consent_v128'; end if;
+ delete from public.addon_mst_assignments where user_id in ('c0000000-0000-4000-8000-0000000000c1','c0000000-0000-4000-8000-0000000000c2');
+ insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('c0000000-0000-4000-8000-0000000000c1','0100000
+SQL -> exit 0
+### RESULT production-r5-writers T0-autotax_cloud_private.grace_lock PASS :: [RAW-BODY] autotax_cloud_private.grace_lock loaded from A8 capture reproduces live md5 61ead0de :: got 61ead0de360ab22e90f96a8cb281db7c
+### RESULT production-r5-writers T0-autotax_cloud_private.track_mst_grace PASS :: [RAW-BODY] autotax_cloud_private.track_mst_grace loaded from A8 capture reproduces live md5 b7019ff7 :: got b7019ff79b82b85f782feec37ec31bb5
+### RESULT production-r5-writers T0-public.addon_admin_grant_package_v32 PASS :: [RAW-BODY] public.addon_admin_grant_package_v32 loaded from A8 capture reproduces live md5 ca4a72c9 :: got ca4a72c90cd429336f28ed200a556195
+### RESULT production-r5-writers T0-public.addon_is_admin PASS :: [RAW-BODY] public.addon_is_admin loaded from A8 capture reproduces live md5 d1d72be9 :: got d1d72be99afc04d9ffcee123e14c87e9
+### RESULT production-r5-writers T0-public.autotax_admin_grant_selected_msts_v127 PASS :: [RAW-BODY] public.autotax_admin_grant_selected_msts_v127 loaded from A8 capture reproduces live md5 577f1f4b :: got 577f1f4bce5beb7d3ef375189f987b04
+### RESULT production-r5-writers T0-public.autotax_allocate_mst_renewal_v120 PASS :: [RAW-BODY] public.autotax_allocate_mst_renewal_v120 loaded from A8 capture reproduces live md5 0ac117aa :: got 0ac117aa032044907588c0ac943633b1
+### RESULT production-r5-writers T0-public.autotax_apply_package_validity_v118 PASS :: [RAW-BODY] public.autotax_apply_package_validity_v118 loaded from A8 capture reproduces live md5 4d172610 :: got 4d1726108320d6c2ce115dc99cc3acd7
+### RESULT production-r5-writers T0-public.autotax_combo_companion_lot_v118 PASS :: [RAW-BODY] public.autotax_combo_companion_lot_v118 loaded from A8 capture reproduces live md5 a575be71 :: got a575be71eb4a24e57ed4296696e76e1d
+### RESULT production-r5-writers T0-public.autotax_combo_suspend_companion_v118 PASS :: [RAW-BODY] public.autotax_combo_suspend_companion_v118 loaded from A8 capture reproduces live md5 ad8dbb79 :: got ad8dbb798dfb8f41b808da556fd92ab7
+$ psql <<SQL
+select json_agg(json_build_object('name',t.tgname,'def',pg_get_triggerdef(t.oid),'en',t.tgenabled))
+ from pg_trigger t where not t.tgisinternal and t.tgname not like 'zzz_cc1_probe%' and t.tgname in
+ ('autotax_cloud_mst_grace','autotax_apply_package_validity_v118','autotax_combo_companion_lot_v118',
+  'autotax_combo_suspend_companion_v118','zz_autotax_allocate_mst_renewal_v120');
+SQL -> exit 0
+[{"name" : "autotax_cloud_mst_grace", "def" : "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()", "en" : "O"}, {"name" : "autotax_apply_package_validity_v118", "def" : "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()", "en" : "O"}, {"name" : "autotax_combo_companion_lot_v118", "def" : "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()", "en" : "O"}, {"name" : "autotax_combo_suspend_companion_v118", "def" : "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()", "en" : "O"}, {"name" : "zz_autotax_allocate_mst_renewal_v120", "def" : "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()", "en" : "O"}]
+### RESULT production-r5-writers T0-triggers PASS :: [RAW-BODY] all 5 live trigger definitions + enabled state reproduced exactly on the fixture :: {'autotax_cloud_mst_grace': True, 'autotax_apply_package_validity_v118': True, 'autotax_combo_companion_lot_v118': True, 'autotax_combo_suspend_companion_v118': True, 'zz_autotax_allocate_mst_renewal_v120': True}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_cloud_private.track_mst_grace()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_cloud_private.track_mst_grace()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_cloud_private.track_mst_grace()','EXECUTE'));
+SQL -> exit 0
+{"anon" : true, "authenticated" : true, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','addon_admin_grant_package_v32(uuid,text)','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','addon_admin_grant_package_v32(uuid,text)','EXECUTE'),'service_role',has_function_privilege('service_role','addon_admin_grant_package_v32(uuid,text)','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : true, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_admin_grant_selected_msts_v127(uuid,text,text[])','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_admin_grant_selected_msts_v127(uuid,text,text[])','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_admin_grant_selected_msts_v127(uuid,text,text[])','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : true, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_allocate_mst_renewal_v120()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_allocate_mst_renewal_v120()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_allocate_mst_renewal_v120()','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_apply_package_validity_v118()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_apply_package_validity_v118()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_apply_package_validity_v118()','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_combo_companion_lot_v118()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_combo_companion_lot_v118()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_combo_companion_lot_v118()','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_combo_suspend_companion_v118()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_combo_suspend_companion_v118()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_combo_suspend_companion_v118()','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_cloud_private.grace_lock(uuid,text)','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_cloud_private.grace_lock(uuid,text)','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_cloud_private.grace_lock(uuid,text)','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : false}
+### RESULT production-r5-writers T1a PASS :: [RAW-BODY] effective EXECUTE for anon/authenticated/service_role equals the live catalog for every captured routine :: {'autotax_cloud_private.track_mst_grace()': True, 'addon_admin_grant_package_v32(uuid,text)': True, 'autotax_admin_grant_selected_msts_v127(uuid,text,text[])': True, 'autotax_allocate_mst_renewal_v120()': True, 'autotax_apply_package_validity_v118()': True, 'autotax_combo_companion_lot_v118()': True, 'autotax_combo_suspend_companion_v118()': True, 'autotax_cloud_private.grace_lock(uuid,text)': Tru
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select autotax_cloud_private.grace_lock('c0000000-0000-4000-8000-0000000000c1','0100000001');
+SQL -> exit 3
+ERROR:  permission denied for function grace_lock
+### RESULT production-r5-writers T1b PASS :: authenticated cannot call autotax_cloud_private.grace_lock (live ACL postgres-only) :: ERROR:  permission denied for function grace_lock
+$ psql <<SQL
+set role anon; select autotax_cloud_private.track_mst_grace();
+SQL -> exit 3
+ERROR:  permission denied for schema autotax_cloud_private
+LINE 1: select autotax_cloud_private.track_mst_grace();
+               ^
+### RESULT production-r5-writers T1c PASS :: anon: track_mst_grace not reachable (no USAGE on autotax_cloud_private) despite default EXECUTE :: ERROR:  permission denied for schema autotax_cloud_private
+LINE 1: select autotax_cloud_private.track_mst_grace();
+               ^
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select autotax_cloud_private.track_mst_grace();
+SQL -> exit 3
+ERROR:  trigger functions can only be called as triggers
+CONTEXT:  compilation of PL/pgSQL function "track_mst_grace" near line 1
+### RESULT production-r5-writers T1d PASS :: authenticated has schema USAGE + default EXECUTE but track_mst_grace is trigger-only (not RPC-callable) :: ERROR:  trigger functions can only be called as triggers
+CONTEXT:  compilation of PL/pgSQL function "track_mst_grace" near line 1
+$ psql <<SQL
+set role anon; select public.autotax_apply_package_validity_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_apply_package_validity_v118
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_apply_package_validity_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_apply_package_validity_v118
+$ psql <<SQL
+set role anon; select public.autotax_combo_companion_lot_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_combo_companion_lot_v118
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_combo_companion_lot_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_combo_companion_lot_v118
+$ psql <<SQL
+set role anon; select public.autotax_combo_suspend_companion_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_combo_suspend_companion_v118
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_combo_suspend_companion_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_combo_suspend_companion_v118
+$ psql <<SQL
+set role anon; select public.autotax_allocate_mst_renewal_v120();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_allocate_mst_renewal_v120
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_allocate_mst_renewal_v120();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_allocate_mst_renewal_v120
+### RESULT production-r5-writers T1e PASS :: lot trigger functions: anon and authenticated get permission denied (live ACL postgres/service_role) :: []
+$ psql <<SQL
+set role anon; select public.autotax_cloud_claim_purges_v2(10);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_claim_purges_v2
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_cloud_claim_purges_v2(10);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_claim_purges_v2
+### RESULT production-r5-writers T1f-autotax_cloud_claim_purges_v2 PASS :: [SRC-BODY] autotax_cloud_claim_purges_v2: anon/authenticated refused, service_role only :: [True, True]
+$ psql <<SQL
+set role anon; select public.autotax_cloud_fence_purge_v2('c0000000-0000-4000-8000-0000000000c1','0100000001',gen_random_uuid());
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_fence_purge_v2
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_cloud_fence_purge_v2('c0000000-0000-4000-8000-0000000000c1','0100000001',gen_random_uuid());
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_fence_purge_v2
+### RESULT production-r5-writers T1f-autotax_cloud_fence_purge_v2 PASS :: [SRC-BODY] autotax_cloud_fence_purge_v2: anon/authenticated refused, service_role only :: [True, True]
+$ psql <<SQL
+set role anon; select public.autotax_cloud_mark_purged_v2('c0000000-0000-4000-8000-0000000000c1','0100000001',gen_random_uuid());
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_mark_purged_v2
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_cloud_mark_purged_v2('c0000000-0000-4000-8000-0000000000c1','0100000001',gen_random_uuid());
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_mark_purged_v2
+### RESULT production-r5-writers T1f-autotax_cloud_mark_purged_v2 PASS :: [SRC-BODY] autotax_cloud_mark_purged_v2: anon/authenticated refused, service_role only :: [True, True]
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','COMBO1','mst',1,1,0,now(),null,'gift');
+SQL -> exit 0
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "3eb79918-44de-4979-be3c-28bb535b1308", "code" : "COMBO1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:26.242209+07:00", "order" : null}, {"id" : "60ab67b5-d91a-436c-a4f6-8f177f6b308e", "code" : "COMBO1", "family" : "invoice", "kind" : "gift", "q" : 50, "rem" : 50, "days" : 30, "exp" : "2027-01-04T18:45:26.242209+07:00", "order" : null}], "links" : 1, "susp" : [], "alloc" : 0, "grace" : [], "audit" : [], "allowed" : [], "writes" : ["public.addon_package_lots:INSERT", "public.autotax_combo_lot_links_v118:INSERT"]}
+### RESULT production-r5-writers R0 PASS :: [RAW-BODY] COMBO1 lot insert: validity trigger sets 365 d, companion trigger adds invoice lot (50, 30 d, same grant_kind) + link :: {'lots': [{'id': '3eb79918-44de-4979-be3c-28bb535b1308', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:26.242209+07:00', 'order': None}, {'id': '60ab67b5-d91a-436c-a4f6-8f177f6b308e', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T18:45:26.242209+07:00', 'order': None}], 'links':
+$ psql <<SQL
+delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.addon_admin_adjust_package_lot_v32('3eb79918-44de-4979-be3c-28bb535b1308','revoke','cc1 r5 revoke test');
+SQL -> exit 0
+{"action": "revoke", "lot_id": "3eb79918-44de-4979-be3c-28bb535b1308", "success": true, "package_code": "COMBO1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "60ab67b5-d91a-436c-a4f6-8f177f6b308e", "code" : "COMBO1", "family" : "invoice", "kind" : "gift", "q" : 50, "rem" : 0, "days" : 0, "exp" : "2026-12-05T18:45:26.44413+07:00", "order" : null}], "links" : 0, "susp" : [{"primary" : "3eb79918-44de-4979-be3c-28bb535b1308", "restored" : false}], "alloc" : 0, "grace" : [], "audit" : ["admin_package_revoked_v32"], "allowed" : [], "writes" : ["public.addon_audit_logs:INSERT", "public.addon_package_lots:DELETE", "public.addon_package_lots:UPDATE", "public.addon_package_revocations:INSERT", "public.autotax_combo_lot_links_v118:DELETE", "public.autotax_combo_suspensions_v118:INSERT"]}
+### RESULT production-r5-writers R1 PASS :: [SRC-BODY] admin revoke of a combo primary: revocation row, primary deleted, link cascaded, companion suspended (rem 0, expired), suspension row :: {'out': '{"action": "revoke", "lot_id": "3eb79918-44de-4979-be3c-28bb535b1308", "success": true, "package_code": "COMBO1"}', 'lots': [{'id': '60ab67b5-d91a-436c-a4f6-8f177f6b308e', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 0, 'days': 0, 'exp': '2026-12-05T18:45:26.44413+07:00', 'order': None}], 'links': 0, 'susp': [{'primary': '3eb79918-44de-4979-be3c-28bb535b1308', 'r
+$ psql <<SQL
+delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.addon_admin_adjust_package_lot_v32('3eb79918-44de-4979-be3c-28bb535b1308','restore','cc1 r5 restore test');
+SQL -> exit 0
+{"action": "restore", "lot_id": "3eb79918-44de-4979-be3c-28bb535b1308", "success": true, "package_code": "COMBO1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "3eb79918-44de-4979-be3c-28bb535b1308", "code" : "COMBO1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:26.242209+07:00", "order" : null}, {"id" : "60ab67b5-d91a-436c-a4f6-8f177f6b308e", "code" : "COMBO1", "family" : "invoice", "kind" : "gift", "q" : 50, "rem" : 50, "days" : 30, "exp" : "2027-01-04T18:45:26.242209+07:00", "order" : null}], "links" : 1, "susp" : [{"primary" : "3eb79918-44de-4979-be3c-28bb535b1308", "restored" : true}], "alloc" : 0, "grace" : [], "audit" : ["admin_package_revoked_v32", "admin_package_restored_v32"], "allowed" : [], "writes" : ["public.addon_audit_logs:INSERT", "public.addon_package_lots:INSERT", "public.addon_package_lots:UPDATE", "public.addon_package_revocations:UPDATE", "public.autotax_combo_lot_links_v118:INSERT", "public.autotax_combo_suspensions_v118:UPDATE"]}
+### RESULT production-r5-writers R2 PASS :: [SRC-BODY] restore: same primary id + original expiry (validity skip), companion remaining/expiry restored, link recreated, suspension marked restored :: {'out': '{"action": "restore", "lot_id": "3eb79918-44de-4979-be3c-28bb535b1308", "success": true, "package_code": "COMBO1"}', 'lots': [{'id': '3eb79918-44de-4979-be3c-28bb535b1308', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:26.242209+07:00', 'order': None}, {'id': '60ab67b5-d91a-436c-a4f6-8f177f6b308e', 'code': 'COMBO1', 'family': 'i
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST1','mst',1,1,100,now()-interval '1 day',now()+interval '100 days','paid');
+insert into public.addon_orders(id,user_id,status,package_code,package_validity_days_snapshot,mst_purchase_mode)
+ values ('0d000000-0000-4000-8000-0000000000d1','c0000000-0000-4000-8000-0000000000c1','paid','MSTDUR',365,'duration');
+update public.addon_package_catalog set quantity=2 where code='MSTDUR';
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind,order_id)
+ values ('c0000000-0000-4000-8000-0000000000c1','MSTDUR','mst',2,2,200,now(),'paid','0d000000-0000-4000-8000-0000000000d1');
+SQL -> exit 0
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "e0d57629-c153-45de-9551-06d681965896", "code" : "MST1", "family" : "mst", "kind" : "paid", "q" : 1, "rem" : 1, "days" : 730, "exp" : "2028-12-03T18:45:27.099471+07:00", "order" : null}, {"id" : "ab375f2d-6051-4c3b-be79-4dda822b40d6", "code" : "MSTDUR", "family" : "mst", "kind" : "paid", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:27.111993+07:00", "order" : "0d000000-0000-4000-8000-0000000000d1"}], "links" : 0, "susp" : [], "alloc" : 1, "grace" : [], "audit" : [], "allowed" : [], "writes" : ["public.addon_orders:INSERT", "public.addon_package_catalog:UPDATE", "public.addon_package_lots:INSERT", "public.addon_package_lots:UPDATE", "public.autotax_mst_renewal_allocations_v120:INSERT"]}
+### RESULT production-r5-writers R3a PASS :: [RAW-BODY] paid duration order (qty 2): renewal trigger extends the existing lot by 365 d (1 allocation) and inserts the 1-unit remainder :: {'lots': [{'id': 'e0d57629-c153-45de-9551-06d681965896', 'code': 'MST1', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 730, 'exp': '2028-12-03T18:45:27.099471+07:00', 'order': None}, {'id': 'ab375f2d-6051-4c3b-be79-4dda822b40d6', 'code': 'MSTDUR', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:27.111993+07:00', 'order': '0d000000-0000-4000-800
+$ psql <<SQL
+delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.addon_admin_adjust_package_lot_v32('ab375f2d-6051-4c3b-be79-4dda822b40d6','revoke','cc1 r5 revoke duration');
+SQL -> exit 0
+{"action": "revoke", "lot_id": "ab375f2d-6051-4c3b-be79-4dda822b40d6", "success": true, "package_code": "MSTDUR"}
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.addon_admin_adjust_package_lot_v32('ab375f2d-6051-4c3b-be79-4dda822b40d6','restore','cc1 r5 restore duration');
+SQL -> exit 0
+{"action": "restore", "lot_id": "ab375f2d-6051-4c3b-be79-4dda822b40d6", "success": true, "package_code": "MSTDUR"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "e0d57629-c153-45de-9551-06d681965896", "code" : "MST1", "family" : "mst", "kind" : "paid", "q" : 1, "rem" : 1, "days" : 1095, "exp" : "2029-12-03T18:45:27.099471+07:00", "order" : null}], "links" : 0, "susp" : [], "alloc" : 2, "grace" : [], "audit" : ["admin_package_revoked_v32", "admin_package_restored_v32"], "allowed" : [], "writes" : ["public.addon_audit_logs:INSERT", "public.addon_package_lots:DELETE", "public.addon_package_lots:UPDATE", "public.addon_package_revocations:INSERT", "public.addon_package_revocations:UPDATE", "public.autotax_mst_renewal_allocations_v120:INSERT"]}
+### RESULT production-r5-writers R3b FAIL :: revoke + restore of the paid duration remainder lot restores that lot and does NOT renew again (allocations stay 1, base expiry unchanged) :: {'revoke': '{"action": "revoke", "lot_id": "ab375f2d-6051-4c3b-be79-4dda822b40d6", "success": true, "package_code": "MSTDUR"}', 'restore': '{"action": "restore", "lot_id": "ab375f2d-6051-4c3b-be79-4dda822b40d6", "success": true, "package_code": "MSTDUR"}', 'base_expiry_before': '2028-12-03T18:45:27.099471+07:00', 'base_expiry_after': '2029-12-03T18:45:27.099471+07:00', 'restored_lot_present': Fals
+$ psql <<SQL
+update public.addon_package_catalog set quantity=1 where code='MSTDUR';
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c1' and mst in ('0100000001','0100000002');
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','COMBO1','mst',1,1,0,now(),'gift'),('c0000000-0000-4000-8000-0000000000c1','MST1','mst',1,1,0,now(),'gift');
+insert into autotax_cloud_private.mst_grace(user_id,mst,delete_at,reason) values ('c0000000-0000-4000-8000-0000000000c1','0100000003',now()+interval '3 days','grant_revoked');
+SQL -> exit 0
+$ psql <<SQL
+delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set role service_role; select public.autotax_admin_hard_delete_v211('ad000000-0000-4000-8000-0000000000ad','c0000000-0000-4000-8000-0000000000c1','cust@example.invalid','XOA VINH VIEN:cust@example.invalid',true);
+SQL -> exit 3
+ERROR:  tuple to be updated was already modified by an operation triggered by the current command
+HINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.
+CONTEXT:  SQL statement "DELETE FROM public.addon_package_lots WHERE user_id=p_target"
+PL/pgSQL function public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 79 at SQL statement
+$ psql <<SQL
+select table_schema||'|'||table_name||'|'||column_name from information_schema.columns
+ where data_type='uuid' and table_schema in ('public','auth','autotax_private','autotax_cloud_private','storage')
+ and table_name in (select table_name from information_schema.tables where table_type='BASE TABLE');
+SQL -> exit 0
+auth|users|id
+auth|oauth_clients|id
+public|addon_orders|id
+public|addon_audit_logs|actor_id
+public|addon_audit_logs|target_user_id
+public|autotax_share_groups_v1|owner_id
+public|autotax_share_groups_v1|id
+public|autotax_share_members_v1|group_id
+public|autotax_share_members_v1|user_id
+auth|sessions|id
+auth|sessions|user_id
+auth|sessions|factor_id
+auth|sessions|oauth_client_id
+public|addon_mst_assignments|user_id
+public|addon_mst_password_v118|user_id
+public|addon_package_lots|user_id
+public|addon_package_lots|order_id
+public|addon_package_lots|id
+public|addon_profiles|user_id
+public|addon_usage_modes|user_id
+public|autotax_mst_consent_v128|user_id
+public|autotax_tendoo_identity_v1|user_id
+autotax_private|mst_vault_writer_fence_v1|user_id
+autotax_private|mst_vault_envelopes_v1|user_id
+autotax_private|mst_vault_challenges_v1|challenge_id
+autotax_private|mst_vault_challenges_v1|user_id
+autotax_private|mst_vault_challenges_v1|session_id
+public|addon_orders|user_id
+public|addon_package_revocations|lot_id
+public|addon_package_revocations|user_id
+public|addon_package_revocations|order_id
+public|addon_package_revocations|revoked_by
+public|addon_package_revocations|restored_by
+public|autotax_combo_lot_links_v118|primary_lot_id
+public|autotax_combo_lot_links_v118|companion_lot_id
+public|autotax_combo_lot_links_v118|order_id
+public|autotax_combo_suspensions_v118|primary_lot_id
+public|autotax_combo_suspensions_v118|companion_lot_id
+public|autotax_combo_suspensions_v118|user_id
+public|autotax_mst_renewal_allocations_v120|order_id
+public|autotax_mst_renewal_allocations_v120|user_id
+public|autotax_mst_renewal_allocations_v120|lot_id
+autotax_cloud_private|paid_entitlements|user_id
+autotax_cloud_private|mst_grace|user_id
+autotax_cloud_private|mst_grace|claim_id
+public|addon_admins|user_
+$ psql <<SQL
+select coalesce(string_agg(q, ','), '') from (select 'auth.users.id' q where exists(select 1 from auth.users where id='c0000000-0000-4000-8000-0000000000c1') union all select 'auth.oauth_clients.id' q where exists(select 1 from auth.oauth_clients where id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.addon_orders.id' q where exists(select 1 from public.addon_orders where id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.addon_audit_logs.actor_id' q where exists(select 1 from public.addon_audit_logs where actor_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.addon_audit_logs.target_user_id' q where exists(select 1 from public.addon_audit_logs where target_user_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.autotax_share_groups_v1.owner_id' q where exists(select 1 from public.autotax_share_groups_v1 where owner_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.autotax_share_groups_v1.id' q where exists(select 1 from public.autotax_share_groups_v1 where id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.autotax_share_members_v1.group_id' q where exists(select 1 from public.autotax_share_members_v1 where group_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.autotax_share_members_v1.user_id' q where exists(select 1 from public.autotax_share_members_v1 where user_id='c0000000-0000-4000-8000-0000000000c1') union all select 'auth.sessions.id' q where exists(select 1 from auth.sessions where id='c0000000-0000-4000-8000-0000000000c1') union all select 'auth.sessions.user_id' q where exists(select 1 from auth.sessions where user_id='c0000000-0000-4000-8000-0000000000c1') union all select 'auth.sessions.factor_id' q where exists(select 1 from auth.ses
+SQL -> exit 0
+auth.users.id,public.addon_mst_assignments.user_id,public.addon_package_lots.user_id,autotax_cloud_private.paid_entitlements.user_id,autotax_cloud_private.mst_grace.user_id
+$ psql <<SQL
+select count(*) from auth.users where id='c0000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+1
+### RESULT production-r5-writers S1 FAIL :: valid hard delete v211 of an enrolled Cloud user with allowed MSTs + combo lot + pending grace: completes, no row with the user id remains :: {'out': '\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\nCONTEXT:  SQL statement "DELETE FROM public.addon_package_lots WHERE user_id=p_target"\nPL/pgSQL function public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 79 at SQL statement', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_p
+$ psql <<SQL
+insert into auth.users(id,email) values ('c0000000-0000-4000-8000-0000000000c1','cust@example.invalid') on conflict do nothing;
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c2' and mst='0100000009';
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c2','COMBO1','mst',1,1,0,now(),'gift');
+SQL -> exit 0
+$ psql <<SQL
+delete from auth.users where id='c0000000-0000-4000-8000-0000000000c2';
+SQL -> exit 3
+ERROR:  tuple to be updated was already modified by an operation triggered by the current command
+HINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.
+CONTEXT:  SQL statement "DELETE FROM ONLY "public"."addon_package_lots" WHERE $1 OPERATOR(pg_catalog.=) "user_id""
+$ psql <<SQL
+select table_schema||'|'||table_name||'|'||column_name from information_schema.columns
+ where data_type='uuid' and table_schema in ('public','auth','autotax_private','autotax_cloud_private','storage')
+ and table_name in (select table_name from information_schema.tables where table_type='BASE TABLE');
+SQL -> exit 0
+auth|users|id
+auth|oauth_clients|id
+public|addon_orders|id
+public|addon_audit_logs|actor_id
+public|addon_audit_logs|target_user_id
+public|autotax_share_groups_v1|owner_id
+public|autotax_share_groups_v1|id
+public|autotax_share_members_v1|group_id
+public|autotax_share_members_v1|user_id
+auth|sessions|id
+auth|sessions|user_id
+auth|sessions|factor_id
+auth|sessions|oauth_client_id
+public|addon_mst_assignments|user_id
+public|addon_mst_password_v118|user_id
+public|addon_package_lots|user_id
+public|addon_package_lots|order_id
+public|addon_package_lots|id
+public|addon_profiles|user_id
+public|addon_usage_modes|user_id
+public|autotax_mst_consent_v128|user_id
+public|autotax_tendoo_identity_v1|user_id
+autotax_private|mst_vault_writer_fence_v1|user_id
+autotax_private|mst_vault_envelopes_v1|user_id
+autotax_private|mst_vault_challenges_v1|challenge_id
+autotax_private|mst_vault_challenges_v1|user_id
+autotax_private|mst_vault_challenges_v1|session_id
+public|addon_orders|user_id
+public|addon_package_revocations|lot_id
+public|addon_package_revocations|user_id
+public|addon_package_revocations|order_id
+public|addon_package_revocations|revoked_by
+public|addon_package_revocations|restored_by
+public|autotax_combo_lot_links_v118|primary_lot_id
+public|autotax_combo_lot_links_v118|companion_lot_id
+public|autotax_combo_lot_links_v118|order_id
+public|autotax_combo_suspensions_v118|primary_lot_id
+public|autotax_combo_suspensions_v118|companion_lot_id
+public|autotax_combo_suspensions_v118|user_id
+public|autotax_mst_renewal_allocations_v120|order_id
+public|autotax_mst_renewal_allocations_v120|user_id
+public|autotax_mst_renewal_allocations_v120|lot_id
+autotax_cloud_private|paid_entitlements|user_id
+autotax_cloud_private|mst_grace|user_id
+autotax_cloud_private|mst_grace|claim_id
+public|addon_admins|user_
+$ psql <<SQL
+select coalesce(string_agg(q, ','), '') from (select 'auth.users.id' q where exists(select 1 from auth.users where id='c0000000-0000-4000-8000-0000000000c2') union all select 'auth.oauth_clients.id' q where exists(select 1 from auth.oauth_clients where id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.addon_orders.id' q where exists(select 1 from public.addon_orders where id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.addon_audit_logs.actor_id' q where exists(select 1 from public.addon_audit_logs where actor_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.addon_audit_logs.target_user_id' q where exists(select 1 from public.addon_audit_logs where target_user_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.autotax_share_groups_v1.owner_id' q where exists(select 1 from public.autotax_share_groups_v1 where owner_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.autotax_share_groups_v1.id' q where exists(select 1 from public.autotax_share_groups_v1 where id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.autotax_share_members_v1.group_id' q where exists(select 1 from public.autotax_share_members_v1 where group_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.autotax_share_members_v1.user_id' q where exists(select 1 from public.autotax_share_members_v1 where user_id='c0000000-0000-4000-8000-0000000000c2') union all select 'auth.sessions.id' q where exists(select 1 from auth.sessions where id='c0000000-0000-4000-8000-0000000000c2') union all select 'auth.sessions.user_id' q where exists(select 1 from auth.sessions where user_id='c0000000-0000-4000-8000-0000000000c2') union all select 'auth.sessions.factor_id' q where exists(select 1 from auth.ses
+SQL -> exit 0
+auth.users.id,public.addon_mst_assignments.user_id,public.addon_package_lots.user_id,autotax_cloud_private.paid_entitlements.user_id
+### RESULT production-r5-writers S2 FAIL :: plain auth.users delete (Auth admin path) of an enrolled user with an allowed MST + combo lot: cascade completes, no residual row :: {'out': 'o be updated was already modified by an operation triggered by the current command\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\nCONTEXT:  SQL statement "DELETE FROM ONLY "public"."addon_package_lots" WHERE $1 OPERATOR(pg_catalog.=) "user_id""', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_pa
+$ psql <<SQL
+insert into auth.users(id,email) values ('c0000000-0000-4000-8000-0000000000c2','oth@example.invalid') on conflict do nothing;
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "family": "mst", "lot_id": "30a9941a-467a-446a-9a27-56fed511575b", "success": true, "quantity": 1, "expires_at": "2027-12-05T18:45:29.081898+07:00", "package_code": "MST1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "30a9941a-467a-446a-9a27-56fed511575b", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:29.081898+07:00", "order" : null}], "links" : 0, "susp" : [], "alloc" : 0, "grace" : [], "audit" : ["admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "writes" : ["public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT"]}
+### RESULT production-r5-writers W1 PASS :: [RAW-BODY] v127 MST1: validity trigger keeps 365 d, no renewal/combo side writes; write-set {lots INSERT, audit INSERT, assignments UPDATE} :: {'lots': [{'id': '30a9941a-467a-446a-9a27-56fed511575b', 'code': 'MST1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:29.081898+07:00', 'order': None}], 'links': 0, 'susp': [], 'alloc': 0, 'grace': [], 'audit': ['admin_package_granted_v32', 'admin_package_mst_selected_v127'], 'allowed': ['0100000001'], 'writes': ['public.addon_audit_logs:INSERT', 'public
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','COMBO1',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "family": "mst", "lot_id": "5c594dcd-0e38-4620-b406-43b92b013b16", "success": true, "quantity": 1, "expires_at": "2027-12-05T18:45:29.317117+07:00", "package_code": "COMBO1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "5c594dcd-0e38-4620-b406-43b92b013b16", "code" : "COMBO1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:29.317117+07:00", "order" : null}, {"id" : "ec6ce376-c77c-46a2-9174-84d3a68c79c4", "code" : "COMBO1", "family" : "invoice", "kind" : "gift", "q" : 50, "rem" : 50, "days" : 30, "exp" : "2027-01-04T18:45:29.317117+07:00", "order" : null}], "links" : 1, "susp" : [], "alloc" : 0, "grace" : [], "audit" : ["admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "writes" : ["public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT", "public.autotax_combo_lot_links_v118:INSERT"]}
+### RESULT production-r5-writers W2 PASS :: [RAW-BODY] v127 COMBO1: indirect companion invoice lot (gift, 50, 30 d) + link via trigger; capacity counts mst only; write-set adds links INSERT :: {'lots': [{'id': '5c594dcd-0e38-4620-b406-43b92b013b16', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:29.317117+07:00', 'order': None}, {'id': 'ec6ce376-c77c-46a2-9174-84d3a68c79c4', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T18:45:29.317117+07:00', 'order': None}], 'links':
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c1' and mst in ('0100000001','0100000002'); delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','COMBO1',array['0100000003']::text[]);
+SQL -> exit 3
+ERROR:  mst_capacity_reached
+CONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 67 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [], "links" : 0, "susp" : [], "alloc" : 0, "grace" : [], "audit" : [], "allowed" : ["0100000001", "0100000002"], "writes" : []}
+### RESULT production-r5-writers W3 PASS :: capacity overflow on a combo grant rolls back primary + trigger-created companion + link + audit atomically :: {'out': 'ity_reached\nCONTEXT:  PL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 67 at RAISE', 'lots': [], 'links': 0, 'susp': [], 'alloc': 0, 'grace': [], 'audit': [], 'allowed': ['0100000001', '0100000002'], 'writes': []}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST1','mst',1,1,0,now(),'gift'); update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c1' and mst='0100000001';
+ delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_mst_permission_set_v129('0100000001',false);
+SQL -> exit 0
+{"mst": "0100000001", "allowed": false, "success": true}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "098cf89e-6539-4ee5-bd10-02ee46ae590d", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:29.888577+07:00", "order" : null}], "links" : 0, "susp" : [], "alloc" : 0, "grace" : [{"mst" : "0100000001", "reason" : "grant_revoked", "claimed" : false}], "audit" : ["mst_permission_set_v129"], "allowed" : [], "writes" : ["autotax_cloud_private.mst_grace:INSERT", "public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.autotax_mst_consent_v128:INSERT"]}
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "family": "mst", "lot_id": "57b3d216-d34c-44f3-ac07-d194b99b8ad5", "success": true, "quantity": 1, "expires_at": "2027-12-05T18:45:30.117435+07:00", "package_code": "MST1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "098cf89e-6539-4ee5-bd10-02ee46ae590d", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:29.888577+07:00", "order" : null}, {"id" : "57b3d216-d34c-44f3-ac07-d194b99b8ad5", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:30.117435+07:00", "order" : null}], "links" : 0, "susp" : [], "alloc" : 0, "grace" : [], "audit" : ["mst_permission_set_v129", "admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "writes" : ["autotax_cloud_private.mst_grace:DELETE", "autotax_cloud_private.mst_grace:INSERT", "public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT", "public.autotax_mst_consent_v128:INSERT"]}
+$ psql <<SQL
+select coalesce((select choice::text from public.autotax_mst_consent_v128 where user_id='c0000000-0000-4000-8000-0000000000c1' and mst='0100000001'),'none');
+SQL -> exit 0
+false
+### RESULT production-r5-writers W4 PASS :: OBSERVATION (OBS-1b): owner v129 refusal schedules Cloud deletion (mst_grace grant_revoked); admin v127 re-grant silently deletes that schedule while consent stays false :: {'after_owner_refusal': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': False}], 'after_admin': [], 'consent': 'false'}
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=false where user_id='c0000000-0000-4000-8000-0000000000c1' and mst='0100000001';update autotax_cloud_private.mst_grace set delete_at=now()-interval '1 minute';
+SQL -> exit 0
+$ psql <<SQL
+set role service_role; select count(*) from public.autotax_cloud_claim_purges_v2(10);
+SQL -> exit 0
+1
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.autotax_admin_grant_selected_msts_v127('c0000000-0000-4000-8000-0000000000c1','MST1',array['0100000001']::text[]);
+SQL -> exit 0
+{"msts": ["0100000001"], "family": "mst", "lot_id": "9a638ff1-397c-461d-9970-090cbd4b010e", "success": true, "quantity": 1, "expires_at": "2027-12-05T18:45:30.494035+07:00", "package_code": "MST1"}
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "098cf89e-6539-4ee5-bd10-02ee46ae590d", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:29.888577+07:00", "order" : null}, {"id" : "57b3d216-d34c-44f3-ac07-d194b99b8ad5", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:30.117435+07:00", "order" : null}, {"id" : "9a638ff1-397c-461d-9970-090cbd4b010e", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:30.494035+07:00", "order" : null}], "links" : 0, "susp" : [], "alloc" : 0, "grace" : [{"mst" : "0100000001", "reason" : "grant_revoked", "claimed" : true}], "audit" : ["mst_permission_set_v129", "admin_package_granted_v32", "admin_package_mst_selected_v127", "admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "writes" : ["autotax_cloud_private.mst_grace:DELETE", "autotax_cloud_private.mst_grace:INSERT", "autotax_cloud_private.mst_grace:UPDATE", "public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT", "public.autotax_mst_consent_v128:INSERT"]}
+### RESULT production-r5-writers W5 PASS :: after the purge claim (due), an admin re-grant no longer cancels deletion (claimed row kept, v2 race rule); MST allowed again :: {'claimed': '1', 'grace': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': True}], 'allowed': ['0100000001']}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST3','mst',3,3,0,now(),'gift');
+insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason) values
+ ('c0000000-0000-4000-8000-0000000000c1','0100000001',now()-interval '9 days',now()-interval '2 days','grant_revoked'),
+ ('c0000000-0000-4000-8000-0000000000c1','0100000002',now()-interval '9 days',now()-interval '1 day','grant_revoked');
+SQL -> exit 0
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "bbeb7047-7cd5-46f9-b412-5d67a904ee83", "code" : "MST3", "family" : "mst", "kind" : "gift", "q" : 3, "rem" : 3, "days" : 365, "exp" : "2027-12-05T18:45:30.818624+07:00", "order" : null}, {"id" : "19eff256-c247-4de4-8977-78b043890fd3", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:30.90182+07:00", "order" : null}], "links" : 0, "susp" : [], "alloc" : 0, "grace" : [{"mst" : "0100000002", "reason" : "grant_revoked", "claimed" : true}], "audit" : ["admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "writes" : ["autotax_cloud_private.mst_grace:DELETE", "autotax_cloud_private.mst_grace:INSERT", "autotax_cloud_private.mst_grace:UPDATE", "public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT"]}
+### RESULT production-r5-writers L1 PASS :: v127 re-grant holds owner + grace(M1); purge claim waits on grace(M1) then skips the re-granted MST (only M2 claimed); no deadlock :: {'claim_dt': 1.39, 'grace': [{'mst': '0100000002', 'reason': 'grant_revoked', 'claimed': True}], 'o2': '1'}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST3','mst',3,3,0,now(),'gift');
+insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason) values
+ ('c0000000-0000-4000-8000-0000000000c1','0100000001',now()-interval '9 days',now()-interval '2 days','grant_revoked'),
+ ('c0000000-0000-4000-8000-0000000000c1','0100000002',now()-interval '9 days',now()-interval '1 day','grant_revoked');
+SQL -> exit 0
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "e80392b3-656d-4d82-ab76-43098ad03ba4", "code" : "MST3", "family" : "mst", "kind" : "gift", "q" : 3, "rem" : 3, "days" : 365, "exp" : "2027-12-05T18:45:33.252295+07:00", "order" : null}, {"id" : "12caca36-b954-4e65-8b0f-afb7c286fa2d", "code" : "MST1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:34.046511+07:00", "order" : null}], "links" : 0, "susp" : [], "alloc" : 0, "grace" : [{"mst" : "0100000001", "reason" : "grant_revoked", "claimed" : true}, {"mst" : "0100000002", "reason" : "grant_revoked", "claimed" : true}], "audit" : ["admin_package_granted_v32", "admin_package_mst_selected_v127"], "allowed" : ["0100000001"], "writes" : ["autotax_cloud_private.mst_grace:INSERT", "autotax_cloud_private.mst_grace:UPDATE", "public.addon_audit_logs:INSERT", "public.addon_mst_assignments:UPDATE", "public.addon_package_lots:INSERT"]}
+### RESULT production-r5-writers L2 PASS :: claim first then v127 re-grant on M1: grant waits on grace(M1), commits, claimed rows are kept (deletion proceeds by v2 rule); no deadlock :: {'grant_dt': 1.39, 'grace': [{'mst': '0100000001', 'reason': 'grant_revoked', 'claimed': True}, {'mst': '0100000002', 'reason': 'grant_revoked', 'claimed': True}], 'allowed': ['0100000001']}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST3','mst',3,3,0,now(),'gift');
+insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason) values
+ ('c0000000-0000-4000-8000-0000000000c1','0100000002',now()-interval '9 days',now()-interval '2 days','grant_revoked'),
+ ('c0000000-0000-4000-8000-0000000000c1','0100000001',now()-interval '9 days',now()-interval '1 day','grant_revoked');
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST3','mst',3,3,0,now(),'gift');
+insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason) values
+ ('c0000000-0000-4000-8000-0000000000c1','0100000001',now()-interval '9 days',now()-interval '2 days','grant_revoked'),
+ ('c0000000-0000-4000-8000-0000000000c1','0100000002',now()-interval '9 days',now()-interval '1 day','grant_revoked');
+SQL -> exit 0
+### RESULT production-r5-writers L3 FAIL :: [ADAPTED timing pin] v127 multi-MST re-grant (grace locks in row order) vs purge claim (grace locks in delete_at order): no deadlock in either order :: [{'claim_first_lock': '0100000002', 'grant': (3, 'RUE\n   WHERE user_id=p_user_id AND mst=ANY(v_selected) AND mst_allowed IS DISTINCT FROM TRUE"\nPL/pgSQL function public.autotax_admin_grant_selected_msts_v127(uuid,text,text[]) line 68 at SQL statement'), 'claim': (0, '2'), 'deadlock': True}, {'claim_first_lock': '0100000001', 'grant': (0, '0100000001", "0100000002"], "family": "mst", "lot_id": "6
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(id,user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('1a000000-0000-4000-8000-0000000000a1','c0000000-0000-4000-8000-0000000000c1','MST1','mst',1,1,0,now(),'gift');
+SQL -> exit 0
+### RESULT production-r5-writers L4 PASS :: [SRC-BODY] admin revoke (lock 774219 then owner) vs v127 (owner): v127 waits, both commit, no deadlock :: {'grant_dt': 1.6, 'o1': '{"action": "revoke", "lot_id": "1a000000-0000-4000-8000-0000000000a1", "success": true, "package_code": "MST1"}', 'o2': '302a73b1b3c2", "success": true, "quantity": 1, "expires_at": "2027-12-05T18:45:39.867692+07:00", "package_code": "MST1"}'}
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+select coalesce(json_agg(distinct tbl),'[]') from cc1_probe.w;
+SQL -> exit 0
+[]
+### RESULT production-r5-writers V1 PASS :: no Vault table written in the final probe window :: []
+$ psql -f G:\AutoTax\work\cc1-pg17\fixture\staging-fixture.sql -> exit 0
+$ psql -f staging/01-v129.sql -> exit 0
+$ psql -f upstream/20261203190000_autotax_vault_v2_writer_fence.sql -> exit 0
+$ psql -f staging/03-broker-acl-review.sql -> exit 0
+$ psql -f trial/staging/forward.sql -> exit 0
+$ psql -f cc1/04-truncate-epoch-guard.sql -> exit 0
+$ psql <<SQL
+-- SRC-DDL: tax docs/security/staging-baseline-20261115 (001 tables, 002 keys, 004 defaults, 005 checks, 006 FKs)
+alter table public.addon_orders add column if not exists user_id uuid references auth.users(id) on delete cascade,
+ add column if not exists status text, add column if not exists qr_expires_at timestamptz,
+ add column if not exists package_code text, add column if not exists package_quantity_snapshot integer,
+ add column if not exists package_validity_days_snapshot integer, add column if not exists autotax_combo_invoice_qty_snapshot integer,
+ add column if not exists autotax_combo_invoice_days_snapshot integer, add column if not exists mst_purchase_mode text,
+ add column if not exists amount_vnd bigint default 0, add column if not exists created_at timestamptz default now();
+alter table public.addon_package_catalog add column if not exists family text, add column if not exists quantity int,
+ add column if not exists validity_days int, add column if not exists active boolean default true;
+create table if not exists public.addon_package_revocations (lot_id uuid primary key, user_id uuid not null, order_id uuid,
+ package_code text not null, lot_snapshot jsonb not null, revoked_at timestamptz not null, revoked_by uuid not null,
+ revoke_reason text not null, restored_at timestamptz, restored_by uuid, restore_reason text);
+create table if not exists public.autotax_combo_catalog_v118 (package_code text primary key references public.addon_package_catalog(code) on delete cascade,
+ invoice_quantity integer not null check (invoice_quantity >= 1 and invoice_quantity <= 10000000),
+ invoice_validity_days integer check (invoice_validity_days >= 1 and invoice_validity_days <= 3650),
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now(
+SQL -> exit 0
+$ psql -f G:\AutoTax\work\cc1-pg17\tools\repro-v211-stubs.sql -> exit 0
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:3: NOTICE:  relation "addon_admins" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:4: NOTICE:  relation "addon_orders" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:11: NOTICE:  relation "autotax_tendoo_entitlements_v125" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:15: NOTICE:  relation "autotax_combo_suspensions_v118" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:16: NOTICE:  relation "addon_package_revocations" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:26: NOTICE:  column "user_id" of relation "addon_orders" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:26: NOTICE:  column "status" of relation "addon_orders" already exists, skipping
+psql:G:/AutoTax/work/cc1-pg17/tools/repro-v211-stubs.sql:26: NOTICE:  column "qr_expires_at" of relation "addon_orders" already exists, skipping
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION autotax_cloud_private.track_mst_grace()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ u uuid := coalesce(new.user_id, old.user_id);
+ m text := coalesce(new.mst, old.mst);
+ enrolled boolean;
+begin
+ perform autotax_cloud_private.grace_lock(u, m);
+ select exists(select 1 from autotax_cloud_private.paid_entitlements e where e.user_id=u) into enrolled;
+ if tg_op in ('INSERT','UPDATE') and new.mst_allowed is true then
+  delete from autotax_cloud_private.mst_grace g
+  where g.user_id=new.user_id and g.mst=new.mst and g.purged_at is null and g.claim_id is null;
+ elsif enrolled and ((tg_op='UPDATE' and old.mst_allowed is true and new.mst_allowed is not true)
+       or (tg_op='DELETE' and old.mst_allowed is true)) then
+  insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason)
+  values (u, m, now(), now()+interval '7 days', case when tg_op='DELETE' then 'profile_deleted' else 'grant_revoked' end)
+  on conflict (user_id,mst) do update
+   set revoked_at=excluded.revoked_at, delete_at=excluded.delete_at, reason=excluded.reason,
+       purged_at=null, claim_id=null, claimed_at=null, fenced_at=null
+   where autotax_cloud_private.mst_grace.purged_at is not null;
+ end if;
+ return null;
+end
+$function$;
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='autotax_cloud_private' and p.proname='track_mst_grace';
+SQL -> exit 0
+autotax_cloud_private.track_mst_grace()
+$ psql <<SQL
+revoke all on function autotax_cloud_private.track_mst_grace() from public, anon, authenticated, service_role;
+grant execute on function autotax_cloud_private.track_mst_grace() to public;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_cloud_private.track_mst_grace()'::regprocedure));
+SQL -> exit 0
+b7019ff79b82b85f782feec37ec31bb5
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_admin_grant_package_v32(p_user_id uuid, p_package_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := auth.uid();
+  v_package public.addon_package_catalog%rowtype;
+  v_granted public.addon_package_lots%rowtype;
+  v_expires timestamptz;
+begin
+  if v_actor is null or not public.addon_is_admin() then
+    raise exception 'admin_required';
+  end if;
+
+  if p_user_id is null or not exists(
+    select 1 from auth.users where id=p_user_id
+  ) then
+    raise exception 'customer_not_found';
+  end if;
+
+  if p_package_code is null or p_package_code !~ '^[A-Z0-9_]{2,24}$' then
+    raise exception 'invalid_package_code';
+  end if;
+
+  select * into v_package
+  from public.addon_package_catalog
+  where code=p_package_code and active=true
+  for share;
+  if not found then raise exception 'package_unavailable'; end if;
+
+  if v_package.family='mst' then
+    if v_package.validity_days is null or v_package.validity_days not between 1 and 3650 then
+      raise exception 'mst_validity_not_configured';
+    end if;
+    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>v_package.validity_days);
+  elsif v_package.family='storage' then
+    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>coalesce(v_package.validity_days,365));
+  elsif v_package.family<>'invoice' then
+    raise exception 'unsupported_package_family';
+  end if;
+
+  -- Admin direct grants have no charge or payment transaction.
+  insert into public.addon_package_lots(
+    user_id,package_code,family,quantity,remaining,
+    price_snapshot,starts_at,expires_at,grant_kind
+  ) values (
+    p_user_id,v_package.code,v_package.family,
+    v_package.quantity,v_package.quantity,0,
+    pg_catalog.now(),v_expir
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='addon_admin_grant_package_v32';
+SQL -> exit 0
+addon_admin_grant_package_v32(uuid,text)
+$ psql <<SQL
+revoke all on function addon_admin_grant_package_v32(uuid,text) from public, anon, authenticated, service_role;
+grant execute on function addon_admin_grant_package_v32(uuid,text) to authenticated;
+grant execute on function addon_admin_grant_package_v32(uuid,text) to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('addon_admin_grant_package_v32(uuid,text)'::regprocedure));
+SQL -> exit 0
+ca4a72c90cd429336f28ed200a556195
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_allocate_mst_renewal_v120()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_mode text;v_days integer;v_order_status text;v_remaining integer;v_take integer;
+ v_old public.addon_package_lots%rowtype;v_split_id uuid;v_split_price bigint;v_new_expiry timestamptz;
+begin
+ if pg_trigger_depth()>1 or new.family<>'mst' or new.order_id is null then return new;end if;
+ select o.mst_purchase_mode,o.package_validity_days_snapshot,o.status into v_mode,v_days,v_order_status
+ from public.addon_orders o where o.id=new.order_id and o.user_id=new.user_id;
+ -- Cancelled/refunded/unpaid orders and admin gift compensation must never renew.
+ if v_mode is distinct from 'duration' or v_order_status is distinct from 'paid'
+    or new.grant_kind is distinct from 'paid' then return new;end if;
+ if v_days is null or v_days<1 or v_days>3650 then raise exception 'invalid_mst_renewal_days';end if;
+ v_remaining:=new.quantity;
+ for v_old in
+  select l.* from public.addon_package_lots l
+  where l.user_id=new.user_id and l.family='mst' and l.expires_at>now()
+    and l.starts_at<=now() and l.id<>new.id
+    and not exists(select 1 from public.autotax_combo_catalog_v118 c where c.package_code=l.package_code)
+    and not exists(select 1 from public.autotax_combo_lot_links_v118 link where link.primary_lot_id=l.id)
+  order by l.expires_at,l.id for update of l
+ loop
+  exit when v_remaining<=0;
+  v_take:=least(v_remaining,v_old.quantity);
+  v_new_expiry:=v_old.expires_at+pg_catalog.make_interval(days=>v_days);
+  if v_take=v_old.quantity then
+    update public.addon_package_lots set expires_at=v_new_expiry where id=v_old.id;
+    v_split_id:=v_old.id;
+  else
+    -- Keep old expiring capacity separate; renewed units become
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_allocate_mst_renewal_v120';
+SQL -> exit 0
+autotax_allocate_mst_renewal_v120()
+$ psql <<SQL
+revoke all on function autotax_allocate_mst_renewal_v120() from public, anon, authenticated, service_role;
+grant execute on function autotax_allocate_mst_renewal_v120() to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_allocate_mst_renewal_v120()'::regprocedure));
+SQL -> exit 0
+0ac117aa032044907588c0ac943633b1
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_apply_package_validity_v118()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_days integer;v_family text;
+begin
+ if new.family not in ('mst','invoice') then return new; end if;
+ -- Preserve original lot expiry during admin restoration, not current catalog duration.
+ if exists(select 1 from public.addon_package_revocations r
+  where r.lot_id=new.id and r.restored_at is null) then return new; end if;
+ select family,validity_days into v_family,v_days
+ from public.addon_package_catalog where code=new.package_code;
+ if not found or v_family<>new.family then return new; end if;
+ if new.order_id is not null then
+   select package_validity_days_snapshot into v_days
+   from public.addon_orders where id=new.order_id;
+ end if;
+ if v_days between 1 and 3650 then
+   new.expires_at:=new.starts_at+make_interval(days=>v_days);
+ elsif new.family='invoice' then
+   new.expires_at:=null;
+ end if;
+ return new;
+end $function$;
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_apply_package_validity_v118';
+SQL -> exit 0
+autotax_apply_package_validity_v118()
+$ psql <<SQL
+revoke all on function autotax_apply_package_validity_v118() from public, anon, authenticated, service_role;
+grant execute on function autotax_apply_package_validity_v118() to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_apply_package_validity_v118()'::regprocedure));
+SQL -> exit 0
+4d1726108320d6c2ce115dc99cc3acd7
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_combo_companion_lot_v118()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_qty integer;v_days integer;v_companion uuid;v_expires timestamptz;
+ v_suspend public.autotax_combo_suspensions_v118%rowtype;
+begin
+ if new.family<>'mst' then return new; end if;
+ select * into v_suspend from public.autotax_combo_suspensions_v118
+ where primary_lot_id=new.id and restored_at is null for update;
+ if found then
+  if exists(select 1 from public.addon_package_lots where id=v_suspend.companion_lot_id) then
+   update public.addon_package_lots
+   set remaining=v_suspend.remaining,expires_at=v_suspend.expires_at
+   where id=v_suspend.companion_lot_id;
+  else
+   insert into public.addon_package_lots
+    (id,user_id,package_code,family,quantity,remaining,price_snapshot,
+     starts_at,expires_at,grant_kind)
+   values(v_suspend.companion_lot_id,v_suspend.user_id,v_suspend.package_code,
+    'invoice',v_suspend.quantity,v_suspend.remaining,v_suspend.price_snapshot,
+    v_suspend.starts_at,v_suspend.expires_at,v_suspend.grant_kind);
+  end if;
+  insert into public.autotax_combo_lot_links_v118(primary_lot_id,companion_lot_id,order_id)
+  values(new.id,v_suspend.companion_lot_id,new.order_id);
+  update public.autotax_combo_suspensions_v118 set restored_at=now()
+  where primary_lot_id=new.id;
+  return new;
+ end if;
+ select invoice_quantity,invoice_validity_days into v_qty,v_days
+ from public.autotax_combo_catalog_v118 where package_code=new.package_code;
+ if not found then return new; end if;
+ if new.order_id is not null then
+  select autotax_combo_invoice_qty_snapshot,autotax_combo_invoice_days_snapshot
+  into v_qty,v_days from public.addon_orders where id=new.order_id;
+  if v_qty is null then return new; e
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_combo_companion_lot_v118';
+SQL -> exit 0
+autotax_combo_companion_lot_v118()
+$ psql <<SQL
+revoke all on function autotax_combo_companion_lot_v118() from public, anon, authenticated, service_role;
+grant execute on function autotax_combo_companion_lot_v118() to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_combo_companion_lot_v118()'::regprocedure));
+SQL -> exit 0
+a575be71eb4a24e57ed4296696e76e1d
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.autotax_combo_suspend_companion_v118()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_lot public.addon_package_lots%rowtype;
+begin
+ if old.family<>'mst' then return old; end if;
+ select l.* into v_lot from public.autotax_combo_lot_links_v118 x
+ join public.addon_package_lots l on l.id=x.companion_lot_id
+ where x.primary_lot_id=old.id for update of l;
+ if not found then return old; end if;
+ insert into public.autotax_combo_suspensions_v118
+  (primary_lot_id,companion_lot_id,user_id,package_code,quantity,remaining,
+   price_snapshot,starts_at,expires_at,grant_kind,suspended_at,restored_at)
+ values(old.id,v_lot.id,v_lot.user_id,v_lot.package_code,v_lot.quantity,v_lot.remaining,
+  v_lot.price_snapshot,v_lot.starts_at,v_lot.expires_at,v_lot.grant_kind,now(),null)
+ on conflict(primary_lot_id) do update set
+  companion_lot_id=excluded.companion_lot_id,user_id=excluded.user_id,
+  package_code=excluded.package_code,quantity=excluded.quantity,
+  remaining=excluded.remaining,price_snapshot=excluded.price_snapshot,
+  starts_at=excluded.starts_at,expires_at=excluded.expires_at,
+  grant_kind=excluded.grant_kind,suspended_at=now(),restored_at=null;
+ update public.addon_package_lots set remaining=0,expires_at=now() where id=v_lot.id;
+ return old;
+end $function$;
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.proname='autotax_combo_suspend_companion_v118';
+SQL -> exit 0
+autotax_combo_suspend_companion_v118()
+$ psql <<SQL
+revoke all on function autotax_combo_suspend_companion_v118() from public, anon, authenticated, service_role;
+grant execute on function autotax_combo_suspend_companion_v118() to service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_combo_suspend_companion_v118()'::regprocedure));
+SQL -> exit 0
+ad8dbb798dfb8f41b808da556fd92ab7
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION autotax_cloud_private.grace_lock(p_user uuid, p_mst text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+ select pg_advisory_xact_lock(hashtextextended('autotax_cloud_grace|'||p_user::text||'|'||p_mst, 0));
+$function$;
+SQL -> exit 0
+$ psql <<SQL
+select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='autotax_cloud_private' and p.proname='grace_lock';
+SQL -> exit 0
+autotax_cloud_private.grace_lock(uuid,text)
+$ psql <<SQL
+revoke all on function autotax_cloud_private.grace_lock(uuid,text) from public, anon, authenticated, service_role;
+SQL -> exit 0
+$ psql <<SQL
+select md5(pg_get_functiondef('autotax_cloud_private.grace_lock(uuid,text)'::regprocedure));
+SQL -> exit 0
+61ead0de360ab22e90f96a8cb281db7c
+$ psql <<SQL
+-- Claim due rows. A claim older than 2 hours (crashed run) can be taken over;
+-- it keeps fenced_at so the deletion resumes instead of restarting.
+create or replace function public.autotax_cloud_claim_purges_v2(p_limit integer default 10)
+returns table(user_id uuid, mst text, claim_id uuid, fenced_at timestamptz)
+language plpgsql
+volatile
+security definer
+set search_path to ''
+as $function$
+#variable_conflict use_column
+declare r record; n integer := 0; lim integer := least(greatest(coalesce(p_limit,10),1),50);
+begin
+ for r in select g.user_id, g.mst from autotax_cloud_private.mst_grace g
+          where g.purged_at is null and g.delete_at <= now()
+            and (g.claim_id is null or g.claimed_at < now() - interval '2 hours')
+          order by g.delete_at limit lim*2 loop
+  exit when n >= lim;
+  perform autotax_cloud_private.grace_lock(r.user_id, r.mst);
+  return query
+   update autotax_cloud_private.mst_grace g
+   set claim_id=gen_random_uuid(), claimed_at=now()
+   where g.user_id=r.user_id and g.mst=r.mst and g.purged_at is null and g.delete_at<=now()
+     and (g.claim_id is null or g.claimed_at < now() - interval '2 hours')
+     and (g.claim_id is not null or not exists(select 1 from public.addon_mst_assignments a
+          where a.user_id=g.user_id and a.mst=g.mst and a.mst_allowed is true))
+   returning g.user_id, g.mst, g.claim_id, g.fenced_at;
+  if found then n := n + 1; end if;
+ end loop;
+end
+$function$;
+
+-- Record that D1 access for the old vault is shut (deletion may start 15 min later).
+create or replace function public.autotax_cloud_fence_purge_v2(p_user uuid, p_mst text, p_claim uuid)
+returns boolean language sql volatile security definer set search_path to '' as $function$
+ update autotax_cloud_private.mst_grace g set fenced_at=coalesce(g.fenced_at, n
+SQL -> exit 0
+$ psql <<SQL
+CREATE OR REPLACE FUNCTION public.addon_admin_adjust_package_lot_v32(p_lot_id uuid, p_action text, p_reason text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ v_actor uuid:=auth.uid();
+ v_reason text:=left(btrim(coalesce(p_reason,'')),500);
+ v_lot public.addon_package_lots%rowtype;
+ v_saved public.addon_package_revocations%rowtype;
+ v_snapshot jsonb;
+ v_user uuid;
+ v_now timestamptz:=clock_timestamp();
+begin
+ if v_actor is null or not public.addon_is_admin() then raise exception 'admin_required'; end if;
+ if p_lot_id is null or p_action is null or p_action not in ('revoke','restore') then
+  raise exception 'invalid_package_action';
+ end if;
+ if length(v_reason)<6 then raise exception 'adjustment_reason_required'; end if;
+
+ if p_action='revoke' then
+  select user_id into v_user from public.addon_package_lots where id=p_lot_id;
+  if v_user is null then raise exception 'active_package_lot_not_found'; end if;
+  -- Serialize with concurrent invoice quota claims and MST usage checks.
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text,774219));
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));
+  select * into v_lot from public.addon_package_lots where id=p_lot_id for update;
+  if not found then raise exception 'active_package_lot_not_found'; end if;
+  if exists(select 1 from public.addon_package_revocations
+    where lot_id=p_lot_id and restored_at is null)
+  then raise exception 'already_revoked'; end if;
+  insert into public.addon_package_revocations(
+   lot_id,user_id,order_id,package_code,lot_snapshot,revoked_at,revoked_by,
+   revoke_reason,restored_at,restored_by,restore_reason
+  ) values (
+   v_lot.id,v_lot.user_id,v_lot.order_id,v_lot.package_code,
+   to_jsonb(v_lot),v_now,v_actor,v_reason,n
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_catalog(code,family,quantity,validity_days,active) values
+ ('MST1','mst',1,365,true),('MST3','mst',3,365,true),('T100','invoice',100,null,true),('COMBO1','mst',1,365,true),
+ ('MSTDUR','mst',1,365,true)
+ on conflict (code) do update set family=excluded.family,quantity=excluded.quantity,validity_days=excluded.validity_days,active=excluded.active;
+insert into public.autotax_combo_catalog_v118(package_code,invoice_quantity,invoice_validity_days) values ('COMBO1',50,30)
+ on conflict do nothing;
+insert into public.autotax_tendoo_plans_v125 values ('TENDOO365',true,365) on conflict do nothing;
+insert into auth.users(id,email) values ('ad000000-0000-4000-8000-0000000000ad','adm@example.invalid'),('c0000000-0000-4000-8000-0000000000c1','cust@example.invalid'),
+ ('c0000000-0000-4000-8000-0000000000c2','oth@example.invalid'),('c0000000-0000-4000-8000-0000000000c3','non@example.invalid') on conflict do nothing;
+insert into public.addon_admins values ('ad000000-0000-4000-8000-0000000000ad') on conflict do nothing;
+SQL -> exit 0
+$ psql <<SQL
+create schema cc1_probe;
+create table cc1_probe.w(seq bigserial, tbl text, op text);
+create function cc1_probe.log() returns trigger language plpgsql security definer set search_path='' as $p$
+begin insert into cc1_probe.w(tbl,op) values (tg_table_schema||'.'||tg_table_name, tg_op); return null; end $p$;
+do $p$ declare r record; begin
+ for r in select c.oid::regclass t from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where c.relkind in ('r','p') and n.nspname in ('public','auth','autotax_private','autotax_cloud_private','storage') loop
+  execute format('create trigger zzz_cc1_probe after insert or update or delete on %s for each row execute function cc1_probe.log()', r.t);
+ end loop; end $p$;
+-- reset runs with triggers/FK actions off (replica) so instrumentation never fires the triggers under test
+create function cc1_probe.reset() returns void language plpgsql set session_replication_role='replica' as $r$
+begin
+ delete from public.autotax_combo_lot_links_v118; delete from public.autotax_combo_suspensions_v118;
+ delete from public.autotax_mst_renewal_allocations_v120; delete from public.addon_package_revocations;
+ delete from autotax_cloud_private.mst_grace; delete from autotax_cloud_private.paid_entitlements;
+ delete from public.addon_package_lots; delete from public.addon_orders; delete from public.addon_audit_logs;
+ delete from public.autotax_tendoo_entitlements_v125;
+ if to_regclass('public.autotax_mst_consent_v128') is not null then execute 'delete from public.autotax_mst_consent_v128'; end if;
+ delete from public.addon_mst_assignments where user_id in ('c0000000-0000-4000-8000-0000000000c1','c0000000-0000-4000-8000-0000000000c2');
+ insert into public.addon_mst_assignments(user_id,mst,mst_allowed) values ('c0000000-0000-4000-8000-0000000000c1','0100000
+SQL -> exit 0
+$ psql <<SQL
+select to_regprocedure('public.autotax_admin_grant_selected_msts_v127(uuid,text,text[])') is null;
+SQL -> exit 0
+t
+### RESULT staging-r5-writers T0-v127-absent PASS :: staging: v127 absent (matches A8 catalog) :: 
+### RESULT staging-r5-writers T0-autotax_cloud_private.grace_lock PASS :: [RAW-BODY] autotax_cloud_private.grace_lock loaded from A8 capture reproduces live md5 61ead0de :: got 61ead0de360ab22e90f96a8cb281db7c
+### RESULT staging-r5-writers T0-autotax_cloud_private.track_mst_grace PASS :: [RAW-BODY] autotax_cloud_private.track_mst_grace loaded from A8 capture reproduces live md5 b7019ff7 :: got b7019ff79b82b85f782feec37ec31bb5
+### RESULT staging-r5-writers T0-public.addon_admin_grant_package_v32 PASS :: [RAW-BODY] public.addon_admin_grant_package_v32 loaded from A8 capture reproduces live md5 ca4a72c9 :: got ca4a72c90cd429336f28ed200a556195
+### RESULT staging-r5-writers T0-public.autotax_allocate_mst_renewal_v120 PASS :: [RAW-BODY] public.autotax_allocate_mst_renewal_v120 loaded from A8 capture reproduces live md5 0ac117aa :: got 0ac117aa032044907588c0ac943633b1
+### RESULT staging-r5-writers T0-public.autotax_apply_package_validity_v118 PASS :: [RAW-BODY] public.autotax_apply_package_validity_v118 loaded from A8 capture reproduces live md5 4d172610 :: got 4d1726108320d6c2ce115dc99cc3acd7
+### RESULT staging-r5-writers T0-public.autotax_combo_companion_lot_v118 PASS :: [RAW-BODY] public.autotax_combo_companion_lot_v118 loaded from A8 capture reproduces live md5 a575be71 :: got a575be71eb4a24e57ed4296696e76e1d
+### RESULT staging-r5-writers T0-public.autotax_combo_suspend_companion_v118 PASS :: [RAW-BODY] public.autotax_combo_suspend_companion_v118 loaded from A8 capture reproduces live md5 ad8dbb79 :: got ad8dbb798dfb8f41b808da556fd92ab7
+$ psql <<SQL
+select json_agg(json_build_object('name',t.tgname,'def',pg_get_triggerdef(t.oid),'en',t.tgenabled))
+ from pg_trigger t where not t.tgisinternal and t.tgname not like 'zzz_cc1_probe%' and t.tgname in
+ ('autotax_cloud_mst_grace','autotax_apply_package_validity_v118','autotax_combo_companion_lot_v118',
+  'autotax_combo_suspend_companion_v118','zz_autotax_allocate_mst_renewal_v120');
+SQL -> exit 0
+[{"name" : "autotax_cloud_mst_grace", "def" : "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()", "en" : "O"}, {"name" : "autotax_apply_package_validity_v118", "def" : "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()", "en" : "O"}, {"name" : "autotax_combo_companion_lot_v118", "def" : "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()", "en" : "O"}, {"name" : "autotax_combo_suspend_companion_v118", "def" : "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()", "en" : "O"}, {"name" : "zz_autotax_allocate_mst_renewal_v120", "def" : "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()", "en" : "O"}]
+### RESULT staging-r5-writers T0-triggers PASS :: [RAW-BODY] all 5 live trigger definitions + enabled state reproduced exactly on the fixture :: {'autotax_cloud_mst_grace': True, 'autotax_apply_package_validity_v118': True, 'autotax_combo_companion_lot_v118': True, 'autotax_combo_suspend_companion_v118': True, 'zz_autotax_allocate_mst_renewal_v120': True}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_cloud_private.track_mst_grace()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_cloud_private.track_mst_grace()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_cloud_private.track_mst_grace()','EXECUTE'));
+SQL -> exit 0
+{"anon" : true, "authenticated" : true, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','addon_admin_grant_package_v32(uuid,text)','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','addon_admin_grant_package_v32(uuid,text)','EXECUTE'),'service_role',has_function_privilege('service_role','addon_admin_grant_package_v32(uuid,text)','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : true, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_allocate_mst_renewal_v120()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_allocate_mst_renewal_v120()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_allocate_mst_renewal_v120()','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_apply_package_validity_v118()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_apply_package_validity_v118()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_apply_package_validity_v118()','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_combo_companion_lot_v118()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_combo_companion_lot_v118()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_combo_companion_lot_v118()','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_combo_suspend_companion_v118()','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_combo_suspend_companion_v118()','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_combo_suspend_companion_v118()','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : true}
+$ psql <<SQL
+select json_build_object('anon',has_function_privilege('anon','autotax_cloud_private.grace_lock(uuid,text)','EXECUTE'),
+ 'authenticated',has_function_privilege('authenticated','autotax_cloud_private.grace_lock(uuid,text)','EXECUTE'),'service_role',has_function_privilege('service_role','autotax_cloud_private.grace_lock(uuid,text)','EXECUTE'));
+SQL -> exit 0
+{"anon" : false, "authenticated" : false, "service_role" : false}
+### RESULT staging-r5-writers T1a PASS :: [RAW-BODY] effective EXECUTE for anon/authenticated/service_role equals the live catalog for every captured routine :: {'autotax_cloud_private.track_mst_grace()': True, 'addon_admin_grant_package_v32(uuid,text)': True, 'autotax_allocate_mst_renewal_v120()': True, 'autotax_apply_package_validity_v118()': True, 'autotax_combo_companion_lot_v118()': True, 'autotax_combo_suspend_companion_v118()': True, 'autotax_cloud_private.grace_lock(uuid,text)': True}
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select autotax_cloud_private.grace_lock('c0000000-0000-4000-8000-0000000000c1','0100000001');
+SQL -> exit 3
+ERROR:  permission denied for function grace_lock
+### RESULT staging-r5-writers T1b PASS :: authenticated cannot call autotax_cloud_private.grace_lock (live ACL postgres-only) :: ERROR:  permission denied for function grace_lock
+$ psql <<SQL
+set role anon; select autotax_cloud_private.track_mst_grace();
+SQL -> exit 3
+ERROR:  permission denied for schema autotax_cloud_private
+LINE 1: select autotax_cloud_private.track_mst_grace();
+               ^
+### RESULT staging-r5-writers T1c PASS :: anon: track_mst_grace not reachable (no USAGE on autotax_cloud_private) despite default EXECUTE :: ERROR:  permission denied for schema autotax_cloud_private
+LINE 1: select autotax_cloud_private.track_mst_grace();
+               ^
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select autotax_cloud_private.track_mst_grace();
+SQL -> exit 3
+ERROR:  trigger functions can only be called as triggers
+CONTEXT:  compilation of PL/pgSQL function "track_mst_grace" near line 1
+### RESULT staging-r5-writers T1d PASS :: authenticated has schema USAGE + default EXECUTE but track_mst_grace is trigger-only (not RPC-callable) :: ERROR:  trigger functions can only be called as triggers
+CONTEXT:  compilation of PL/pgSQL function "track_mst_grace" near line 1
+$ psql <<SQL
+set role anon; select public.autotax_apply_package_validity_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_apply_package_validity_v118
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_apply_package_validity_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_apply_package_validity_v118
+$ psql <<SQL
+set role anon; select public.autotax_combo_companion_lot_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_combo_companion_lot_v118
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_combo_companion_lot_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_combo_companion_lot_v118
+$ psql <<SQL
+set role anon; select public.autotax_combo_suspend_companion_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_combo_suspend_companion_v118
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_combo_suspend_companion_v118();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_combo_suspend_companion_v118
+$ psql <<SQL
+set role anon; select public.autotax_allocate_mst_renewal_v120();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_allocate_mst_renewal_v120
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_allocate_mst_renewal_v120();
+SQL -> exit 3
+ERROR:  permission denied for function autotax_allocate_mst_renewal_v120
+### RESULT staging-r5-writers T1e PASS :: lot trigger functions: anon and authenticated get permission denied (live ACL postgres/service_role) :: []
+$ psql <<SQL
+set role anon; select public.autotax_cloud_claim_purges_v2(10);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_claim_purges_v2
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_cloud_claim_purges_v2(10);
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_claim_purges_v2
+### RESULT staging-r5-writers T1f-autotax_cloud_claim_purges_v2 PASS :: [SRC-BODY] autotax_cloud_claim_purges_v2: anon/authenticated refused, service_role only :: [True, True]
+$ psql <<SQL
+set role anon; select public.autotax_cloud_fence_purge_v2('c0000000-0000-4000-8000-0000000000c1','0100000001',gen_random_uuid());
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_fence_purge_v2
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_cloud_fence_purge_v2('c0000000-0000-4000-8000-0000000000c1','0100000001',gen_random_uuid());
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_fence_purge_v2
+### RESULT staging-r5-writers T1f-autotax_cloud_fence_purge_v2 PASS :: [SRC-BODY] autotax_cloud_fence_purge_v2: anon/authenticated refused, service_role only :: [True, True]
+$ psql <<SQL
+set role anon; select public.autotax_cloud_mark_purged_v2('c0000000-0000-4000-8000-0000000000c1','0100000001',gen_random_uuid());
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_mark_purged_v2
+$ psql <<SQL
+set request.jwt.claims='{"sub":"c0000000-0000-4000-8000-0000000000c1"}'; set role authenticated; select public.autotax_cloud_mark_purged_v2('c0000000-0000-4000-8000-0000000000c1','0100000001',gen_random_uuid());
+SQL -> exit 3
+ERROR:  permission denied for function autotax_cloud_mark_purged_v2
+### RESULT staging-r5-writers T1f-autotax_cloud_mark_purged_v2 PASS :: [SRC-BODY] autotax_cloud_mark_purged_v2: anon/authenticated refused, service_role only :: [True, True]
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','COMBO1','mst',1,1,0,now(),null,'gift');
+SQL -> exit 0
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "6608b8c7-b346-4c67-bf46-11748153b21c", "code" : "COMBO1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:52.813346+07:00", "order" : null}, {"id" : "5a147cd1-1dc6-4da8-b7e4-11e0cafa1479", "code" : "COMBO1", "family" : "invoice", "kind" : "gift", "q" : 50, "rem" : 50, "days" : 30, "exp" : "2027-01-04T18:45:52.813346+07:00", "order" : null}], "links" : 1, "susp" : [], "alloc" : 0, "grace" : [], "audit" : [], "allowed" : [], "writes" : ["public.addon_package_lots:INSERT", "public.autotax_combo_lot_links_v118:INSERT"]}
+### RESULT staging-r5-writers R0 PASS :: [RAW-BODY] COMBO1 lot insert: validity trigger sets 365 d, companion trigger adds invoice lot (50, 30 d, same grant_kind) + link :: {'lots': [{'id': '6608b8c7-b346-4c67-bf46-11748153b21c', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:52.813346+07:00', 'order': None}, {'id': '5a147cd1-1dc6-4da8-b7e4-11e0cafa1479', 'code': 'COMBO1', 'family': 'invoice', 'kind': 'gift', 'q': 50, 'rem': 50, 'days': 30, 'exp': '2027-01-04T18:45:52.813346+07:00', 'order': None}], 'links':
+$ psql <<SQL
+delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.addon_admin_adjust_package_lot_v32('6608b8c7-b346-4c67-bf46-11748153b21c','revoke','cc1 r5 revoke test');
+SQL -> exit 3
+ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.addon_admin_adjust_package_lot_v32(uuid,text,text) line 11 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "6608b8c7-b346-4c67-bf46-11748153b21c", "code" : "COMBO1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:52.813346+07:00", "order" : null}, {"id" : "5a147cd1-1dc6-4da8-b7e4-11e0cafa1479", "code" : "COMBO1", "family" : "invoice", "kind" : "gift", "q" : 50, "rem" : 50, "days" : 30, "exp" : "2027-01-04T18:45:52.813346+07:00", "order" : null}], "links" : 1, "susp" : [], "alloc" : 0, "grace" : [], "audit" : [], "allowed" : [], "writes" : []}
+### RESULT staging-r5-writers R1 FAIL :: [SRC-BODY] admin revoke of a combo primary: revocation row, primary deleted, link cascaded, companion suspended (rem 0, expired), suspension row :: {'out': 'ERROR:  admin_required\nCONTEXT:  PL/pgSQL function public.addon_admin_adjust_package_lot_v32(uuid,text,text) line 11 at RAISE', 'lots': [{'id': '6608b8c7-b346-4c67-bf46-11748153b21c', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:52.813346+07:00', 'order': None}, {'id': '5a147cd1-1dc6-4da8-b7e4-11e0cafa1479', 'code': 'COMBO1', 
+$ psql <<SQL
+delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.addon_admin_adjust_package_lot_v32('6608b8c7-b346-4c67-bf46-11748153b21c','restore','cc1 r5 restore test');
+SQL -> exit 3
+ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.addon_admin_adjust_package_lot_v32(uuid,text,text) line 11 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "6608b8c7-b346-4c67-bf46-11748153b21c", "code" : "COMBO1", "family" : "mst", "kind" : "gift", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:52.813346+07:00", "order" : null}, {"id" : "5a147cd1-1dc6-4da8-b7e4-11e0cafa1479", "code" : "COMBO1", "family" : "invoice", "kind" : "gift", "q" : 50, "rem" : 50, "days" : 30, "exp" : "2027-01-04T18:45:52.813346+07:00", "order" : null}], "links" : 1, "susp" : [], "alloc" : 0, "grace" : [], "audit" : [], "allowed" : [], "writes" : []}
+### RESULT staging-r5-writers R2 FAIL :: [SRC-BODY] restore: same primary id + original expiry (validity skip), companion remaining/expiry restored, link recreated, suspension marked restored :: {'out': 'ERROR:  admin_required\nCONTEXT:  PL/pgSQL function public.addon_admin_adjust_package_lot_v32(uuid,text,text) line 11 at RAISE', 'lots': [{'id': '6608b8c7-b346-4c67-bf46-11748153b21c', 'code': 'COMBO1', 'family': 'mst', 'kind': 'gift', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:52.813346+07:00', 'order': None}, {'id': '5a147cd1-1dc6-4da8-b7e4-11e0cafa1479', 'code': 'COMBO1', 
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','MST1','mst',1,1,100,now()-interval '1 day',now()+interval '100 days','paid');
+insert into public.addon_orders(id,user_id,status,package_code,package_validity_days_snapshot,mst_purchase_mode)
+ values ('0d000000-0000-4000-8000-0000000000d1','c0000000-0000-4000-8000-0000000000c1','paid','MSTDUR',365,'duration');
+update public.addon_package_catalog set quantity=2 where code='MSTDUR';
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind,order_id)
+ values ('c0000000-0000-4000-8000-0000000000c1','MSTDUR','mst',2,2,200,now(),'paid','0d000000-0000-4000-8000-0000000000d1');
+SQL -> exit 0
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "87238c45-0ca5-4477-b209-9c466bf4bdbd", "code" : "MST1", "family" : "mst", "kind" : "paid", "q" : 1, "rem" : 1, "days" : 730, "exp" : "2028-12-03T18:45:53.558642+07:00", "order" : null}, {"id" : "c2a213c6-a4ab-473a-b1b3-951083a360e4", "code" : "MSTDUR", "family" : "mst", "kind" : "paid", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:53.572535+07:00", "order" : "0d000000-0000-4000-8000-0000000000d1"}], "links" : 0, "susp" : [], "alloc" : 1, "grace" : [], "audit" : [], "allowed" : [], "writes" : ["public.addon_orders:INSERT", "public.addon_package_catalog:UPDATE", "public.addon_package_lots:INSERT", "public.addon_package_lots:UPDATE", "public.autotax_mst_renewal_allocations_v120:INSERT"]}
+### RESULT staging-r5-writers R3a PASS :: [RAW-BODY] paid duration order (qty 2): renewal trigger extends the existing lot by 365 d (1 allocation) and inserts the 1-unit remainder :: {'lots': [{'id': '87238c45-0ca5-4477-b209-9c466bf4bdbd', 'code': 'MST1', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 730, 'exp': '2028-12-03T18:45:53.558642+07:00', 'order': None}, {'id': 'c2a213c6-a4ab-473a-b1b3-951083a360e4', 'code': 'MSTDUR', 'family': 'mst', 'kind': 'paid', 'q': 1, 'rem': 1, 'days': 365, 'exp': '2027-12-05T18:45:53.572535+07:00', 'order': '0d000000-0000-4000-800
+$ psql <<SQL
+delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.addon_admin_adjust_package_lot_v32('c2a213c6-a4ab-473a-b1b3-951083a360e4','revoke','cc1 r5 revoke duration');
+SQL -> exit 3
+ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.addon_admin_adjust_package_lot_v32(uuid,text,text) line 11 at RAISE
+$ psql <<SQL
+set request.jwt.claims='{"sub":"ad000000-0000-4000-8000-0000000000ad"}'; set role authenticated; select public.addon_admin_adjust_package_lot_v32('c2a213c6-a4ab-473a-b1b3-951083a360e4','restore','cc1 r5 restore duration');
+SQL -> exit 3
+ERROR:  admin_required
+CONTEXT:  PL/pgSQL function public.addon_admin_adjust_package_lot_v32(uuid,text,text) line 11 at RAISE
+$ psql <<SQL
+select json_build_object(
+ 'lots',(select coalesce(json_agg(json_build_object('id',id,'code',package_code,'family',family,'kind',grant_kind,'q',quantity,'rem',remaining,
+   'days',round(extract(epoch from (expires_at-starts_at))/86400),'exp',expires_at,'order',order_id) order by family desc, created_at),'[]')
+   from public.addon_package_lots where user_id='c0000000-0000-4000-8000-0000000000c1'),
+ 'links',(select count(*) from public.autotax_combo_lot_links_v118),
+ 'susp',(select coalesce(json_agg(json_build_object('primary',primary_lot_id,'restored',restored_at is not null)),'[]') from public.autotax_combo_suspensions_v118),
+ 'alloc',(select count(*) from public.autotax_mst_renewal_allocations_v120),
+ 'grace',(select coalesce(json_agg(json_build_object('mst',mst,'reason',reason,'claimed',claim_id is not null) order by mst),'[]') from autotax_cloud_private.mst_grace),
+ 'audit',(select coalesce(json_agg(action order by id),'[]') from public.addon_audit_logs),
+ 'allowed',(select coalesce(json_agg(mst order by mst),'[]') from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1' and mst_allowed),
+ 'writes',(select coalesce(json_agg(distinct tbl||':'||op),'[]') from cc1_probe.w));
+SQL -> exit 0
+{"lots" : [{"id" : "87238c45-0ca5-4477-b209-9c466bf4bdbd", "code" : "MST1", "family" : "mst", "kind" : "paid", "q" : 1, "rem" : 1, "days" : 730, "exp" : "2028-12-03T18:45:53.558642+07:00", "order" : null}, {"id" : "c2a213c6-a4ab-473a-b1b3-951083a360e4", "code" : "MSTDUR", "family" : "mst", "kind" : "paid", "q" : 1, "rem" : 1, "days" : 365, "exp" : "2027-12-05T18:45:53.572535+07:00", "order" : "0d000000-0000-4000-8000-0000000000d1"}], "links" : 0, "susp" : [], "alloc" : 1, "grace" : [], "audit" : [], "allowed" : [], "writes" : []}
+### RESULT staging-r5-writers R3b FAIL :: revoke + restore of the paid duration remainder lot restores that lot and does NOT renew again (allocations stay 1, base expiry unchanged) :: {'revoke': ':  admin_required\nCONTEXT:  PL/pgSQL function public.addon_admin_adjust_package_lot_v32(uuid,text,text) line 11 at RAISE', 'restore': 'ERROR:  admin_required\nCONTEXT:  PL/pgSQL function public.addon_admin_adjust_package_lot_v32(uuid,text,text) line 11 at RAISE', 'base_expiry_before': '2028-12-03T18:45:53.558642+07:00', 'base_expiry_after': '2028-12-03T18:45:53.558642+07:00', 'restore
+$ psql <<SQL
+update public.addon_package_catalog set quantity=1 where code='MSTDUR';
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c1' and mst in ('0100000001','0100000002');
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c1','COMBO1','mst',1,1,0,now(),'gift'),('c0000000-0000-4000-8000-0000000000c1','MST1','mst',1,1,0,now(),'gift');
+insert into autotax_cloud_private.mst_grace(user_id,mst,delete_at,reason) values ('c0000000-0000-4000-8000-0000000000c1','0100000003',now()+interval '3 days','grant_revoked');
+SQL -> exit 0
+$ psql <<SQL
+delete from cc1_probe.w;
+SQL -> exit 0
+$ psql <<SQL
+set role service_role; select public.autotax_admin_hard_delete_v211('ad000000-0000-4000-8000-0000000000ad','c0000000-0000-4000-8000-0000000000c1','cust@example.invalid','XOA VINH VIEN:cust@example.invalid',true);
+SQL -> exit 3
+ERROR:  tuple to be updated was already modified by an operation triggered by the current command
+HINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.
+CONTEXT:  SQL statement "DELETE FROM public.addon_package_lots WHERE user_id=p_target"
+PL/pgSQL function public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 79 at SQL statement
+$ psql <<SQL
+select table_schema||'|'||table_name||'|'||column_name from information_schema.columns
+ where data_type='uuid' and table_schema in ('public','auth','autotax_private','autotax_cloud_private','storage')
+ and table_name in (select table_name from information_schema.tables where table_type='BASE TABLE');
+SQL -> exit 0
+auth|users|id
+auth|oauth_clients|id
+public|addon_orders|id
+public|addon_audit_logs|actor_id
+public|addon_audit_logs|target_user_id
+public|autotax_share_groups_v1|owner_id
+public|autotax_share_groups_v1|id
+public|autotax_share_members_v1|group_id
+public|autotax_share_members_v1|user_id
+public|addon_mst_assignments|user_id
+public|addon_mst_password_v118|user_id
+public|addon_package_lots|user_id
+public|addon_package_lots|order_id
+public|addon_package_lots|id
+public|addon_profiles|user_id
+public|addon_usage_modes|user_id
+public|autotax_mst_consent_v128|user_id
+auth|sessions|id
+auth|sessions|user_id
+auth|sessions|factor_id
+auth|sessions|oauth_client_id
+autotax_private|mst_vault_writer_fence_v1|user_id
+autotax_private|mst_vault_envelopes_v1|user_id
+autotax_private|mst_vault_challenges_v1|challenge_id
+autotax_private|mst_vault_challenges_v1|user_id
+autotax_private|mst_vault_challenges_v1|session_id
+public|addon_orders|user_id
+public|addon_package_revocations|lot_id
+public|addon_package_revocations|user_id
+public|addon_package_revocations|order_id
+public|addon_package_revocations|revoked_by
+public|addon_package_revocations|restored_by
+public|autotax_combo_lot_links_v118|primary_lot_id
+public|autotax_combo_lot_links_v118|companion_lot_id
+public|autotax_combo_lot_links_v118|order_id
+public|autotax_combo_suspensions_v118|primary_lot_id
+public|autotax_combo_suspensions_v118|companion_lot_id
+public|autotax_combo_suspensions_v118|user_id
+public|autotax_mst_renewal_allocations_v120|order_id
+public|autotax_mst_renewal_allocations_v120|user_id
+public|autotax_mst_renewal_allocations_v120|lot_id
+autotax_cloud_private|paid_entitlements|user_id
+autotax_cloud_private|mst_grace|user_id
+autotax_cloud_private|mst_grace|claim_id
+public|addon_admins|user_id
+public|autotax_tendoo_entitlements_v125
+$ psql <<SQL
+select coalesce(string_agg(q, ','), '') from (select 'auth.users.id' q where exists(select 1 from auth.users where id='c0000000-0000-4000-8000-0000000000c1') union all select 'auth.oauth_clients.id' q where exists(select 1 from auth.oauth_clients where id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.addon_orders.id' q where exists(select 1 from public.addon_orders where id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.addon_audit_logs.actor_id' q where exists(select 1 from public.addon_audit_logs where actor_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.addon_audit_logs.target_user_id' q where exists(select 1 from public.addon_audit_logs where target_user_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.autotax_share_groups_v1.owner_id' q where exists(select 1 from public.autotax_share_groups_v1 where owner_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.autotax_share_groups_v1.id' q where exists(select 1 from public.autotax_share_groups_v1 where id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.autotax_share_members_v1.group_id' q where exists(select 1 from public.autotax_share_members_v1 where group_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.autotax_share_members_v1.user_id' q where exists(select 1 from public.autotax_share_members_v1 where user_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.addon_mst_assignments.user_id' q where exists(select 1 from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c1') union all select 'public.addon_mst_password_v118.user_id' q where exists(select 1 from public.addon_mst_password_v118 where user_id='c0000000-0000-4000-8000-0000000000c1') union 
+SQL -> exit 0
+auth.users.id,public.addon_mst_assignments.user_id,public.addon_package_lots.user_id,autotax_cloud_private.paid_entitlements.user_id,autotax_cloud_private.mst_grace.user_id
+$ psql <<SQL
+select count(*) from auth.users where id='c0000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+1
+### RESULT staging-r5-writers S1 FAIL :: valid hard delete v211 of an enrolled Cloud user with allowed MSTs + combo lot + pending grace: completes, no row with the user id remains :: {'out': '\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\nCONTEXT:  SQL statement "DELETE FROM public.addon_package_lots WHERE user_id=p_target"\nPL/pgSQL function public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean) line 79 at SQL statement', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_p
+$ psql <<SQL
+insert into auth.users(id,email) values ('c0000000-0000-4000-8000-0000000000c1','cust@example.invalid') on conflict do nothing;
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+update public.addon_mst_assignments set mst_allowed=true where user_id='c0000000-0000-4000-8000-0000000000c2' and mst='0100000009';
+insert into public.addon_package_lots(user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,grant_kind)
+ values ('c0000000-0000-4000-8000-0000000000c2','COMBO1','mst',1,1,0,now(),'gift');
+SQL -> exit 0
+$ psql <<SQL
+delete from auth.users where id='c0000000-0000-4000-8000-0000000000c2';
+SQL -> exit 3
+ERROR:  tuple to be updated was already modified by an operation triggered by the current command
+HINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.
+CONTEXT:  SQL statement "DELETE FROM ONLY "public"."addon_package_lots" WHERE $1 OPERATOR(pg_catalog.=) "user_id""
+$ psql <<SQL
+select table_schema||'|'||table_name||'|'||column_name from information_schema.columns
+ where data_type='uuid' and table_schema in ('public','auth','autotax_private','autotax_cloud_private','storage')
+ and table_name in (select table_name from information_schema.tables where table_type='BASE TABLE');
+SQL -> exit 0
+auth|users|id
+auth|oauth_clients|id
+public|addon_orders|id
+public|addon_audit_logs|actor_id
+public|addon_audit_logs|target_user_id
+public|autotax_share_groups_v1|owner_id
+public|autotax_share_groups_v1|id
+public|autotax_share_members_v1|group_id
+public|autotax_share_members_v1|user_id
+public|addon_mst_assignments|user_id
+public|addon_mst_password_v118|user_id
+public|addon_package_lots|user_id
+public|addon_package_lots|order_id
+public|addon_package_lots|id
+public|addon_profiles|user_id
+public|addon_usage_modes|user_id
+public|autotax_mst_consent_v128|user_id
+auth|sessions|id
+auth|sessions|user_id
+auth|sessions|factor_id
+auth|sessions|oauth_client_id
+autotax_private|mst_vault_writer_fence_v1|user_id
+autotax_private|mst_vault_envelopes_v1|user_id
+autotax_private|mst_vault_challenges_v1|challenge_id
+autotax_private|mst_vault_challenges_v1|user_id
+autotax_private|mst_vault_challenges_v1|session_id
+public|addon_orders|user_id
+public|addon_package_revocations|lot_id
+public|addon_package_revocations|user_id
+public|addon_package_revocations|order_id
+public|addon_package_revocations|revoked_by
+public|addon_package_revocations|restored_by
+public|autotax_combo_lot_links_v118|primary_lot_id
+public|autotax_combo_lot_links_v118|companion_lot_id
+public|autotax_combo_lot_links_v118|order_id
+public|autotax_combo_suspensions_v118|primary_lot_id
+public|autotax_combo_suspensions_v118|companion_lot_id
+public|autotax_combo_suspensions_v118|user_id
+public|autotax_mst_renewal_allocations_v120|order_id
+public|autotax_mst_renewal_allocations_v120|user_id
+public|autotax_mst_renewal_allocations_v120|lot_id
+autotax_cloud_private|paid_entitlements|user_id
+autotax_cloud_private|mst_grace|user_id
+autotax_cloud_private|mst_grace|claim_id
+public|addon_admins|user_id
+public|autotax_tendoo_entitlements_v125
+$ psql <<SQL
+select coalesce(string_agg(q, ','), '') from (select 'auth.users.id' q where exists(select 1 from auth.users where id='c0000000-0000-4000-8000-0000000000c2') union all select 'auth.oauth_clients.id' q where exists(select 1 from auth.oauth_clients where id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.addon_orders.id' q where exists(select 1 from public.addon_orders where id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.addon_audit_logs.actor_id' q where exists(select 1 from public.addon_audit_logs where actor_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.addon_audit_logs.target_user_id' q where exists(select 1 from public.addon_audit_logs where target_user_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.autotax_share_groups_v1.owner_id' q where exists(select 1 from public.autotax_share_groups_v1 where owner_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.autotax_share_groups_v1.id' q where exists(select 1 from public.autotax_share_groups_v1 where id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.autotax_share_members_v1.group_id' q where exists(select 1 from public.autotax_share_members_v1 where group_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.autotax_share_members_v1.user_id' q where exists(select 1 from public.autotax_share_members_v1 where user_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.addon_mst_assignments.user_id' q where exists(select 1 from public.addon_mst_assignments where user_id='c0000000-0000-4000-8000-0000000000c2') union all select 'public.addon_mst_password_v118.user_id' q where exists(select 1 from public.addon_mst_password_v118 where user_id='c0000000-0000-4000-8000-0000000000c2') union 
+SQL -> exit 0
+auth.users.id,public.addon_mst_assignments.user_id,public.addon_package_lots.user_id,autotax_cloud_private.paid_entitlements.user_id
+### RESULT staging-r5-writers S2 FAIL :: plain auth.users delete (Auth admin path) of an enrolled user with an allowed MST + combo lot: cascade completes, no residual row :: {'out': 'o be updated was already modified by an operation triggered by the current command\nHINT:  Consider using an AFTER trigger instead of a BEFORE trigger to propagate changes to other rows.\nCONTEXT:  SQL statement "DELETE FROM ONLY "public"."addon_package_lots" WHERE $1 OPERATOR(pg_catalog.=) "user_id""', 'residual': ['auth.users.id', 'public.addon_mst_assignments.user_id', 'public.addon_pa
+$ psql <<SQL
+insert into auth.users(id,email) values ('c0000000-0000-4000-8000-0000000000c2','oth@example.invalid') on conflict do nothing;
+SQL -> exit 0
+$ psql <<SQL
+select cc1_probe.reset();
+SQL -> exit 0
+$ psql <<SQL
+select coalesce(json_agg(distinct tbl),'[]') from cc1_probe.w;
+SQL -> exit 0
+[]
+### RESULT staging-r5-writers V1 PASS :: no Vault table written in the final probe window :: []
+TOTAL 51/60 PASS

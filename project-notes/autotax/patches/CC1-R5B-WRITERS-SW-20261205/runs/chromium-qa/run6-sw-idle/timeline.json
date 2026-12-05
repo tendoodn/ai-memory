@@ -1,0 +1,195 @@
+{
+ "sw": {
+  "up": true,
+  "targetId": "4E81EC440E00B99024AD12AB53D86AE6",
+  "ups": [
+   {
+    "t": 3205,
+    "targetId": "99F188C7B8AD9DB4AF987A029C744815"
+   },
+   {
+    "t": 77126,
+    "targetId": "8FA68B0C5D1C2E7808CCBD62C0C720F5"
+   },
+   {
+    "t": 108888,
+    "targetId": "0AB13E7ED95AC9E4945CE76D9C5EC193"
+   },
+   {
+    "t": 139351,
+    "targetId": "4FF2F9876F8B8269F758635DFC4D4C9C"
+   },
+   {
+    "t": 169990,
+    "targetId": "71F15479EC5547B0C54D8EAA60B4A284"
+   },
+   {
+    "t": 210906,
+    "targetId": "C78D4E9844054D69785F47A49E27E989"
+   },
+   {
+    "t": 271453,
+    "targetId": "4E81EC440E00B99024AD12AB53D86AE6"
+   }
+  ],
+  "downs": [
+   {
+    "t": 35504,
+    "targetId": "99F188C7B8AD9DB4AF987A029C744815"
+   },
+   {
+    "t": 108644,
+    "targetId": "8FA68B0C5D1C2E7808CCBD62C0C720F5"
+   },
+   {
+    "t": 139045,
+    "targetId": "0AB13E7ED95AC9E4945CE76D9C5EC193"
+   },
+   {
+    "t": 169837,
+    "targetId": "4FF2F9876F8B8269F758635DFC4D4C9C"
+   },
+   {
+    "t": 200168,
+    "targetId": "71F15479EC5547B0C54D8EAA60B4A284"
+   },
+   {
+    "t": 243544,
+    "targetId": "C78D4E9844054D69785F47A49E27E989"
+   }
+  ]
+ },
+ "timeline": [
+  {
+   "t": 3145,
+   "ev": "target+",
+   "type": "page",
+   "url": "about:blank"
+  },
+  {
+   "t": 3205,
+   "ev": "sw-up",
+   "targetId": "99F188C7B8AD9DB4AF987A029C744815"
+  },
+  {
+   "t": 35504,
+   "ev": "sw-down",
+   "targetId": "99F188C7B8AD9DB4AF987A029C744815"
+  },
+  {
+   "t": 77037,
+   "ev": "target+",
+   "type": "page",
+   "url": "about:blank"
+  },
+  {
+   "t": 77126,
+   "ev": "sw-up",
+   "targetId": "8FA68B0C5D1C2E7808CCBD62C0C720F5"
+  },
+  {
+   "t": 77013,
+   "ev": "action:Target.createTarget about:blank (tabs.onUpdated)",
+   "woke": true,
+   "latencyMs": 113
+  },
+  {
+   "t": 108644,
+   "ev": "sw-down",
+   "targetId": "8FA68B0C5D1C2E7808CCBD62C0C720F5"
+  },
+  {
+   "t": 108888,
+   "ev": "sw-up",
+   "targetId": "0AB13E7ED95AC9E4945CE76D9C5EC193"
+  },
+  {
+   "t": 108839,
+   "ev": "action:Target.activateTarget other tab (tabs.onActivated)",
+   "woke": true,
+   "latencyMs": 49
+  },
+  {
+   "t": 139045,
+   "ev": "sw-down",
+   "targetId": "0AB13E7ED95AC9E4945CE76D9C5EC193"
+  },
+  {
+   "t": 139280,
+   "ev": "target+",
+   "type": "page",
+   "url": "chrome://serviceworker-internals/"
+  },
+  {
+   "t": 139351,
+   "ev": "sw-up",
+   "targetId": "4FF2F9876F8B8269F758635DFC4D4C9C"
+  },
+  {
+   "t": 139252,
+   "ev": "action:open + reload chrome://serviceworker-internals (old R1b harness action)",
+   "woke": true,
+   "latencyMs": 99
+  },
+  {
+   "t": 169837,
+   "ev": "sw-down",
+   "targetId": "4FF2F9876F8B8269F758635DFC4D4C9C"
+  },
+  {
+   "t": 169990,
+   "ev": "sw-up",
+   "targetId": "71F15479EC5547B0C54D8EAA60B4A284"
+  },
+  {
+   "t": 169887,
+   "ev": "action:Page.reload chrome://serviceworker-internals",
+   "woke": true,
+   "latencyMs": 103
+  },
+  {
+   "t": 200168,
+   "ev": "sw-down",
+   "targetId": "71F15479EC5547B0C54D8EAA60B4A284"
+  },
+  {
+   "t": 210874,
+   "ev": "target+",
+   "type": "page",
+   "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/mini-pdf-viewer.html"
+  },
+  {
+   "t": 210906,
+   "ev": "sw-up",
+   "targetId": "C78D4E9844054D69785F47A49E27E989"
+  },
+  {
+   "t": 212523,
+   "ev": "target+",
+   "type": "other",
+   "url": ""
+  },
+  {
+   "t": 243544,
+   "ev": "sw-down",
+   "targetId": "C78D4E9844054D69785F47A49E27E989"
+  },
+  {
+   "t": 271409,
+   "ev": "target+",
+   "type": "page",
+   "url": "about:blank"
+  },
+  {
+   "t": 271453,
+   "ev": "sw-up",
+   "targetId": "4E81EC440E00B99024AD12AB53D86AE6"
+  },
+  {
+   "t": 271374,
+   "ev": "action:new tab with panel open (tabs.onUpdated)",
+   "woke": true,
+   "latencyMs": 79
+  }
+ ]
+}

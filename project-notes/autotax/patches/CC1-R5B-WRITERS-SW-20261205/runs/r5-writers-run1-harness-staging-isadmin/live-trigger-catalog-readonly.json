@@ -1,0 +1,320 @@
+{
+  "purpose": "CC1 R5 GAP-1 read-only exact function/trigger catalog. No user rows, routine execution, or live mutation.",
+  "query": "BEGIN READ ONLY;\nSELECT current_setting('transaction_read_only') AS read_only,\n(SELECT coalesce(jsonb_agg(jsonb_build_object('schema',n.nspname,'name',p.proname,'args',pg_get_function_identity_arguments(p.oid),'definition',pg_get_functiondef(p.oid),'md5',md5(pg_get_functiondef(p.oid)),'acl',p.proacl::text,'owner',pg_get_userbyid(p.proowner),'security_definer',p.prosecdef,'config',p.proconfig,'anon_execute',has_function_privilege('anon',p.oid,'EXECUTE'),'authenticated_execute',has_function_privilege('authenticated',p.oid,'EXECUTE'),'service_role_execute',has_function_privilege('service_role',p.oid,'EXECUTE')) ORDER BY n.nspname,p.proname),'[]'::jsonb) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE (n.nspname='public' AND p.proname IN ('autotax_apply_package_validity_v118','autotax_combo_companion_lot_v118','autotax_combo_suspend_companion_v118','autotax_allocate_mst_renewal_v120','addon_admin_grant_package_v32','autotax_admin_grant_selected_msts_v127')) OR (n.nspname='autotax_cloud_private' AND p.proname='track_mst_grace')) AS routines,\n(SELECT coalesce(jsonb_agg(jsonb_build_object('schema',n.nspname,'table',c.relname,'name',t.tgname,'enabled',t.tgenabled,'definition',pg_get_triggerdef(t.oid),'function',p.proname,'function_schema',pn.nspname) ORDER BY n.nspname,c.relname,t.tgname),'[]'::jsonb) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_proc p ON p.oid=t.tgfoid JOIN pg_namespace pn ON pn.oid=p.pronamespace WHERE NOT t.tgisinternal AND ((n.nspname='public' AND c.relname='addon_package_lots') OR p.proname IN ('autotax_apply_package_validity_v118','autotax_combo_companion_lot_v118','autotax_combo_suspend_companion_v118','autotax_allocate_mst_renewal_v120','track_mst_grace'))) AS triggers;\nROLLBACK;",
+  "targets": {
+    "production": {
+      "project_id": "lggtdlxztweyyzdcjkbg",
+      "read_only": "on",
+      "routines": [
+        {
+          "acl": null,
+          "md5": "b7019ff79b82b85f782feec37ec31bb5",
+          "args": "",
+          "name": "track_mst_grace",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "autotax_cloud_private",
+          "definition": "CREATE OR REPLACE FUNCTION autotax_cloud_private.track_mst_grace()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid := coalesce(new.user_id, old.user_id);\n m text := coalesce(new.mst, old.mst);\n enrolled boolean;\nbegin\n perform autotax_cloud_private.grace_lock(u, m);\n select exists(select 1 from autotax_cloud_private.paid_entitlements e where e.user_id=u) into enrolled;\n if tg_op in ('INSERT','UPDATE') and new.mst_allowed is true then\n  delete from autotax_cloud_private.mst_grace g\n  where g.user_id=new.user_id and g.mst=new.mst and g.purged_at is null and g.claim_id is null;\n elsif enrolled and ((tg_op='UPDATE' and old.mst_allowed is true and new.mst_allowed is not true)\n       or (tg_op='DELETE' and old.mst_allowed is true)) then\n  insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason)\n  values (u, m, now(), now()+interval '7 days', case when tg_op='DELETE' then 'profile_deleted' else 'grant_revoked' end)\n  on conflict (user_id,mst) do update\n   set revoked_at=excluded.revoked_at, delete_at=excluded.delete_at, reason=excluded.reason,\n       purged_at=null, claim_id=null, claimed_at=null, fenced_at=null\n   where autotax_cloud_private.mst_grace.purged_at is not null;\n end if;\n return null;\nend\n$function$\n",
+          "anon_execute": true,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": true
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+          "md5": "ca4a72c90cd429336f28ed200a556195",
+          "args": "p_user_id uuid, p_package_code text",
+          "name": "addon_admin_grant_package_v32",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_admin_grant_package_v32(p_user_id uuid, p_package_code text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_actor uuid := auth.uid();\n  v_package public.addon_package_catalog%rowtype;\n  v_granted public.addon_package_lots%rowtype;\n  v_expires timestamptz;\nbegin\n  if v_actor is null or not public.addon_is_admin() then\n    raise exception 'admin_required';\n  end if;\n\n  if p_user_id is null or not exists(\n    select 1 from auth.users where id=p_user_id\n  ) then\n    raise exception 'customer_not_found';\n  end if;\n\n  if p_package_code is null or p_package_code !~ '^[A-Z0-9_]{2,24}$' then\n    raise exception 'invalid_package_code';\n  end if;\n\n  select * into v_package\n  from public.addon_package_catalog\n  where code=p_package_code and active=true\n  for share;\n  if not found then raise exception 'package_unavailable'; end if;\n\n  if v_package.family='mst' then\n    if v_package.validity_days is null or v_package.validity_days not between 1 and 3650 then\n      raise exception 'mst_validity_not_configured';\n    end if;\n    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>v_package.validity_days);\n  elsif v_package.family='storage' then\n    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>coalesce(v_package.validity_days,365));\n  elsif v_package.family<>'invoice' then\n    raise exception 'unsupported_package_family';\n  end if;\n\n  -- Admin direct grants have no charge or payment transaction.\n  insert into public.addon_package_lots(\n    user_id,package_code,family,quantity,remaining,\n    price_snapshot,starts_at,expires_at,grant_kind\n  ) values (\n    p_user_id,v_package.code,v_package.family,\n    v_package.quantity,v_package.quantity,0,\n    pg_catalog.now(),v_expires,'gift'\n  ) returning * into v_granted;\n\n  insert into public.addon_audit_logs(\n    actor_id,target_user_id,action,details\n  ) values (\n    v_actor,p_user_id,'admin_package_granted_v32',\n    pg_catalog.jsonb_build_object(\n      'lot_id',v_granted.id,\n      'code',v_package.code,\n      'family',v_package.family,\n      'quantity',v_package.quantity,\n      'starts_at',v_granted.starts_at,\n      'expires_at',v_granted.expires_at\n    )\n  );\n\n  return pg_catalog.jsonb_build_object(\n    'success',true,\n    'lot_id',v_granted.id,\n    'package_code',v_package.code,\n    'family',v_package.family,\n    'quantity',v_package.quantity,\n    'expires_at',v_granted.expires_at\n  );\nend $function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": true
+        },
+        {
+          "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+          "md5": "577f1f4bce5beb7d3ef375189f987b04",
+          "args": "p_user_id uuid, p_package_code text, p_msts text[]",
+          "name": "autotax_admin_grant_selected_msts_v127",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_admin_grant_selected_msts_v127(p_user_id uuid, p_package_code text, p_msts text[] DEFAULT ARRAY[]::text[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n v_actor uuid := auth.uid();\n v_pkg public.addon_package_catalog%rowtype;\n v_selected text[];\n v_count int;\n v_capacity int;\n v_allowed int;\n v_until timestamptz;\n v_begin timestamptz;\n v_eid uuid;\n v_result jsonb;\nBEGIN\n IF v_actor IS NULL OR NOT public.addon_is_admin() THEN\n  RAISE EXCEPTION 'admin_required'; END IF;\n IF p_user_id IS NULL OR NOT EXISTS (SELECT 1 FROM auth.users WHERE id=p_user_id)\n THEN RAISE EXCEPTION 'customer_not_found'; END IF;\n IF p_package_code IS NULL OR p_package_code !~ '^[A-Z0-9_]{2,24}$'\n THEN RAISE EXCEPTION 'invalid_package'; END IF;\n SELECT coalesce(array_agg(DISTINCT s ORDER BY s),ARRAY[]::text[]) INTO v_selected\n FROM unnest(coalesce(p_msts,ARRAY[]::text[])) s;\n v_count := cardinality(v_selected);\n IF v_count>50 OR EXISTS(\n  SELECT 1 FROM unnest(v_selected) s WHERE s !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'\n ) THEN RAISE EXCEPTION 'invalid_mst_selection'; END IF;\n PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text,0));\n IF EXISTS(\n  SELECT 1 FROM unnest(v_selected) s WHERE NOT EXISTS(\n   SELECT 1 FROM public.addon_mst_assignments m WHERE m.user_id=p_user_id AND m.mst=s)\n ) THEN RAISE EXCEPTION 'mst_not_linked_to_user'; END IF;\n IF p_package_code='TENDOO365' THEN\n  IF v_count<>1 THEN RAISE EXCEPTION 'one_mst_required'; END IF;\n  PERFORM 1 FROM public.autotax_tendoo_plans_v125\n   WHERE code='TENDOO365' AND active IS TRUE AND validity_days=365 FOR SHARE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'package_unavailable'; END IF;\n  SELECT max(ends_at) INTO v_until FROM public.autotax_tendoo_entitlements_v125\n   WHERE user_id=p_user_id AND mst=v_selected[1] AND status='active'\n    AND ends_at>pg_catalog.now();\n  v_begin:=GREATEST(pg_catalog.now(),coalesce(v_until,pg_catalog.now()));\n  v_until:=v_begin+interval '365 days';\n  INSERT INTO public.autotax_tendoo_entitlements_v125(\n   user_id,mst,package_code,starts_at,ends_at,status,issued_by,paid_order_id)\n  VALUES(p_user_id,v_selected[1],'TENDOO365',v_begin,v_until,'active','admin_grant',NULL)\n  RETURNING id INTO v_eid;\n  INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)\n  VALUES(v_actor,p_user_id,'admin_tendoo365_granted_v127',\n   pg_catalog.jsonb_build_object('entitlement_id',v_eid,'mst',v_selected[1],\n    'expires_at',v_until,'issued_by','admin_grant'));\n  RETURN pg_catalog.jsonb_build_object('success',true,'package_code','TENDOO365',\n    'msts',to_jsonb(v_selected),'expires_at',v_until,'entitlement_id',v_eid);\n END IF;\n SELECT * INTO v_pkg FROM public.addon_package_catalog\n WHERE code=p_package_code AND active IS TRUE FOR SHARE;\n IF NOT FOUND THEN RAISE EXCEPTION 'package_unavailable'; END IF;\n IF v_pkg.family='mst' THEN\n  IF v_count=0 OR v_count>v_pkg.quantity THEN RAISE EXCEPTION 'mst_selection_exceeds_package'; END IF;\n ELSIF v_count>0 THEN\n  RAISE EXCEPTION 'mst_selection_only_for_mst_packages';\n END IF;\n v_result:=public.addon_admin_grant_package_v32(p_user_id,p_package_code);\n IF v_pkg.family='mst' THEN\n  SELECT coalesce(sum(quantity),0)::int INTO v_capacity\n  FROM public.addon_package_lots WHERE user_id=p_user_id AND family='mst'\n   AND (expires_at IS NULL OR expires_at>pg_catalog.now());\n  SELECT count(*) INTO v_allowed FROM public.addon_mst_assignments\n  WHERE user_id=p_user_id AND (mst_allowed OR mst=ANY(v_selected));\n  IF v_allowed>v_capacity THEN RAISE EXCEPTION 'mst_capacity_reached'; END IF;\n  UPDATE public.addon_mst_assignments SET mst_allowed=TRUE\n   WHERE user_id=p_user_id AND mst=ANY(v_selected) AND mst_allowed IS DISTINCT FROM TRUE;\n END IF;\n INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details)\n VALUES(v_actor,p_user_id,'admin_package_mst_selected_v127',\n  pg_catalog.jsonb_build_object('package_code',p_package_code,'msts',to_jsonb(v_selected),\n   'lot_id',v_result->>'lot_id'));\n RETURN v_result||pg_catalog.jsonb_build_object('msts',to_jsonb(v_selected));\nEND;\n$function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": true
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "0ac117aa032044907588c0ac943633b1",
+          "args": "",
+          "name": "autotax_allocate_mst_renewal_v120",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_allocate_mst_renewal_v120()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_mode text;v_days integer;v_order_status text;v_remaining integer;v_take integer;\n v_old public.addon_package_lots%rowtype;v_split_id uuid;v_split_price bigint;v_new_expiry timestamptz;\nbegin\n if pg_trigger_depth()>1 or new.family<>'mst' or new.order_id is null then return new;end if;\n select o.mst_purchase_mode,o.package_validity_days_snapshot,o.status into v_mode,v_days,v_order_status\n from public.addon_orders o where o.id=new.order_id and o.user_id=new.user_id;\n -- Cancelled/refunded/unpaid orders and admin gift compensation must never renew.\n if v_mode is distinct from 'duration' or v_order_status is distinct from 'paid'\n    or new.grant_kind is distinct from 'paid' then return new;end if;\n if v_days is null or v_days<1 or v_days>3650 then raise exception 'invalid_mst_renewal_days';end if;\n v_remaining:=new.quantity;\n for v_old in\n  select l.* from public.addon_package_lots l\n  where l.user_id=new.user_id and l.family='mst' and l.expires_at>now()\n    and l.starts_at<=now() and l.id<>new.id\n    and not exists(select 1 from public.autotax_combo_catalog_v118 c where c.package_code=l.package_code)\n    and not exists(select 1 from public.autotax_combo_lot_links_v118 link where link.primary_lot_id=l.id)\n  order by l.expires_at,l.id for update of l\n loop\n  exit when v_remaining<=0;\n  v_take:=least(v_remaining,v_old.quantity);\n  v_new_expiry:=v_old.expires_at+pg_catalog.make_interval(days=>v_days);\n  if v_take=v_old.quantity then\n    update public.addon_package_lots set expires_at=v_new_expiry where id=v_old.id;\n    v_split_id:=v_old.id;\n  else\n    -- Keep old expiring capacity separate; renewed units become a new lot.\n    v_split_price:=v_old.price_snapshot -\n       pg_catalog.floor((v_old.price_snapshot::numeric*(v_old.quantity-v_take))/v_old.quantity)::bigint;\n    update public.addon_package_lots\n      set quantity=v_old.quantity-v_take,\n          remaining=greatest(0,v_old.remaining-v_take),\n          price_snapshot=v_old.price_snapshot-v_split_price\n    where id=v_old.id;\n    insert into public.addon_package_lots\n       (user_id,package_code,family,quantity,remaining,price_snapshot,\n        starts_at,expires_at,grant_kind)\n    values(v_old.user_id,v_old.package_code,'mst',v_take,v_take,v_split_price,\n       v_old.starts_at,v_old.expires_at,v_old.grant_kind)\n    returning id into v_split_id;\n    -- The existing validity trigger initially applies catalog terms; restore\n    -- the precise original expiry plus the purchased term after insertion.\n    update public.addon_package_lots set expires_at=v_new_expiry where id=v_split_id;\n  end if;\n  insert into public.autotax_mst_renewal_allocations_v120\n    (order_id,user_id,lot_id,quantity,old_expiry,new_expiry)\n  values(new.order_id,new.user_id,v_split_id,v_take,v_old.expires_at,v_new_expiry);\n  v_remaining:=v_remaining-v_take;\n end loop;\n if v_remaining=new.quantity then\n  raise exception 'no_eligible_mst_lot_for_duration';\n end if;\n if v_remaining=0 then return null;end if;\n -- Remainder of a purchased MST5, for example, becomes four new one-year slots.\n new.quantity:=v_remaining;new.remaining:=v_remaining;\n return new;\nend;$function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": false
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "4d1726108320d6c2ce115dc99cc3acd7",
+          "args": "",
+          "name": "autotax_apply_package_validity_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_apply_package_validity_v118()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_days integer;v_family text;\nbegin\n if new.family not in ('mst','invoice') then return new; end if;\n -- Preserve original lot expiry during admin restoration, not current catalog duration.\n if exists(select 1 from public.addon_package_revocations r\n  where r.lot_id=new.id and r.restored_at is null) then return new; end if;\n select family,validity_days into v_family,v_days\n from public.addon_package_catalog where code=new.package_code;\n if not found or v_family<>new.family then return new; end if;\n if new.order_id is not null then\n   select package_validity_days_snapshot into v_days\n   from public.addon_orders where id=new.order_id;\n end if;\n if v_days between 1 and 3650 then\n   new.expires_at:=new.starts_at+make_interval(days=>v_days);\n elsif new.family='invoice' then\n   new.expires_at:=null;\n end if;\n return new;\nend $function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": false
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "a575be71eb4a24e57ed4296696e76e1d",
+          "args": "",
+          "name": "autotax_combo_companion_lot_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_combo_companion_lot_v118()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_qty integer;v_days integer;v_companion uuid;v_expires timestamptz;\n v_suspend public.autotax_combo_suspensions_v118%rowtype;\nbegin\n if new.family<>'mst' then return new; end if;\n select * into v_suspend from public.autotax_combo_suspensions_v118\n where primary_lot_id=new.id and restored_at is null for update;\n if found then\n  if exists(select 1 from public.addon_package_lots where id=v_suspend.companion_lot_id) then\n   update public.addon_package_lots\n   set remaining=v_suspend.remaining,expires_at=v_suspend.expires_at\n   where id=v_suspend.companion_lot_id;\n  else\n   insert into public.addon_package_lots\n    (id,user_id,package_code,family,quantity,remaining,price_snapshot,\n     starts_at,expires_at,grant_kind)\n   values(v_suspend.companion_lot_id,v_suspend.user_id,v_suspend.package_code,\n    'invoice',v_suspend.quantity,v_suspend.remaining,v_suspend.price_snapshot,\n    v_suspend.starts_at,v_suspend.expires_at,v_suspend.grant_kind);\n  end if;\n  insert into public.autotax_combo_lot_links_v118(primary_lot_id,companion_lot_id,order_id)\n  values(new.id,v_suspend.companion_lot_id,new.order_id);\n  update public.autotax_combo_suspensions_v118 set restored_at=now()\n  where primary_lot_id=new.id;\n  return new;\n end if;\n select invoice_quantity,invoice_validity_days into v_qty,v_days\n from public.autotax_combo_catalog_v118 where package_code=new.package_code;\n if not found then return new; end if;\n if new.order_id is not null then\n  select autotax_combo_invoice_qty_snapshot,autotax_combo_invoice_days_snapshot\n  into v_qty,v_days from public.addon_orders where id=new.order_id;\n  if v_qty is null then return new; end if;\n end if;\n if v_qty is null or v_qty<=0 then return new; end if;\n if exists(select 1 from public.autotax_combo_lot_links_v118 where primary_lot_id=new.id)\n then return new; end if;\n v_expires:=case when v_days is not null then new.starts_at+make_interval(days=>v_days)\n  else new.expires_at end;\n insert into public.addon_package_lots\n  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values(new.user_id,new.package_code,'invoice',v_qty,v_qty,0,new.starts_at,v_expires,new.grant_kind)\n returning id into v_companion;\n insert into public.autotax_combo_lot_links_v118(primary_lot_id,companion_lot_id,order_id)\n values(new.id,v_companion,new.order_id);\n return new;\nend $function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": false
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "ad8dbb798dfb8f41b808da556fd92ab7",
+          "args": "",
+          "name": "autotax_combo_suspend_companion_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_combo_suspend_companion_v118()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_lot public.addon_package_lots%rowtype;\nbegin\n if old.family<>'mst' then return old; end if;\n select l.* into v_lot from public.autotax_combo_lot_links_v118 x\n join public.addon_package_lots l on l.id=x.companion_lot_id\n where x.primary_lot_id=old.id for update of l;\n if not found then return old; end if;\n insert into public.autotax_combo_suspensions_v118\n  (primary_lot_id,companion_lot_id,user_id,package_code,quantity,remaining,\n   price_snapshot,starts_at,expires_at,grant_kind,suspended_at,restored_at)\n values(old.id,v_lot.id,v_lot.user_id,v_lot.package_code,v_lot.quantity,v_lot.remaining,\n  v_lot.price_snapshot,v_lot.starts_at,v_lot.expires_at,v_lot.grant_kind,now(),null)\n on conflict(primary_lot_id) do update set\n  companion_lot_id=excluded.companion_lot_id,user_id=excluded.user_id,\n  package_code=excluded.package_code,quantity=excluded.quantity,\n  remaining=excluded.remaining,price_snapshot=excluded.price_snapshot,\n  starts_at=excluded.starts_at,expires_at=excluded.expires_at,\n  grant_kind=excluded.grant_kind,suspended_at=now(),restored_at=null;\n update public.addon_package_lots set remaining=0,expires_at=now() where id=v_lot.id;\n return old;\nend $function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": false
+        }
+      ],
+      "triggers": [
+        {
+          "name": "autotax_cloud_mst_grace",
+          "table": "addon_mst_assignments",
+          "schema": "public",
+          "enabled": "O",
+          "function": "track_mst_grace",
+          "definition": "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()",
+          "function_schema": "autotax_cloud_private"
+        },
+        {
+          "name": "autotax_apply_package_validity_v118",
+          "table": "addon_package_lots",
+          "schema": "public",
+          "enabled": "O",
+          "function": "autotax_apply_package_validity_v118",
+          "definition": "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()",
+          "function_schema": "public"
+        },
+        {
+          "name": "autotax_combo_companion_lot_v118",
+          "table": "addon_package_lots",
+          "schema": "public",
+          "enabled": "O",
+          "function": "autotax_combo_companion_lot_v118",
+          "definition": "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()",
+          "function_schema": "public"
+        },
+        {
+          "name": "autotax_combo_suspend_companion_v118",
+          "table": "addon_package_lots",
+          "schema": "public",
+          "enabled": "O",
+          "function": "autotax_combo_suspend_companion_v118",
+          "definition": "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()",
+          "function_schema": "public"
+        },
+        {
+          "name": "zz_autotax_allocate_mst_renewal_v120",
+          "table": "addon_package_lots",
+          "schema": "public",
+          "enabled": "O",
+          "function": "autotax_allocate_mst_renewal_v120",
+          "definition": "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()",
+          "function_schema": "public"
+        }
+      ]
+    },
+    "staging": {
+      "project_id": "vzunqerkttcctnxzmfot",
+      "read_only": "on",
+      "routines": [
+        {
+          "acl": null,
+          "md5": "b7019ff79b82b85f782feec37ec31bb5",
+          "args": "",
+          "name": "track_mst_grace",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "autotax_cloud_private",
+          "definition": "CREATE OR REPLACE FUNCTION autotax_cloud_private.track_mst_grace()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n u uuid := coalesce(new.user_id, old.user_id);\n m text := coalesce(new.mst, old.mst);\n enrolled boolean;\nbegin\n perform autotax_cloud_private.grace_lock(u, m);\n select exists(select 1 from autotax_cloud_private.paid_entitlements e where e.user_id=u) into enrolled;\n if tg_op in ('INSERT','UPDATE') and new.mst_allowed is true then\n  delete from autotax_cloud_private.mst_grace g\n  where g.user_id=new.user_id and g.mst=new.mst and g.purged_at is null and g.claim_id is null;\n elsif enrolled and ((tg_op='UPDATE' and old.mst_allowed is true and new.mst_allowed is not true)\n       or (tg_op='DELETE' and old.mst_allowed is true)) then\n  insert into autotax_cloud_private.mst_grace(user_id,mst,revoked_at,delete_at,reason)\n  values (u, m, now(), now()+interval '7 days', case when tg_op='DELETE' then 'profile_deleted' else 'grant_revoked' end)\n  on conflict (user_id,mst) do update\n   set revoked_at=excluded.revoked_at, delete_at=excluded.delete_at, reason=excluded.reason,\n       purged_at=null, claim_id=null, claimed_at=null, fenced_at=null\n   where autotax_cloud_private.mst_grace.purged_at is not null;\n end if;\n return null;\nend\n$function$\n",
+          "anon_execute": true,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": true
+        },
+        {
+          "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+          "md5": "ca4a72c90cd429336f28ed200a556195",
+          "args": "p_user_id uuid, p_package_code text",
+          "name": "addon_admin_grant_package_v32",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.addon_admin_grant_package_v32(p_user_id uuid, p_package_code text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_actor uuid := auth.uid();\n  v_package public.addon_package_catalog%rowtype;\n  v_granted public.addon_package_lots%rowtype;\n  v_expires timestamptz;\nbegin\n  if v_actor is null or not public.addon_is_admin() then\n    raise exception 'admin_required';\n  end if;\n\n  if p_user_id is null or not exists(\n    select 1 from auth.users where id=p_user_id\n  ) then\n    raise exception 'customer_not_found';\n  end if;\n\n  if p_package_code is null or p_package_code !~ '^[A-Z0-9_]{2,24}$' then\n    raise exception 'invalid_package_code';\n  end if;\n\n  select * into v_package\n  from public.addon_package_catalog\n  where code=p_package_code and active=true\n  for share;\n  if not found then raise exception 'package_unavailable'; end if;\n\n  if v_package.family='mst' then\n    if v_package.validity_days is null or v_package.validity_days not between 1 and 3650 then\n      raise exception 'mst_validity_not_configured';\n    end if;\n    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>v_package.validity_days);\n  elsif v_package.family='storage' then\n    v_expires := pg_catalog.now() + pg_catalog.make_interval(days=>coalesce(v_package.validity_days,365));\n  elsif v_package.family<>'invoice' then\n    raise exception 'unsupported_package_family';\n  end if;\n\n  -- Admin direct grants have no charge or payment transaction.\n  insert into public.addon_package_lots(\n    user_id,package_code,family,quantity,remaining,\n    price_snapshot,starts_at,expires_at,grant_kind\n  ) values (\n    p_user_id,v_package.code,v_package.family,\n    v_package.quantity,v_package.quantity,0,\n    pg_catalog.now(),v_expires,'gift'\n  ) returning * into v_granted;\n\n  insert into public.addon_audit_logs(\n    actor_id,target_user_id,action,details\n  ) values (\n    v_actor,p_user_id,'admin_package_granted_v32',\n    pg_catalog.jsonb_build_object(\n      'lot_id',v_granted.id,\n      'code',v_package.code,\n      'family',v_package.family,\n      'quantity',v_package.quantity,\n      'starts_at',v_granted.starts_at,\n      'expires_at',v_granted.expires_at\n    )\n  );\n\n  return pg_catalog.jsonb_build_object(\n    'success',true,\n    'lot_id',v_granted.id,\n    'package_code',v_package.code,\n    'family',v_package.family,\n    'quantity',v_package.quantity,\n    'expires_at',v_granted.expires_at\n  );\nend $function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": true
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "0ac117aa032044907588c0ac943633b1",
+          "args": "",
+          "name": "autotax_allocate_mst_renewal_v120",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_allocate_mst_renewal_v120()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_mode text;v_days integer;v_order_status text;v_remaining integer;v_take integer;\n v_old public.addon_package_lots%rowtype;v_split_id uuid;v_split_price bigint;v_new_expiry timestamptz;\nbegin\n if pg_trigger_depth()>1 or new.family<>'mst' or new.order_id is null then return new;end if;\n select o.mst_purchase_mode,o.package_validity_days_snapshot,o.status into v_mode,v_days,v_order_status\n from public.addon_orders o where o.id=new.order_id and o.user_id=new.user_id;\n -- Cancelled/refunded/unpaid orders and admin gift compensation must never renew.\n if v_mode is distinct from 'duration' or v_order_status is distinct from 'paid'\n    or new.grant_kind is distinct from 'paid' then return new;end if;\n if v_days is null or v_days<1 or v_days>3650 then raise exception 'invalid_mst_renewal_days';end if;\n v_remaining:=new.quantity;\n for v_old in\n  select l.* from public.addon_package_lots l\n  where l.user_id=new.user_id and l.family='mst' and l.expires_at>now()\n    and l.starts_at<=now() and l.id<>new.id\n    and not exists(select 1 from public.autotax_combo_catalog_v118 c where c.package_code=l.package_code)\n    and not exists(select 1 from public.autotax_combo_lot_links_v118 link where link.primary_lot_id=l.id)\n  order by l.expires_at,l.id for update of l\n loop\n  exit when v_remaining<=0;\n  v_take:=least(v_remaining,v_old.quantity);\n  v_new_expiry:=v_old.expires_at+pg_catalog.make_interval(days=>v_days);\n  if v_take=v_old.quantity then\n    update public.addon_package_lots set expires_at=v_new_expiry where id=v_old.id;\n    v_split_id:=v_old.id;\n  else\n    -- Keep old expiring capacity separate; renewed units become a new lot.\n    v_split_price:=v_old.price_snapshot -\n       pg_catalog.floor((v_old.price_snapshot::numeric*(v_old.quantity-v_take))/v_old.quantity)::bigint;\n    update public.addon_package_lots\n      set quantity=v_old.quantity-v_take,\n          remaining=greatest(0,v_old.remaining-v_take),\n          price_snapshot=v_old.price_snapshot-v_split_price\n    where id=v_old.id;\n    insert into public.addon_package_lots\n       (user_id,package_code,family,quantity,remaining,price_snapshot,\n        starts_at,expires_at,grant_kind)\n    values(v_old.user_id,v_old.package_code,'mst',v_take,v_take,v_split_price,\n       v_old.starts_at,v_old.expires_at,v_old.grant_kind)\n    returning id into v_split_id;\n    -- The existing validity trigger initially applies catalog terms; restore\n    -- the precise original expiry plus the purchased term after insertion.\n    update public.addon_package_lots set expires_at=v_new_expiry where id=v_split_id;\n  end if;\n  insert into public.autotax_mst_renewal_allocations_v120\n    (order_id,user_id,lot_id,quantity,old_expiry,new_expiry)\n  values(new.order_id,new.user_id,v_split_id,v_take,v_old.expires_at,v_new_expiry);\n  v_remaining:=v_remaining-v_take;\n end loop;\n if v_remaining=new.quantity then\n  raise exception 'no_eligible_mst_lot_for_duration';\n end if;\n if v_remaining=0 then return null;end if;\n -- Remainder of a purchased MST5, for example, becomes four new one-year slots.\n new.quantity:=v_remaining;new.remaining:=v_remaining;\n return new;\nend;$function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": false
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "4d1726108320d6c2ce115dc99cc3acd7",
+          "args": "",
+          "name": "autotax_apply_package_validity_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_apply_package_validity_v118()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_days integer;v_family text;\nbegin\n if new.family not in ('mst','invoice') then return new; end if;\n -- Preserve original lot expiry during admin restoration, not current catalog duration.\n if exists(select 1 from public.addon_package_revocations r\n  where r.lot_id=new.id and r.restored_at is null) then return new; end if;\n select family,validity_days into v_family,v_days\n from public.addon_package_catalog where code=new.package_code;\n if not found or v_family<>new.family then return new; end if;\n if new.order_id is not null then\n   select package_validity_days_snapshot into v_days\n   from public.addon_orders where id=new.order_id;\n end if;\n if v_days between 1 and 3650 then\n   new.expires_at:=new.starts_at+make_interval(days=>v_days);\n elsif new.family='invoice' then\n   new.expires_at:=null;\n end if;\n return new;\nend $function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": false
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "a575be71eb4a24e57ed4296696e76e1d",
+          "args": "",
+          "name": "autotax_combo_companion_lot_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_combo_companion_lot_v118()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_qty integer;v_days integer;v_companion uuid;v_expires timestamptz;\n v_suspend public.autotax_combo_suspensions_v118%rowtype;\nbegin\n if new.family<>'mst' then return new; end if;\n select * into v_suspend from public.autotax_combo_suspensions_v118\n where primary_lot_id=new.id and restored_at is null for update;\n if found then\n  if exists(select 1 from public.addon_package_lots where id=v_suspend.companion_lot_id) then\n   update public.addon_package_lots\n   set remaining=v_suspend.remaining,expires_at=v_suspend.expires_at\n   where id=v_suspend.companion_lot_id;\n  else\n   insert into public.addon_package_lots\n    (id,user_id,package_code,family,quantity,remaining,price_snapshot,\n     starts_at,expires_at,grant_kind)\n   values(v_suspend.companion_lot_id,v_suspend.user_id,v_suspend.package_code,\n    'invoice',v_suspend.quantity,v_suspend.remaining,v_suspend.price_snapshot,\n    v_suspend.starts_at,v_suspend.expires_at,v_suspend.grant_kind);\n  end if;\n  insert into public.autotax_combo_lot_links_v118(primary_lot_id,companion_lot_id,order_id)\n  values(new.id,v_suspend.companion_lot_id,new.order_id);\n  update public.autotax_combo_suspensions_v118 set restored_at=now()\n  where primary_lot_id=new.id;\n  return new;\n end if;\n select invoice_quantity,invoice_validity_days into v_qty,v_days\n from public.autotax_combo_catalog_v118 where package_code=new.package_code;\n if not found then return new; end if;\n if new.order_id is not null then\n  select autotax_combo_invoice_qty_snapshot,autotax_combo_invoice_days_snapshot\n  into v_qty,v_days from public.addon_orders where id=new.order_id;\n  if v_qty is null then return new; end if;\n end if;\n if v_qty is null or v_qty<=0 then return new; end if;\n if exists(select 1 from public.autotax_combo_lot_links_v118 where primary_lot_id=new.id)\n then return new; end if;\n v_expires:=case when v_days is not null then new.starts_at+make_interval(days=>v_days)\n  else new.expires_at end;\n insert into public.addon_package_lots\n  (user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind)\n values(new.user_id,new.package_code,'invoice',v_qty,v_qty,0,new.starts_at,v_expires,new.grant_kind)\n returning id into v_companion;\n insert into public.autotax_combo_lot_links_v118(primary_lot_id,companion_lot_id,order_id)\n values(new.id,v_companion,new.order_id);\n return new;\nend $function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": false
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "ad8dbb798dfb8f41b808da556fd92ab7",
+          "args": "",
+          "name": "autotax_combo_suspend_companion_v118",
+          "owner": "postgres",
+          "config": [
+            "search_path=\"\""
+          ],
+          "schema": "public",
+          "definition": "CREATE OR REPLACE FUNCTION public.autotax_combo_suspend_companion_v118()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_lot public.addon_package_lots%rowtype;\nbegin\n if old.family<>'mst' then return old; end if;\n select l.* into v_lot from public.autotax_combo_lot_links_v118 x\n join public.addon_package_lots l on l.id=x.companion_lot_id\n where x.primary_lot_id=old.id for update of l;\n if not found then return old; end if;\n insert into public.autotax_combo_suspensions_v118\n  (primary_lot_id,companion_lot_id,user_id,package_code,quantity,remaining,\n   price_snapshot,starts_at,expires_at,grant_kind,suspended_at,restored_at)\n values(old.id,v_lot.id,v_lot.user_id,v_lot.package_code,v_lot.quantity,v_lot.remaining,\n  v_lot.price_snapshot,v_lot.starts_at,v_lot.expires_at,v_lot.grant_kind,now(),null)\n on conflict(primary_lot_id) do update set\n  companion_lot_id=excluded.companion_lot_id,user_id=excluded.user_id,\n  package_code=excluded.package_code,quantity=excluded.quantity,\n  remaining=excluded.remaining,price_snapshot=excluded.price_snapshot,\n  starts_at=excluded.starts_at,expires_at=excluded.expires_at,\n  grant_kind=excluded.grant_kind,suspended_at=now(),restored_at=null;\n update public.addon_package_lots set remaining=0,expires_at=now() where id=v_lot.id;\n return old;\nend $function$\n",
+          "anon_execute": false,
+          "security_definer": true,
+          "service_role_execute": true,
+          "authenticated_execute": false
+        }
+      ],
+      "triggers": [
+        {
+          "name": "autotax_cloud_mst_grace",
+          "table": "addon_mst_assignments",
+          "schema": "public",
+          "enabled": "O",
+          "function": "track_mst_grace",
+          "definition": "CREATE TRIGGER autotax_cloud_mst_grace AFTER INSERT OR DELETE OR UPDATE OF mst_allowed ON public.addon_mst_assignments FOR EACH ROW EXECUTE FUNCTION autotax_cloud_private.track_mst_grace()",
+          "function_schema": "autotax_cloud_private"
+        },
+        {
+          "name": "autotax_apply_package_validity_v118",
+          "table": "addon_package_lots",
+          "schema": "public",
+          "enabled": "O",
+          "function": "autotax_apply_package_validity_v118",
+          "definition": "CREATE TRIGGER autotax_apply_package_validity_v118 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_apply_package_validity_v118()",
+          "function_schema": "public"
+        },
+        {
+          "name": "autotax_combo_companion_lot_v118",
+          "table": "addon_package_lots",
+          "schema": "public",
+          "enabled": "O",
+          "function": "autotax_combo_companion_lot_v118",
+          "definition": "CREATE TRIGGER autotax_combo_companion_lot_v118 AFTER INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_companion_lot_v118()",
+          "function_schema": "public"
+        },
+        {
+          "name": "autotax_combo_suspend_companion_v118",
+          "table": "addon_package_lots",
+          "schema": "public",
+          "enabled": "O",
+          "function": "autotax_combo_suspend_companion_v118",
+          "definition": "CREATE TRIGGER autotax_combo_suspend_companion_v118 BEFORE DELETE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_combo_suspend_companion_v118()",
+          "function_schema": "public"
+        },
+        {
+          "name": "zz_autotax_allocate_mst_renewal_v120",
+          "table": "addon_package_lots",
+          "schema": "public",
+          "enabled": "O",
+          "function": "autotax_allocate_mst_renewal_v120",
+          "definition": "CREATE TRIGGER zz_autotax_allocate_mst_renewal_v120 BEFORE INSERT ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_allocate_mst_renewal_v120()",
+          "function_schema": "public"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,180 @@
+{
+ "sw": {
+  "up": false,
+  "targetId": "50289623948FCA275964C15C93701790",
+  "ups": [
+   {
+    "t": 2052,
+    "targetId": "848AC16A3B260031239ED430CCA39B66"
+   },
+   {
+    "t": 76722,
+    "targetId": "E86CDC3F3217B8AA971E020A9C09EBF7"
+   },
+   {
+    "t": 108471,
+    "targetId": "2446D67025480C594FA1420B2E45C483"
+   },
+   {
+    "t": 138836,
+    "targetId": "48210F4F9E0AF97413E63A11E13977AD"
+   },
+   {
+    "t": 169602,
+    "targetId": "48D82B19868A5CB1CAAF91C73982DE2D"
+   },
+   {
+    "t": 210357,
+    "targetId": "50289623948FCA275964C15C93701790"
+   }
+  ],
+  "downs": [
+   {
+    "t": 34103,
+    "targetId": "848AC16A3B260031239ED430CCA39B66"
+   },
+   {
+    "t": 108239,
+    "targetId": "E86CDC3F3217B8AA971E020A9C09EBF7"
+   },
+   {
+    "t": 138644,
+    "targetId": "2446D67025480C594FA1420B2E45C483"
+   },
+   {
+    "t": 169364,
+    "targetId": "48210F4F9E0AF97413E63A11E13977AD"
+   },
+   {
+    "t": 199785,
+    "targetId": "48D82B19868A5CB1CAAF91C73982DE2D"
+   },
+   {
+    "t": 243087,
+    "targetId": "50289623948FCA275964C15C93701790"
+   }
+  ]
+ },
+ "timeline": [
+  {
+   "t": 2052,
+   "ev": "sw-up",
+   "targetId": "848AC16A3B260031239ED430CCA39B66"
+  },
+  {
+   "t": 2059,
+   "ev": "target+",
+   "type": "page",
+   "url": "about:blank"
+  },
+  {
+   "t": 34103,
+   "ev": "sw-down",
+   "targetId": "848AC16A3B260031239ED430CCA39B66"
+  },
+  {
+   "t": 76667,
+   "ev": "target+",
+   "type": "page",
+   "url": "about:blank"
+  },
+  {
+   "t": 76722,
+   "ev": "sw-up",
+   "targetId": "E86CDC3F3217B8AA971E020A9C09EBF7"
+  },
+  {
+   "t": 76612,
+   "ev": "action:Target.createTarget about:blank (tabs.onUpdated)",
+   "woke": true,
+   "latencyMs": 110
+  },
+  {
+   "t": 108239,
+   "ev": "sw-down",
+   "targetId": "E86CDC3F3217B8AA971E020A9C09EBF7"
+  },
+  {
+   "t": 108471,
+   "ev": "sw-up",
+   "targetId": "2446D67025480C594FA1420B2E45C483"
+  },
+  {
+   "t": 108414,
+   "ev": "action:Target.activateTarget other tab (tabs.onActivated)",
+   "woke": true,
+   "latencyMs": 57
+  },
+  {
+   "t": 138644,
+   "ev": "sw-down",
+   "targetId": "2446D67025480C594FA1420B2E45C483"
+  },
+  {
+   "t": 138774,
+   "ev": "target+",
+   "type": "page",
+   "url": "chrome://serviceworker-internals/"
+  },
+  {
+   "t": 138836,
+   "ev": "sw-up",
+   "targetId": "48210F4F9E0AF97413E63A11E13977AD"
+  },
+  {
+   "t": 138749,
+   "ev": "action:open + reload chrome://serviceworker-internals (old R1b harness action)",
+   "woke": true,
+   "latencyMs": 87
+  },
+  {
+   "t": 169364,
+   "ev": "sw-down",
+   "targetId": "48210F4F9E0AF97413E63A11E13977AD"
+  },
+  {
+   "t": 169602,
+   "ev": "sw-up",
+   "targetId": "48D82B19868A5CB1CAAF91C73982DE2D"
+  },
+  {
+   "t": 169513,
+   "ev": "action:Page.reload chrome://serviceworker-internals",
+   "woke": true,
+   "latencyMs": 89
+  },
+  {
+   "t": 199785,
+   "ev": "sw-down",
+   "targetId": "48D82B19868A5CB1CAAF91C73982DE2D"
+  },
+  {
+   "t": 210321,
+   "ev": "target+",
+   "type": "page",
+   "url": "chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij/mini-pdf-viewer.html"
+  },
+  {
+   "t": 210357,
+   "ev": "sw-up",
+   "targetId": "50289623948FCA275964C15C93701790"
+  },
+  {
+   "t": 212040,
+   "ev": "target+",
+   "type": "other",
+   "url": ""
+  },
+  {
+   "t": 243087,
+   "ev": "sw-down",
+   "targetId": "50289623948FCA275964C15C93701790"
+  },
+  {
+   "t": 271311,
+   "ev": "action:activate viewer tab with panel open",
+   "woke": false,
+   "latencyMs": null
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+﻿PASS R1e-0 [RAW] candidate MV3 service worker registered and running after launch (passive discovery)
+PASS R1e [RAW] genuine idle stop: with no extension clients, no events and no debugger attached, the worker stops on its own
+PASS R1f [RAW] no spontaneous wake: worker stays stopped for 30 s without events (0 new instances)
+PASS R1i [RAW] idle resources while stopped (30 s): extension renderer process gone or ~0 CPU; no alarms, no offscreen document, no keep-alive interval at idle
+PASS R1h [RAW] event wake gives a fresh instance (global marker gone) with chrome.storage.session/local markers and side-panel config intact
+PASS R1g [RAW] wake events identified: tab create/update and tab activation wake the worker (top-level tabs.onUpdated/onActivated listeners); loading chrome://serviceworker-internals is itself such an event; quiet control wakes nothing; each wake idles out again
+PASS R1k [ANALYSIS] root cause of the original R1b/R1d FAIL: the harness itself reloaded chrome://serviceworker-internals, a tab update that wakes the worker (FAIL kept as recorded)
+PASS R1j [RAW] side panel open: worker still idles out on its own; the panel document (same target) survives the SW stop and the event wake; fresh instance sees one SIDE_PANEL context
+owner-profile-stamp before=2026-12-05T10:01:10.7921782Z 15 after=2026-12-05T10:01:10.7921782Z 15 same=True

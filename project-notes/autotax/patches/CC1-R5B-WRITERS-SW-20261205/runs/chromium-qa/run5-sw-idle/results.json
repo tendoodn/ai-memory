@@ -1,0 +1,409 @@
+{
+ "results": [
+  {
+   "id": "R1e-0",
+   "label": "RAW",
+   "desc": "candidate MV3 service worker registered and running after launch (passive discovery)",
+   "status": "PASS",
+   "detail": {
+    "product": "Chrome/159.0.8154.6",
+    "targetId": "848AC16A3B260031239ED430CCA39B66"
+   }
+  },
+  {
+   "id": "R1e",
+   "label": "RAW",
+   "desc": "genuine idle stop: with no extension clients, no events and no debugger attached, the worker stops on its own",
+   "status": "PASS",
+   "detail": {
+    "idleStopMsAfterDetach": 24049,
+    "chromeIdleRuleMs": 30000,
+    "init": {
+     "instance": "r5b-ad234872-4c90-4e79-9c0c-5edae699bcbc",
+     "s": "r5b-session",
+     "l": "r5b-local",
+     "o": {
+      "enabled": true,
+      "path": "index.html"
+     },
+     "b": {
+      "openPanelOnActionClick": true
+     },
+     "alarms": "no-alarms-permission",
+     "offscreen": 0,
+     "panel": [],
+     "tabs": 0
+    }
+   }
+  },
+  {
+   "id": "R1f",
+   "label": "RAW",
+   "desc": "no spontaneous wake: worker stays stopped for 30 s without events (0 new instances)",
+   "status": "PASS",
+   "detail": {
+    "newInstances": 0
+   }
+  },
+  {
+   "id": "R1i",
+   "label": "RAW",
+   "desc": "idle resources while stopped (30 s): extension renderer process gone or ~0 CPU; no alarms, no offscreen document, no keep-alive interval at idle",
+   "status": "PASS",
+   "detail": {
+    "window_s": 30,
+    "perProcess": [
+     {
+      "pid": 10464,
+      "type": "browser",
+      "ext": false,
+      "cpuDelta": 0.126,
+      "wsMB": 139.6
+     },
+     {
+      "pid": 12268,
+      "type": "crashpad-handler",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 8.7
+     },
+     {
+      "pid": 9404,
+      "type": "gpu-process",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 84
+     },
+     {
+      "pid": 4168,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 18.2
+     },
+     {
+      "pid": 1080,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0.016,
+      "wsMB": 75.4
+     },
+     {
+      "pid": 10248,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 45.6
+     },
+     {
+      "pid": 7068,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0.016,
+      "wsMB": 32
+     },
+     {
+      "pid": 11076,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 20
+     },
+     {
+      "pid": 9324,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 33.2
+     },
+     {
+      "pid": 8408,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 32.1
+     },
+     {
+      "pid": 6728,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 34.5
+     }
+    ],
+    "totalCpuSeconds": 0.158,
+    "extensionProcesses": [],
+    "idleRunningWindow": [
+     {
+      "pid": 10464,
+      "type": "browser",
+      "ext": false,
+      "cpuDelta": 0.281,
+      "wsMB": 143.1
+     },
+     {
+      "pid": 12268,
+      "type": "crashpad-handler",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 8.7
+     },
+     {
+      "pid": 9404,
+      "type": "gpu-process",
+      "ext": false,
+      "cpuDelta": 0.109,
+      "wsMB": 91.4
+     },
+     {
+      "pid": 4168,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 18
+     },
+     {
+      "pid": 1080,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0.062,
+      "wsMB": 76.6
+     },
+     {
+      "pid": 10248,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 46.6
+     },
+     {
+      "pid": 7068,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0.047,
+      "wsMB": 32.3
+     },
+     {
+      "pid": 11076,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 20
+     },
+     {
+      "pid": 9324,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 33.3
+     },
+     {
+      "pid": 8408,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 32.1
+     },
+     {
+      "pid": 6728,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 34.5
+     }
+    ],
+    "alarms": "no-alarms-permission",
+    "offscreen": 0
+   }
+  },
+  {
+   "id": "R1h",
+   "label": "RAW",
+   "desc": "event wake gives a fresh instance (global marker gone) with chrome.storage.session/local markers and side-panel config intact",
+   "status": "PASS",
+   "detail": {
+    "after1": {
+     "instance": null,
+     "s": "r5b-session",
+     "l": "r5b-local",
+     "o": {
+      "enabled": true,
+      "path": "index.html"
+     },
+     "b": {
+      "openPanelOnActionClick": true
+     },
+     "alarms": "no-alarms-permission",
+     "offscreen": 0,
+     "panel": [],
+     "tabs": 0
+    }
+   }
+  },
+  {
+   "id": "R1g",
+   "label": "RAW",
+   "desc": "wake events identified: tab create/update and tab activation wake the worker (top-level tabs.onUpdated/onActivated listeners); loading chrome://serviceworker-internals is itself such an event; quiet control wakes nothing; each wake idles out again",
+   "status": "PASS",
+   "detail": {
+    "tabCreate": {
+     "woke": true,
+     "latencyMs": 110
+    },
+    "activate": {
+     "woke": true,
+     "latencyMs": 57
+    },
+    "internalsOpen": {
+     "woke": true,
+     "latencyMs": 87
+    },
+    "internalsReload": {
+     "woke": true,
+     "latencyMs": 89
+    },
+    "quietControl": {
+     "newInstances": 0
+    },
+    "idleStopsMs": [
+     30004,
+     30151,
+     30488,
+     29186
+    ]
+   }
+  },
+  {
+   "id": "R1k",
+   "label": "ANALYSIS",
+   "desc": "root cause of the original R1b/R1d FAIL: the harness itself reloaded chrome://serviceworker-internals, a tab update that wakes the worker (FAIL kept as recorded)",
+   "status": "PASS",
+   "detail": {
+    "open": {
+     "woke": true,
+     "latencyMs": 87
+    },
+    "reload": {
+     "woke": true,
+     "latencyMs": 89
+    }
+   }
+  },
+  {
+   "id": "R1j",
+   "label": "RAW",
+   "desc": "side panel open: worker still idles out on its own; the panel document (same target) survives the SW stop and the event wake; fresh instance sees one SIDE_PANEL context",
+   "status": "FAIL",
+   "detail": {
+    "opened": "ok",
+    "panelTarget": "7D3E33940E3833AE7520584E8EBF07F7",
+    "idleStopMsWithPanel": 29511,
+    "wake": {
+     "woke": false,
+     "latencyMs": null
+    },
+    "afterP": null,
+    "panelIdleCpu": [
+     {
+      "pid": 10464,
+      "type": "browser",
+      "ext": false,
+      "cpuDelta": 0.016,
+      "wsMB": 150.9
+     },
+     {
+      "pid": 12268,
+      "type": "crashpad-handler",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 8.7
+     },
+     {
+      "pid": 9404,
+      "type": "gpu-process",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 123.3
+     },
+     {
+      "pid": 4168,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 18.5
+     },
+     {
+      "pid": 1080,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 73.8
+     },
+     {
+      "pid": 10248,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 45.1
+     },
+     {
+      "pid": 7068,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 32.2
+     },
+     {
+      "pid": 11076,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 20
+     },
+     {
+      "pid": 9324,
+      "type": "utility",
+      "ext": false,
+      "cpuDelta": 0.016,
+      "wsMB": 33.1
+     },
+     {
+      "pid": 8408,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 45
+     },
+     {
+      "pid": 3804,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 73.2
+     },
+     {
+      "pid": 9752,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 32.1
+     },
+     {
+      "pid": 10824,
+      "type": "renderer",
+      "ext": true,
+      "cpuDelta": 0,
+      "wsMB": 104.1
+     },
+     {
+      "pid": 9068,
+      "type": "renderer",
+      "ext": false,
+      "cpuDelta": 0,
+      "wsMB": 31.9
+     }
+    ]
+   }
+  }
+ ]
+}
