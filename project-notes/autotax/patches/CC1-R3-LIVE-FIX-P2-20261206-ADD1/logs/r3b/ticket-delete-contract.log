@@ -1,0 +1,3 @@
+# RAW read-only 2026-12-06T12:01:59Z cdp_ticket_status.mjs (status-shaped fields only; codes/names omitted)
+{"ticket": "16295", "voucherIdMatch": true, "status": "CANCELLED", "hasPurchaseOrderId": false, "hasAppVoucherCode": false, "updatedAt": "2026-12-06T11:49:54.857293", "http": ["200 ai-gateway/api/proxy/warehouse-service/api/v2/ai-vouchers/16295"]}
+{"ticket": "16297", "voucherIdMatch": true, "status": "CREATED", "hasPurchaseOrderId": false, "hasAppVoucherCode": false, "updatedAt": "2026-12-06T11:51:26.635232", "http": ["200 ai-gateway/api/proxy/warehouse-service/api/v2/ai-vouchers/16297"]}

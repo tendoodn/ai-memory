@@ -1,0 +1,5 @@
+before ["/ai-import-stock/ticket/16285",72]
+after manual +1s ["/ai-import-stock/ticket/16285",270]
+after manual +3s ["/ai-import-stock/ticket/16285",270]
+after manual +6s ["/ai-import-stock/ticket/16285",270]
+import-book ["/goods/inventory/import-book",270]

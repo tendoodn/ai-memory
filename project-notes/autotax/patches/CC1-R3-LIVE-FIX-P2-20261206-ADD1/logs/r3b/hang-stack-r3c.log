@@ -1,0 +1,3 @@
+enable {"timeout":"Debugger.enable"}
+pause {"id":2,"error":{"code":-32000,"message":"Debugger agent is 
+no pause event

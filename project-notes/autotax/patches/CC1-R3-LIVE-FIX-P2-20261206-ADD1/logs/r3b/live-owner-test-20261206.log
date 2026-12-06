@@ -1,0 +1,29 @@
+# RAW live, store "demo", TEST profile running R3c tendoo-ai-agent.js (fc89af05) + R3b panel.js (fc80f3df).
+# Source: read-only plain-CDP panel watcher (cdp_panel_watch.mjs, 2 s sampling, private JSONL not committed),
+# chrome.storage job records (state/intent/amount fields only), tendoo_ncc_check.py, cdp_ticket_status.mjs.
+# Invoice series masked: HD-C = NH28 invoice, HD-D = NH27/NH29 invoice, HD-E = NH30 invoice, HD-F = ticket #16295 invoice.
+# Times UTC (ICT = UTC+7).
+
+11:48:26  Owner cancels NH28 from panel -> "Da huy phieu NH28 va phieu chi goc. Co the nhap lai hoa don." card HD-C back to pending.
+11:49:01  Owner cancels NH27 from panel -> card HD-D back to pending. Import book: NH28 Da huy, NH27 Da huy.
+11:49:32  HD-F import started -> ticket #16295 created; 11:49:47 "Chua lien ket du san pham; da mo ticket #16295" (missing-link pause).
+11:49:54  Owner cancels ticket #16295 directly on the Tendoo ticket page (Tendoo updatedAt).
+11:50:35  add-on reconcile: job HD-F state CANCELLED, checkedStatus=CANCELLED, ticketDeleted=false, cancelledTicketId=16295
+11:50:36  panel: "Tendoo da xac nhan huy. Co the nhap hang lai." card HD-F back to "Nhap hang" (re-importable).
+          GET ai-vouchers/16295 -> HTTP 200, voucherId match, status CANCELLED, no purchaseOrderId, no appVoucherCode.
+          Control GET ai-vouchers/16297 -> HTTP 200, status CREATED.  => Tendoo does NOT return 404 for a cancelled ticket.
+11:50:58  HD-D re-import -> ticket #16296 -> 11:51:10 progress "API nen: gui LUU NHAP cho phieu NH29..."
+11:51:12  card "Da luu nhap", progress line GONE (R3b stale-progress fix: RAW PASS). Job: intent DRAFT, invoice 869.089 vs Tendoo 895.951.
+11:51:17  HD-E import -> ticket #16297 -> 11:51:28 "Da tao ticket - Thieu lien ket" (missing-link pause, manualLinkRequired=true).
+11:52:06  after Owner linked + clicked Tao phieu nhap: NH30 ORDER_READY, auto-continue started 2 s later.
+11:52:08  "Tao nha cung cap chua xac nhan (HTTP 500). Dang tim lai NCC tren Tendoo, khong tao lap..." (2nd live SUPPLIER-500)
+11:52:10  "Da luu nhap NH30." job intent=DRAFT (pricing total at send time != invoice total -> complete=false).
+11:53:33  "Da nhap hang NH30." card moved to done. Job state IMPORTED, intent still DRAFT, checkedStatus completed,
+          readback Tendoo 450.297 = invoice 450.297. Transition DRAFT->IMPORTED was not sent by the add-on (no 2nd apiAttempt);
+          import-book detail dialog was open in a Tendoo tab => most likely completed by the Owner in Tendoo. OBS-NH30, Owner to confirm.
+
+# Post-checks (read-only, 12:00Z)
+supplier rows (exact seller-name search, /supplier/contacts/list): HD-E 1, HD-D 1, HD-C 1  -> no duplicate NCC after HTTP 500
+import book: NH30 Hoan thanh 450.297 | NH29 Cho xac nhan 895.951 (invoice 869.089) | NH28 Da huy | NH27 Da huy | NH26 Hoan thanh | NH25 Cho xac nhan | NH24 Da huy
+             one NH per run, sequential codes, no PO duplicate; no NH linked to ticket #16295
+panel: tabs 7/2/3/0, 0 progress lines left on any card, "Bo qua" present on all 9 open cards
