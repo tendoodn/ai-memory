@@ -1,0 +1,30 @@
+{
+ "ticket": {
+  "before": 270,
+  "after": 72,
+  "clicked": true,
+  "doneAfter1": true,
+  "secondCallNoop": true,
+  "siderCls": "ant-layout-sider-collapsed",
+  "restored_width": 270
+ },
+ "list": {
+  "before": 270,
+  "after": 72,
+  "clicked": true,
+  "doneAfter1": true,
+  "secondCallNoop": true,
+  "siderCls": "ant-layout-sider-collapsed",
+  "restored_width": 270
+ },
+ "import_book": {
+  "before": 270,
+  "after": 270,
+  "clicked": false,
+  "doneAfter1": false,
+  "secondCallNoop": true,
+  "siderCls": "",
+  "restored_width": 270
+ }
+}
+RESULT PASS (ADAPTED: patched function text on real Tendoo DOM)

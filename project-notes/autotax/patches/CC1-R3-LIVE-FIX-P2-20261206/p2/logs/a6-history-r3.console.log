@@ -1,0 +1,26 @@
+PASS a6-history H0 A6 history-review.sql applies unchanged on the Legal08 three-hash postimage (single transaction)
+PASS a6-history H1 ACL: EXECUTE only authenticated (+owner), never PUBLIC/anon/service_role; private SECURITY DEFINER, public INVOKER; both search_path=''
+PASS a6-history H2 page 1: exactly 20 newest receipts of the owner, ordered accepted_at desc, id desc (equal timestamps tie-broken by id)
+PASS a6-history H3 page 2 (cursor = last row): returns the remaining 3, no duplicate, no gap; page 3 empty
+PASS a6-history H4 cursor inside a group of 5 equal timestamps continues exactly after that row (keyset on (accepted_at,id))
+PASS a6-history H5 half cursor (only time or only id) rejected legal_history_cursor_invalid
+PASS a6-history H6 malformed UUID cursor rejected by the argument parser
+PASS a6-history H7 cross-owner: B's receipt id as cursor never reveals B rows to A; B sees only its own 3
+PASS a6-history H8 old receipts keep their original policy version and all three original hashes; server timestamps returned
+PASS a6-history H9 response fields limited to receipt_id/transaction_id/kind/purpose/policy+3 hashes/accepted_at/amount_vnd: no owner_id, offer, bank or credential data
+PASS a6-history H10 expired, deleted, missing or other-owner session, and anon: all denied (legal_session_required / permission)
+PASS a6-history H11 service_role EXECUTE denied; authenticated direct read of the private receipts table denied
+PASS a6-history H12 private definer function called directly by the granted role still applies the session-owner predicate (B sees only B)
+PASS a6-history H13 read-only: the call writes no row (no tuple insert/update/delete in its transaction)
+PASS a6-history H14a Legal08 disable (CC1 R5 file, RAW) after history: succeeds and keeps every receipt
+PASS a6-history H14b after Legal08 disable the owner can still read own history (A6 plan: disable preserves owner history)
+PASS a6-history H15 legitimate account deletion cascades only that account's receipts
+PASS a6-history H16 A6 history-rollback.sql removes only the two functions and preserves every receipt byte-for-byte
+PASS a6-history H17 forward re-applies after rollback; a second forward is refused (function already exists)
+PASS a6-history-disable-proposal V1 proposal disable applies (its own postimage guard passes): policy disabled, policy_current null
+PASS a6-history-disable-proposal V2 after proposal disable: owner reads own history (A 2 rows, B 1 row), never the other owner's
+PASS a6-history-disable-proposal V3 after proposal disable: authenticated has EXECUTE only on the two history functions (+policy_current); quote/confirm/pending/session_owner denied
+PASS a6-history-disable-proposal V4 negative control: quote and pending RPCs still denied after proposal disable
+PASS a6-history-disable-proposal V5 negative control: anon and expired session still denied history after proposal disable
+PASS a6-history-disable-proposal V6 history rollback after proposal disable removes the functions; receipts kept (3)
+TOTAL 25/25 PASS

@@ -1,0 +1,49 @@
+diff --git a/panel.js b/panel.js
+index 272389b..15c2827 100644
+--- a/panel.js
++++ b/panel.js
+@@ -2068,8 +2068,9 @@ chrome.storage.onChanged.addListener((changes,area)=>{
+    const group=record.state==='IMPORTED'?'done':'pending';
+    groupsChanged=groupsChanged||card.dataset.importGroup!==group;
+    card.dataset.importGroup=group;
+-   // A cancelled order must not keep the old API progress/error line.
+-   if(record.state==='CANCELLED')card.querySelector('.tendoo-direct-progress')?.remove();
++   // A cancelled/drafted/imported order must not keep a transient API progress line
++   // such as 'gửi LƯU NHÁP…' (the card already shows the final receipt).
++   if(['CANCELLED','DRAFT_SAVED','IMPORTED'].includes(record.state))card.querySelector('.tendoo-direct-progress')?.remove();
+    void window.AutoTaxAiCore.decorate(invoice,q,card,{verifyOrder:false});
+    if(!batchRunning&&!stockButtonBusy&&record.state==='IMPORTED'&&before?.state!=='IMPORTED'&&activeTendooImportTab==='pending')
+     chooseTendooImportTab('done');
+diff --git a/tendoo-ai-agent.js b/tendoo-ai-agent.js
+index 205e48c..846d2c2 100644
+--- a/tendoo-ai-agent.js
++++ b/tendoo-ai-agent.js
+@@ -20,7 +20,7 @@ function currentOrderContext(){
+ const visible=node=>!!node&&!node.disabled&&node.isConnected&&node.getClientRects().length>0;
+ const normalized=node=>String(node?.textContent||'').trim().replace(/\s+/g,' ');
+ let lastUrl='',supplierFilled=false,fetchingSupplier=false;
+-let lastCollapseAttempt=0,listCollapseDone=false,checkRunning=false,lastCheckAt=0;
++let lastCollapseAttempt=0,listCollapseDone=false,collapsePath='',checkRunning=false,lastCheckAt=0;
+ let automaticCreated=false,manualClickAt=0,createButtonMissing=0,managedTicket='';
+ let pendingPayment=null,confirmingPayment=false,confirmedPaymentPo='';
+ let checkingOrder=false;
+@@ -38,7 +38,9 @@ const createButtonText=button=>[normalized(button),button?.getAttribute?.('aria-
+  .some(value=>/^tạo\s+phiếu\s+nhập(?:\s*[›»→]|$)/i.test(value));
+ const ticketId=()=>/^\/ai-import-stock\/ticket\/(\d{1,14})\/?$/.exec(location.pathname)?.[1]||'';
+ const collapse=()=>{
+- if(location.pathname!=='/ai-import-stock'||listCollapseDone)return;
++ // Owner R3: collapse Tendoo's own sidebar once per list/ticket page visit (native toggle only);
++ // a later manual expand on the same page is respected.
++ if((location.pathname!=='/ai-import-stock'&&!ticketId())||listCollapseDone)return;
+  if(Date.now()-lastCollapseAttempt<1700)return;
+  const sider=document.querySelector('aside.ant-layout-sider,.ant-layout-sider');
+  const trigger=[...document.querySelectorAll('button.sidebar-toggle-btn-floating,.ant-layout-sider-trigger')].find(visible);
+@@ -815,7 +817,7 @@ async function checkTicketDeleteNotice(){
+ }
+ function track(){
+  if(location.href!==lastUrl){
+-  if(location.pathname!=='/ai-import-stock')listCollapseDone=false;
++  if(location.pathname!==collapsePath){collapsePath=location.pathname;listCollapseDone=false}
+   lastUrl=location.href;lastCheckAt=0;resolvedSupplier=null;supplierResolveBusy=false; supplierAttempts=0;
+   supplierFilled=false;fetchingSupplier=false;supplierClickedIntent=null;manualClickAt=0;
+   supplierPickerSince=0;supplierQuery='';supplierDiagnostic='';supplierNoticeAt=0;aiContextMemo=null;

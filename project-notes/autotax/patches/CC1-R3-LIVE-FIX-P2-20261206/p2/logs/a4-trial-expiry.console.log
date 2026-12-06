@@ -1,0 +1,12 @@
+F01 PASS Forward fingerprint, ACL and historical row preservation
+T01 PASS Dual Trial MST1/T100 and MST-only MST1 persist exactly seven days
+T02 PASS Duplicate trial registration remains blocked
+T03 PASS Exact entitlement routine sees Trial capacity and initial invoice balance
+T07 PASS Exact MST entitlement rejects expired Trial; anon retains denied RPC ACL
+T04 PASS Exact invoice debit spends one and recognizes replay
+T05 PASS Expired Trial is absent from entitlement and exact debit refuses spending
+P01 PASS Paid MST catalog period and non-expiring T100 remain
+P02 PASS Combo revoke and restore preserve both original lots, invoice quota and expiry
+P03 PASS Paid duration uses order snapshot; restoring does not consume another slot or replay renewal
+T06 PASS New malformed Trial cannot create a non-expiring lot
+R01 PASS Duplicate refused, rollback restores exact trigger and rows, reforward succeeds

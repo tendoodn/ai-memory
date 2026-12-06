@@ -1,0 +1,4 @@
+BEGIN
+LOCK TABLE
+psql:proposal/supabase/support-proposals/a7-v2/rollback-empty.sql:4: ERROR:  a7_nonempty_use_disable_not_rollback
+CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE

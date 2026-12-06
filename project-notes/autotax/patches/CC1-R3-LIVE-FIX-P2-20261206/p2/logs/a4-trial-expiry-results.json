@@ -1,0 +1,62 @@
+[
+  {
+    "id": "F01",
+    "outcome": "PASS",
+    "detail": "Forward fingerprint, ACL and historical row preservation"
+  },
+  {
+    "id": "T01",
+    "outcome": "PASS",
+    "detail": "Dual Trial MST1/T100 and MST-only MST1 persist exactly seven days"
+  },
+  {
+    "id": "T02",
+    "outcome": "PASS",
+    "detail": "Duplicate trial registration remains blocked"
+  },
+  {
+    "id": "T03",
+    "outcome": "PASS",
+    "detail": "Exact entitlement routine sees Trial capacity and initial invoice balance"
+  },
+  {
+    "id": "T07",
+    "outcome": "PASS",
+    "detail": "Exact MST entitlement rejects expired Trial; anon retains denied RPC ACL"
+  },
+  {
+    "id": "T04",
+    "outcome": "PASS",
+    "detail": "Exact invoice debit spends one and recognizes replay"
+  },
+  {
+    "id": "T05",
+    "outcome": "PASS",
+    "detail": "Expired Trial is absent from entitlement and exact debit refuses spending"
+  },
+  {
+    "id": "P01",
+    "outcome": "PASS",
+    "detail": "Paid MST catalog period and non-expiring T100 remain"
+  },
+  {
+    "id": "P02",
+    "outcome": "PASS",
+    "detail": "Combo revoke and restore preserve both original lots, invoice quota and expiry"
+  },
+  {
+    "id": "P03",
+    "outcome": "PASS",
+    "detail": "Paid duration uses order snapshot; restoring does not consume another slot or replay renewal"
+  },
+  {
+    "id": "T06",
+    "outcome": "PASS",
+    "detail": "New malformed Trial cannot create a non-expiring lot"
+  },
+  {
+    "id": "R01",
+    "outcome": "PASS",
+    "detail": "Duplicate refused, rollback restores exact trigger and rows, reforward succeeds"
+  }
+]
