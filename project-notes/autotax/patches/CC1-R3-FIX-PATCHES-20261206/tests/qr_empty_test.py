@@ -9,14 +9,14 @@ class Q(http.server.SimpleHTTPRequestHandler):
 H = functools.partial(Q, directory=root)
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = 'http://127.0.0.1:%d' % srv.server_address[1]
-MAIN = ('<div class="main-page"><div>HÓA ĐƠN GIÁ TRỊ GIA TĂNG</div> <div>Mẫu số: 1</div> <div>Ký hiệu: C26TAA</div> <div>Số: 00000001</div>' 
+MAIN = ('<div class="main-page"><div>HÓA ĐƠN GIÁ TRỊ GIA TĂNG</div> <div>Mẫu số: 1</div> <div>Ký hiệu: K99XYZ</div> <div>Số: 00000001</div>' 
         ' <div>Tên người bán: CONG TY THU NGHIEM A</div> <div>Mã số thuế: 0000000001</div>' 
         ' <div>Tên người mua: CONG TY THU NGHIEM B</div> <div>Mã số thuế: 0000000002</div> %s <div id="cks">CN=SIGNER TEST, O=TEST</div></div>')
 def doc(qr): return '<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><script src="details.js"></script></head><body>' + MAIN % qr + '</body></html>'
 cases = [  # name, qr block, expected (ok, imgs) or error substring
  ('empty value', '<input type="hidden" id="qrcodeContent" value=""><div id="qrcodeTable"></div>', (True, 0)),
  ('missing value attr', '<input type="hidden" id="qrcodeContent"><div id="qrcodeTable"></div>', (True, 0)),
- ('valid ascii qr', '<input type="hidden" id="qrcodeContent" value="TEST|0000000001|C26TAA|1"><div id="qrcodeTable"></div>', (True, 1)),
+ ('valid ascii qr', '<input type="hidden" id="qrcodeContent" value="TEST|0000000001|K99XYZ|1"><div id="qrcodeTable"></div>', (True, 1)),
  ('too long qr', '<input type="hidden" id="qrcodeContent" value="' + 'A' * 231 + '"><div id="qrcodeTable"></div>', 'Unsupported QR data'),
  ('non-ascii qr', '<input type="hidden" id="qrcodeContent" value="ĐƠN"><div id="qrcodeTable"></div>', 'Unsupported QR data'),
  ('empty qr, no table', '<input type="hidden" id="qrcodeContent" value="">', 'Missing/ambiguous'),
@@ -31,7 +31,7 @@ JS = """async ([html,row])=>{const m=await import('/web/tax-print-html.mjs');
   const table=t.content.querySelector('#qrcodeTable');return {ok:true,imgs:table?table.querySelectorAll('img').length:-1,
    tableText:table?table.textContent.trim():null,hasScript:/<script/i.test(out)};}
  catch(e){return {ok:false,error:String(e.message)}}}"""
-row = {'khmshdon': '1', 'khhdon': 'C26TAA', 'shdon': '1', 'nbmst': '0000000001', 'nmmst': '0000000002'}
+row = {'khmshdon': '1', 'khhdon': 'K99XYZ', 'shdon': '1', 'nbmst': '0000000001', 'nmmst': '0000000002'}
 passed = 0
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.path.join(os.environ['LOCALAPPDATA'], 'ms-playwright', 'chromium-1255', 'chrome-win64', 'chrome.exe'), args=['--headless=new'])
