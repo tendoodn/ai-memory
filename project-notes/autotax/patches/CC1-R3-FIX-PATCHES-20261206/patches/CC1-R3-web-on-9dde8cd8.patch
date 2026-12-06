@@ -1,0 +1,215 @@
+diff --git a/docs/index.html b/docs/index.html
+index 2cc8d3c..995eaa8 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -767,7 +767,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="./web/vault.js?v=20261126-r130"></script>
+ 
+ 
+-<script src="./web/invoice-cache-v120.js?v=20261205-team3-cloud1"></script>
++<script src="./web/invoice-cache-v120.js?v=20261206-cc1r3date1"></script>
+ <script src="./member-cache-reset-v122.js?v=1127cache"></script>
+ <script src="/profile-credential.js?v=20261204-p1p2-final1"></script>
+ <script src="/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1"></script>
+@@ -775,11 +775,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="/web/query-controls-v1.js?v=20261205-final-core1"></script>
+ <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
+ <script src="./web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+-<script src="./web/web.js?v=20261206-hd01test1"></script>
++<script src="./web/web.js?v=20261206-cc1r3date1"></script>
+ 
+ <script src="/web/invoice-ledger-v1.js?v=20261129-excel46"></script>
+-<script src="./web/web-results.js?v=20261128-qa13-enrich"></script>
+-<script src="./web/audit.js?v=20261108audit1"></script>
++<script src="./web/web-results.js?v=20261206-cc1r3date1"></script>
++<script src="./web/audit.js?v=20261206-cc1r3date1"></script>
+ <script src="./dialog-lock-v122.js?v=20261128-r138c"></script>
+ <script src="./password-toggle.js?v=20261128-r138"></script>
+ <script src="/site-footer-v124.js?v=20261206-p2-nav1"></script>
+diff --git a/docs/lite/index.html b/docs/lite/index.html
+index fd5eac4..9c56562 100644
+--- a/docs/lite/index.html
++++ b/docs/lite/index.html
+@@ -65,8 +65,8 @@
+ <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
+ <link rel="preload" href="../web/hddt-api.js?v=20261206-hd01test2" as="script">
+ <link rel="preload" href="../web/vault.js?v=20261126-r130" as="script">
+-<link rel="preload" href="../web/invoice-cache-v120.js?v=20261205-team3-cloud1" as="script">
+-<link rel="preload" href="../web/web.js?v=20261206-hd01test1" as="script">
++<link rel="preload" href="../web/invoice-cache-v120.js?v=20261206-cc1r3date1" as="script">
++<link rel="preload" href="../web/web.js?v=20261206-cc1r3date1" as="script">
+ <link rel="preload" href="../lite/lite.js?v=20261127-range-choose" as="script">
+ <link rel="stylesheet" href="../web/web.css?v=20261130-mst-ui1">
+ <link rel="preconnect" href="https://img.vietqr.io">
+@@ -781,7 +781,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="../mst-sync.js?v=20261205-final-core1"></script>
+ 
+ <script src="../web/vault.js?v=20261126-r130"></script>
+-<script src="../web/invoice-cache-v120.js?v=20261205-team3-cloud1"></script>
++<script src="../web/invoice-cache-v120.js?v=20261206-cc1r3date1"></script>
+ <script src="../member-cache-reset-v122.js?v=1127cache"></script>
+ <script src="/profile-credential.js?v=20261204-p1p2-final1"></script>
+ <script src="/web/date-range-picker-v1.js?v=20261205-final-core1"></script>
+@@ -790,9 +790,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="../web/pdf-stack-v1.js?v=20261206-hd01test2"></script>
+ <script src="../web/lazy-modules-v130.js?v=20261206-hd01test1"></script>
+ <script src="../web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+-<script src="../web/web.js?v=20261206-hd01test1"></script>
++<script src="../web/web.js?v=20261206-cc1r3date1"></script>
+ 
+-<script src="../web/web-results.js?v=20261128-qa13-enrich"></script>
++<script src="../web/web-results.js?v=20261206-cc1r3date1"></script>
+ <script src="../dialog-lock-v122.js?v=20261128-r138c"></script>
+ <script src="../password-toggle.js?v=20261128-r138"></script>
+ <script src="../lite/lite.js?v=20261127-range-choose"></script><script src="../release-notice-v128.js?v=20261111cost1"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index 6ef8fdd..1d6e720 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -2,7 +2,7 @@
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+ const STATIC_CACHE='autotax-lite-static-v315-20261206-hd01test2';
+-const STATIC_ASSETS=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261206-hd01test2','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261206-a6legal3','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261205-final-core1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-hd01test1','/web/pdf-stack-v1.js?v=20261206-hd01test2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
++const STATIC_ASSETS=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261206-hd01test2','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261206-a6legal3','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261205-final-core1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-cc1r3date1','/web/pdf-stack-v1.js?v=20261206-hd01test2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1',
+  '/auth-start-v19.js?v=20261206-no-catalog1',
+@@ -21,7 +21,7 @@ const STATIC_ASSETS=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/
+  '/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1',
+ 
+  '/web/vault.js?v=20261126-r130',
+- '/web/invoice-cache-v120.js?v=20261205-team3-cloud1',
++ '/web/invoice-cache-v120.js?v=20261206-cc1r3date1',
+  '/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261129-cloudsummary',
+  '/ui-v15.css?v=20261206-no-catalog1',
+  '/mobile-rules-v126.js?v=20261203-auth-simple6',
+@@ -37,7 +37,7 @@ const STATIC_ASSETS=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/
+  '/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle',
+  '/web/sidebar-pricing-v14.css?v=20261206-no-catalog1',
+  
+- '/web/web-results.js?v=20261128-qa13-enrich',
++ '/web/web-results.js?v=20261206-cc1r3date1',
+  
+  
+  '/lite/lite.js?v=20261127-range-choose',
+diff --git a/docs/sw.js b/docs/sw.js
+index de442fe..adae532 100644
+--- a/docs/sw.js
++++ b/docs/sw.js
+@@ -1,5 +1,5 @@
+ const CACHE='autotax-root-static-v322-20261206-hd01test2';
+-const STATIC=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261206-hd01test2','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/zip.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261206-a6legal3','/web/interactive-hover-v1.css?v=20261205-final-core1','/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1','/web/hddt-api.js?v=20261206-hd01test2','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261205-final-core1','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-hd01test1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261206-hd01test2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261206-no-catalog1','/web/invoice-cache-v120.js?v=20261205-team3-cloud1','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1','/auth-start-v19.js?v=20261206-no-catalog1','/signin/signin-auth-v1.js?v=20261206-a6legal3','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261205-final-core1','/ui-v15.css?v=20261206-no-catalog1','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261206-p2-nav1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/sidebar-pricing-v14.css?v=20261206-no-catalog1','/web/mobile-fit-v20.css?v=20261206-no-catalog1','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
++const STATIC=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261206-hd01test2','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/zip.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261206-a6legal3','/web/interactive-hover-v1.css?v=20261205-final-core1','/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1','/web/hddt-api.js?v=20261206-hd01test2','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261205-final-core1','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-cc1r3date1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261206-hd01test2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261206-no-catalog1','/web/invoice-cache-v120.js?v=20261206-cc1r3date1','/web/web-results.js?v=20261206-cc1r3date1','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1','/auth-start-v19.js?v=20261206-no-catalog1','/signin/signin-auth-v1.js?v=20261206-a6legal3','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261205-final-core1','/ui-v15.css?v=20261206-no-catalog1','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261206-p2-nav1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/sidebar-pricing-v14.css?v=20261206-no-catalog1','/web/mobile-fit-v20.css?v=20261206-no-catalog1','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
+ // Keep the exact previous production query URL for pages already open.
+ const LEGACY_QUERY=[
+  '/web/query-controls-v1.js?v=20261129-cloudsummary',
+diff --git a/docs/web/audit.js b/docs/web/audit.js
+index edbc844..363a12e 100644
+--- a/docs/web/audit.js
++++ b/docs/web/audit.js
+@@ -13,11 +13,14 @@ const append=(kind,name,message)=>{
+  row.append(a,b,c);$('invoiceAuditRows').append(row);
+ };
+ const money=v=>Number(v||0).toLocaleString('vi-VN')+' ₫';
++// CC1-FIX-DATE-1: show the UTC tdlap instant as the Vietnam calendar day (dd/mm/yyyy).
++const vnDay=value=>{const raw=String(value||'').trim();if(!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw))return '';
++ const dt=new Date(raw);return Number.isFinite(dt.getTime())?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(dt):'';};
+ async function open(row){
+  const stamp=++latest,dlg=$('invoiceAuditDialog');
+  $('invoiceAuditTitle').textContent='Kiểm tra hóa đơn '+String(row.shdon||'');
+  $('invoiceAuditMeta').textContent=['MST bên bán '+(row.nbmst||'—'),
+-  'Ký hiệu '+(row.khhdon||'—'),'Ngày '+(row.tdlap||'—')].join(' · ');
++  'Ký hiệu '+(row.khhdon||'—'),'Ngày '+(vnDay(row.tdlap)||row.tdlap||'—')].join(' · ');
+  $('invoiceAuditStatus').textContent='Đang lấy chi tiết hóa đơn và đối chiếu…';
+  $('invoiceAuditRows').replaceChildren();
+  $('invoiceAuditSummary').textContent='';
+@@ -57,7 +60,7 @@ async function open(row){
+   else append('ok','MST người bán','Đã có MST theo định dạng: '+row.nbmst+' (chưa đối chiếu trạng thái đăng ký thuế).');
+   if(!row.tdlap||Number.isNaN(new Date(row.tdlap).getTime()))
+    append('warn','Ngày lập hóa đơn','Không đọc được ngày lập hợp lệ từ dữ liệu.');
+-  else append('ok','Ngày lập hóa đơn','Có thông tin ngày lập: '+new Date(row.tdlap).toLocaleDateString('vi-VN'));
++  else append('ok','Ngày lập hóa đơn','Có thông tin ngày lập: '+(vnDay(row.tdlap)||new Date(row.tdlap).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})));
+   append('info','Trạng thái từ cổng Thuế',window.HDDT?.TTHAI?.[row.tthai]||'Chưa xác định ('+String(row.tthai??'—')+')');
+   if(detail.source==='xml'){
+    const sign=detail.head?.seller;
+diff --git a/docs/web/invoice-cache-v120.js b/docs/web/invoice-cache-v120.js
+index ca16c6b..e41dae9 100644
+--- a/docs/web/invoice-cache-v120.js
++++ b/docs/web/invoice-cache-v120.js
+@@ -443,8 +443,18 @@ async function putCloudCursor(scope,cursor,checkpoint=null){
+ }
+ // CLOUD-WEB-BEFORE-R138: saved invoices for a period, read-only, 0 Tax requests.
+ // Lists come from saved searches; XML-only rows come from durable XML (Cloud restore or earlier downloads).
++// CC1-FIX-DATE-1: GDT tdlap is a UTC instant (2026-12-03T17:00:00Z = 04/12/2026 in Vietnam).
++// An ISO time with Z/offset is converted to the Asia/Ho_Chi_Minh calendar day; never slice its UTC date.
++let vnInstantDayFormat;
++const vnInstantDay=raw=>{
++ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw))return null;
++ const dt=new Date(raw);if(!Number.isFinite(dt.getTime()))return null;
++ const p=Object.fromEntries((vnInstantDayFormat??=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'})).formatToParts(dt).map(x=>[x.type,x.value]));
++ return [p.year,p.month,p.day];
++};
+ const isoDay=value=>{
+  const raw=String(value??'').trim();
++ const vn=vnInstantDay(raw);if(vn)return vn.join('-');
+  let m=/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/.exec(raw);
+  if(m)return m[1]+'-'+m[2]+'-'+m[3];
+  m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|\s|T)/.exec(raw);
+diff --git a/docs/web/tax-print-html.mjs b/docs/web/tax-print-html.mjs
+index b088990..a4af30c 100644
+--- a/docs/web/tax-print-html.mjs
++++ b/docs/web/tax-print-html.mjs
+@@ -154,10 +154,14 @@ export function prepareTaxPrint(payload,row){
+  const one=sel=>{const found=root.querySelectorAll(sel);if(found.length!==1)throw Error('Missing/ambiguous CQT display field');return found[0];};
+  const hasQr=root.querySelector('#qrcodeContent,#qrcodeTable')!==null;
+  if(scripts.length||hasQr){
+- const qr=one('#qrcodeContent').getAttribute('value')||'';if(!qr||qr.length>230||! /^[\x20-\x7e]+$/.test(qr))throw Error('Unsupported QR data');
++ const qr=one('#qrcodeContent').getAttribute('value')||'';const qrTable=one('#qrcodeTable');
++ // CQT portal: if(qrCodeContent!==''){$('#qrcodeTable').qrcode(...)}. An empty QR value leaves the table empty; never fabricate one.
++ if(qr!==''){
++ if(qr.length>230||! /^[\x20-\x7e]+$/.test(qr))throw Error('Unsupported QR data');
+  const code=new QRCode(9,1);code.addData(qr);code.make();if(code.getModuleCount()!==53)throw Error('Unexpected QR size');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=212;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,212,212);ctx.fillStyle='#000';for(let y=0;y<53;y++)for(let x=0;x<53;x++)if(code.isDark(y,x))ctx.fillRect(x*4,y*4,4,4);
+- const img=document.createElement('img');img.src=canvas.toDataURL('image/png');img.width=80;img.height=80;one('#qrcodeTable').append(img);
++ const img=document.createElement('img');img.src=canvas.toDataURL('image/png');img.width=80;img.height=80;qrTable.append(img);
++ }
+  }
+  if(scripts.length){
+   const subject=one('#cks');const cn=subject.textContent.match(/(?:^|,\s*)CN=([^,]+)/);
+diff --git a/docs/web/web-results.js b/docs/web/web-results.js
+index db842e4..ddca2bc 100644
+--- a/docs/web/web-results.js
++++ b/docs/web/web-results.js
+@@ -309,7 +309,7 @@ async function showDetail(row){
+  const dlg=$('invoiceDetailDialog'),body=$('detailRows');
+  body.replaceChildren();
+  $('invoiceDetailTitle').textContent='Chi tiết hóa đơn '+String(row?.shdon||'');
+- $('invoiceDetailMeta').textContent=[row?.khhdon,row?.tdlap,row?.nbmst].filter(Boolean).join(' · ');
++ $('invoiceDetailMeta').textContent=[row?.khhdon,issueDay(row)?displayIssueDay(row):row?.tdlap,row?.nbmst].filter(Boolean).join(' · ');
+  $('invoiceDetailStatus').textContent='Đang tải chi tiết từ cổng Thuế…';
+  $('detailTax').textContent='—';$('detailTotal').textContent='—';
+  if(!dlg.open)dlg.showModal();
+diff --git a/docs/web/web.js b/docs/web/web.js
+index 42dcc1f..1665f1d 100644
+--- a/docs/web/web.js
++++ b/docs/web/web.js
+@@ -103,8 +103,18 @@ function configureVnDates(){}
+ 
+ const dateOnly=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ const idOf=r=>JSON.stringify([r.kind,r.form,r.khhdon,r.shdon,r.nbmst,r.nmmst]);
++// CC1-FIX-DATE-1: GDT tdlap is a UTC instant (2026-12-03T17:00:00Z = 04/12/2026 in Vietnam).
++// An ISO time with Z/offset is converted to the Asia/Ho_Chi_Minh calendar day; never slice its UTC date.
++let vnInstantDayFormat;
++const vnInstantDay=raw=>{
++ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw))return null;
++ const dt=new Date(raw);if(!Number.isFinite(dt.getTime()))return null;
++ const p=Object.fromEntries((vnInstantDayFormat??=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'})).formatToParts(dt).map(x=>[x.type,x.value]));
++ return [p.year,p.month,p.day];
++};
+ function invoiceCalendarDay(value){
+  const raw=String(value??'').trim();
++ const vn=vnInstantDay(raw);if(vn)return parseVnDate(vn[2]+'/'+vn[1]+'/'+vn[0]);
+  let m=/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/.exec(raw);
+  if(m)return parseVnDate(m[3]+'/'+m[2]+'/'+m[1]);
+  m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|\s|T)/.exec(raw);

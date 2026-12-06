@@ -1,0 +1,14 @@
+FAIL S1 500 but created -> found on re-query, no 2nd POST | posts=1 gets=2 err=Tendoo API /business/v2/contacts HTTP 500
+FAIL S2 500 not created, re-query proves absent -> exactly one retry POST succeeds | posts=1 gets=2 err=Tendoo API /business/v2/contacts HTTP 500
+FAIL S3 500 twice not created -> safe stop after 2 POSTs | posts=1 gets=2 err=Tendoo API /business/v2/contacts HTTP 500
+FAIL S4 500 and re-query GET fails -> no retry, safe stop | posts=1 gets=2 err=Tendoo API /business/v2/contacts HTTP 500
+PASS S5 422 rejection -> one re-query, no retry | posts=1 gets=2 err=Tendoo API /business/v2/contacts HTTP 422
+PASS S6 blocked before send (scope) -> no re-query, no POST | posts=0 gets=2 err=scope changed
+FAIL S7 2xx without id (ambiguous) but created -> found, no 2nd POST | posts=1 gets=2 err=Tendoo không xác nhận tạo đúng nhà cung cấp cho cửa hàng hiện tại.
+PASS S8 existing compatible supplier -> no POST | posts=0 gets=1 id=001
+PASS S9 same name, different known MST -> safe stop, no POST | posts=0 gets=1 err=Nhà cung cấp trùng tên nhưng khác MST trên hóa đơn; cần kiểm tra thủ công.
+FAIL S10 >10 pages store (incomplete scan) -> no retry after 500 | posts=1 gets=11 err=Tendoo API /business/v2/contacts HTTP 500
+PASS S11 401 on POST -> no re-query, no retry | posts=1 gets=2 err=Tendoo API /business/v2/contacts HTTP 401
+PASS S12 first compatible in Tendoo order; other-store contact ignored | posts=0 gets=1 id=006
+FAIL S13 timeout, contact visible only after delay (3rd lookup) -> adopted, 1 POST | posts=1 gets=2 err=Failed to fetch
+6/13

@@ -1,0 +1,291 @@
+diff --git a/panel.js b/panel.js
+index 2edf88f..272389b 100644
+--- a/panel.js
++++ b/panel.js
+@@ -2068,6 +2068,8 @@ chrome.storage.onChanged.addListener((changes,area)=>{
+    const group=record.state==='IMPORTED'?'done':'pending';
+    groupsChanged=groupsChanged||card.dataset.importGroup!==group;
+    card.dataset.importGroup=group;
++   // A cancelled order must not keep the old API progress/error line.
++   if(record.state==='CANCELLED')card.querySelector('.tendoo-direct-progress')?.remove();
+    void window.AutoTaxAiCore.decorate(invoice,q,card,{verifyOrder:false});
+    if(!batchRunning&&!stockButtonBusy&&record.state==='IMPORTED'&&before?.state!=='IMPORTED'&&activeTendooImportTab==='pending')
+     chooseTendooImportTab('done');
+@@ -2115,7 +2117,7 @@ chrome.storage.onChanged.addListener((changes,area)=>{
+    CANCELLED:'Tendoo đã xác nhận hủy. Đã mở khóa nhập lại.'
+   };
+   if(descriptions[record.state])$('autotaxAiProgressStatus').textContent=
+-    descriptions[record.state]+(record.diagnostic?' '+String(record.diagnostic).slice(0,165):'');
++    descriptions[record.state]+(record.diagnostic&&!['CANCELLED','DRAFT_SAVED','IMPORTED'].includes(record.state)?' '+String(record.diagnostic).slice(0,165):'');
+   // NH is now processed in the Tendoo tab; avoid obscuring the Side Panel
+   // with a blocking progress dialog while a native popup is being selected.
+   // Keep the TEST8 progress board visible through NCC, save and final status.
+diff --git a/tendoo-direct-api.js b/tendoo-direct-api.js
+index 8e5b7ba..08a3f34 100644
+--- a/tendoo-direct-api.js
++++ b/tendoo-direct-api.js
+@@ -299,69 +299,74 @@
+     const rowsOf=response=>Array.isArray(response?.data)?response.data:
+       Array.isArray(response?.data?.items)?response.data.items:
+       Array.isArray(response?.data?.contacts)?response.data.contacts:[];
+-    // The recorded Tendoo contacts endpoint accepts `search`; most stores can
+-    // identify the seller in ONE exact-name query, without scanning 10 pages.
+-    // If search is unsupported/ambiguous, fall back to the complete scan.
+-    let searched=false;
+-    if(String(sellerName||'').trim()){
+-      try{
+-        const quick=new URLSearchParams({roles:'supplier',page:'1',page_size:'100',
+-          is_active:'true',business_id:businessId,search:sellerName.trim()});
+-        const result=await getJson(bearer,'GET',PATHS.contacts+'?'+quick,null,trace);
+-        const records=rowsOf(result),meta=result.meta||result.data?.meta||{};
+-        const count=Number(meta.total_pages||0);
+-        if((count===1||count===0&&records.length<100)&&records.length){
+-          collect(records);
+-          // A nonempty exact-name search may resolve quickly; if no exact
+-          // matches, use the full scan to avoid accidental duplicate contacts.
+-          searched=[...matched.values()].some(x=>x.name);
++    const supplierRef=(id,info,fallbackName)=>({id,info:{id,contact_name:String(info.contact_name||info.name||fallbackName),
++      contact_phone:String(info.contact_phone||''),
++      address_line:String(info.address_line||info.full_address||''),
++      avatar:String(info.avatar||''),avatar_url:String(info.avatar_url||'')}});
++    // Lookup = quick exact-name search, else a bounded scan of at most 10 pages.
++    // fullScan skips the search index (it may lag behind a contact that was
++    // just created). `complete` is false when the scan could not see the whole
++    // supplier list, so absence is then NOT proof that nothing was created.
++    async function findSupplier(fullScan=false){
++      matched.clear();
++      let searched=false,complete=true;
++      if(!fullScan&&String(sellerName||'').trim()){
++        try{
++          const quick=new URLSearchParams({roles:'supplier',page:'1',page_size:'100',
++            is_active:'true',business_id:businessId,search:sellerName.trim()});
++          const result=await getJson(bearer,'GET',PATHS.contacts+'?'+quick,null,trace);
++          const records=rowsOf(result),meta=result.meta||result.data?.meta||{};
++          const count=Number(meta.total_pages||0);
++          if((count===1||count===0&&records.length<100)&&records.length){
++            collect(records);
++            // A nonempty exact-name search may resolve quickly; if no exact
++            // matches, use the full scan to avoid accidental duplicate contacts.
++            searched=[...matched.values()].some(x=>x.name);
++          }
++        }catch(error){
++          // Only a schema-level 400/422 warrants falling back to page scanning.
++          // Authentication failures, timeouts and network errors must surface;
++          // silently retrying them would add delay and risk duplicate creation.
++          if(![400,422].includes(error?.httpStatus))throw error;
+         }
+-      }catch(error){
+-        // Only a schema-level 400/422 warrants falling back to page scanning.
+-        // Authentication failures, timeouts and network errors must surface;
+-        // silently retrying them would add delay and risk duplicate creation.
+-        if(![400,422].includes(error?.httpStatus))throw error;
+       }
+-    }
+-    if(!searched){
+-      matched.clear();
+-      const pageParams=page=>new URLSearchParams({roles:'supplier',page:String(page),
+-        page_size:'100',is_active:'true',business_id:businessId});
+-      const first=await getJson(bearer,'GET',PATHS.contacts+'?'+pageParams(1),null,trace);
+-      const firstRows=rowsOf(first);collect(firstRows);
+-      const meta=first.meta||first.data?.meta||{},pages=Number(meta.total_pages||0);
+-      // Prefetch only 3 pages concurrently. The bound protects Tendoo from
+-      // aggressive polling and preserves exact duplicate detection.
+-      const last=pages>0?Math.min(10,pages):firstRows.length<100?1:10;
+-      for(let offset=2;offset<=last;offset+=3){
+-        const batch=await Promise.all(Array.from({length:Math.min(3,last-offset+1)},(_,i)=>
+-          getJson(bearer,'GET',PATHS.contacts+'?'+pageParams(offset+i),null,trace)));
+-        for(const response of batch)collect(rowsOf(response));
+-        if(pages===0&&batch.some(response=>rowsOf(response).length<100))break;
++      if(!searched){
++        matched.clear();
++        const pageParams=page=>new URLSearchParams({roles:'supplier',page:String(page),
++          page_size:'100',is_active:'true',business_id:businessId});
++        const first=await getJson(bearer,'GET',PATHS.contacts+'?'+pageParams(1),null,trace);
++        const firstRows=rowsOf(first);collect(firstRows);
++        const meta=first.meta||first.data?.meta||{},pages=Number(meta.total_pages||0);
++        // Prefetch only 3 pages concurrently. The bound protects Tendoo from
++        // aggressive polling and preserves exact duplicate detection.
++        const last=pages>0?Math.min(10,pages):firstRows.length<100?1:10;
++        let shortPage=pages===0&&firstRows.length<100;
++        for(let offset=2;offset<=last;offset+=3){
++          const batch=await Promise.all(Array.from({length:Math.min(3,last-offset+1)},(_,i)=>
++            getJson(bearer,'GET',PATHS.contacts+'?'+pageParams(offset+i),null,trace)));
++          for(const response of batch)collect(rowsOf(response));
++          if(pages===0&&batch.some(response=>rowsOf(response).length<100)){shortPage=true;break;}
++        }
++        complete=pages>0?pages<=10:shortPage;
+       }
++      // Match SELLER NAME first as requested; the MST is only a second check.
++      const byName=[...matched.values()].filter(x=>x.name);
++      const byTax=[...matched.values()].filter(x=>x.tax);
++      // Select the first exact seller name in Tendoo's returned order. Do not
++      // attach a contact explicitly carrying a different tax number.
++      const compatible=byName.filter(x=>!tax||x.tax||!onlyDigits(x.info.billing_info?.tax_code||x.info.tax_number||x.info.tax_code||x.info.tax_id||x.info.contact_tax_number||x.info.contact_info?.tax_number));
++      if(byName.length&&!compatible.length)throw Error('Nhà cung cấp trùng tên nhưng khác MST trên hóa đơn; cần kiểm tra thủ công.');
++      if(name&&!byName.length&&byTax.length)throw Error('MST đã có nhà cung cấp mang tên khác; cần kiểm tra tên người bán.');
++      const candidates=name?compatible:byTax;
++      return {found:candidates.length?supplierRef(candidates[0].id,candidates[0].info,sellerName):null,complete};
+     }
+-    // Match SELLER NAME first as requested; the MST is only a second check.
+-    const byName=[...matched.values()].filter(x=>x.name);
+-    const byTax=[...matched.values()].filter(x=>x.tax);
+-    // Select the first exact seller name in Tendoo's returned order. Do not
+-    // attach a contact explicitly carrying a different tax number.
+-    const compatible=byName.filter(x=>!tax||x.tax||!onlyDigits(x.info.billing_info?.tax_code||x.info.tax_number||x.info.tax_code||x.info.tax_id||x.info.contact_tax_number||x.info.contact_info?.tax_number));
+-    if(byName.length&&!compatible.length)throw Error('Nhà cung cấp trùng tên nhưng khác MST trên hóa đơn; cần kiểm tra thủ công.');
+-    if(name&&!byName.length&&byTax.length)throw Error('MST đã có nhà cung cấp mang tên khác; cần kiểm tra tên người bán.');
+-    const candidates=name?compatible:byTax;
+-    if(candidates.length){
+-      const rec=candidates[0];
+-      const nameFound=String(rec.info.contact_name||rec.info.name||sellerName);
+-      return {id:rec.id,info:{id:rec.id,contact_name:nameFound,
+-        contact_phone:String(rec.info.contact_phone||''),
+-        address_line:String(rec.info.address_line||rec.info.full_address||''),
+-        avatar:String(rec.info.avatar||''),avatar_url:String(rec.info.avatar_url||'')}};
+-    }
++    const first=await findSupplier();
++    if(first.found)return first.found;
+     if(options.lookupOnly)return null; // Only Tendoo UI may click Tạo mới in the NH workflow.
+     if(!name)throw Error('Không thể tạo nhà cung cấp khi hóa đơn thiếu tên người bán.');
+     await progress(tabId,invoiceKey,'Không có nhà cung cấp trùng tên. Đang tạo mới trên Tendoo…');
+     // Schema matched to the user's first-party recording of POST /contacts.
+-    const created=requireData((await getJson(bearer,'POST',PATHS.contacts,{
++    const payload={
+       contact_name:sellerName.trim(),contact_phone:'',contact_email:'',
+       reference_code:tax||'',contact_role:'supplier',contact_group_ids:[],tag_list:[],
+       // User's Nov 22 Tendoo POST /business/v2/contacts: this checkbox
+@@ -373,14 +378,68 @@
+        country_name:'Việt Nam',district_id:'',district_name:'',province_id:'',
+        province_name:'',ward_id:'',ward_name:'',tax_authority_code:'',
+        id_document_number:'',tax_code:tax}
+-    },trace,options.transport||null)).data,'create supplier');
+-    const id=String(created.id||'');
+-    if(!tokenOK(id)||created.business_id&&String(created.business_id)!==businessId)
+-      throw Error('Tendoo không xác nhận tạo đúng nhà cung cấp cho cửa hàng hiện tại.');
+-    return {id,info:{id,contact_name:String(created.contact_name||sellerName),
+-      contact_phone:String(created.contact_phone||''),
+-      address_line:String(created.address_line||''),
+-      avatar:String(created.avatar||''),avatar_url:String(created.avatar_url||'')}};
++    };
++    // CC1 BUG-TENDOO-SUPPLIER-500. A 5xx, 408/429, timeout, network loss or a
++    // 2xx without a usable contact may hide a contact Tendoo DID create.
++    // 1) Never POST blindly: re-query the same store first (bounded, uncached
++    //    full scan), and adopt the first compatible exact seller if it appears.
++    // 2) POST again only after every re-query completed and proved it absent,
++    //    and only once (at most 2 POSTs in total).
++    // 3) Anything else (4xx rejection, incomplete scan, re-query failure,
++    //    second failure) stops safely; the NH stays as-is for a later resume.
++    const waits=options.requeryWaits||[1200,2500,5000],MAX_POSTS=2;
++    const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
++    for(let attempt=1;;attempt++){
++      let reached=false,created=null,failure=null;
++      const base=options.transport||null;
++      const transport=send=>{const sent=()=>{reached=true;return send();};return base?base(sent):sent();};
++      try{
++        created=requireData((await getJson(bearer,'POST',PATHS.contacts,payload,trace,transport)).data,'create supplier');
++      }catch(error){failure=error}
++      if(created){
++        const id=String(created.id||'');
++        if(tokenOK(id)&&!(created.business_id&&String(created.business_id)!==businessId))
++          return supplierRef(id,created,sellerName);
++        if(created.business_id&&String(created.business_id)!==businessId)
++          throw Error('Tendoo không xác nhận tạo đúng nhà cung cấp cho cửa hàng hiện tại.');
++        failure=Error('Tendoo nhận tạo nhà cung cấp nhưng không trả mã NCC.');failure.ambiguous=true;
++      }
++      // Rejected before anything was sent (scope, identity, permission): stop.
++      if(!reached)throw failure;
++      const status=Number(failure?.httpStatus||0);
++      if(status===401||status===403)throw failure;
++      const transient=failure?.ambiguous===true||status===0||status>=500||status===408||status===429||
++        /không trả dữ liệu hợp lệ|không phải JSON/.test(String(failure?.message||''));
++      const label=status?'HTTP '+status:'phản hồi không rõ';
++      await progress(tabId,invoiceKey,'Tạo nhà cung cấp chưa xác nhận ('+label+'). Đang tìm lại NCC trên Tendoo, không tạo lặp…');
++      let complete=true,lookupFailed=false;
++      for(const wait of transient?waits:[waits[0]]){
++        await pause(wait);
++        let again=null;
++        try{again=await findSupplier(true)}
++        catch(error){
++          if(Number(error?.httpStatus)===401||Number(error?.httpStatus)===403||
++             /trùng tên nhưng khác MST|MST đã có nhà cung cấp/.test(String(error?.message||'')))throw error;
++          lookupFailed=true;continue;
++        }
++        if(again.found){
++          await progress(tabId,invoiceKey,'Đã tìm lại nhà cung cấp trên Tendoo sau lỗi tạm thời. Tiếp tục tự động…');
++          return again.found;
++        }
++        complete=complete&&again.complete;
++        if(!again.complete)break; // absence cannot be proven on a partial scan
++      }
++      if(!transient)throw failure; // definite rejection keeps Tendoo's own reason
++      if(transient&&attempt<MAX_POSTS&&complete&&!lookupFailed){
++        await progress(tabId,invoiceKey,'Đã xác minh Tendoo chưa tạo NCC. Thử tạo lại 1 lần…');
++        continue;
++      }
++      const stop=Error('Tendoo chưa tạo được nhà cung cấp ('+label+'). Đã tìm lại'+
++        (complete&&!lookupFailed?' nhưng không thấy NCC':' nhưng chưa thể kiểm chứng đầy đủ')+
++        '. Dừng an toàn, không tạo lặp; NH giữ nguyên, bấm Tiếp tục xử lý NH để thử lại.');
++      stop.httpStatus=status;stop.supplierUnconfirmed=true;
++      throw stop;
++    }
+   }
+   // TEST10: authenticated background PDF -> AI ticket. No Tendoo tab opens
+   // until POST extraction yields a real voucherId and GET confirms SUCCESS.
+@@ -401,7 +460,7 @@
+       // not be presented as LINKING_REQUIRED on the next panel refresh.
+       const terminal=update.state==='CANCELLED';
+       return {...current,...update,updatedAt:Date.now(),
+-       ...(terminal?{cancelledTicketId:current.ticketId||'',ticketId:'',createNhAttempt:null}:{})};
++       ...(terminal?{cancelledTicketId:current.ticketId||'',ticketId:'',createNhAttempt:null,diagnostic:''}:{})};
+     });
+   }
+   async function aiModify(jobKey,fn){
+@@ -889,7 +948,7 @@
+         if(!aiIntentSame(x,job)||x.poId||x.createNhAttempt||
+            !['TICKET_READY','TICKET_ALL_LINKED','LINKING_REQUIRED'].includes(x.state)||
+            ((x.manualLinkRequired||x.state==='LINKING_REQUIRED')&&msg.manualTicketClick!==true))return null;
+-        return {state:'CREATING_ORDER',totalProducts:total,linkedProducts:linked,
++        return {state:'CREATING_ORDER',totalProducts:total,linkedProducts:linked,diagnostic:'',
+           createNhAttempt:{ticketId:job.ticketId,stamp,attemptId,status:'PENDING'}};
+       });
+       if(!reservation.applied||reservation.job?.createNhAttempt?.attemptId!==attemptId)
+@@ -1489,6 +1548,8 @@
+       }else{
+        await aiModify(key,j=>aiIntentSame(j,initial)&&j.state==='ORDER_READY'?{
+         diagnostic:'API nền: '+diagnostic}:null).catch(()=>{});
++       // Replace any transient "Đang tạo mới…" line with the safe stop reason.
++       await progress(tabId,initial.invoiceKey,'API nền dừng an toàn: '+diagnostic,true);
+       }
+       return {ok:false,error:diagnostic,maybeCommitted:putSent};
+     }finally{apiFinalizing.delete(key)}
+@@ -1695,7 +1756,8 @@
+         ...(state==='CANCELLED'?{cancelledAt:current.cancelledAt||Date.now(),cancelledTicketId:current.ticketId||'',ticketId:'',createNhAttempt:null,
+           paymentReview:!(originalCashPaymentAcknowledged(detail)||(['un_paid','unpaid'].includes(payment)&&Number(detail.refund_amount||0)===0))}:{}),
+         checkedStatus:status.slice(0,60),checkedPayment:payment.slice(0,60),
+-        ...(automaticMismatch?{diagnostic:mismatchDiagnostic}:{}),
++        ...(automaticMismatch?{diagnostic:mismatchDiagnostic}:
++          ['CANCELLED','DRAFT_SAVED','IMPORTED'].includes(state)?{diagnostic:''}:{}),
+         supplierReviewNeeded:!supplierPersisted,
+         ...(supplierPersisted?{supplierId:observedSupplier,supplierName:String(detail.supplier_info?.contact_name||'')}:{}),
+         amountDifference,invoiceTotal:Number.isSafeInteger(job.invoiceTotal)?job.invoiceTotal:null,
+diff --git a/web/tax-print-html.mjs b/web/tax-print-html.mjs
+index b088990..a4af30c 100644
+--- a/web/tax-print-html.mjs
++++ b/web/tax-print-html.mjs
+@@ -154,10 +154,14 @@ export function prepareTaxPrint(payload,row){
+  const one=sel=>{const found=root.querySelectorAll(sel);if(found.length!==1)throw Error('Missing/ambiguous CQT display field');return found[0];};
+  const hasQr=root.querySelector('#qrcodeContent,#qrcodeTable')!==null;
+  if(scripts.length||hasQr){
+- const qr=one('#qrcodeContent').getAttribute('value')||'';if(!qr||qr.length>230||! /^[\x20-\x7e]+$/.test(qr))throw Error('Unsupported QR data');
++ const qr=one('#qrcodeContent').getAttribute('value')||'';const qrTable=one('#qrcodeTable');
++ // CQT portal: if(qrCodeContent!==''){$('#qrcodeTable').qrcode(...)}. An empty QR value leaves the table empty; never fabricate one.
++ if(qr!==''){
++ if(qr.length>230||! /^[\x20-\x7e]+$/.test(qr))throw Error('Unsupported QR data');
+  const code=new QRCode(9,1);code.addData(qr);code.make();if(code.getModuleCount()!==53)throw Error('Unexpected QR size');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=212;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,212,212);ctx.fillStyle='#000';for(let y=0;y<53;y++)for(let x=0;x<53;x++)if(code.isDark(y,x))ctx.fillRect(x*4,y*4,4,4);
+- const img=document.createElement('img');img.src=canvas.toDataURL('image/png');img.width=80;img.height=80;one('#qrcodeTable').append(img);
++ const img=document.createElement('img');img.src=canvas.toDataURL('image/png');img.width=80;img.height=80;qrTable.append(img);
++ }
+  }
+  if(scripts.length){
+   const subject=one('#cks');const cn=subject.textContent.match(/(?:^|,\s*)CN=([^,]+)/);

@@ -1,0 +1,8 @@
+PASS empty value {"ok": true, "imgs": 0, "tableText": "", "hasScript": false}
+PASS missing value attr {"ok": true, "imgs": 0, "tableText": "", "hasScript": false}
+PASS valid ascii qr {"ok": true, "imgs": 1, "tableText": "", "hasScript": false}
+PASS too long qr {"ok": false, "error": "Unsupported QR data"}
+PASS non-ascii qr {"ok": false, "error": "Unsupported QR data"}
+PASS empty qr, no table {"ok": false, "error": "Missing/ambiguous CQT display field"}
+PASS duplicate content {"ok": false, "error": "Missing/ambiguous CQT display field"}
+7/7 post-fix expectations
