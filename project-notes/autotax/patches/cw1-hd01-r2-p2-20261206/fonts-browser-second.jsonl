@@ -1,0 +1,9 @@
+{"browser":"156.0.8078.79","network":"loopback fixture only"}
+page.evaluate: Error: CQT HTML identity mismatch
+    at prepareTaxPrint (http://127.0.0.1:37295/web/tax-print-html.mjs:56:143)
+    at convertTaxHtmlPdf (http://127.0.0.1:37295/web/tax-print-html.mjs:176:17)
+    at eval (eval at evaluate (:311:30), <anonymous>:31:34)
+    at async <anonymous>:337:30
+    at /workspace/cw1-hd01-next/qa/fonts-browser.cjs:27:27 {
+  log: []
+}

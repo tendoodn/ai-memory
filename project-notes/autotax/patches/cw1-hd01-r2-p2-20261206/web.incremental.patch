@@ -1,0 +1,1511 @@
+diff --git a/docs/index.html b/docs/index.html
+index 64b7dfb9..2cc8d3c3 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -752,14 +752,14 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ 
+ <script src="./web/issuer-portals.js?v=20261118registry9"></script>
+ <script src="./web/period-k.js?v=1118k4"></script>
+-<script src="./web/hddt-api.js?v=20261206-hd01test1"></script>
++<script src="./web/hddt-api.js?v=20261206-hd01test2"></script>
+ 
+ 
+ <script src="./web/tendoo-import.js?v=1.2.30.4.12"></script>
+ <script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
+ <script src="./web/download-folder.js?v=20261206-hd01test1"></script>
+ <script src="./web/pdf-name-v121.js?v=20261204-p1p2-final1"></script>
+-<script src="./web/pdf-stack-v1.js?v=20261205-team3-cloud1"></script>
++<script src="./web/pdf-stack-v1.js?v=20261206-hd01test2"></script>
+ <script src="./web/lazy-modules-v130.js?v=20261206-hd01test1"></script>
+ <script src="./mst-vault-v2.js?v=20261205-auto-vault1"></script>
+ <script src="./mst-sync.js?v=20261205-final-core1"></script>
+diff --git a/docs/lite/index.html b/docs/lite/index.html
+index 0dd18fac..fd5eac47 100644
+--- a/docs/lite/index.html
++++ b/docs/lite/index.html
+@@ -63,7 +63,7 @@
+ <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
+ <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/lite/?panel=plans"}}</script>
+ <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
+-<link rel="preload" href="../web/hddt-api.js?v=20261206-hd01test1" as="script">
++<link rel="preload" href="../web/hddt-api.js?v=20261206-hd01test2" as="script">
+ <link rel="preload" href="../web/vault.js?v=20261126-r130" as="script">
+ <link rel="preload" href="../web/invoice-cache-v120.js?v=20261205-team3-cloud1" as="script">
+ <link rel="preload" href="../web/web.js?v=20261206-hd01test1" as="script">
+@@ -773,7 +773,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ 
+ 
+ <script src="../web/issuer-portals.js?v=20261118registry9"></script>
+-<script src="../web/hddt-api.js?v=20261206-hd01test1"></script>
++<script src="../web/hddt-api.js?v=20261206-hd01test2"></script>
+ 
+ <script src="../web/tendoo-import.js?v=20261124-local-r75"></script>
+ <script src="../web/stock-cache.js?v=20261124-local-r75"></script>
+@@ -787,7 +787,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="/web/date-range-picker-v1.js?v=20261205-final-core1"></script>
+ <script src="/web/query-controls-v1.js?v=20261205-final-core1"></script>
+ <script src="../web/pdf-name-v121.js?v=20261204-p1p2-final1"></script>
+-<script src="../web/pdf-stack-v1.js?v=20261205-team3-cloud1"></script>
++<script src="../web/pdf-stack-v1.js?v=20261206-hd01test2"></script>
+ <script src="../web/lazy-modules-v130.js?v=20261206-hd01test1"></script>
+ <script src="../web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+ <script src="../web/web.js?v=20261206-hd01test1"></script>
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index 8da07a1f..6ef8fdd2 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -1,8 +1,8 @@
+ /* AutoTax Lite PWA static accelerator v1.2.4.
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+-const STATIC_CACHE='autotax-lite-static-v315-20261206-hd01test1';
+-const STATIC_ASSETS=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261206-a6legal3','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261205-final-core1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-hd01test1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
++const STATIC_CACHE='autotax-lite-static-v315-20261206-hd01test2';
++const STATIC_ASSETS=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261206-hd01test2','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261206-a6legal3','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261205-final-core1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-hd01test1','/web/pdf-stack-v1.js?v=20261206-hd01test2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1',
+  '/auth-start-v19.js?v=20261206-no-catalog1',
+@@ -17,7 +17,7 @@ const STATIC_ASSETS=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/
+  '/web/account-modal.js?v=20261206-a6legal3',
+ 
+ 
+- '/web/hddt-api.js?v=20261206-hd01test1',
++ '/web/hddt-api.js?v=20261206-hd01test2',
+  '/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1',
+ 
+  '/web/vault.js?v=20261126-r130',
+diff --git a/docs/sw.js b/docs/sw.js
+index bb10f42a..de442fe3 100644
+--- a/docs/sw.js
++++ b/docs/sw.js
+@@ -1,5 +1,5 @@
+-const CACHE='autotax-root-static-v322-20261206-hd01test1';
+-const STATIC=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/zip.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261206-a6legal3','/web/interactive-hover-v1.css?v=20261205-final-core1','/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1','/web/hddt-api.js?v=20261206-hd01test1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261205-final-core1','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-hd01test1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261206-no-catalog1','/web/invoice-cache-v120.js?v=20261205-team3-cloud1','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1','/auth-start-v19.js?v=20261206-no-catalog1','/signin/signin-auth-v1.js?v=20261206-a6legal3','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261205-final-core1','/ui-v15.css?v=20261206-no-catalog1','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261206-p2-nav1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/sidebar-pricing-v14.css?v=20261206-no-catalog1','/web/mobile-fit-v20.css?v=20261206-no-catalog1','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
++const CACHE='autotax-root-static-v322-20261206-hd01test2';
++const STATIC=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261206-hd01test2','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/zip.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261206-a6legal3','/web/interactive-hover-v1.css?v=20261205-final-core1','/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1','/web/hddt-api.js?v=20261206-hd01test2','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261205-final-core1','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-hd01test1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261206-hd01test2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261206-no-catalog1','/web/invoice-cache-v120.js?v=20261205-team3-cloud1','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1','/auth-start-v19.js?v=20261206-no-catalog1','/signin/signin-auth-v1.js?v=20261206-a6legal3','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261205-final-core1','/ui-v15.css?v=20261206-no-catalog1','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261206-p2-nav1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/sidebar-pricing-v14.css?v=20261206-no-catalog1','/web/mobile-fit-v20.css?v=20261206-no-catalog1','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
+ // Keep the exact previous production query URL for pages already open.
+ const LEGACY_QUERY=[
+  '/web/query-controls-v1.js?v=20261129-cloudsummary',
+diff --git a/docs/web/hddt-api.js b/docs/web/hddt-api.js
+index 6e78f099..f3042a78 100644
+--- a/docs/web/hddt-api.js
++++ b/docs/web/hddt-api.js
+@@ -796,7 +796,12 @@
+     const css=[...root.querySelectorAll('style,[style]')].map(el=>el.tagName==='STYLE'?el.textContent:el.getAttribute('style'));
+     for(const text of css){
+       if(/@import\b/i.test(text))return null;
+-      for(const m of text.matchAll(/url\(\s*([^)]+)\s*\)/gi))if(!local(m[1].trim().replace(/^['"]|['"]$/g,'')))return null;
++      for(const m of text.matchAll(/url\(\s*([^)]+)\s*\)/gi)){
++        const ref=m[1].trim().replace(/^['"]|['"]$/g,'');
++        // Print preparation decodes only font data URLs inside @font-face,
++        // with byte limits and signature checks. External resources stay blocked.
++        if(!local(ref)&&!/^data:font\/(?:woff2?|ttf|otf);base64,[A-Za-z0-9+/]+={0,2}$/i.test(ref))return null;
++      }
+     }
+ 
+     const txt=el=>clean(el?.textContent), norm=v=>clean(v).normalize('NFC').toLowerCase();
+diff --git a/docs/web/pdf-stack-v1.js b/docs/web/pdf-stack-v1.js
+index 874bc41d..f9523519 100644
+--- a/docs/web/pdf-stack-v1.js
++++ b/docs/web/pdf-stack-v1.js
+@@ -3,7 +3,7 @@
+    opens "PDF gốc" or exports, and is preloaded once the page is idle. */
+ (()=>{'use strict';
+ const base=new URL('./',document.currentScript?.src||location.href);
+-const FILES=['issuer-reference-provider-registry.js?v=20261118standalone1','issuer-reference-core.js?v=20261118standalone1','issuer-standalone.js?v=20261119-p46-issuer-http404','pdf.js?v=20261204-p1p2-final1','issuer-archive.js?v=20261118source12','vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','pdf-preview-v120a.js?v=20261205-team3-cloud1','pdf-source.js?v=20261204-p1p2-final1','issuer-pdf.js?v=20261204-p1p2-final1'];
++const FILES=['issuer-reference-provider-registry.js?v=20261118standalone1','issuer-reference-core.js?v=20261118standalone1','issuer-standalone.js?v=20261119-p46-issuer-http404','pdf.js?v=20261204-p1p2-final1','issuer-archive.js?v=20261118source12','vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','pdf-preview-v120a.js?v=20261205-team3-cloud1','pdf-source.js?v=20261206-hd01test2','issuer-pdf.js?v=20261204-p1p2-final1'];
+ let task=null;
+ function inject(name){return new Promise((resolve,reject)=>{
+  const src=new URL(name,base).href;
+diff --git a/docs/web/privacy-rights-v1.mjs b/docs/web/privacy-rights-v1.mjs
+new file mode 100644
+index 00000000..8683698b
+--- /dev/null
++++ b/docs/web/privacy-rights-v1.mjs
+@@ -0,0 +1,23 @@
++// Canonical A5 transport adapter. No storage/network/DOM or new auth writer. CW1 binds captured original owner/session/epoch.
++const FIELDS=Object.freeze({"profile":["email","display_name","created_at","username"],"mst":["mst","display_name","assigned_at","mst_allowed"],"orders":["id","package_code","amount_vnd","currency","status","created_at","paid_at"],"tendoo_orders":["id","mst","package_code","amount_vnd","currency","status","created_at","paid_at"],"entitlements":["id","package_code","family","quantity","remaining","starts_at","expires_at","grant_kind"],"mst_consent":["mst","choice","decided_at"],"devices":["id","device_label","last_seen_at","revoked_at","created_at"],"subscriptions":["id","plan_code","starts_at","ends_at","status","source","order_id","created_at"],"invoice_usage":["mst","form_code","series","invoice_number","first_mode","first_read_at"],"invoice_debits":["id","mst","direction","form_code","series","invoice_number","deducted_at"],"share_groups":["id","name","created_at"],"share_memberships":["group_id","status","invited_at","joined_at"],"cloud_entitlements":["mst","expires_at","active"],"cloud_grace":["mst","revoked_at","delete_at","purged_at"],"tendoo_entitlements":["id","mst","package_code","starts_at","ends_at","status","paid_order_id","created_at"],"support_index":["id","status","created_at","updated_at"],"xml_contribution_index":["id","provider","status","created_at","processed_at"],"sku_mappings":["platform","catalog_key","product_key","sku","updated_at"],"xml_presets":["fields","updated_at"],"usage_mode":["mode","updated_at"],"privacy_requests":["feedback_id","kind","scope","status","revision","received_at","acknowledged_at","last_changed_at"]});
++const KINDS=new Set(['access','export','correction','deletion','restriction','withdrawal','objection']);
++const SCOPES=new Set(['account','invoices','transactions','support','sharing','cloud','integration','all']);
++const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
++const fail=code=>{throw Error(code)};
++const own=(obj,key)=>Object.hasOwn(obj,key);
++export function createPrivacyRightsV1({capture,isCurrent,rpcBound}){
++ if([capture,isCurrent,rpcBound].some(fn=>typeof fn!=='function'))fail('privacy_transport_required');
++ async function check(ctx){if(!ctx?.owner||!UUID.test(ctx.owner)||!await isCurrent(ctx))fail('privacy_session_changed');}
++ async function begin(){const ctx=await capture();await check(ctx);return ctx;}
++ async function call(ctx,name,args){await check(ctx);const r=await rpcBound(ctx,'autotax_privacy_'+name+'_v1',{...args,p_expected_owner:ctx.owner});await check(ctx);if(r?.error||!r)fail('privacy_rpc_failed');return r.data;}
++ function rows(sec,v,limit=100){if(!own(FIELDS,sec)||!Array.isArray(v)||v.length>limit)fail('privacy_invalid_rows');return v.map(r=>{if(!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).some(k=>!FIELDS[sec].includes(k)))fail('privacy_invalid_projection');for(const x of Object.values(r)){if(x!==null&&typeof x==='object'&&(!Array.isArray(x)||x.some(y=>typeof y!=='string')))fail('privacy_invalid_projection');}return r;});}
++ function receipt(r){if(!r||!UUID.test(r.request_id)||!KINDS.has(r.kind)||!SCOPES.has(r.scope)||!Number.isSafeInteger(r.revision)||r.execution_confirmed!==false)fail('privacy_invalid_receipt');return r;}
++ return Object.freeze({
++  async request(kind,scope,nonce){if(!KINDS.has(kind)||!SCOPES.has(scope)||!UUID.test(nonce))fail('privacy_invalid_request');const r=receipt(await call(await begin(),'submit',{p_nonce:nonce,p_kind:kind,p_scope:scope}));if(r.kind!==kind||r.scope!==scope)fail('privacy_invalid_receipt');return r;},
++  async cancel(id,revision){if(!UUID.test(id)||!Number.isSafeInteger(revision)||revision<0)fail('privacy_invalid_request');const r=receipt(await call(await begin(),'cancel_request',{p_request:id,p_revision:revision}));if(r.request_id!==id||r.status!=='withdrawn')fail('privacy_invalid_receipt');return r;},
++  async list(before=null,beforeId=null,limit=20){if((before===null)!==(beforeId===null)||!Number.isInteger(limit)||limit<1||limit>100||(beforeId!==null&&!UUID.test(beforeId)))fail('privacy_invalid_page');const r=await call(await begin(),'my_requests',{p_before:before,p_before_id:beforeId,p_limit:limit});if(!Array.isArray(r)||r.length>limit)fail('privacy_invalid_response');return r.map(receipt);},
++  async page(section,offset=0,limit=50){if(!own(FIELDS,section)||!Number.isSafeInteger(offset)||offset<0||offset>1000000||!Number.isInteger(limit)||limit<1||limit>100)fail('privacy_invalid_page');const r=await call(await begin(),'export_page',{p_section:section,p_offset:offset,p_limit:limit});if(r?.section!==section||r.full_response!==false||r.snapshot_consistent_across_pages!==false||(r.next_offset!==null&&r.next_offset!==offset+limit))fail('privacy_invalid_response');return {...r,items:rows(section,r.items,limit)};},
++  // Deliver only through an explicit, synchronous local callback after owner/epoch recheck. Caller must also guard actual UI action.
++  async exportSnapshot(deliverLocal){if(typeof deliverLocal!=='function')fail('privacy_delivery_required');const ctx=await begin();const r=await call(ctx,'export_snapshot',{});if(r?.owner_id!==ctx.owner||r.version!==1||r.full_response!==false||r.snapshot_consistent!==true||r.delivery_confirmed!==false||!r.sections||Object.keys(r.sections).length!==Object.keys(FIELDS).length||!Array.isArray(r.excluded_categories))fail('privacy_invalid_snapshot');const sections={};for(const k of Object.keys(FIELDS))sections[k]=rows(k,r.sections[k]);const out=JSON.stringify({version:1,scope:'bounded_server_projection',generated_at:r.generated_at,full_response:false,snapshot_consistent:true,excluded_categories:r.excluded_categories,sections},null,2);await check(ctx);deliverLocal(out,ctx);return {generated:true,delivery_confirmed:false};}
++ });
++}
+diff --git a/docs/web/tax-html-render.mjs b/docs/web/tax-html-render.mjs
+index dbb19ffc..40ee9044 100644
+--- a/docs/web/tax-html-render.mjs
++++ b/docs/web/tax-html-render.mjs
+@@ -12,7 +12,8 @@ function imagePdf(images){
+  images.forEach((jpeg,i)=>{const p=3+3*i,x=p+1,c=p+2;obj(p,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Resources << /XObject << /I ${x} 0 R >> >> /Contents ${c} 0 R >>`]);obj(x,[`<< /Type /XObject /Subtype /Image /Width ${CSS_W*SCALE} /Height ${CSS_H*SCALE} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,jpeg,'\nendstream']);const stream='q\n595.276 0 0 841.89 0 0 cm\n/I Do\nQ\n';obj(c,[`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}endstream`]);});
+  const xref=pos;push(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(let i=1;i<offsets.length;i++)push(String(offsets[i]).padStart(10,'0')+' 00000 n \n');push(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);return join(chunks);
+ }
+-function printCss(text){const s=new CSSStyleSheet();s.replaceSync(text);const out=[];for(const r of s.cssRules){if(r.type===CSSRule.STYLE_RULE)out.push(r.cssText);else if(r.type===CSSRule.MEDIA_RULE&&r.conditionText==='print')for(const q of r.cssRules){if(q.type!==CSSRule.STYLE_RULE)throw Error('Unsupported print rule');out.push(q.cssText);}else if(r.type!==CSSRule.PAGE_RULE)throw Error('Unsupported CSS rule');}return out.join('\n');}
++const printRule=r=>r.type===CSSRule.STYLE_RULE||r.type===CSSRule.FONT_FACE_RULE;
++function printCss(text){const s=new CSSStyleSheet();s.replaceSync(text);const out=[];for(const r of s.cssRules){if(printRule(r))out.push(r.cssText);else if(r.type===CSSRule.MEDIA_RULE&&r.conditionText==='print')for(const q of r.cssRules){if(!printRule(q))throw Error('Unsupported print rule');out.push(q.cssText);}else if(r.type!==CSSRule.PAGE_RULE)throw Error('Unsupported CSS rule');}return out.join('\n');}
+ function loadImage(src){return new Promise((resolve,reject)=>{const img=new Image();let timer=setTimeout(()=>{img.src='';reject(Error('Image decode timeout'))},5000);img.onload=()=>{clearTimeout(timer);resolve(img)};img.onerror=()=>{clearTimeout(timer);reject(Error('Image decode failed'))};img.src=src})}
+ let renderTail=Promise.resolve();
+ export function convertPreparedHtml(html,stop=()=>false){
+@@ -24,11 +25,19 @@ async function renderPreparedHtml(html,stop=()=>false){
+  const tpl=document.createElement('template');tpl.innerHTML=html;const content=tpl.content;
+  const main=content.querySelector('.main-page');if(!main||content.querySelector('script,iframe,object,embed,link'))throw Error('Unprepared source');
+  const style=[...content.querySelectorAll('style')].map(x=>printCss(x.textContent)).join('\n')+`\nhtml,body{margin:0!important;padding:0!important;width:${CSS_W}px!important;height:${CSS_H}px!important;background:white!important;overflow:visible!important;}#at_print_columns{width:${CSS_W}px;height:${CSS_H}px;column-width:${CSS_W}px;column-gap:0;column-fill:auto;overflow:visible;} `;
+- const csp="default-src 'none';img-src data:;style-src 'unsafe-inline';font-src 'none';script-src 'none';connect-src 'none';base-uri 'none';form-action 'none'";
++ const csp="default-src 'none';img-src data:;style-src 'unsafe-inline';font-src data:;script-src 'none';connect-src 'none';base-uri 'none';form-action 'none'";
+  const iframe=document.createElement('iframe');iframe.setAttribute('sandbox','allow-same-origin');iframe.setAttribute('aria-hidden','true');iframe.style.cssText=`position:fixed;left:-100000px;top:0;border:0;width:${CSS_W}px;height:${CSS_H}px;pointer-events:none;`;
+  const docHtml='<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="'+csp+'"><style>'+style+'</style></head><body><div id="at_print_columns">'+main.outerHTML+'</div></body></html>';
+  const loaded=new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Isolated layout timeout')),5000);iframe.addEventListener('load',()=>{clearTimeout(t);resolve()},{once:true})});iframe.srcdoc=docHtml;document.body.append(iframe);
+- try{await loaded;check();const d=iframe.contentDocument,box=d?.getElementById('at_print_columns');if(!box)throw Error('Isolated layout unavailable');await d.fonts.ready;check();let timer;try{await Promise.race([Promise.all([...d.images].map(im=>im.decode())),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Source image timeout')),5000)})]);}finally{clearTimeout(timer)}check();
++ try{await loaded;check();const d=iframe.contentDocument,box=d?.getElementById('at_print_columns');if(!box)throw Error('Isolated layout unavailable');
++ let timer;
++ try{
++  await Promise.race([
++   Promise.all([...d.fonts].map(font=>font.load()).concat([...d.images].map(im=>im.decode()))),
++   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Source image/font timeout')),5000)})
++  ]);
++ }finally{clearTimeout(timer)}
++ check();
+  const count=Math.max(1,Math.ceil(box.scrollWidth/CSS_W));if(count>MAX_PAGES||box.scrollHeight>CSS_H+1)throw Error('Unsupported overflow / page count');
+  const origin=box.getBoundingClientRect();
+  const checkRect=r=>{if(!r.width||!r.height)return;const x=r.left-origin.left,y=r.top-origin.top,right=r.right-origin.left,bottom=r.bottom-origin.top,col=Math.floor((x+0.8)/CSS_W);if(col<0||col>=count||x<col*CSS_W-1||right>(col+1)*CSS_W+1||y<-1||bottom>CSS_H+1)throw Error('Text/image exceeds printable page');};
+diff --git a/docs/web/tax-print-html.mjs b/docs/web/tax-print-html.mjs
+index 4a6707ee..b0889901 100644
+--- a/docs/web/tax-print-html.mjs
++++ b/docs/web/tax-print-html.mjs
+@@ -2,6 +2,12 @@
+ import QRCode from './vendor/qr-arase/index.mjs';
+ import {matchesTaxInvoiceText} from './tax-pdf-source.mjs';
+ const MAX_HTML=2*1024*1024,MAX_RESOURCE=2*1024*1024,MAX_RESOURCES=8*1024*1024,MAX_FILES=150;
++const MAX_FONT_FACES=16;
++const fontTypes={
++ woff:['woff','wOFF'],woff2:['woff2','wOF2'],
++ ttf:['truetype','\0\x01\0\0'],otf:['opentype','OTTO']
++};
++const DATA_FONT=/^data:font\/(woff2?|ttf|otf);base64,([A-Za-z0-9+/]+={0,2})$/i;
+ const tags=new Set('HTML HEAD BODY TITLE META SCRIPT STYLE LINK DIV SPAN P B I BR TABLE TBODY THEAD TFOOT TR TD TH H1 H2 H3 H4 UL OL LI INPUT IMG STRONG EM HR COL COLGROUP HHDVU LTSUAT'.split(' '));
+ const attrs=new Set('class id content http-equiv name src href rel media style type value colspan rowspan width height align border cellpadding cellspacing alt lang dir'.split(' '));
+ const decode=(value,max)=>{
+@@ -22,7 +28,7 @@ export function archivePrintPayload(files){
+  for(const name of names){
+   if(!name.startsWith(dir)||!archivePath(name))continue;
+   const key=name.slice(dir.length);
+-  if(!/\.(?:html|css|png|jpe?g)$/i.test(key))continue;
++  if(!/\.(?:html|css|png|jpe?g|webp|woff2?|ttf|otf)$/i.test(key))continue;
+   const normalized=key.normalize('NFC').toLowerCase();
+   const data=files[name];
+   if(seen.has(normalized)||!(data instanceof Uint8Array)||!data.length||
+@@ -49,9 +55,17 @@ export function prepareTaxPrint(payload,row){
+  for(const meta of root.querySelectorAll('meta')){const kind=(meta.getAttribute('http-equiv')||'').toLowerCase();if(kind&&!['content-type','x-ua-compatible'].includes(kind))throw Error('Unsafe meta');meta.remove();}
+  const main=root.querySelectorAll('.main-page');if(main.length!==1||!matchesTaxInvoiceText(main[0].textContent.replace(/\s+/g,' '),row))throw Error('CQT HTML identity mismatch');
+  const resolve=(ref,dir='')=>{
+-  const key=String(ref??'').trim().replace(/^\.\//,'');
+-  if(!archivePath(key)||!Object.hasOwn(entries,dir+key))throw Error('Unknown archive resource');
+-  return dir+key;
++  const value=String(ref??'').trim();
++  const parts=dir?dir.slice(0,-1).split('/'):[];
++  if(!value||value.length>512||/[\\:%?#\x00-\x1f\x7f]/.test(value))throw Error('Unknown archive resource');
++  for(const part of value.split('/')){
++   if(!part||(part==='..'&&!parts.length))throw Error('Archive resource escapes invoice folder');
++   if(part==='..')parts.pop();
++   else if(part!=='.')parts.push(part);
++  }
++  const key=parts.join('/');
++  if(!Object.hasOwn(entries,key))throw Error('Unknown archive resource');
++  return key;
+  };
+  const images=new Map();
+  const image=(ref,dir)=>{
+@@ -60,20 +74,69 @@ export function prepareTaxPrint(payload,row){
+   const b=decode(entries[key],MAX_RESOURCE);
+   const jpeg=/\.jpe?g$/i.test(key)&&b[0]===255&&b[1]===216&&b[2]===255&&b.at(-2)===255&&b.at(-1)===217;
+   const png=/\.png$/i.test(key)&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);
+-  if(!jpeg&&!png)throw Error('Invalid or unsupported print image');
+-  const uri='data:image/'+(jpeg?'jpeg':'png')+';base64,'+entries[key];
++  const webp=/\.webp$/i.test(key)&&String.fromCharCode(...b.subarray(0,4))==='RIFF'&&
++   String.fromCharCode(...b.subarray(8,12))==='WEBP';
++  if(!jpeg&&!png&&!webp)throw Error('Invalid or unsupported print image');
++  const uri='data:image/'+(jpeg?'jpeg':webp?'webp':'png')+';base64,'+entries[key];
+   images.set(key,uri);
+   return uri;
+  };
+- const safeCss=(css,dir='')=>{
+-  if(/[\\\x00]|<\s*\/\s*style|@(?:import|font-face|namespace|document|supports|keyframes)\b|expression\s*\(|image-set\s*\(/i.test(css))
++ const fonts=new Map();
++ let faceCount=0,fontBytes=0,expandedCss=0;
++ const font=(ref,dir,format)=>{
++  const inline=DATA_FONT.exec(ref);
++  const key=inline?ref:resolve(ref,dir);
++  const ext=(inline?.[1]||key.slice(key.lastIndexOf('.')+1)).toLowerCase();
++  const type=Object.hasOwn(fontTypes,ext)?fontTypes[ext]:null;
++  if(!type||(format&&format.toLowerCase()!==type[0]))throw Error('Unsupported print font format');
++  if(!fonts.has(key)){
++   const encoded=inline?.[2]||entries[key];
++   const bytes=decode(encoded,MAX_RESOURCE);
++   if(String.fromCharCode(...bytes.subarray(0,4))!==type[1])throw Error('Invalid print font');
++   fontBytes+=bytes.length;
++   if(fontBytes>MAX_RESOURCES)throw Error('Print font budget exceeded');
++   fonts.set(key,'data:font/'+ext+';base64,'+encoded);
++  }
++  return 'url("'+fonts.get(key)+'") format("'+type[0]+'")';
++ };
++ const safeCss=(css,dir='',stylesheet=true)=>{
++  if(/[\\\x00]|<\s*\/\s*style|@(?:import|namespace|document|supports|keyframes)\b|expression\s*\(|image-set\s*\(/i.test(css))
+    throw Error('Unsafe print CSS');
+-  return css.replace(/url\s*\(\s*([^)]+)\s*\)/gi,(_m,ref)=>
+-   'url("'+image(ref.trim().replace(/^['"]|['"]$/g,''),dir)+'")');
++  const parts=css.split(/(@font-face\s*\{[^{}]*\})/gi);
++  const result=parts.map((part,i)=>{
++   if(i%2===0){
++    if(/@font-face\b/i.test(part))throw Error('Malformed print font rule');
++    return part.replace(/url\s*\(\s*([^)]+)\s*\)/gi,(_m,ref)=>
++     'url("'+image(ref.trim().replace(/^['"]|['"]$/g,''),dir)+'")');
++   }
++   if(!stylesheet||++faceCount>MAX_FONT_FACES)throw Error('Too many or misplaced print font faces');
++   const body=part.slice(part.indexOf('{')+1,-1);
++   if(/AT_LOCAL_FONT_/i.test(body))throw Error('Reserved print font token');
++   const urls=/url\(\s*(?:"([^"]+)"|'([^']+)'|(data:font\/[a-z0-9]+;base64,[A-Za-z0-9+/]+={0,2}|[^()'",\s]+))\s*\)\s*(?:format\(\s*["']?([\w-]+)["']?\s*\))?/gi;
++   // Substitute archive-only URLs after checking that they occur solely in src.
++   // Keep other font descriptors (weight/style/range) for native CSS parsing.
++   const sources=[];
++   const rest=body.replace(urls,(_match,dq,sq,bare,format)=>{
++    sources.push(font(dq||sq||bare,dir,format));
++    return 'AT_LOCAL_FONT_'+(sources.length-1);
++   });
++   const declarations=rest.split(';').map(item=>item.trim()).filter(Boolean);
++   const descriptors=declarations.filter(item=>/^src\s*:/i.test(item));
++   if(!sources.length||descriptors.length!==1||
++      !/^src\s*:\s*AT_LOCAL_FONT_\d+(?:\s*,\s*AT_LOCAL_FONT_\d+)*$/i.test(descriptors[0])||
++      declarations.some(item=>!/^(?:font-family|font-style|font-weight|font-stretch|font-display|unicode-range|src)\s*:/i.test(item)||
++       (item!==descriptors[0]&&/AT_LOCAL_FONT_|url\s*\(|local\s*\(/i.test(item)))||
++      declarations.filter(item=>/^font-family\s*:/i.test(item)).length!==1)
++     throw Error('Unsupported print font descriptor');
++   return '@font-face{'+declarations.join(';').replace(/AT_LOCAL_FONT_(\d+)/g,(_m,n)=>sources[Number(n)]??'')+'}';
++  }).join('');
++  expandedCss+=result.length;
++  if(expandedCss>12*1024*1024)throw Error('Expanded print CSS exceeds budget');
++  return result;
+  };
+  for(const el of root.querySelectorAll('style,[style]')){
+   if(el.tagName==='STYLE')el.textContent=safeCss(el.textContent);
+-  if(el.hasAttribute('style'))el.setAttribute('style',safeCss(el.getAttribute('style')));
++  if(el.hasAttribute('style'))el.setAttribute('style',safeCss(el.getAttribute('style'),'',false));
+  }
+  for(const link of root.querySelectorAll('link')){
+   const rel=link.getAttribute('rel')?.toLowerCase();
+@@ -103,7 +166,7 @@ export function prepareTaxPrint(payload,row){
+  }
+  // Serialize only allowlisted inert elements, with CSP first. No raw JS.
+  const css=[...root.querySelectorAll('style')].map(e=>e.outerHTML).join('');for(const e of root.querySelectorAll('style,title'))e.remove();
+- const csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'none'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
++ const csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+  return '<!doctype html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+css+'</head><body>'+root.querySelector('.main-page').outerHTML+'</body></html>';
+ }
+ 
+diff --git a/supabase/legal-consent/review/disable.sql b/supabase/legal-consent/review/disable.sql
+index 2e7036b3..0c18979a 100644
+--- a/supabase/legal-consent/review/disable.sql
++++ b/supabase/legal-consent/review/disable.sql
+@@ -27,7 +27,15 @@ begin
+   end if;
+ end
+ $cc1_r5_pending$;
+-revoke usage on schema autotax_legal_api_private from authenticated;
++-- CC1 P2 (A6 history): keep schema USAGE when the owner-only receipt history RPC is installed, so disabling the policy
++-- does not hide an owner's own past receipts. Every other function in the schema stays without EXECUTE for authenticated.
++do $cc1_a6_history$
++begin
++  if to_regprocedure('public.autotax_legal_receipt_history_v1(timestamptz,uuid)') is null then
++    revoke usage on schema autotax_legal_api_private from authenticated;
++  end if;
++end
++$cc1_a6_history$;
+ 
+ do $cc1_postimage$
+ begin
+diff --git a/supabase/legal-consent/review/history-review.sql b/supabase/legal-consent/review/history-review.sql
+new file mode 100644
+index 00000000..3a98cba5
+--- /dev/null
++++ b/supabase/legal-consent/review/history-review.sql
+@@ -0,0 +1,24 @@
++-- A6 proposal ONLY, depends on exact Legal08 three-hash postimage 999ce8956cf67c19c8186c51d4cff413cca7cf4fa89087ab75b44e2eb4ed8010.
++-- Read-only owner history; no policy activation or refund mutation.
++begin;
++set local lock_timeout = '5s';
++create function autotax_legal_api_private.receipt_history(p_before_at timestamptz,p_before_id uuid)
++returns jsonb language plpgsql stable security definer set search_path='' as $$
++declare u uuid:=autotax_legal_api_private.session_owner();
++begin
++ if (p_before_at is null) <> (p_before_id is null) then raise exception 'legal_history_cursor_invalid'; end if;
++ return coalesce((select jsonb_agg(to_jsonb(r) order by r.accepted_at desc,r.receipt_id desc)
++ from (select id as receipt_id,transaction_id,transaction_kind,purpose,policy_version,terms_sha256,privacy_sha256,payment_sha256,accepted_at,amount_vnd
++ from autotax_legal_private.receipts
++ where owner_id=u and (p_before_at is null or (accepted_at,id)<(p_before_at,p_before_id))
++ order by accepted_at desc,id desc limit 20) r),'[]'::jsonb);
++end $$;
++revoke all on function autotax_legal_api_private.receipt_history(timestamptz,uuid) from public,anon,authenticated,service_role;
++grant execute on function autotax_legal_api_private.receipt_history(timestamptz,uuid) to authenticated;
++create function public.autotax_legal_receipt_history_v1(p_before_at timestamptz,p_before_id uuid)
++returns jsonb language sql stable security invoker set search_path='' as $$
++ select autotax_legal_api_private.receipt_history(p_before_at,p_before_id)
++$$;
++revoke all on function public.autotax_legal_receipt_history_v1(timestamptz,uuid) from public,anon,authenticated,service_role;
++grant execute on function public.autotax_legal_receipt_history_v1(timestamptz,uuid) to authenticated;
++commit;
+diff --git a/supabase/legal-consent/review/history-rollback.sql b/supabase/legal-consent/review/history-rollback.sql
+new file mode 100644
+index 00000000..19950250
+--- /dev/null
++++ b/supabase/legal-consent/review/history-rollback.sql
+@@ -0,0 +1,5 @@
++-- A6 proposal only: remove new read API, preserve receipts, Legal08 and all order/entitlement data.
++begin;
++drop function public.autotax_legal_receipt_history_v1(timestamptz,uuid);
++drop function autotax_legal_api_private.receipt_history(timestamptz,uuid);
++commit;
+diff --git a/supabase/privacy-rights/disable.sql b/supabase/privacy-rights/disable.sql
+new file mode 100644
+index 00000000..5729567a
+--- /dev/null
++++ b/supabase/privacy-rights/disable.sql
+@@ -0,0 +1,4 @@
++-- Operational stop; preserve read-only status for active privacy cases. No drop or unfreeze.
++BEGIN;
++REVOKE EXECUTE ON FUNCTION public.autotax_privacy_submit_v1(uuid,uuid,text,text),public.autotax_privacy_admin_transition_v1(uuid,uuid,bigint,text,uuid,text),public.autotax_privacy_export_page_v1(uuid,text,integer,integer),public.autotax_privacy_export_snapshot_v1(uuid),public.autotax_privacy_cancel_request_v1(uuid,uuid,bigint),public.autotax_privacy_deletion_preflight_v1(uuid,uuid,bigint) FROM authenticated;
++COMMIT;
+diff --git a/supabase/privacy-rights/forward.sql b/supabase/privacy-rights/forward.sql
+new file mode 100644
+index 00000000..302ac3ce
+--- /dev/null
++++ b/supabase/privacy-rights/forward.sql
+@@ -0,0 +1,286 @@
++-- Canonical A5 proposal: supersedes BOTH prior A5 proposals, not a migration or activation.
++-- Base: 1a47856933d2f917757cfec917d114fdeef40694 / 4721b43e97101aea84037ed39bd6f26c182c9915.
++-- Existing feedback is the canonical inbox. No new user content store or upload.
++BEGIN;
++SET LOCAL lock_timeout='5s';
++CREATE TABLE autotax_private.privacy_requests_v1 (
++  feedback_id uuid PRIMARY KEY REFERENCES public.addon_customer_feedback(id) ON DELETE RESTRICT,
++  owner_id uuid NOT NULL, -- retained pseudonymous reference; no auth FK cascade
++  client_nonce uuid NOT NULL,
++  kind text NOT NULL CHECK(kind IN ('access','export','correction','deletion','restriction','withdrawal','objection')),
++  scope text NOT NULL CHECK(scope IN ('account','invoices','transactions','support','sharing','cloud','integration','all')),
++  status text NOT NULL DEFAULT 'received' CHECK(status IN ('received','acknowledged','verification_required','verified','in_progress','awaiting_execution','outcome_reported','reviewed','withdrawn')),
++  revision bigint NOT NULL DEFAULT 0 CHECK(revision>=0),
++  received_at timestamptz NOT NULL,
++  ack_due_at timestamptz NOT NULL,
++  review_due_at timestamptz NOT NULL,
++  acknowledged_at timestamptz,
++  last_changed_at timestamptz NOT NULL,
++  UNIQUE(owner_id,client_nonce)
++);
++CREATE INDEX privacy_requests_owner_v1 ON autotax_private.privacy_requests_v1(owner_id,received_at DESC,feedback_id);
++CREATE INDEX privacy_requests_queue_v1 ON autotax_private.privacy_requests_v1(status,ack_due_at,review_due_at,feedback_id);
++CREATE TABLE autotax_private.privacy_events_v1 (
++  feedback_id uuid NOT NULL REFERENCES autotax_private.privacy_requests_v1(feedback_id) ON DELETE RESTRICT,
++  revision bigint NOT NULL,
++  actor_id uuid NOT NULL,
++  status text NOT NULL,
++  evidence_ref uuid, -- opaque reference to separately secured evidence, not contents
++  reason text CHECK(reason IN ('identity_verified','identity_pending','scope_reviewed','retention_review','provider_review','action_reported','outcome_reviewed')),
++  occurred_at timestamptz NOT NULL,
++  PRIMARY KEY(feedback_id,revision)
++);
++ALTER TABLE autotax_private.privacy_requests_v1 ENABLE ROW LEVEL SECURITY;
++ALTER TABLE autotax_private.privacy_events_v1 ENABLE ROW LEVEL SECURITY;
++REVOKE ALL ON autotax_private.privacy_requests_v1,autotax_private.privacy_events_v1 FROM PUBLIC,anon,authenticated,service_role;
++-- No policies/direct client reads; only explicitly granted RPCs below.
++CREATE FUNCTION autotax_private.privacy_actor_v1(p_admin boolean DEFAULT false,p_strong boolean DEFAULT false)
++RETURNS uuid LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=auth.uid(); j jsonb:=auth.jwt(); sid uuid;
++BEGIN
++  IF u IS NULL OR j->>'session_id' IS NULL THEN RAISE EXCEPTION 'privacy_session_required' USING ERRCODE='28000'; END IF;
++  BEGIN sid:=(j->>'session_id')::uuid; EXCEPTION WHEN invalid_text_representation THEN RAISE EXCEPTION 'privacy_session_required' USING ERRCODE='28000'; END;
++  IF NOT EXISTS(SELECT 1 FROM auth.users a JOIN auth.sessions s ON s.user_id=a.id
++    WHERE a.id=u AND s.id=sid AND a.deleted_at IS NULL AND NOT coalesce(a.is_anonymous,false)
++      AND a.email_confirmed_at IS NOT NULL AND (a.banned_until IS NULL OR a.banned_until<=now())
++      AND (s.not_after IS NULL OR s.not_after>now())
++      AND (NOT (p_admin OR p_strong) OR (j->>'aal'='aal2' AND s.aal::text='aal2')))
++  THEN RAISE EXCEPTION 'privacy_session_or_proof_required' USING ERRCODE='28000'; END IF;
++  IF p_admin AND NOT EXISTS(SELECT 1 FROM public.addon_admins a WHERE a.user_id=u)
++  THEN RAISE EXCEPTION 'privacy_admin_required' USING ERRCODE='42501'; END IF;
++  RETURN u;
++END $$;
++REVOKE ALL ON FUNCTION autotax_private.privacy_actor_v1(boolean,boolean) FROM PUBLIC,anon,authenticated,service_role;
++CREATE FUNCTION autotax_private.privacy_public_v1(r autotax_private.privacy_requests_v1)
++RETURNS jsonb LANGUAGE sql STABLE SET search_path='' AS $$
++ SELECT pg_catalog.jsonb_build_object('request_id',r.feedback_id,'kind',r.kind,'scope',r.scope,'status',r.status,'revision',r.revision,
++ 'received_at',r.received_at,'ack_due_at',r.ack_due_at,'review_due_at',r.review_due_at,'acknowledged_at',r.acknowledged_at,
++ 'last_changed_at',r.last_changed_at,'ack_overdue',r.acknowledged_at IS NULL AND now()>r.ack_due_at,
++ 'review_overdue',r.status NOT IN ('reviewed','withdrawn') AND now()>r.review_due_at,
++ 'execution_confirmed',false,'deadline_type','internal_review_target_not_legal_extension')
++$$;
++REVOKE ALL ON FUNCTION autotax_private.privacy_public_v1(autotax_private.privacy_requests_v1) FROM PUBLIC,anon,authenticated,service_role;
++CREATE FUNCTION public.autotax_privacy_submit_v1(p_expected_owner uuid,p_nonce uuid,p_kind text,p_scope text)
++RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_private.privacy_actor_v1(); r autotax_private.privacy_requests_v1; f uuid; t timestamptz; days integer;
++BEGIN
++ IF p_expected_owner IS DISTINCT FROM u THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ IF p_nonce IS NULL OR p_kind IS NULL OR p_kind NOT IN ('access','export','correction','deletion','restriction','withdrawal','objection')
++ OR p_scope IS NULL OR p_scope NOT IN ('account','invoices','transactions','support','sharing','cloud','integration','all')
++ THEN RAISE EXCEPTION 'privacy_invalid_request' USING ERRCODE='22023'; END IF;
++ -- Same nonce and user returns same record; no cross-owner lookup or duplicate inbox ticket.
++ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,671252));
++ SELECT * INTO r FROM autotax_private.privacy_requests_v1 WHERE owner_id=u AND client_nonce=p_nonce;
++ IF FOUND THEN
++   IF r.kind<>p_kind OR r.scope<>p_scope THEN RAISE EXCEPTION 'privacy_nonce_conflict' USING ERRCODE='22023'; END IF;
++   RETURN autotax_private.privacy_public_v1(r);
++ END IF;
++ t:=clock_timestamp();
++ -- Internal conservative targets measured from intake, not a legal finding or auto-extension.
++ days:=CASE WHEN p_kind IN ('access','export','correction') THEN 10 WHEN p_kind='deletion' THEN 20 ELSE 15 END;
++ f:=public.addon_feedback_submit('Yêu cầu quyền dữ liệu cá nhân: '||p_kind||' / '||p_scope||'. Không gửi mật khẩu, OTP hoặc hồ sơ nhạy cảm vào hộp thư.');
++ INSERT INTO autotax_private.privacy_requests_v1(feedback_id,owner_id,client_nonce,kind,scope,received_at,ack_due_at,review_due_at,last_changed_at)
++ VALUES(f,u,p_nonce,p_kind,p_scope,t,t+interval '24 hours',t+days*interval '24 hours',t) RETURNING * INTO r;
++ INSERT INTO autotax_private.privacy_events_v1(feedback_id,revision,actor_id,status,occurred_at) VALUES(f,0,u,'received',t);
++ RETURN autotax_private.privacy_public_v1(r);
++END $$;
++CREATE FUNCTION public.autotax_privacy_my_requests_v1(p_expected_owner uuid,p_before timestamptz DEFAULT NULL,p_before_id uuid DEFAULT NULL,p_limit integer DEFAULT 20)
++RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_private.privacy_actor_v1(); v jsonb;
++BEGIN
++ IF p_expected_owner IS DISTINCT FROM u THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ IF (p_before IS NULL)<>(p_before_id IS NULL) OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'privacy_invalid_page' USING ERRCODE='22023'; END IF;
++ SELECT coalesce(jsonb_agg(autotax_private.privacy_public_v1(q) ORDER BY q.received_at DESC,q.feedback_id DESC),'[]'::jsonb) INTO v
++ FROM (SELECT r.* FROM autotax_private.privacy_requests_v1 r WHERE r.owner_id=u AND (p_before IS NULL OR (r.received_at,r.feedback_id)<(p_before,p_before_id)) ORDER BY r.received_at DESC,r.feedback_id DESC LIMIT p_limit) q;
++ RETURN v;
++END $$;
++CREATE FUNCTION public.autotax_privacy_admin_queue_v1(p_expected_owner uuid,p_before timestamptz DEFAULT NULL,p_before_id uuid DEFAULT NULL,p_limit integer DEFAULT 20)
++RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE a uuid:=autotax_private.privacy_actor_v1(true,true); v jsonb;
++BEGIN
++ IF p_expected_owner IS DISTINCT FROM a THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ IF (p_before IS NULL)<>(p_before_id IS NULL) OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'privacy_invalid_page' USING ERRCODE='22023'; END IF;
++ SELECT coalesce(jsonb_agg(autotax_private.privacy_public_v1(q) ORDER BY q.received_at DESC,q.feedback_id DESC),'[]'::jsonb) INTO v
++ FROM (SELECT r.* FROM autotax_private.privacy_requests_v1 r WHERE r.owner_id<>a AND (p_before IS NULL OR (r.received_at,r.feedback_id)<(p_before,p_before_id)) ORDER BY r.received_at DESC,r.feedback_id DESC LIMIT p_limit) q;
++ RETURN v;
++END $$;
++CREATE FUNCTION public.autotax_privacy_admin_transition_v1(p_expected_owner uuid,p_request uuid,p_revision bigint,p_next text,p_evidence uuid DEFAULT NULL,p_reason text DEFAULT NULL)
++RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE a uuid:=autotax_private.privacy_actor_v1(true,true); r autotax_private.privacy_requests_v1; t timestamptz; reply uuid;
++BEGIN
++ IF p_expected_owner IS DISTINCT FROM a THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ SELECT * INTO r FROM autotax_private.privacy_requests_v1 WHERE feedback_id=p_request AND owner_id<>a FOR UPDATE;
++ IF NOT FOUND THEN RAISE EXCEPTION 'privacy_request_not_found' USING ERRCODE='42501'; END IF;
++ IF p_revision IS DISTINCT FROM r.revision THEN RAISE EXCEPTION 'privacy_stale_revision' USING ERRCODE='40001'; END IF;
++ IF p_next IS NULL OR NOT (
++  (r.status='received' AND p_next='acknowledged') OR
++  (r.status='acknowledged' AND p_next='verification_required') OR
++  (r.status IN ('acknowledged','verification_required') AND p_next='verified') OR
++  (r.status='verified' AND p_next='in_progress') OR
++  (r.status='in_progress' AND p_next='awaiting_execution') OR
++  (r.status='awaiting_execution' AND p_next='outcome_reported') OR
++  (r.status='outcome_reported' AND p_next='reviewed'))
++ THEN RAISE EXCEPTION 'privacy_invalid_transition' USING ERRCODE='22023'; END IF;
++ IF (p_next='acknowledged' AND (p_evidence IS NOT NULL OR p_reason IS NOT NULL)) OR
++    (p_next='verification_required' AND (p_evidence IS NOT NULL OR p_reason IS DISTINCT FROM 'identity_pending')) OR
++    (p_next='verified' AND (p_evidence IS NULL OR p_reason IS DISTINCT FROM 'identity_verified')) OR
++    (p_next='in_progress' AND (p_evidence IS NULL OR p_reason IS DISTINCT FROM 'scope_reviewed')) OR
++    (p_next='awaiting_execution' AND (p_evidence IS NULL OR p_reason IS NULL OR p_reason NOT IN ('retention_review','provider_review','scope_reviewed'))) OR
++    (p_next='outcome_reported' AND (p_evidence IS NULL OR p_reason IS DISTINCT FROM 'action_reported')) OR
++    (p_next='reviewed' AND (p_evidence IS NULL OR p_reason IS DISTINCT FROM 'outcome_reviewed'))
++ THEN RAISE EXCEPTION 'privacy_evidence_required' USING ERRCODE='22023'; END IF;
++ IF p_evidence IS NOT NULL AND EXISTS(SELECT 1 FROM autotax_private.privacy_events_v1 WHERE evidence_ref=p_evidence)
++ THEN RAISE EXCEPTION 'privacy_evidence_replay' USING ERRCODE='22023'; END IF;
++ -- Final review records an attestation only; must be by a different admin from outcome reporter.
++ IF p_next='reviewed' AND EXISTS(SELECT 1 FROM autotax_private.privacy_events_v1 e WHERE e.feedback_id=p_request AND e.revision=r.revision AND e.actor_id=a)
++ THEN RAISE EXCEPTION 'privacy_independent_review_required' USING ERRCODE='42501'; END IF;
++ t:=clock_timestamp();
++ IF p_next='acknowledged' THEN
++   reply:=public.addon_admin_feedback_reply(p_request,'AutoTax đã tiếp nhận yêu cầu quyền dữ liệu. Hãy theo dõi hồ sơ để xác minh quyền sở hữu và phạm vi xử lý. Không gửi mật khẩu hoặc OTP.');
++   IF reply IS NULL THEN RAISE EXCEPTION 'privacy_ack_not_persisted'; END IF;
++ END IF;
++ UPDATE autotax_private.privacy_requests_v1 SET status=p_next,revision=revision+1,last_changed_at=t,
++ acknowledged_at=CASE WHEN p_next='acknowledged' THEN t ELSE acknowledged_at END WHERE feedback_id=p_request RETURNING * INTO r;
++ INSERT INTO autotax_private.privacy_events_v1 VALUES(p_request,r.revision,a,p_next,coalesce(p_evidence,reply),p_reason,t);
++ RETURN autotax_private.privacy_public_v1(r);
++END $$;
++CREATE UNIQUE INDEX privacy_events_evidence_v1 ON autotax_private.privacy_events_v1(evidence_ref) WHERE evidence_ref IS NOT NULL;
++-- Read-only, owner-bound partial export, not the full statutory response. Never serialize raw auth/credential/payment payloads.
++CREATE FUNCTION public.autotax_privacy_export_page_v1(p_expected_owner uuid,p_section text,p_offset integer DEFAULT 0,p_limit integer DEFAULT 50)
++RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_private.privacy_actor_v1(false,true); items jsonb; n integer;
++BEGIN
++ IF p_expected_owner IS DISTINCT FROM u THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ IF p_offset IS NULL OR p_offset<0 OR p_offset>1000000 OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'privacy_invalid_page' USING ERRCODE='22023'; END IF;
++ CASE p_section
++ WHEN 'profile' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT p.email,p.display_name,p.created_at,n.username FROM public.addon_profiles p LEFT JOIN autotax_private.account_usernames_v130 n ON n.user_id=p.user_id WHERE p.user_id=u ORDER BY p.user_id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'mst' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT mst,display_name,assigned_at,mst_allowed FROM public.addon_mst_assignments WHERE user_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'orders' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,package_code,amount_vnd,currency,status,created_at,paid_at FROM public.addon_orders WHERE user_id=u ORDER BY created_at,id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'tendoo_orders' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,mst,package_code,amount_vnd,currency,status,created_at,paid_at FROM public.autotax_tendoo_orders_v125 WHERE user_id=u ORDER BY created_at,id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'entitlements' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,package_code,family,quantity,remaining,starts_at,expires_at,grant_kind FROM public.addon_package_lots WHERE user_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'mst_consent' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT mst,choice,decided_at FROM public.autotax_mst_consent_v128 WHERE user_id=u ORDER BY mst LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'devices' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,device_label,last_seen_at,revoked_at,created_at FROM public.addon_device_sessions WHERE user_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'subscriptions' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,plan_code,starts_at,ends_at,status,source,order_id,created_at FROM public.addon_subscriptions WHERE user_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'invoice_usage' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT mst,form_code,series,invoice_number,first_mode,first_read_at FROM public.addon_invoice_seen_v117 WHERE user_id=u ORDER BY mst,form_code,series,invoice_number LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'invoice_debits' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,mst,direction,form_code,series,invoice_number,deducted_at FROM public.addon_invoice_deductions WHERE user_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'share_groups' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,name,created_at FROM public.autotax_share_groups_v1 WHERE owner_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'share_memberships' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT group_id,status,invited_at,joined_at FROM public.autotax_share_members_v1 WHERE user_id=u ORDER BY group_id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'cloud_entitlements' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT mst,expires_at,active FROM autotax_cloud_private.paid_entitlements WHERE user_id=u ORDER BY mst LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'cloud_grace' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT mst,revoked_at,delete_at,purged_at FROM autotax_cloud_private.mst_grace WHERE user_id=u ORDER BY mst LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'tendoo_entitlements' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,mst,package_code,starts_at,ends_at,status,paid_order_id,created_at FROM public.autotax_tendoo_entitlements_v125 WHERE user_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'support_index' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,status,created_at,updated_at FROM public.addon_customer_feedback WHERE user_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'xml_contribution_index' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT id,provider,status,created_at,processed_at FROM public.autotax_xml_contributions_v118 WHERE user_id=u ORDER BY id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'sku_mappings' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT platform,catalog_key,product_key,sku,updated_at FROM public.addon_user_sku_mappings WHERE user_id=u ORDER BY platform,catalog_key,product_key LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'xml_presets' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT fields,updated_at FROM public.autotax_xml_column_presets_v129 WHERE user_id=u ORDER BY user_id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'usage_mode' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT mode,updated_at FROM public.addon_usage_modes WHERE user_id=u ORDER BY user_id LIMIT p_limit+1 OFFSET p_offset) q;
++ WHEN 'privacy_requests' THEN
++  SELECT coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb) INTO items FROM (SELECT feedback_id,kind,scope,status,revision,received_at,acknowledged_at,last_changed_at FROM autotax_private.privacy_requests_v1 WHERE owner_id=u ORDER BY feedback_id LIMIT p_limit+1 OFFSET p_offset) q;
++ ELSE RAISE EXCEPTION 'privacy_section_not_allowed' USING ERRCODE='22023';
++ END CASE;
++ n:=jsonb_array_length(items);
++ IF n>p_limit THEN items:=items-p_limit; END IF;
++ RETURN jsonb_build_object('section',p_section,'items',items,'next_offset',CASE WHEN n>p_limit THEN p_offset+p_limit ELSE NULL END,
++ 'full_response',false,'snapshot_consistent_across_pages',false,'manual_review_required',true);
++END $$;
++-- Deletion preview only. No account, payments, objects, shared credentials or backup mutations.
++CREATE FUNCTION public.autotax_privacy_deletion_preflight_v1(p_expected_owner uuid,p_request uuid,p_revision bigint)
++RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE a uuid:=autotax_private.privacy_actor_v1(true,true); r autotax_private.privacy_requests_v1; u uuid;
++BEGIN
++ IF p_expected_owner IS DISTINCT FROM a THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ SELECT * INTO r FROM autotax_private.privacy_requests_v1 WHERE feedback_id=p_request AND owner_id<>a AND kind='deletion';
++ IF NOT FOUND THEN RAISE EXCEPTION 'privacy_request_not_found' USING ERRCODE='42501'; END IF;
++ IF r.revision IS DISTINCT FROM p_revision OR r.status NOT IN ('verified','in_progress','awaiting_execution') THEN RAISE EXCEPTION 'privacy_preflight_not_verified' USING ERRCODE='42501'; END IF;
++ u:=r.owner_id;
++ RETURN jsonb_build_object('request_id',p_request,'can_execute',false,'requires_retention_review',true,'requires_backup_review',true,
++ 'orders',(SELECT count(*) FROM public.addon_orders WHERE user_id=u),
++ 'paid_orders',(SELECT count(*) FROM public.addon_orders WHERE user_id=u AND status='paid'),
++ 'pending_orders',(SELECT count(*) FROM public.addon_orders WHERE user_id=u AND status='pending'),
++ 'tendoo_orders',(SELECT count(*) FROM public.autotax_tendoo_orders_v125 WHERE user_id=u),
++ 'paid_tendoo_orders',(SELECT count(*) FROM public.autotax_tendoo_orders_v125 WHERE user_id=u AND status='paid'),
++ 'pending_tendoo_orders',(SELECT count(*) FROM public.autotax_tendoo_orders_v125 WHERE user_id=u AND status='pending'),
++ 'audit_records',(SELECT count(*) FROM public.addon_audit_logs WHERE actor_id=u OR target_user_id=u),
++ 'owned_storage_objects',(SELECT count(*) FROM storage.objects WHERE owner=u OR owner_id=u::text),
++ 'active_shared_members',(SELECT count(*) FROM public.autotax_share_groups_v1 g JOIN public.autotax_share_members_v1 m ON m.group_id=g.id WHERE g.owner_id=u AND m.status='active'),
++ 'cloud_entitlements',(SELECT count(*) FROM autotax_cloud_private.paid_entitlements WHERE user_id=u),
++ 'external_copies_verified',false,'local_devices_verified',false);
++END $$;
++
++-- Single-statement snapshot for the bounded catalog projection. No stored payload or delivery claim.
++CREATE FUNCTION public.autotax_privacy_export_snapshot_v1(p_expected_owner uuid)
++RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_private.privacy_actor_v1(false,true); sec text; pg jsonb; result jsonb:='{}'::jsonb; oversized text[]:='{}';
++BEGIN
++ IF p_expected_owner IS DISTINCT FROM u THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ FOREACH sec IN ARRAY ARRAY['profile','mst','orders','tendoo_orders','entitlements','mst_consent','devices','subscriptions','invoice_usage','invoice_debits','share_groups','share_memberships','cloud_entitlements','cloud_grace','tendoo_entitlements','support_index','xml_contribution_index','sku_mappings','xml_presets','usage_mode','privacy_requests'] LOOP
++  pg:=public.autotax_privacy_export_page_v1(u,sec,0,100);
++  IF pg->'next_offset' <> 'null'::jsonb THEN oversized:=array_append(oversized,sec); END IF;
++  result:=result||jsonb_build_object(sec,pg->'items');
++  IF pg_column_size(result)>4194304 THEN RAISE EXCEPTION 'privacy_snapshot_size_limit_use_managed_export' USING ERRCODE='54000'; END IF;
++ END LOOP;
++ IF cardinality(oversized)>0 THEN RAISE EXCEPTION 'privacy_snapshot_row_limit_use_managed_export' USING ERRCODE='54000'; END IF;
++ RETURN jsonb_build_object('version',1,'owner_id',u,'generated_at',statement_timestamp(),'sections',result,
++  'snapshot_consistent',true,'full_response',false,'delivery_confirmed',false,
++  'manual_review_required',true,'excluded_categories',jsonb_build_array('local_device_and_downloaded_files','cloud_xml_content','third_party_and_shared_records','support_chat_content_and_attachments','provider_records_and_logs','legal_consent_refund_pending_integration','secret_material'));
++END $$;
++-- Cancellation of a rights REQUEST, not consent withdrawal or cancellation of an irreversible operation.
++CREATE FUNCTION public.autotax_privacy_cancel_request_v1(p_expected_owner uuid,p_request uuid,p_revision bigint)
++RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_private.privacy_actor_v1(); r autotax_private.privacy_requests_v1; t timestamptz;
++BEGIN
++ IF p_expected_owner IS DISTINCT FROM u THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ SELECT * INTO r FROM autotax_private.privacy_requests_v1 WHERE feedback_id=p_request AND owner_id=u FOR UPDATE;
++ IF NOT FOUND THEN RAISE EXCEPTION 'privacy_request_not_found' USING ERRCODE='42501'; END IF;
++ IF r.status='withdrawn' AND p_revision=r.revision-1 THEN RETURN autotax_private.privacy_public_v1(r); END IF;
++ IF p_revision IS DISTINCT FROM r.revision THEN RAISE EXCEPTION 'privacy_stale_revision' USING ERRCODE='40001'; END IF;
++ IF r.status NOT IN ('received','acknowledged','verification_required','verified') THEN RAISE EXCEPTION 'privacy_cancel_requires_review' USING ERRCODE='22023'; END IF;
++ t:=clock_timestamp();
++ UPDATE autotax_private.privacy_requests_v1 SET status='withdrawn',revision=revision+1,last_changed_at=t WHERE feedback_id=p_request RETURNING * INTO r;
++ INSERT INTO autotax_private.privacy_events_v1(feedback_id,revision,actor_id,status,occurred_at) VALUES(p_request,r.revision,u,'withdrawn',t);
++ RETURN autotax_private.privacy_public_v1(r);
++END $$;
++-- Canonical link for A7's managed inbox. Do not infer category from body text.
++CREATE FUNCTION public.autotax_privacy_ticket_meta_v1(p_expected_owner uuid,p_request uuid,p_admin boolean DEFAULT false)
++RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_private.privacy_actor_v1(p_admin,p_admin); r autotax_private.privacy_requests_v1;
++BEGIN
++ IF p_admin IS NULL OR p_expected_owner IS DISTINCT FROM u THEN RAISE EXCEPTION 'privacy_stale_owner' USING ERRCODE='42501'; END IF;
++ SELECT * INTO r FROM autotax_private.privacy_requests_v1 WHERE feedback_id=p_request AND ((NOT p_admin AND owner_id=u) OR (p_admin AND owner_id<>u));
++ IF NOT FOUND THEN RETURN NULL; END IF;
++ RETURN autotax_private.privacy_public_v1(r)||jsonb_build_object('category','privacy','managed',true,'hold_pending_retention',true);
++END $$;
++-- Keep original acknowledgement record through legacy delete/prune. Existing ordinary feedback unaffected.
++-- A7/CW1 must coordinate old attachment cleanup and display expiry; privacy submits no attachment.
++CREATE FUNCTION autotax_private.privacy_protect_reply_v1()
++RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++BEGIN
++ IF EXISTS(SELECT 1 FROM autotax_private.privacy_requests_v1 WHERE feedback_id=OLD.feedback_id) THEN
++  RAISE EXCEPTION 'privacy_reply_retention_hold' USING ERRCODE='55000';
++ END IF;
++ RETURN OLD;
++END $$;
++REVOKE ALL ON FUNCTION autotax_private.privacy_protect_reply_v1() FROM PUBLIC,anon,authenticated,service_role;
++CREATE TRIGGER privacy_reply_retention_v1 BEFORE DELETE ON public.addon_feedback_replies FOR EACH ROW EXECUTE FUNCTION autotax_private.privacy_protect_reply_v1();
++REVOKE ALL ON FUNCTION public.autotax_privacy_export_snapshot_v1(uuid),public.autotax_privacy_cancel_request_v1(uuid,uuid,bigint),public.autotax_privacy_ticket_meta_v1(uuid,uuid,boolean),public.autotax_privacy_submit_v1(uuid,uuid,text,text),public.autotax_privacy_my_requests_v1(uuid,timestamptz,uuid,integer),public.autotax_privacy_admin_queue_v1(uuid,timestamptz,uuid,integer),public.autotax_privacy_admin_transition_v1(uuid,uuid,bigint,text,uuid,text),public.autotax_privacy_export_page_v1(uuid,text,integer,integer),public.autotax_privacy_deletion_preflight_v1(uuid,uuid,bigint) FROM PUBLIC,anon,authenticated,service_role;
++GRANT EXECUTE ON FUNCTION public.autotax_privacy_export_snapshot_v1(uuid),public.autotax_privacy_cancel_request_v1(uuid,uuid,bigint),public.autotax_privacy_ticket_meta_v1(uuid,uuid,boolean),public.autotax_privacy_submit_v1(uuid,uuid,text,text),public.autotax_privacy_my_requests_v1(uuid,timestamptz,uuid,integer),public.autotax_privacy_admin_queue_v1(uuid,timestamptz,uuid,integer),public.autotax_privacy_admin_transition_v1(uuid,uuid,bigint,text,uuid,text),public.autotax_privacy_export_page_v1(uuid,text,integer,integer),public.autotax_privacy_deletion_preflight_v1(uuid,uuid,bigint) TO authenticated;
++COMMIT;
+diff --git a/supabase/privacy-rights/legacy-delete-fence-reverse.PROPOSAL.sql b/supabase/privacy-rights/legacy-delete-fence-reverse.PROPOSAL.sql
+new file mode 100644
+index 00000000..f530019d
+--- /dev/null
++++ b/supabase/privacy-rights/legacy-delete-fence-reverse.PROPOSAL.sql
+@@ -0,0 +1,13 @@
++-- Not an automatic operational rollback. Restores destructive preimage; ONLY after Owner/A8 approves safe retention alternative.
++BEGIN;
++SET LOCAL lock_timeout='5s';
++DO $guard$
++DECLARE f regprocedure:='public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean)'::regprocedure; original text; marker text:=E'BEGIN\n IF p_execute IS DISTINCT FROM false THEN RAISE EXCEPTION ''privacy_retention_review_required'' USING ERRCODE=''55000''; END IF;\n IF p_actor IS NULL';
++BEGIN
++ IF strpos(pg_get_functiondef(f),marker)=0 THEN RAISE EXCEPTION 'privacy_legacy_delete_reverse_anchor_mismatch'; END IF;
++ original:=replace(pg_get_functiondef(f),marker,E'BEGIN\n IF p_actor IS NULL');
++ IF md5(original)<>'b16b8756d459269e5832b79f8322891f' OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND proacl::text='{postgres=X/postgres,service_role=X/postgres}' AND pg_get_userbyid(proowner)='postgres') THEN RAISE EXCEPTION 'privacy_legacy_delete_reverse_mismatch'; END IF;
++ EXECUTE original;
++ IF pg_get_functiondef(f) IS DISTINCT FROM original THEN RAISE EXCEPTION 'privacy_legacy_delete_reverse_postimage_mismatch'; END IF;
++END $guard$;
++COMMIT;
+diff --git a/supabase/privacy-rights/legacy-delete-fence.PROPOSAL.sql b/supabase/privacy-rights/legacy-delete-fence.PROPOSAL.sql
+new file mode 100644
+index 00000000..de944808
+--- /dev/null
++++ b/supabase/privacy-rights/legacy-delete-fence.PROPOSAL.sql
+@@ -0,0 +1,15 @@
++-- PROPOSAL ONLY. Separate A8/CW1 approval: temporarily freeze destructive v211 execution until retention policy + audited erase are ready.
++-- This intentionally affects old Admin actual deletion, not previews. No product main or live apply.
++BEGIN;
++SET LOCAL lock_timeout='5s';
++DO $guard$
++DECLARE f regprocedure:='public.autotax_admin_hard_delete_v211(uuid,uuid,text,text,boolean)'::regprocedure; original text; changed text; marker text:=E'BEGIN\n IF p_actor IS NULL';
++BEGIN
++ original:=pg_get_functiondef(f);
++ IF md5(original)<>'b16b8756d459269e5832b79f8322891f' OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND proacl::text='{postgres=X/postgres,service_role=X/postgres}' AND pg_get_userbyid(proowner)='postgres') THEN RAISE EXCEPTION 'privacy_legacy_delete_preimage_mismatch'; END IF;
++ IF strpos(original,marker)=0 OR strpos(substr(original,strpos(original,marker)+length(marker)),marker)>0 THEN RAISE EXCEPTION 'privacy_legacy_delete_anchor_mismatch'; END IF;
++ changed:=replace(original,marker,E'BEGIN\n IF p_execute IS DISTINCT FROM false THEN RAISE EXCEPTION ''privacy_retention_review_required'' USING ERRCODE=''55000''; END IF;\n IF p_actor IS NULL');
++ EXECUTE changed;
++ IF pg_get_functiondef(f) IS DISTINCT FROM changed THEN RAISE EXCEPTION 'privacy_legacy_delete_postimage_mismatch'; END IF;
++END $guard$;
++COMMIT;
+diff --git a/supabase/privacy-rights/legacy-prune-coordination.PROPOSAL.sql b/supabase/privacy-rights/legacy-prune-coordination.PROPOSAL.sql
+new file mode 100644
+index 00000000..e583d629
+--- /dev/null
++++ b/supabase/privacy-rights/legacy-prune-coordination.PROPOSAL.sql
+@@ -0,0 +1,15 @@
++-- A7/CW1 shared handler coordination. Required with privacy reply retention guard before any activation.
++-- Exact catalog preimage; no scheduling or change to ordinary feedback expiry.
++BEGIN;
++SET LOCAL lock_timeout='5s';
++DO $guard$
++DECLARE f regprocedure:='public.addon_feedback_prune_expired()'::regprocedure; original text; changed text; marker text:='delete from public.addon_feedback_replies where expires_at<=now();';
++BEGIN
++ original:=pg_get_functiondef(f);
++ IF md5(original)<>'c43402472ba5d88942cda44f8cb830e0' OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND proacl::text='{postgres=X/postgres,service_role=X/postgres}' AND pg_get_userbyid(proowner)='postgres') THEN RAISE EXCEPTION 'privacy_prune_preimage_mismatch'; END IF;
++ IF strpos(original,marker)=0 OR strpos(substr(original,strpos(original,marker)+length(marker)),marker)>0 THEN RAISE EXCEPTION 'privacy_prune_anchor_mismatch'; END IF;
++ changed:=replace(original,marker,'delete from public.addon_feedback_replies r where r.expires_at<=now() and not exists(select 1 from autotax_private.privacy_requests_v1 p where p.feedback_id=r.feedback_id);');
++ EXECUTE changed;
++ IF pg_get_functiondef(f) IS DISTINCT FROM changed THEN RAISE EXCEPTION 'privacy_prune_postimage_mismatch'; END IF;
++END $guard$;
++COMMIT;
+diff --git a/supabase/privacy-rights/legacy-prune-reverse.PROPOSAL.sql b/supabase/privacy-rights/legacy-prune-reverse.PROPOSAL.sql
+new file mode 100644
+index 00000000..dacccf9f
+--- /dev/null
++++ b/supabase/privacy-rights/legacy-prune-reverse.PROPOSAL.sql
+@@ -0,0 +1,14 @@
++-- Cold rollback only after privacy ledger empty. A7/CW1 review mandatory.
++BEGIN;
++SET LOCAL lock_timeout='5s';
++LOCK TABLE autotax_private.privacy_requests_v1 IN ACCESS EXCLUSIVE MODE;
++DO $guard$
++DECLARE f regprocedure:='public.addon_feedback_prune_expired()'::regprocedure; original text; changed text;
++BEGIN
++ IF EXISTS(SELECT 1 FROM autotax_private.privacy_requests_v1) THEN RAISE EXCEPTION 'privacy_rollback_requires_retention_plan'; END IF;
++ original:=replace(pg_get_functiondef(f),'delete from public.addon_feedback_replies r where r.expires_at<=now() and not exists(select 1 from autotax_private.privacy_requests_v1 p where p.feedback_id=r.feedback_id);','delete from public.addon_feedback_replies where expires_at<=now();');
++ IF md5(original)<>'c43402472ba5d88942cda44f8cb830e0' OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND proacl::text='{postgres=X/postgres,service_role=X/postgres}' AND pg_get_userbyid(proowner)='postgres') THEN RAISE EXCEPTION 'privacy_prune_reverse_mismatch'; END IF;
++ EXECUTE original;
++ IF pg_get_functiondef(f) IS DISTINCT FROM original THEN RAISE EXCEPTION 'privacy_prune_reverse_postimage_mismatch'; END IF;
++END $guard$;
++COMMIT;
+diff --git a/supabase/privacy-rights/rollback.sql b/supabase/privacy-rights/rollback.sql
+new file mode 100644
+index 00000000..17db4e4c
+--- /dev/null
++++ b/supabase/privacy-rights/rollback.sql
+@@ -0,0 +1,11 @@
++-- Empty synthetic/test rollback only. Never drop a rights ledger with real records.
++BEGIN;
++SET LOCAL lock_timeout='5s';
++LOCK TABLE autotax_private.privacy_requests_v1,autotax_private.privacy_events_v1 IN ACCESS EXCLUSIVE MODE;
++DO $$ BEGIN IF EXISTS(SELECT 1 FROM autotax_private.privacy_requests_v1) OR EXISTS(SELECT 1 FROM autotax_private.privacy_events_v1) THEN RAISE EXCEPTION 'privacy_rollback_requires_retention_plan'; END IF; END $$;
++DROP TRIGGER privacy_reply_retention_v1 ON public.addon_feedback_replies;
++DROP FUNCTION autotax_private.privacy_protect_reply_v1();
++DROP FUNCTION public.autotax_privacy_export_snapshot_v1(uuid),public.autotax_privacy_cancel_request_v1(uuid,uuid,bigint),public.autotax_privacy_ticket_meta_v1(uuid,uuid,boolean),public.autotax_privacy_deletion_preflight_v1(uuid,uuid,bigint),public.autotax_privacy_export_page_v1(uuid,text,integer,integer),public.autotax_privacy_admin_transition_v1(uuid,uuid,bigint,text,uuid,text),public.autotax_privacy_admin_queue_v1(uuid,timestamptz,uuid,integer),public.autotax_privacy_my_requests_v1(uuid,timestamptz,uuid,integer),public.autotax_privacy_submit_v1(uuid,uuid,text,text);
++DROP FUNCTION autotax_private.privacy_public_v1(autotax_private.privacy_requests_v1),autotax_private.privacy_actor_v1(boolean,boolean);
++DROP TABLE autotax_private.privacy_events_v1,autotax_private.privacy_requests_v1;
++COMMIT;
+diff --git a/supabase/proposals/a4-hidden-trial-refund/hidden-trial.forward.sql b/supabase/proposals/a4-hidden-trial-refund/hidden-trial.forward.sql
+new file mode 100644
+index 00000000..4451d6f8
+--- /dev/null
++++ b/supabase/proposals/a4-hidden-trial-refund/hidden-trial.forward.sql
+@@ -0,0 +1,97 @@
++-- A4 proposal only. Do not apply to live. After exact SQL10 + SQL11; issuer and list/checkout audit required.
++BEGIN;
++SET LOCAL lock_timeout='5s';
++DO $g$ BEGIN
++ IF md5(pg_get_functiondef('public.autotax_allocate_mst_renewal_v120()'::regprocedure)) IS DISTINCT FROM '9b0c8a6b650286ac6bbd6afec30e720f' OR
++ md5(pg_get_functiondef('public.autotax_apply_package_validity_v118()'::regprocedure)) IS DISTINCT FROM '271dd2736425a0e9b931bcc81bffec56' OR
++ md5(pg_get_functiondef('autotax_private.auto_dual_trial_v121(uuid,text)'::regprocedure)) IS DISTINCT FROM '1a761ab80c4de74d09edd95520d58f0f' THEN RAISE EXCEPTION 'trial_preimage_mismatch'; END IF;
++END $g$;
++CREATE SCHEMA autotax_trial_p2;
++REVOKE ALL ON SCHEMA autotax_trial_p2 FROM PUBLIC,anon,authenticated,service_role;
++CREATE TABLE autotax_trial_p2.config(id integer PRIMARY KEY CHECK(id=1), enabled boolean NOT NULL DEFAULT false, legacy_retired boolean NOT NULL DEFAULT false, cutoff timestamptz, CHECK(NOT enabled OR (legacy_retired AND cutoff IS NOT NULL)));
++INSERT INTO autotax_trial_p2.config(id) VALUES(1);
++-- Private anti-replay tombstone; no Auth FK intentionally. Retention and lawful deletion policy require A8/A5 approval.
++CREATE TABLE autotax_trial_p2.activation(owner_id uuid PRIMARY KEY, email_normalized text NOT NULL UNIQUE, event_id uuid NOT NULL UNIQUE, verified_at timestamptz NOT NULL, expires_at timestamptz NOT NULL, mst_lot uuid NOT NULL UNIQUE, invoice_lot uuid NOT NULL UNIQUE, issued boolean NOT NULL DEFAULT false, CHECK(expires_at=verified_at+interval '168 hours'));
++ALTER TABLE autotax_trial_p2.config ENABLE ROW LEVEL SECURITY;
++ALTER TABLE autotax_trial_p2.activation ENABLE ROW LEVEL SECURITY;
++REVOKE ALL ON ALL TABLES IN SCHEMA autotax_trial_p2 FROM PUBLIC,anon,authenticated,service_role;
++-- Archived/inactive internal catalog components; existing commercial catalog never modified.
++INSERT INTO public.addon_package_catalog(code,family,name,quantity,price_vnd,description,active,validity_days,archived_at) VALUES
++ ('AT_TRIAL_MST1','mst','TRIAL (internal MST)',1,0,'Internal entitlement; not for sale',false,7,now()),
++ ('AT_TRIAL_T100','invoice','TRIAL (internal invoice)',100,0,'Internal entitlement; not for sale',false,7,now());
++CREATE FUNCTION autotax_trial_p2.catalog_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++BEGIN
++ IF TG_OP='INSERT' THEN IF NEW.code IN ('AT_TRIAL_MST1','AT_TRIAL_T100','TRIAL') THEN RAISE EXCEPTION 'trial_catalog_immutable'; END IF; RETURN NEW; END IF;
++ IF TG_OP='DELETE' THEN IF OLD.code IN ('AT_TRIAL_MST1','AT_TRIAL_T100','TRIAL') THEN RAISE EXCEPTION 'trial_catalog_immutable'; END IF; RETURN OLD; END IF;
++ IF OLD.code IN ('AT_TRIAL_MST1','AT_TRIAL_T100','TRIAL') OR NEW.code IN ('AT_TRIAL_MST1','AT_TRIAL_T100','TRIAL') THEN RAISE EXCEPTION 'trial_catalog_immutable'; END IF; RETURN NEW;
++END $$;
++CREATE TRIGGER a4_trial_catalog_guard BEFORE INSERT OR UPDATE OR DELETE ON public.addon_package_catalog FOR EACH ROW EXECUTE FUNCTION autotax_trial_p2.catalog_guard();
++CREATE FUNCTION autotax_trial_p2.order_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++BEGIN IF NEW.package_code IN ('AT_TRIAL_MST1','AT_TRIAL_T100','TRIAL') THEN RAISE EXCEPTION 'trial_not_for_sale'; END IF; RETURN NEW; END $$;
++CREATE TRIGGER a4_trial_order_guard BEFORE INSERT OR UPDATE OF package_code ON public.addon_orders FOR EACH ROW EXECUTE FUNCTION autotax_trial_p2.order_guard();
++CREATE FUNCTION autotax_trial_p2.lot_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE a autotax_trial_p2.activation%ROWTYPE; internal boolean:=NEW.package_code IN ('AT_TRIAL_MST1','AT_TRIAL_T100'); retired boolean;
++BEGIN
++ IF TG_OP='UPDATE' THEN
++  IF OLD.package_code IN ('AT_TRIAL_MST1','AT_TRIAL_T100') OR internal THEN
++   IF NOT internal OR OLD.package_code IS DISTINCT FROM NEW.package_code OR (to_jsonb(NEW)-'remaining') IS DISTINCT FROM (to_jsonb(OLD)-'remaining') OR NEW.remaining>OLD.remaining THEN RAISE EXCEPTION 'trial_lot_immutable'; END IF;
++  ELSIF OLD.grant_kind IS DISTINCT FROM NEW.grant_kind AND NEW.grant_kind='trial' AND (SELECT legacy_retired FROM autotax_trial_p2.config WHERE id=1) THEN RAISE EXCEPTION 'trial_legacy_retired'; END IF;
++  RETURN NEW;
++ END IF;
++ IF NOT internal AND NEW.grant_kind<>'trial' THEN RETURN NEW; END IF;
++ -- Exact open revocation snapshot only; no new grant or changed historical row.
++ IF EXISTS (SELECT 1 FROM public.addon_package_revocations r WHERE r.lot_id=NEW.id AND r.user_id=NEW.user_id AND r.restored_at IS NULL AND r.lot_snapshot=to_jsonb(NEW)) THEN RETURN NEW; END IF;
++ SELECT legacy_retired INTO retired FROM autotax_trial_p2.config WHERE id=1;
++ IF NOT internal THEN IF retired THEN RAISE EXCEPTION 'trial_legacy_retired'; END IF; RETURN NEW; END IF;
++ SELECT * INTO a FROM autotax_trial_p2.activation WHERE owner_id=NEW.user_id AND NOT issued;
++ IF NOT FOUND OR NEW.grant_kind IS DISTINCT FROM 'trial' OR NEW.price_snapshot IS DISTINCT FROM 0::bigint OR NEW.order_id IS NOT NULL OR NEW.starts_at IS DISTINCT FROM a.verified_at OR NEW.expires_at IS DISTINCT FROM a.expires_at OR NEW.remaining IS DISTINCT FROM NEW.quantity OR NOT ((NEW.package_code='AT_TRIAL_MST1' AND NEW.id=a.mst_lot AND NEW.family='mst' AND NEW.quantity=1) OR (NEW.package_code='AT_TRIAL_T100' AND NEW.id=a.invoice_lot AND NEW.family='invoice' AND NEW.quantity=100)) THEN RAISE EXCEPTION 'trial_issuer_required'; END IF;
++ RETURN NEW;
++END $$;
++CREATE TRIGGER a4_trial_lot_guard BEFORE INSERT OR UPDATE ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_trial_p2.lot_guard();
++REVOKE ALL ON ALL FUNCTIONS IN SCHEMA autotax_trial_p2 FROM PUBLIC,anon,authenticated,service_role;
++-- Dedicated server-only entrypoint. The verified OTP issuer is an external prerequisite, NOT a client claim.
++CREATE FUNCTION public.autotax_trial_activate_otp_p2(p_owner uuid,p_event uuid,p_verified_at timestamptz) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET timezone='UTC' AS $$
++DECLARE cfg autotax_trial_p2.config%ROWTYPE; a autotax_trial_p2.activation%ROWTYPE; e text; confirmed timestamptz; exp timestamptz;
++BEGIN
++ SELECT * INTO STRICT cfg FROM autotax_trial_p2.config WHERE id=1 FOR SHARE;
++ IF NOT cfg.enabled THEN RAISE EXCEPTION 'trial_activation_disabled'; END IF;
++ IF p_owner IS NULL OR p_event IS NULL OR p_verified_at IS NULL OR p_verified_at<cfg.cutoff OR p_verified_at>clock_timestamp() THEN RAISE EXCEPTION 'invalid_activation_proof'; END IF;
++ SELECT lower(btrim(email)),email_confirmed_at INTO e,confirmed FROM auth.users WHERE id=p_owner AND deleted_at IS NULL;
++ IF e IS NULL OR e='' OR confirmed IS DISTINCT FROM p_verified_at THEN RAISE EXCEPTION 'invalid_activation_proof'; END IF;
++ PERFORM pg_advisory_xact_lock(hashtextextended('trial-email:'||e,20));
++ PERFORM pg_advisory_xact_lock(hashtextextended(p_owner::text,774219));
++ PERFORM pg_advisory_xact_lock(hashtextextended(p_owner::text,0));
++ IF NOT EXISTS(SELECT 1 FROM auth.users WHERE id=p_owner AND deleted_at IS NULL AND lower(btrim(email))=e AND email_confirmed_at=p_verified_at) THEN RAISE EXCEPTION 'invalid_activation_proof'; END IF;
++ SELECT * INTO a FROM autotax_trial_p2.activation WHERE owner_id=p_owner OR email_normalized=e OR event_id=p_event LIMIT 1;
++ IF FOUND THEN
++  IF a.owner_id=p_owner AND a.email_normalized=e AND a.event_id=p_event AND a.verified_at=p_verified_at AND a.issued THEN RETURN jsonb_build_object('status','already_activated','expires_at',a.expires_at); END IF;
++  RAISE EXCEPTION 'trial_already_used';
++ END IF;
++ IF EXISTS(SELECT 1 FROM public.addon_admins WHERE user_id=p_owner) OR EXISTS(SELECT 1 FROM public.addon_trial_email_registry WHERE email_normalized=e OR first_user_id=p_owner) OR EXISTS(SELECT 1 FROM public.addon_trial_claims WHERE email_normalized=e OR user_id=p_owner) OR EXISTS(SELECT 1 FROM public.addon_package_lots WHERE user_id=p_owner) OR EXISTS(SELECT 1 FROM public.addon_package_revocations WHERE user_id=p_owner) OR EXISTS(SELECT 1 FROM public.addon_subscriptions WHERE user_id=p_owner) OR EXISTS(SELECT 1 FROM public.addon_orders WHERE user_id=p_owner AND status='paid') THEN RAISE EXCEPTION 'trial_not_eligible'; END IF;
++ exp:=p_verified_at+interval '168 hours';
++ IF exp<=clock_timestamp() THEN RAISE EXCEPTION 'activation_window_expired'; END IF;
++ INSERT INTO autotax_trial_p2.activation(owner_id,email_normalized,event_id,verified_at,expires_at,mst_lot,invoice_lot) VALUES(p_owner,e,p_event,p_verified_at,exp,gen_random_uuid(),gen_random_uuid()) RETURNING * INTO a;
++ INSERT INTO public.addon_trial_email_registry(email_normalized,first_user_id) VALUES(e,p_owner);
++ INSERT INTO public.addon_package_lots(id,user_id,package_code,family,quantity,remaining,price_snapshot,starts_at,expires_at,grant_kind) VALUES
++ (a.mst_lot,p_owner,'AT_TRIAL_MST1','mst',1,1,0,p_verified_at,exp,'trial'),(a.invoice_lot,p_owner,'AT_TRIAL_T100','invoice',100,100,0,p_verified_at,exp,'trial');
++ INSERT INTO public.addon_usage_modes(user_id,mode) VALUES(p_owner,'mst') ON CONFLICT(user_id) DO UPDATE SET mode='mst',updated_at=now();
++ UPDATE autotax_trial_p2.activation SET issued=true WHERE owner_id=p_owner;
++ INSERT INTO public.addon_audit_logs(actor_id,target_user_id,action,details) VALUES(p_owner,p_owner,'trial_otp_activated_p2',jsonb_build_object('mst_limit',1,'invoice_limit',100,'expires_at',exp));
++ RETURN jsonb_build_object('status','activated','package','TRIAL','price_vnd',0,'mst_limit',1,'invoice_limit',100,'expires_at',exp,'mode','mst');
++END $$;
++REVOKE ALL ON FUNCTION public.autotax_trial_activate_otp_p2(uuid,uuid,timestamptz) FROM PUBLIC,anon,authenticated,service_role;
++GRANT EXECUTE ON FUNCTION public.autotax_trial_activate_otp_p2(uuid,uuid,timestamptz) TO service_role;
++-- Minimal renewal delta: hidden Trial cannot be a paid duration target. No legacy row rewrite.
++DO $r$ DECLARE src text; BEGIN
++ SELECT pg_get_functiondef('public.autotax_allocate_mst_renewal_v120()'::regprocedure) INTO src;
++ IF strpos(src,'and l.starts_at<=now() and l.id<>new.id')=0 THEN RAISE EXCEPTION 'renewal_anchor_missing'; END IF;
++ EXECUTE replace(src,'and l.starts_at<=now() and l.id<>new.id','and l.starts_at<=now() and l.id<>new.id and l.package_code not in (''AT_TRIAL_MST1'',''AT_TRIAL_T100'')');
++ IF md5(pg_get_functiondef('public.autotax_allocate_mst_renewal_v120()'::regprocedure)) IS DISTINCT FROM '540e61378fddaf3521945595b83a9b5b' THEN RAISE EXCEPTION 'renewal_postimage_mismatch'; END IF;
++END $r$;
++-- Reuse existing confirmation trigger path but make old auto-grant inert after approved cutover.
++DO $a$ DECLARE src text; BEGIN
++ SELECT pg_get_functiondef('autotax_private.auto_dual_trial_v121(uuid,text)'::regprocedure) INTO src;
++ IF strpos(src,' e:=lower(btrim(e));')=0 THEN RAISE EXCEPTION 'trial_auto_anchor_missing'; END IF;
++ EXECUTE replace(src,' e:=lower(btrim(e));',' IF (SELECT legacy_retired FROM autotax_trial_p2.config WHERE id=1) THEN RETURN false; END IF; e:=lower(btrim(e));');
++END $a$;
++COMMIT;
+diff --git a/supabase/proposals/a4-hidden-trial-refund/hidden-trial.rollback-before-use.sql b/supabase/proposals/a4-hidden-trial-refund/hidden-trial.rollback-before-use.sql
+new file mode 100644
+index 00000000..73d8e460
+--- /dev/null
++++ b/supabase/proposals/a4-hidden-trial-refund/hidden-trial.rollback-before-use.sql
+@@ -0,0 +1,26 @@
++BEGIN;
++SET LOCAL lock_timeout='5s';
++LOCK TABLE autotax_trial_p2.config,autotax_trial_p2.activation IN ACCESS EXCLUSIVE MODE;
++DO $r$ DECLARE src text; BEGIN
++ IF EXISTS(SELECT 1 FROM autotax_trial_p2.activation) OR EXISTS(SELECT 1 FROM public.addon_package_lots WHERE package_code IN ('AT_TRIAL_MST1','AT_TRIAL_T100')) THEN RAISE EXCEPTION 'trial_warm_rollback_refused'; END IF;
++ SELECT pg_get_functiondef('public.autotax_allocate_mst_renewal_v120()'::regprocedure) INTO src;
++ IF md5(src) IS DISTINCT FROM '540e61378fddaf3521945595b83a9b5b' THEN RAISE EXCEPTION 'renewal_postimage_mismatch'; END IF;
++ IF strpos(src,' and l.package_code not in (''AT_TRIAL_MST1'',''AT_TRIAL_T100'')')=0 THEN RAISE EXCEPTION 'renewal_postimage_mismatch'; END IF;
++ EXECUTE replace(src,' and l.package_code not in (''AT_TRIAL_MST1'',''AT_TRIAL_T100'')','');
++ IF md5(pg_get_functiondef('public.autotax_allocate_mst_renewal_v120()'::regprocedure)) IS DISTINCT FROM '9b0c8a6b650286ac6bbd6afec30e720f' THEN RAISE EXCEPTION 'renewal_rollback_mismatch'; END IF;
++END $r$;
++DO $a$ DECLARE src text; BEGIN
++ SELECT pg_get_functiondef('autotax_private.auto_dual_trial_v121(uuid,text)'::regprocedure) INTO src;
++ IF strpos(src,' IF (SELECT legacy_retired FROM autotax_trial_p2.config WHERE id=1) THEN RETURN false; END IF; e:=lower(btrim(e));')=0 THEN RAISE EXCEPTION 'trial_auto_postimage_mismatch'; END IF;
++ EXECUTE replace(src,' IF (SELECT legacy_retired FROM autotax_trial_p2.config WHERE id=1) THEN RETURN false; END IF; e:=lower(btrim(e));',' e:=lower(btrim(e));');
++ IF md5(pg_get_functiondef('autotax_private.auto_dual_trial_v121(uuid,text)'::regprocedure)) IS DISTINCT FROM '1a761ab80c4de74d09edd95520d58f0f' THEN RAISE EXCEPTION 'trial_auto_rollback_mismatch'; END IF;
++END $a$;
++DROP TRIGGER a4_trial_lot_guard ON public.addon_package_lots;
++DROP TRIGGER a4_trial_order_guard ON public.addon_orders;
++DROP TRIGGER a4_trial_catalog_guard ON public.addon_package_catalog;
++DROP FUNCTION public.autotax_trial_activate_otp_p2(uuid,uuid,timestamptz);
++DROP FUNCTION autotax_trial_p2.lot_guard(); DROP FUNCTION autotax_trial_p2.order_guard(); DROP FUNCTION autotax_trial_p2.catalog_guard();
++DELETE FROM public.addon_package_catalog WHERE code IN ('AT_TRIAL_MST1','AT_TRIAL_T100');
++DROP TABLE autotax_trial_p2.activation,autotax_trial_p2.config;
++DROP SCHEMA autotax_trial_p2;
++COMMIT;
+diff --git a/supabase/proposals/a4-hidden-trial-refund/hidden-trial.stop.sql b/supabase/proposals/a4-hidden-trial-refund/hidden-trial.stop.sql
+new file mode 100644
+index 00000000..c645e9f1
+--- /dev/null
++++ b/supabase/proposals/a4-hidden-trial-refund/hidden-trial.stop.sql
+@@ -0,0 +1,5 @@
++-- Warm stop: no new grant; preserve tombstones, existing lots, legacy retirement and guards.
++BEGIN;
++UPDATE autotax_trial_p2.config SET enabled=false WHERE id=1;
++REVOKE EXECUTE ON FUNCTION public.autotax_trial_activate_otp_p2(uuid,uuid,timestamptz) FROM service_role;
++COMMIT;
+diff --git a/supabase/proposals/a4-hidden-trial-refund/refund.forward.sql b/supabase/proposals/a4-hidden-trial-refund/refund.forward.sql
+new file mode 100644
+index 00000000..db3b15c8
+--- /dev/null
++++ b/supabase/proposals/a4-hidden-trial-refund/refund.forward.sql
+@@ -0,0 +1,121 @@
++-- A4 TEST proposal: reuse existing SePay receipt/order ledger; never sends money.
++-- Actual A7 ticket/approval & A6 settlement verifier and current catalog capture are prerequisites.
++BEGIN;
++SET LOCAL lock_timeout='5s';
++DO $$BEGIN IF md5(pg_get_functiondef('public.addon_admin_adjust_package_lot_v32(uuid,text,text)'::regprocedure)) IS DISTINCT FROM '15d588d27c76871e0c1bf5c860ef3b9d' THEN RAISE EXCEPTION 'refund_adjust_preimage_mismatch'; END IF; END$$;
++CREATE SCHEMA autotax_refund_p2;
++REVOKE ALL ON SCHEMA autotax_refund_p2 FROM PUBLIC,anon,authenticated,service_role;
++CREATE TABLE autotax_refund_p2.config(id integer PRIMARY KEY CHECK(id=1), enabled boolean NOT NULL DEFAULT false);
++INSERT INTO autotax_refund_p2.config(id) VALUES(1);
++CREATE TABLE autotax_refund_p2.refunds(
++ id uuid PRIMARY KEY, ticket_id uuid NOT NULL, receipt_id uuid NOT NULL, order_id uuid NOT NULL, owner_id uuid NOT NULL,
++ kind text NOT NULL CHECK(kind IN('service','duplicate','excess')),
++ amount_vnd bigint NOT NULL CHECK(amount_vnd>0), approved_by uuid NOT NULL, approved_at timestamptz NOT NULL DEFAULT now(),
++ status text NOT NULL DEFAULT 'reserved' CHECK(status IN('reserved','settled')),
++ settlement_ref text UNIQUE, settlement_hash text, settled_at timestamptz,
++ CHECK((status='reserved' AND settlement_ref IS NULL AND settlement_hash IS NULL AND settled_at IS NULL) OR
++ (status='settled' AND settlement_ref IS NOT NULL AND settlement_hash IS NOT NULL AND settled_at IS NOT NULL))
++);
++CREATE INDEX a4_refund_receipt_idx ON autotax_refund_p2.refunds(receipt_id);
++CREATE INDEX a4_refund_order_idx ON autotax_refund_p2.refunds(order_id);
++CREATE TABLE autotax_refund_p2.effects(order_id uuid PRIMARY KEY, lot_id uuid NOT NULL UNIQUE, applied_at timestamptz NOT NULL DEFAULT now(), applied_by uuid NOT NULL);
++ALTER TABLE autotax_refund_p2.config ENABLE ROW LEVEL SECURITY;
++ALTER TABLE autotax_refund_p2.refunds ENABLE ROW LEVEL SECURITY;
++ALTER TABLE autotax_refund_p2.effects ENABLE ROW LEVEL SECURITY;
++REVOKE ALL ON ALL TABLES IN SCHEMA autotax_refund_p2 FROM PUBLIC,anon,authenticated,service_role;
++-- Server-only admin approval command. A7 must resolve the canonical ticket and identity first.
++CREATE FUNCTION public.autotax_refund_reserve_p2(p_actor uuid,p_request uuid,p_ticket uuid,p_receipt uuid,p_kind text,p_amount bigint) RETURNS jsonb
++LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE r public.autotax_sepay_receipts_v200%ROWTYPE; o public.addon_orders%ROWTYPE; prev autotax_refund_p2.refunds%ROWTYPE; reserved numeric;
++BEGIN
++ PERFORM 1 FROM autotax_refund_p2.config WHERE id=1 AND enabled FOR SHARE;
++ IF NOT FOUND THEN RAISE EXCEPTION 'refund_disabled'; END IF;
++ IF p_actor IS NULL OR NOT EXISTS(SELECT 1 FROM public.addon_admins WHERE user_id=p_actor) THEN RAISE EXCEPTION 'refund_admin_required'; END IF;
++ IF p_request IS NULL OR p_ticket IS NULL OR p_receipt IS NULL OR p_amount IS NULL OR p_amount<=0 OR p_kind IS NULL OR p_kind NOT IN('service','duplicate','excess') THEN RAISE EXCEPTION 'invalid_refund_request'; END IF;
++ SELECT * INTO r FROM public.autotax_sepay_receipts_v200 WHERE id=p_receipt FOR UPDATE;
++ IF NOT FOUND OR r.order_id IS NULL OR r.amount_vnd IS NULL OR r.amount_vnd<=0 THEN RAISE EXCEPTION 'receipt_reconciliation_required'; END IF;
++ SELECT * INTO o FROM public.addon_orders WHERE id=r.order_id FOR UPDATE;
++ IF NOT FOUND OR o.user_id IS NULL OR o.amount_vnd IS NULL OR o.amount_vnd<=0 THEN RAISE EXCEPTION 'receipt_reconciliation_required'; END IF;
++ SELECT * INTO prev FROM autotax_refund_p2.refunds WHERE id=p_request;
++ IF FOUND THEN
++  IF prev.ticket_id IS DISTINCT FROM p_ticket OR prev.receipt_id IS DISTINCT FROM p_receipt OR prev.kind IS DISTINCT FROM p_kind OR prev.amount_vnd IS DISTINCT FROM p_amount OR prev.approved_by IS DISTINCT FROM p_actor THEN RAISE EXCEPTION 'refund_request_collision'; END IF;
++  RETURN jsonb_build_object('request_id',prev.id,'status',prev.status,'replay',true);
++ END IF;
++ -- A receipt is either credited toward service or wholly unallocated after reviewed duplicate/overpayment.
++ IF p_kind='service' THEN
++  IF r.state IS DISTINCT FROM 'credited' OR o.status IS DISTINCT FROM 'paid' OR r.amount_vnd IS DISTINCT FROM o.amount_vnd THEN RAISE EXCEPTION 'receipt_reconciliation_required'; END IF;
++ ELSE
++  IF r.state IS DISTINCT FROM 'needs_review' OR r.review_reason IS NULL OR r.review_reason NOT IN ('order_not_pending','amount_mismatch') OR o.status IS NULL OR o.status NOT IN('paid','refunded') OR NOT EXISTS(SELECT 1 FROM public.autotax_sepay_receipts_v200 other WHERE other.order_id=o.id AND other.id<>r.id AND other.state='credited' AND other.amount_vnd=o.amount_vnd) THEN RAISE EXCEPTION 'receipt_reconciliation_required'; END IF;
++  IF (p_kind='duplicate' AND r.amount_vnd<>o.amount_vnd) OR (p_kind='excess' AND r.amount_vnd=o.amount_vnd) THEN RAISE EXCEPTION 'refund_classification_mismatch'; END IF;
++ END IF;
++ SELECT coalesce(sum(amount_vnd),0) INTO reserved FROM autotax_refund_p2.refunds WHERE receipt_id=r.id;
++ IF reserved+p_amount>r.amount_vnd THEN RAISE EXCEPTION 'refund_exceeds_receipt'; END IF;
++ -- An order has one credited allocation. Reject multiple credited receipts rather than double-refund service.
++ IF p_kind='service' AND EXISTS(SELECT 1 FROM public.autotax_sepay_receipts_v200 other WHERE other.order_id=o.id AND other.id<>r.id AND other.state='credited') THEN RAISE EXCEPTION 'receipt_reconciliation_required'; END IF;
++ INSERT INTO autotax_refund_p2.refunds(id,ticket_id,receipt_id,order_id,owner_id,kind,amount_vnd,approved_by) VALUES(p_request,p_ticket,r.id,o.id,o.user_id,p_kind,p_amount,p_actor);
++ RETURN jsonb_build_object('request_id',p_request,'status','reserved','amount_vnd',p_amount,'external_transfer',false,'entitlement_review_required',p_kind='service');
++END $$;
++REVOKE ALL ON FUNCTION public.autotax_refund_reserve_p2(uuid,uuid,uuid,uuid,text,bigint) FROM PUBLIC,anon,authenticated,service_role;
++GRANT EXECUTE ON FUNCTION public.autotax_refund_reserve_p2(uuid,uuid,uuid,uuid,text,bigint) TO service_role;
++-- Records externally verified settlement ONLY; no transfer, no provider credential/PII.
++CREATE FUNCTION public.autotax_refund_settle_p2(p_request uuid,p_reference text,p_hash text,p_amount bigint) RETURNS jsonb
++LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE a autotax_refund_p2.refunds%ROWTYPE; rid uuid;
++BEGIN
++ PERFORM 1 FROM autotax_refund_p2.config WHERE id=1 AND enabled FOR SHARE;
++ IF NOT FOUND THEN RAISE EXCEPTION 'refund_disabled'; END IF;
++ IF p_request IS NULL OR p_reference IS NULL OR p_reference !~ '^[A-Za-z0-9._:-]{1,128}$' OR p_hash IS NULL OR p_hash !~ '^[a-f0-9]{64}$' OR p_amount IS NULL OR p_amount<=0 THEN RAISE EXCEPTION 'invalid_settlement_proof'; END IF;
++ SELECT receipt_id INTO rid FROM autotax_refund_p2.refunds WHERE id=p_request;
++ IF NOT FOUND THEN RAISE EXCEPTION 'refund_request_not_found'; END IF;
++ -- Same lock order as reservation; missing receipt cannot authorize new settlement.
++ PERFORM 1 FROM public.autotax_sepay_receipts_v200 WHERE id=rid FOR UPDATE;
++ IF NOT FOUND THEN RAISE EXCEPTION 'receipt_reconciliation_required'; END IF;
++ SELECT * INTO STRICT a FROM autotax_refund_p2.refunds WHERE id=p_request FOR UPDATE;
++ IF a.amount_vnd IS DISTINCT FROM p_amount THEN RAISE EXCEPTION 'settlement_amount_mismatch'; END IF;
++ IF a.status='settled' THEN
++  IF a.settlement_ref IS DISTINCT FROM p_reference OR a.settlement_hash IS DISTINCT FROM p_hash THEN RAISE EXCEPTION 'settlement_collision'; END IF;
++  RETURN jsonb_build_object('request_id',a.id,'status','settled','replay',true);
++ END IF;
++ UPDATE autotax_refund_p2.refunds SET status='settled',settlement_ref=p_reference,settlement_hash=p_hash,settled_at=clock_timestamp() WHERE id=a.id;
++ RETURN jsonb_build_object('request_id',a.id,'status','settled','entitlement_review_required',a.kind='service');
++END $$;
++REVOKE ALL ON FUNCTION public.autotax_refund_settle_p2(uuid,text,text,bigint) FROM PUBLIC,anon,authenticated,service_role;
++GRANT EXECUTE ON FUNCTION public.autotax_refund_settle_p2(uuid,text,text,bigint) TO service_role;
++-- A single narrow automatic entitlement adjustment after full confirmed SERVICE refund:
++-- unconsumed simple invoice lot, not Combo/renewal/storage/MST/Tendoo. Anything else remains HOLD.
++CREATE FUNCTION public.autotax_refund_apply_unused_invoice_p2(p_order uuid) RETURNS jsonb
++LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE actor uuid:=auth.uid(); o public.addon_orders%ROWTYPE; l public.addon_package_lots%ROWTYPE; total numeric; credited uuid; result jsonb;
++BEGIN
++ PERFORM 1 FROM autotax_refund_p2.config WHERE id=1 AND enabled FOR SHARE;
++ IF NOT FOUND THEN RAISE EXCEPTION 'refund_disabled'; END IF;
++ IF actor IS NULL OR public.addon_is_admin() IS DISTINCT FROM true OR NOT EXISTS(SELECT 1 FROM public.addon_admins WHERE user_id=actor) THEN RAISE EXCEPTION 'refund_admin_required'; END IF;
++ -- Unique credited receipt, then order, then canonical owner locks; same order as reservation.
++ SELECT id INTO credited FROM public.autotax_sepay_receipts_v200 WHERE order_id=p_order AND state='credited';
++ IF NOT FOUND THEN RAISE EXCEPTION 'refund_entitlement_review_required'; END IF;
++ PERFORM 1 FROM public.autotax_sepay_receipts_v200 WHERE id=credited FOR UPDATE;
++ SELECT * INTO o FROM public.addon_orders WHERE id=p_order FOR UPDATE;
++ IF NOT FOUND OR o.user_id IS NULL THEN RAISE EXCEPTION 'refund_entitlement_review_required'; END IF;
++ IF EXISTS(SELECT 1 FROM autotax_refund_p2.effects WHERE order_id=p_order) THEN RETURN jsonb_build_object('status','applied','replay',true); END IF;
++ IF o.status IS DISTINCT FROM 'paid' OR o.amount_vnd IS NULL OR o.amount_vnd<=0 OR (SELECT count(*) FROM public.autotax_sepay_receipts_v200 WHERE order_id=p_order AND state='credited')<>1 THEN RAISE EXCEPTION 'refund_entitlement_review_required'; END IF;
++ SELECT coalesce(sum(amount_vnd),0) INTO total FROM autotax_refund_p2.refunds WHERE order_id=p_order AND receipt_id=credited AND kind='service' AND status='settled';
++ IF total IS DISTINCT FROM o.amount_vnd::numeric THEN RAISE EXCEPTION 'refund_entitlement_review_required'; END IF;
++ PERFORM pg_advisory_xact_lock(hashtextextended(o.user_id::text,774219));
++ PERFORM pg_advisory_xact_lock(hashtextextended(o.user_id::text,0));
++ IF (SELECT count(*) FROM public.addon_package_lots WHERE order_id=p_order)<>1 OR EXISTS(SELECT 1 FROM public.autotax_mst_renewal_allocations_v120 WHERE order_id=p_order) OR EXISTS(SELECT 1 FROM public.autotax_combo_lot_links_v118 WHERE order_id=p_order) THEN RAISE EXCEPTION 'refund_entitlement_review_required'; END IF;
++ SELECT * INTO l FROM public.addon_package_lots WHERE order_id=p_order FOR UPDATE;
++ IF NOT FOUND OR l.user_id IS DISTINCT FROM o.user_id OR l.package_code IS DISTINCT FROM o.package_code OR l.family IS DISTINCT FROM 'invoice' OR l.grant_kind IS DISTINCT FROM 'paid' OR l.remaining IS DISTINCT FROM l.quantity OR l.quantity IS DISTINCT FROM o.package_quantity_snapshot OR l.price_snapshot IS DISTINCT FROM o.amount_vnd THEN RAISE EXCEPTION 'refund_entitlement_review_required'; END IF;
++ result:=public.addon_admin_adjust_package_lot_v32(l.id,'revoke','P2 full settled unused invoice refund');
++ IF result->>'success' IS DISTINCT FROM 'true' OR EXISTS(SELECT 1 FROM public.addon_package_lots WHERE id=l.id) THEN RAISE EXCEPTION 'refund_entitlement_revoke_failed'; END IF;
++ INSERT INTO autotax_refund_p2.effects(order_id,lot_id,applied_by) VALUES(p_order,l.id,actor);
++ UPDATE public.addon_orders SET status='refunded' WHERE id=p_order AND status='paid';
++ IF NOT FOUND THEN RAISE EXCEPTION 'refund_order_state_changed'; END IF;
++ RETURN jsonb_build_object('status','applied','order_id',p_order,'lot_id',l.id);
++END $$;
++REVOKE ALL ON FUNCTION public.autotax_refund_apply_unused_invoice_p2(uuid) FROM PUBLIC,anon,authenticated,service_role;
++GRANT EXECUTE ON FUNCTION public.autotax_refund_apply_unused_invoice_p2(uuid) TO authenticated;
++CREATE FUNCTION autotax_refund_p2.no_restore() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++BEGIN IF EXISTS(SELECT 1 FROM autotax_refund_p2.effects WHERE lot_id=NEW.id OR order_id=NEW.order_id) THEN RAISE EXCEPTION 'refunded_entitlement_no_restore'; END IF; RETURN NEW; END $$;
++REVOKE ALL ON FUNCTION autotax_refund_p2.no_restore() FROM PUBLIC,anon,authenticated,service_role;
++CREATE TRIGGER a4_refund_no_restore BEFORE INSERT OR UPDATE OF id,order_id ON public.addon_package_lots FOR EACH ROW EXECUTE FUNCTION autotax_refund_p2.no_restore();
++COMMIT;
+diff --git a/supabase/proposals/a4-hidden-trial-refund/refund.rollback-before-use.sql b/supabase/proposals/a4-hidden-trial-refund/refund.rollback-before-use.sql
+new file mode 100644
+index 00000000..ce19a18c
+--- /dev/null
++++ b/supabase/proposals/a4-hidden-trial-refund/refund.rollback-before-use.sql
+@@ -0,0 +1,10 @@
++BEGIN;
++SET LOCAL lock_timeout='5s';
++LOCK TABLE autotax_refund_p2.config,autotax_refund_p2.refunds,autotax_refund_p2.effects IN ACCESS EXCLUSIVE MODE;
++DO $$BEGIN IF EXISTS(SELECT 1 FROM autotax_refund_p2.refunds) OR EXISTS(SELECT 1 FROM autotax_refund_p2.effects) THEN RAISE EXCEPTION 'refund_warm_rollback_refused'; END IF; END $$;
++DROP TRIGGER a4_refund_no_restore ON public.addon_package_lots;
++DROP FUNCTION autotax_refund_p2.no_restore();
++DROP FUNCTION public.autotax_refund_reserve_p2(uuid,uuid,uuid,uuid,text,bigint),public.autotax_refund_settle_p2(uuid,text,text,bigint),public.autotax_refund_apply_unused_invoice_p2(uuid);
++DROP TABLE autotax_refund_p2.effects,autotax_refund_p2.refunds,autotax_refund_p2.config;
++DROP SCHEMA autotax_refund_p2;
++COMMIT;
+diff --git a/supabase/proposals/a4-hidden-trial-refund/refund.stop.sql b/supabase/proposals/a4-hidden-trial-refund/refund.stop.sql
+new file mode 100644
+index 00000000..e58176ab
+--- /dev/null
++++ b/supabase/proposals/a4-hidden-trial-refund/refund.stop.sql
+@@ -0,0 +1,6 @@
++BEGIN;
++UPDATE autotax_refund_p2.config SET enabled=false WHERE id=1;
++-- Keep reservations, receipts/effects and anti-restore guard. No release of uncertain funds.
++REVOKE EXECUTE ON FUNCTION public.autotax_refund_reserve_p2(uuid,uuid,uuid,uuid,text,bigint),public.autotax_refund_settle_p2(uuid,text,text,bigint) FROM service_role;
++REVOKE EXECUTE ON FUNCTION public.autotax_refund_apply_unused_invoice_p2(uuid) FROM authenticated;
++COMMIT;
+diff --git a/supabase/support-proposals/a7-v2/disable.sql b/supabase/support-proposals/a7-v2/disable.sql
+new file mode 100644
+index 00000000..2e74c6cd
+--- /dev/null
++++ b/supabase/support-proposals/a7-v2/disable.sql
+@@ -0,0 +1,4 @@
++-- REVIEW ONLY: post-use operational stop. Keep reads, existing cases, audit & destructive guards.
++BEGIN;
++UPDATE autotax_support_private.config SET intake_enabled=false,privacy_enabled=false,refund_enabled=false WHERE singleton;
++COMMIT;
+diff --git a/supabase/support-proposals/a7-v2/forward.sql b/supabase/support-proposals/a7-v2/forward.sql
+new file mode 100644
+index 00000000..b18ece52
+--- /dev/null
++++ b/supabase/support-proposals/a7-v2/forward.sql
+@@ -0,0 +1,357 @@
++-- REVIEW ONLY. Production-shaped isolated PostgreSQL fixture; not a migration.
++-- psql -X -v ON_ERROR_STOP=1 -f preflight.sql -f forward.sql
++BEGIN;
++DO $$BEGIN IF current_setting('autotax.a7_isolated',true) IS DISTINCT FROM 'yes' THEN RAISE EXCEPTION 'isolated_fixture_only'; END IF; END$$;
++\ir preflight.sql
++CREATE SCHEMA autotax_support_private;
++REVOKE ALL ON SCHEMA autotax_support_private FROM PUBLIC, anon, authenticated, service_role;
++CREATE TABLE autotax_support_private.config(singleton boolean PRIMARY KEY CHECK(singleton), intake_enabled boolean NOT NULL DEFAULT false, privacy_enabled boolean NOT NULL DEFAULT false, refund_enabled boolean NOT NULL DEFAULT false, calendar_version text);
++INSERT INTO autotax_support_private.config(singleton) VALUES(true);
++CREATE TABLE autotax_support_private.calendar_day(version text NOT NULL, day date NOT NULL, working boolean NOT NULL, PRIMARY KEY(version,day));
++CREATE TABLE autotax_support_private.ticket(
++ feedback_id uuid PRIMARY KEY REFERENCES public.addon_customer_feedback(id) ON DELETE RESTRICT,
++ owner_id uuid NOT NULL, request_id uuid NOT NULL, request_hash text NOT NULL, UNIQUE(owner_id,request_id),
++ category text NOT NULL CHECK(category IN ('support','complaint','payment','refund','privacy','security','appeal')),
++ state text NOT NULL DEFAULT 'received' CHECK(state IN ('received','acknowledged','investigating','waiting_customer','refund_pending','resolved','closed')),
++ received_at timestamptz NOT NULL, ack_due timestamptz NOT NULL, ack_at timestamptz,
++ reconcile_due timestamptz, reconciled_at timestamptz, calendar_version text,
++ refund_valid_at timestamptz, refund_due timestamptz, refund_settled_at timestamptz,
++ assignee uuid, revision integer NOT NULL DEFAULT 0 CHECK(revision>=0)
++);
++-- Replay metadata for ordinary feedback while new managed intake is disabled; no extra message store.
++CREATE TABLE autotax_support_private.legacy_request(owner_id uuid NOT NULL, request_id uuid NOT NULL, request_hash text NOT NULL, feedback_id uuid UNIQUE NOT NULL REFERENCES public.addon_customer_feedback(id) ON DELETE CASCADE, PRIMARY KEY(owner_id,request_id));
++CREATE TABLE autotax_support_private.event(
++ feedback_id uuid NOT NULL REFERENCES autotax_support_private.ticket(feedback_id) ON DELETE RESTRICT,
++ revision integer NOT NULL, operation_id uuid NOT NULL, fingerprint text NOT NULL, actor_id uuid,
++ actor_kind text NOT NULL CHECK(actor_kind IN ('customer','admin','service')),
++ action text NOT NULL, occurred_at timestamptz NOT NULL, summary text NOT NULL CHECK(char_length(summary)<=4000),
++ reply_id uuid UNIQUE, external_ref text,
++ PRIMARY KEY(feedback_id,revision), UNIQUE(feedback_id,operation_id)
++);
++CREATE TABLE autotax_support_private.link(
++ feedback_id uuid NOT NULL REFERENCES autotax_support_private.ticket(feedback_id) ON DELETE RESTRICT,
++ kind text NOT NULL CHECK(kind IN ('refund','privacy','security','appeal')),
++ external_ref text NOT NULL CHECK(external_ref ~ '^[A-Za-z0-9._:-]{1,128}$'), linked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
++ PRIMARY KEY(feedback_id,kind), UNIQUE(kind,external_ref)
++);
++CREATE TABLE autotax_support_private.incident(
++ feedback_id uuid PRIMARY KEY REFERENCES autotax_support_private.ticket(feedback_id) ON DELETE RESTRICT,
++ detected_at timestamptz NOT NULL, reportable boolean, subject_notice_required boolean, authority_due timestamptz, subject_due timestamptz,
++ contained_at timestamptz, reviewed_at timestamptz, authority_receipt text, subject_receipt text, authority_sent_at timestamptz, subject_sent_at timestamptz,
++ revision integer NOT NULL DEFAULT 0
++);
++CREATE TABLE autotax_support_private.incident_event(feedback_id uuid NOT NULL REFERENCES autotax_support_private.incident(feedback_id) ON DELETE RESTRICT, revision integer NOT NULL, recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(), snapshot jsonb NOT NULL, PRIMARY KEY(feedback_id,revision));
++CREATE TABLE autotax_support_private.notice(
++ policy_version text PRIMARY KEY, terms_hash text NOT NULL, privacy_hash text NOT NULL, payment_hash text NOT NULL,
++ summary text NOT NULL CHECK(char_length(summary) BETWEEN 1 AND 4000), approval_ref text NOT NULL,
++ approved_at timestamptz NOT NULL, notice_at timestamptz NOT NULL, effective_at timestamptz NOT NULL, requires_consent boolean NOT NULL,
++ CHECK(approved_at<=notice_at AND notice_at<effective_at), CHECK(terms_hash ~ '^[a-f0-9]{64}$' AND privacy_hash ~ '^[a-f0-9]{64}$' AND payment_hash ~ '^[a-f0-9]{64}$')
++);
++CREATE TABLE autotax_support_private.notice_receipt(policy_version text NOT NULL REFERENCES autotax_support_private.notice(policy_version) ON DELETE RESTRICT, delivery_ref text PRIMARY KEY, delivered_at timestamptz NOT NULL);
++CREATE UNIQUE INDEX a7_service_receipt_once ON autotax_support_private.event(action,external_ref) WHERE actor_kind='service' AND action IN ('validate_refund','settle_refund','reject_refund','resolve_privacy','resolve_security');
++CREATE INDEX a7_ticket_owner_received ON autotax_support_private.ticket(owner_id,received_at DESC,feedback_id DESC);
++CREATE INDEX a7_ticket_state_due ON autotax_support_private.ticket(state,ack_due,reconcile_due,refund_due);
++DO $$DECLARE t text; BEGIN FOREACH t IN ARRAY ARRAY['config','calendar_day','ticket','legacy_request','event','link','incident','incident_event','notice','notice_receipt'] LOOP EXECUTE format('ALTER TABLE autotax_support_private.%I ENABLE ROW LEVEL SECURITY',t); EXECUTE format('REVOKE ALL ON autotax_support_private.%I FROM PUBLIC, anon, authenticated, service_role',t); END LOOP; END$$;
++-- No public user-supplied actor, role, timestamp, amount, or arbitrary authority proof.
++CREATE FUNCTION autotax_support_private.actor() RETURNS uuid LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=auth.uid(); s text:=auth.jwt()->>'session_id';
++BEGIN
++ IF u IS NULL OR coalesce(auth.jwt()->>'is_anonymous','false')='true' OR s IS NULL OR s !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN RAISE EXCEPTION 'authentication_required'; END IF;
++ IF NOT EXISTS(SELECT 1 FROM auth.sessions x WHERE x.id=s::uuid AND x.user_id=u AND (x.not_after IS NULL OR x.not_after>now())) THEN RAISE EXCEPTION 'session_not_current'; END IF;
++ RETURN u;
++END$$;
++CREATE FUNCTION autotax_support_private.bound_actor(expected_owner uuid,expected_session uuid) RETURNS uuid LANGUAGE plpgsql STABLE SET search_path='' AS $$
++DECLARE u uuid:=autotax_support_private.actor(); BEGIN
++ IF expected_owner IS DISTINCT FROM u OR expected_session::text IS DISTINCT FROM lower(auth.jwt()->>'session_id') THEN RAISE EXCEPTION 'session_scope_changed'; END IF; RETURN u;
++END$$;
++CREATE FUNCTION autotax_support_private.hash(v jsonb) RETURNS text LANGUAGE sql IMMUTABLE SET search_path='' AS $$ SELECT encode(sha256(convert_to(v::text,'UTF8')),'hex') $$;
++CREATE FUNCTION autotax_support_private.owner_lock(u uuid) RETURNS void LANGUAGE sql SET search_path='' AS $$ SELECT pg_advisory_xact_lock(hashtextextended('autotax-support:'||u::text,0)) $$;
++CREATE FUNCTION autotax_support_private.business_due(at_time timestamptz, cal text) RETURNS timestamptz LANGUAGE plpgsql STABLE SET search_path='' AS $$
++DECLARE local_time timestamp:=at_time AT TIME ZONE 'Asia/Ho_Chi_Minh'; d date:=local_time::date; n integer:=0; w boolean;
++BEGIN
++ IF cal IS NULL THEN RETURN NULL; END IF;
++ FOR i IN 1..45 LOOP
++  d:=d+1; SELECT working INTO w FROM autotax_support_private.calendar_day WHERE version=cal AND day=d;
++  IF NOT FOUND THEN RETURN NULL; END IF;
++  IF w THEN n:=n+1; END IF;
++  IF n=7 THEN RETURN (d+local_time::time) AT TIME ZONE 'Asia/Ho_Chi_Minh'; END IF;
++ END LOOP; RETURN NULL;
++END$$;
++CREATE FUNCTION autotax_support_private.public_state(t autotax_support_private.ticket, is_admin boolean) RETURNS jsonb LANGUAGE sql STABLE SET search_path='' AS $$
++ SELECT (to_jsonb(t)-'owner_id'-'request_id'-'request_hash'-'assignee') || jsonb_build_object(
++ 'calendar_pending',t.category IN ('complaint','payment','refund') AND t.calendar_version IS NULL,
++ 'ack_overdue',coalesce(t.ack_at,now())>t.ack_due,
++ 'reconcile_overdue',coalesce(coalesce(t.reconciled_at,now())>t.reconcile_due,false),
++ 'refund_overdue',coalesce(coalesce(t.refund_settled_at,now())>t.refund_due,false)) || CASE WHEN is_admin THEN jsonb_build_object('assignee',t.assignee) ELSE '{}'::jsonb END
++$$;
++-- Guard legacy writers in the same transaction. Old unmanaged inbox remains intact.
++CREATE FUNCTION autotax_support_private.feedback_insert_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++BEGIN
++ IF (SELECT intake_enabled FROM autotax_support_private.config WHERE singleton) THEN
++  PERFORM autotax_support_private.owner_lock(NEW.user_id);
++  IF (SELECT count(*) FROM public.addon_customer_feedback WHERE user_id=NEW.user_id AND created_at>now()-interval '24 hours')>=20 THEN RAISE EXCEPTION 'feedback_rate_limit'; END IF;
++ END IF; RETURN NEW;
++END$$;
++CREATE TRIGGER a7_feedback_insert_guard BEFORE INSERT ON public.addon_customer_feedback FOR EACH ROW EXECUTE FUNCTION autotax_support_private.feedback_insert_guard();
++CREATE FUNCTION autotax_support_private.feedback_delete_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++BEGIN
++ IF EXISTS(SELECT 1 FROM autotax_support_private.ticket WHERE feedback_id=OLD.id) THEN RAISE EXCEPTION 'managed_feedback_retention_review_required'; END IF; RETURN OLD;
++END$$;
++CREATE TRIGGER a7_feedback_delete_guard BEFORE DELETE ON public.addon_customer_feedback FOR EACH ROW EXECUTE FUNCTION autotax_support_private.feedback_delete_guard();
++CREATE FUNCTION autotax_support_private.feedback_owner_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++BEGIN IF NEW.user_id IS DISTINCT FROM OLD.user_id AND EXISTS(SELECT 1 FROM autotax_support_private.ticket WHERE feedback_id=OLD.id) THEN RAISE EXCEPTION 'managed_feedback_owner_immutable'; END IF; RETURN NEW; END$$;
++CREATE TRIGGER a7_feedback_owner_guard BEFORE UPDATE OF user_id ON public.addon_customer_feedback FOR EACH ROW EXECUTE FUNCTION autotax_support_private.feedback_owner_guard();
++CREATE FUNCTION autotax_support_private.reply_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE fid uuid; BEGIN
++ fid:=CASE WHEN TG_OP='INSERT' THEN NEW.feedback_id ELSE OLD.feedback_id END;
++ IF TG_OP='INSERT' THEN PERFORM 1 FROM public.addon_customer_feedback WHERE id=fid FOR UPDATE; END IF;
++ IF EXISTS(SELECT 1 FROM autotax_support_private.ticket WHERE feedback_id=fid) THEN
++  IF TG_OP='DELETE' THEN RETURN NULL; END IF; -- legacy prune skips managed messages; delete RPC gets not_found
++  IF TG_OP='INSERT' AND NOT EXISTS(SELECT 1 FROM autotax_support_private.event e WHERE e.feedback_id=fid AND e.reply_id=NEW.id AND e.actor_id=NEW.admin_id AND e.actor_kind='admin') THEN RAISE EXCEPTION 'managed_feedback_use_v2'; END IF;
++  IF TG_OP='UPDATE' AND (to_jsonb(NEW)-'hidden_by_user') IS DISTINCT FROM (to_jsonb(OLD)-'hidden_by_user') THEN RAISE EXCEPTION 'managed_reply_immutable'; END IF;
++ END IF;
++ IF TG_OP='UPDATE' AND NEW.feedback_id IS DISTINCT FROM OLD.feedback_id THEN RAISE EXCEPTION 'reply_parent_immutable'; END IF;
++ IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW;
++END$$;
++CREATE TRIGGER a7_reply_guard BEFORE INSERT OR UPDATE OR DELETE ON public.addon_feedback_replies FOR EACH ROW EXECUTE FUNCTION autotax_support_private.reply_guard();
++-- Restrictive policy intersects ALL existing permissive policies; old clients remove images first.
++CREATE FUNCTION public.autotax_support_attachment_mutable_v2(p_name text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
++ SELECT CASE WHEN auth.uid() IS NULL THEN false WHEN (storage.foldername(p_name))[1] IS DISTINCT FROM auth.uid()::text AND NOT public.addon_is_admin() THEN false ELSE NOT EXISTS(SELECT 1 FROM autotax_support_private.ticket t WHERE t.feedback_id::text=lower((storage.foldername(p_name))[2]) AND (t.owner_id=auth.uid() OR public.addon_is_admin())) END
++$$;
++REVOKE ALL ON FUNCTION public.autotax_support_attachment_mutable_v2(text) FROM PUBLIC, anon, authenticated, service_role;
++GRANT EXECUTE ON FUNCTION public.autotax_support_attachment_mutable_v2(text) TO authenticated;
++CREATE POLICY a7_managed_feedback_delete_fence ON storage.objects AS RESTRICTIVE FOR DELETE TO authenticated USING (bucket_id<>'autotax-feedback-images' OR public.autotax_support_attachment_mutable_v2(name));
++CREATE POLICY a7_managed_feedback_update_fence ON storage.objects AS RESTRICTIVE FOR UPDATE TO authenticated USING (bucket_id<>'autotax-feedback-images' OR public.autotax_support_attachment_mutable_v2(name)) WITH CHECK(bucket_id<>'autotax-feedback-images' OR public.autotax_support_attachment_mutable_v2(name));
++CREATE FUNCTION autotax_support_private.attach_ticket(fid uuid,u uuid,cat text,req uuid,digest text,at_time timestamptz) RETURNS autotax_support_private.ticket LANGUAGE plpgsql SET search_path='' AS $$
++DECLARE t autotax_support_private.ticket; cal text; bd timestamptz;
++BEGIN
++ SELECT calendar_version INTO cal FROM autotax_support_private.config WHERE singleton;
++ IF cat IN ('complaint','payment','refund') THEN bd:=autotax_support_private.business_due(at_time,cal); END IF; IF bd IS NULL THEN cal:=NULL; END IF;
++ INSERT INTO autotax_support_private.ticket(feedback_id,owner_id,request_id,request_hash,category,received_at,ack_due,reconcile_due,calendar_version)
++ VALUES(fid,u,req,digest,cat,at_time,at_time+interval '24 hours',bd,cal) RETURNING * INTO t;
++ INSERT INTO autotax_support_private.event VALUES(fid,0,req,digest,u,'customer','received',at_time,'Đã tiếp nhận yêu cầu',NULL,NULL); RETURN t;
++END$$;
++CREATE FUNCTION public.autotax_support_submit_v2(p_category text,p_body text,p_request_id uuid,p_expected_owner uuid,p_expected_session uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_support_private.bound_actor(p_expected_owner,p_expected_session); t autotax_support_private.ticket; f public.addon_customer_feedback; sig text; fid uuid; cfg autotax_support_private.config; legacy autotax_support_private.legacy_request;
++BEGIN
++ IF p_request_id IS NULL OR p_category IS NULL OR p_category NOT IN ('support','complaint','payment','refund','privacy','security','appeal') OR p_body IS NULL OR char_length(btrim(p_body)) NOT BETWEEN 1 AND 7000 OR array_length(regexp_split_to_array(btrim(p_body),'[[:space:]]+'),1)>1000 THEN RAISE EXCEPTION 'invalid_request'; END IF;
++ sig:=autotax_support_private.hash(jsonb_build_array(p_category,btrim(p_body)));
++ PERFORM autotax_support_private.owner_lock(u);
++ IF autotax_support_private.actor()<>u THEN RAISE EXCEPTION 'session_not_current'; END IF;
++ SELECT * INTO t FROM autotax_support_private.ticket WHERE owner_id=u AND request_id=p_request_id;
++ IF FOUND THEN IF t.request_hash<>sig THEN RAISE EXCEPTION 'idempotency_conflict'; END IF; RETURN autotax_support_private.public_state(t,false); END IF;
++ SELECT * INTO legacy FROM autotax_support_private.legacy_request WHERE owner_id=u AND request_id=p_request_id;
++ IF FOUND THEN IF legacy.request_hash<>sig THEN RAISE EXCEPTION 'idempotency_conflict'; END IF; SELECT * INTO t FROM autotax_support_private.ticket WHERE feedback_id=legacy.feedback_id AND owner_id=u; IF FOUND THEN RETURN autotax_support_private.public_state(t,false); END IF; RETURN jsonb_build_object('feedback_id',legacy.feedback_id,'legacy',true); END IF;
++ SELECT * INTO cfg FROM autotax_support_private.config WHERE singleton FOR SHARE;
++ IF NOT cfg.intake_enabled THEN
++  IF p_category<>'support' THEN RAISE EXCEPTION 'support_intake_disabled'; END IF;
++  fid:=public.addon_feedback_submit(p_body); INSERT INTO autotax_support_private.legacy_request VALUES(u,p_request_id,sig,fid); RETURN jsonb_build_object('feedback_id',fid,'legacy',true);
++ END IF;
++ IF (p_category='refund' AND NOT cfg.refund_enabled) OR (p_category='privacy' AND NOT cfg.privacy_enabled) THEN RAISE EXCEPTION 'support_intake_disabled'; END IF;
++ fid:=public.addon_feedback_submit(p_body); SELECT * INTO STRICT f FROM public.addon_customer_feedback WHERE id=fid AND user_id=u;
++ t:=autotax_support_private.attach_ticket(fid,u,p_category,p_request_id,sig,f.created_at);
++ RETURN autotax_support_private.public_state(t,false);
++END$$;
++-- Owner/admin row-bound cursor, all legacy rows + managed metadata in the SAME inbox.
++CREATE FUNCTION public.autotax_support_inbox_v2(p_expected_owner uuid,p_expected_session uuid,p_admin boolean DEFAULT false,p_cursor_at timestamptz DEFAULT NULL,p_cursor_id uuid DEFAULT NULL,p_limit integer DEFAULT 25,p_filter text DEFAULT 'all') RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_support_private.bound_actor(p_expected_owner,p_expected_session); result jsonb; cfg autotax_support_private.config;
++BEGIN
++ IF p_admin IS NULL OR (p_admin AND NOT public.addon_is_admin()) THEN RAISE EXCEPTION 'admin_required'; END IF;
++ IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 OR (p_cursor_at IS NULL)<>(p_cursor_id IS NULL) OR p_filter IS NULL OR p_filter NOT IN ('all','active','overdue') OR (NOT p_admin AND p_filter<>'all') THEN RAISE EXCEPTION 'invalid_cursor'; END IF;
++ SELECT * INTO cfg FROM autotax_support_private.config WHERE singleton;
++ WITH eligible AS (
++ SELECT f.*,t.feedback_id managed,CASE WHEN p_admin AND p_filter<>'all' THEN coalesce(least(CASE WHEN t.ack_at IS NULL THEN t.ack_due END,CASE WHEN t.reconciled_at IS NULL THEN t.reconcile_due END,CASE WHEN t.refund_settled_at IS NULL THEN t.refund_due END), '9999-12-31'::timestamptz) ELSE f.created_at END sort_at
++ FROM public.addon_customer_feedback f LEFT JOIN autotax_support_private.ticket t ON t.feedback_id=f.id
++ WHERE (p_admin OR f.user_id=u) AND (p_filter='all' OR (t.state NOT IN ('resolved','closed') AND (p_filter='active' OR (t.ack_at IS NULL AND t.ack_due<now()) OR (t.reconciled_at IS NULL AND t.reconcile_due<now()) OR (t.refund_settled_at IS NULL AND t.refund_due<now()))))
++ ), ranked AS (
++ SELECT *,row_number() OVER(ORDER BY CASE WHEN p_filter='all' THEN sort_at END DESC,CASE WHEN p_filter<>'all' THEN sort_at END ASC,id DESC) rn FROM eligible
++ WHERE p_cursor_at IS NULL OR (p_filter='all' AND (sort_at,id)<(p_cursor_at,p_cursor_id)) OR (p_filter<>'all' AND (sort_at>p_cursor_at OR (sort_at=p_cursor_at AND id<p_cursor_id)))
++ ), page AS (SELECT * FROM ranked ORDER BY rn LIMIT p_limit+1), visible AS (SELECT * FROM page WHERE rn<=p_limit)
++ SELECT jsonb_build_object('rows',coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,'user_id',f.user_id,'body',f.body,'status',f.status,'created_at',f.created_at,
++ 'email',CASE WHEN p_admin THEN (SELECT email FROM auth.users WHERE id=f.user_id) END,
++ 'workflow',(SELECT autotax_support_private.public_state(t,p_admin) FROM autotax_support_private.ticket t WHERE t.feedback_id=f.id),
++ 'replies',coalesce((SELECT jsonb_agg(jsonb_build_object('id',r.id,'body',r.body,'created_at',r.created_at,'expires_at',r.expires_at) ORDER BY r.created_at DESC,r.id DESC) FROM (SELECT * FROM public.addon_feedback_replies WHERE feedback_id=f.id AND (f.managed IS NOT NULL OR expires_at>now()) AND (p_admin OR NOT hidden_by_user) ORDER BY created_at DESC,id DESC LIMIT 20) r),'[]'::jsonb)) ORDER BY f.rn) FROM visible f),'[]'::jsonb),
++ 'next_cursor',CASE WHEN (SELECT count(*) FROM page)>p_limit THEN (SELECT jsonb_build_object('at',sort_at,'id',id) FROM visible ORDER BY rn DESC LIMIT 1) END,
++ 'as_of',now(),'intake_enabled',cfg.intake_enabled,'privacy_enabled',cfg.privacy_enabled,'refund_enabled',cfg.refund_enabled) INTO result;
++ RETURN result;
++END$$;
++CREATE FUNCTION public.autotax_support_history_v2(p_feedback_id uuid,p_expected_owner uuid,p_expected_session uuid,p_before_revision integer DEFAULT NULL,p_limit integer DEFAULT 50,p_admin boolean DEFAULT false) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_support_private.bound_actor(p_expected_owner,p_expected_session); t autotax_support_private.ticket; result jsonb;
++BEGIN
++ IF p_admin IS NULL OR (p_admin AND NOT public.addon_is_admin()) THEN RAISE EXCEPTION 'admin_required'; END IF;
++ IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 OR (p_before_revision IS NOT NULL AND p_before_revision<1) THEN RAISE EXCEPTION 'invalid_cursor'; END IF;
++ SELECT * INTO t FROM autotax_support_private.ticket WHERE feedback_id=p_feedback_id AND (p_admin OR owner_id=u); IF NOT FOUND THEN RAISE EXCEPTION 'feedback_not_found'; END IF;
++ WITH page AS (SELECT * FROM autotax_support_private.event WHERE feedback_id=t.feedback_id AND (p_before_revision IS NULL OR revision<p_before_revision) ORDER BY revision DESC LIMIT p_limit+1), v AS (SELECT * FROM page ORDER BY revision DESC LIMIT p_limit)
++ SELECT jsonb_build_object('rows',coalesce(jsonb_agg((jsonb_build_object('revision',e.revision,'action',e.action,'at',e.occurred_at,'summary',CASE WHEN r.hidden_by_user AND NOT p_admin THEN '' ELSE coalesce(r.body,e.summary) END)||CASE WHEN p_admin THEN jsonb_build_object('actor',e.actor_id,'actor_kind',e.actor_kind,'external_ref',e.external_ref) ELSE '{}'::jsonb END) ORDER BY e.revision DESC),'[]'::jsonb),'next_before_revision',CASE WHEN (SELECT count(*) FROM page)>p_limit THEN min(e.revision) END) INTO result FROM v e LEFT JOIN public.addon_feedback_replies r ON r.id=e.reply_id;
++ RETURN result;
++END$$;
++-- One internal transaction writer. Public customer/admin and service-only wrappers below.
++CREATE FUNCTION autotax_support_private.apply_action(fid uuid,rev integer,op uuid,act text,msg text,who text,actor_id uuid,assignee_id uuid,ref text,valid_at timestamptz,settled_at timestamptz,earlier_due timestamptz,receipt_ref text) RETURNS jsonb LANGUAGE plpgsql SET search_path='' AS $$
++DECLARE t autotax_support_private.ticket; e autotax_support_private.event; sig text; ts timestamptz; reply_id uuid; linked text; bd timestamptz;
++BEGIN
++ IF op IS NULL OR rev IS NULL OR act IS NULL OR msg IS NULL OR char_length(btrim(msg)) NOT BETWEEN 1 AND 4000 THEN RAISE EXCEPTION 'invalid_action'; END IF;
++ PERFORM 1 FROM public.addon_customer_feedback WHERE id=fid AND (who<>'customer' OR user_id=actor_id) FOR UPDATE;
++ IF NOT FOUND THEN RAISE EXCEPTION 'feedback_not_found'; END IF;
++ IF who IN ('admin','customer') AND (autotax_support_private.actor()<>actor_id OR (who='admin' AND NOT public.addon_is_admin())) THEN RAISE EXCEPTION 'session_not_current'; END IF;
++ SELECT * INTO t FROM autotax_support_private.ticket WHERE feedback_id=fid AND (who<>'customer' OR owner_id=actor_id) FOR UPDATE;
++ IF NOT FOUND THEN RAISE EXCEPTION 'feedback_not_found'; END IF;
++ IF who='customer' AND act NOT IN ('supplement','reopen') OR who='admin' AND act NOT IN ('assign','acknowledge','investigate','request_info','reconcile','resolve','close') OR who='service' AND act NOT IN ('validate_refund','settle_refund','reject_refund','resolve_privacy','resolve_security','set_calendar','tighten_due') THEN RAISE EXCEPTION 'forbidden_action'; END IF;
++ sig:=autotax_support_private.hash(jsonb_build_array(act,btrim(msg),assignee_id,ref,valid_at,settled_at,earlier_due,receipt_ref));
++ SELECT * INTO e FROM autotax_support_private.event WHERE feedback_id=fid AND operation_id=op;
++ IF FOUND THEN IF e.actor_kind<>who OR e.actor_id IS DISTINCT FROM actor_id OR e.fingerprint<>sig THEN RAISE EXCEPTION 'idempotency_conflict'; END IF; RETURN autotax_support_private.public_state(t,who='admin'); END IF;
++ IF rev<>t.revision THEN RAISE EXCEPTION 'stale_revision'; END IF;
++ ts:=clock_timestamp();
++ IF ts<t.received_at OR EXISTS(SELECT 1 FROM autotax_support_private.event WHERE feedback_id=fid AND occurred_at>ts) THEN RAISE EXCEPTION 'clock_regressed'; END IF;
++ IF act='assign' THEN
++  IF t.state IN ('resolved','closed') OR assignee_id IS NULL OR NOT EXISTS(SELECT 1 FROM public.addon_admins WHERE user_id=assignee_id) THEN RAISE EXCEPTION 'invalid_assignment'; END IF; t.assignee:=assignee_id;
++ ELSIF act='acknowledge' THEN
++  IF t.state<>'received' THEN RAISE EXCEPTION 'invalid_transition'; END IF; t.ack_at:=ts;t.state:='acknowledged';
++ ELSIF act='investigate' THEN
++  IF t.state NOT IN ('acknowledged','waiting_customer') THEN RAISE EXCEPTION 'invalid_transition'; END IF;t.state:='investigating';
++ ELSIF act='request_info' THEN
++  IF t.state NOT IN ('acknowledged','investigating') THEN RAISE EXCEPTION 'invalid_transition'; END IF;t.state:='waiting_customer';
++ ELSIF act='supplement' THEN
++  IF t.state IN ('resolved','closed') THEN RAISE EXCEPTION 'invalid_transition'; END IF; IF t.state='waiting_customer' THEN t.state:='investigating'; END IF;
++ ELSIF act='reopen' THEN
++  IF t.state NOT IN ('resolved','closed') OR t.category='refund' THEN RAISE EXCEPTION 'invalid_transition'; END IF;t.state:='investigating';
++ ELSIF act='close' THEN
++  IF t.state<>'resolved' THEN RAISE EXCEPTION 'invalid_transition'; END IF;t.state:='closed';
++ ELSIF act='set_calendar' THEN
++  IF t.category NOT IN ('complaint','payment','refund') OR t.calendar_version IS NOT NULL THEN RAISE EXCEPTION 'calendar_already_bound'; END IF;
++  SELECT calendar_version INTO t.calendar_version FROM autotax_support_private.config WHERE singleton;
++  bd:=autotax_support_private.business_due(t.received_at,t.calendar_version); IF bd IS NULL THEN RAISE EXCEPTION 'calendar_unverified'; END IF; t.reconcile_due:=least(t.reconcile_due,bd);
++ ELSIF act='tighten_due' THEN
++  IF earlier_due IS NULL THEN RAISE EXCEPTION 'earlier_due_required'; END IF;
++  -- ref is clock selector, not a receipt; only shorten one existing clock, never reset.
++  CASE ref WHEN 'ack' THEN IF earlier_due>=t.ack_due THEN RAISE EXCEPTION 'deadline_not_earlier'; END IF;t.ack_due:=earlier_due;
++   WHEN 'reconcile' THEN IF t.category NOT IN ('complaint','payment','refund') OR (t.reconcile_due IS NOT NULL AND earlier_due>=t.reconcile_due) THEN RAISE EXCEPTION 'deadline_not_earlier'; END IF;t.reconcile_due:=earlier_due;
++   WHEN 'refund' THEN IF t.refund_due IS NULL OR earlier_due>=t.refund_due THEN RAISE EXCEPTION 'deadline_not_earlier'; END IF;t.refund_due:=earlier_due;
++   ELSE RAISE EXCEPTION 'unknown_deadline'; END CASE;
++ ELSE
++  IF act='settle_refund' THEN
++   IF t.state<>'refund_pending' THEN RAISE EXCEPTION 'invalid_transition'; END IF;
++  ELSIF t.state NOT IN ('acknowledged','investigating','waiting_customer') THEN RAISE EXCEPTION 'invalid_transition'; END IF;
++  IF act='resolve' THEN IF t.category NOT IN ('support','appeal') THEN RAISE EXCEPTION 'special_authority_required'; END IF;t.state:='resolved';
++  ELSIF act='reconcile' THEN IF t.category NOT IN ('payment','complaint') THEN RAISE EXCEPTION 'special_authority_required'; END IF;t.reconciled_at:=coalesce(t.reconciled_at,ts);t.state:='resolved';
++  ELSE
++   SELECT external_ref INTO linked FROM autotax_support_private.link WHERE feedback_id=fid AND kind=t.category;
++   IF linked IS NULL OR linked IS DISTINCT FROM ref THEN RAISE EXCEPTION 'authority_link_required'; END IF;
++   IF receipt_ref IS NULL OR receipt_ref !~ '^[A-Za-z0-9._:-]{1,128}$' THEN RAISE EXCEPTION 'authority_receipt_required'; END IF;
++   IF act='validate_refund' THEN
++    IF t.category<>'refund' OR valid_at IS NULL OR valid_at<t.received_at OR valid_at>ts OR t.refund_valid_at IS NOT NULL THEN RAISE EXCEPTION 'invalid_refund_proof'; END IF;
++    t.refund_valid_at:=valid_at;t.refund_due:=least(valid_at+interval '336 hours',earlier_due);t.reconciled_at:=coalesce(t.reconciled_at,ts);t.state:='refund_pending';
++   ELSIF act='settle_refund' THEN
++    IF t.category<>'refund' OR settled_at IS NULL OR settled_at<t.refund_valid_at OR settled_at>ts THEN RAISE EXCEPTION 'invalid_settlement'; END IF;t.refund_settled_at:=settled_at;t.state:='resolved';
++   ELSIF act='reject_refund' THEN IF t.category<>'refund' THEN RAISE EXCEPTION 'invalid_refund_proof'; END IF;t.reconciled_at:=coalesce(t.reconciled_at,ts);t.state:='resolved';
++   ELSIF act='resolve_privacy' THEN IF t.category<>'privacy' THEN RAISE EXCEPTION 'invalid_privacy_proof'; END IF;t.state:='resolved';
++   ELSIF act='resolve_security' THEN
++    IF t.category<>'security' OR NOT EXISTS(SELECT 1 FROM autotax_support_private.incident i WHERE i.feedback_id=fid AND i.contained_at IS NOT NULL AND i.reviewed_at IS NOT NULL AND i.reportable IS NOT NULL AND i.subject_notice_required IS NOT NULL AND (NOT i.reportable OR i.authority_receipt IS NOT NULL) AND (NOT i.subject_notice_required OR i.subject_receipt IS NOT NULL)) THEN RAISE EXCEPTION 'incident_review_required'; END IF;t.state:='resolved';
++   ELSE RAISE EXCEPTION 'unknown_action'; END IF;
++  END IF;
++ END IF;
++ t.revision:=t.revision+1;
++ IF who='admin' AND act IN ('acknowledge','request_info','reconcile','resolve') THEN reply_id:=gen_random_uuid(); END IF;
++ INSERT INTO autotax_support_private.event VALUES(fid,t.revision,op,sig,actor_id,who,act,ts,CASE WHEN reply_id IS NULL THEN btrim(msg) ELSE '' END,reply_id,coalesce(receipt_ref,ref));
++ IF reply_id IS NOT NULL THEN
++  INSERT INTO public.addon_feedback_replies(id,feedback_id,admin_id,body) VALUES(reply_id,fid,actor_id,btrim(msg));
++  UPDATE public.addon_customer_feedback SET status='answered',updated_at=ts WHERE id=fid;
++ END IF;
++ UPDATE autotax_support_private.ticket SET state=t.state,ack_due=t.ack_due,ack_at=t.ack_at,reconcile_due=t.reconcile_due,reconciled_at=t.reconciled_at,calendar_version=t.calendar_version,refund_valid_at=t.refund_valid_at,refund_due=t.refund_due,refund_settled_at=t.refund_settled_at,assignee=t.assignee,revision=t.revision WHERE feedback_id=fid;
++ RETURN autotax_support_private.public_state(t,who='admin');
++END$$;
++CREATE FUNCTION public.autotax_support_action_v2(p_feedback_id uuid,p_revision integer,p_operation_id uuid,p_action text,p_summary text,p_expected_owner uuid,p_expected_session uuid,p_admin boolean DEFAULT false,p_assignee uuid DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_support_private.bound_actor(p_expected_owner,p_expected_session); BEGIN
++ IF p_admin IS NULL OR (p_admin AND NOT public.addon_is_admin()) THEN RAISE EXCEPTION 'admin_required'; END IF;
++ RETURN autotax_support_private.apply_action(p_feedback_id,p_revision,p_operation_id,p_action,p_summary,CASE WHEN p_admin THEN 'admin' ELSE 'customer' END,u,p_assignee,NULL,NULL,NULL,NULL,NULL);
++END$$;
++-- TRUSTED SERVER ONLY. Link to the SAME existing feedback row, never create a second inbox.
++-- Actual upstream authoritative lookup by A4/A5/A6/incident lead is a required integration gate.
++CREATE FUNCTION public.autotax_support_link_v2(p_feedback_id uuid,p_category text,p_external_ref text,p_expected_owner uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE f public.addon_customer_feedback; t autotax_support_private.ticket; linked text; cfg autotax_support_private.config;
++BEGIN
++ IF p_category IS NULL OR p_category NOT IN ('refund','privacy','security','appeal') OR p_external_ref IS NULL OR p_external_ref !~ '^[A-Za-z0-9._:-]{1,128}$' THEN RAISE EXCEPTION 'invalid_authority_link'; END IF;
++ SELECT * INTO f FROM public.addon_customer_feedback WHERE id=p_feedback_id AND user_id=p_expected_owner FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'feedback_not_found'; END IF;
++ SELECT * INTO t FROM autotax_support_private.ticket WHERE feedback_id=f.id FOR UPDATE;
++ IF NOT FOUND THEN
++  SELECT * INTO cfg FROM autotax_support_private.config WHERE singleton FOR SHARE;
++  IF NOT cfg.intake_enabled OR (p_category='refund' AND NOT cfg.refund_enabled) OR (p_category='privacy' AND NOT cfg.privacy_enabled) THEN RAISE EXCEPTION 'support_intake_disabled'; END IF;
++  t:=autotax_support_private.attach_ticket(f.id,f.user_id,p_category,gen_random_uuid(),autotax_support_private.hash(jsonb_build_array('adopt',f.id)),f.created_at);
++ END IF;
++ IF t.category<>p_category OR t.owner_id<>f.user_id THEN RAISE EXCEPTION 'authority_link_mismatch'; END IF;
++ SELECT external_ref INTO linked FROM autotax_support_private.link WHERE feedback_id=f.id AND kind=p_category;
++ IF FOUND THEN IF linked<>p_external_ref THEN RAISE EXCEPTION 'authority_link_conflict'; END IF; ELSE
++ INSERT INTO autotax_support_private.link(feedback_id,kind,external_ref) VALUES(f.id,p_category,p_external_ref);
++ t.revision:=t.revision+1;
++ INSERT INTO autotax_support_private.event VALUES(f.id,t.revision,gen_random_uuid(),autotax_support_private.hash(jsonb_build_array('link',p_category,p_external_ref)),NULL,'service','link',clock_timestamp(),'Đã liên kết hồ sơ nghiệp vụ',NULL,p_external_ref);
++ UPDATE autotax_support_private.ticket SET revision=t.revision WHERE feedback_id=f.id;
++ END IF;
++ RETURN autotax_support_private.public_state(t,false);
++END$$;
++CREATE FUNCTION public.autotax_support_authority_v2(p_feedback_id uuid,p_revision integer,p_operation_id uuid,p_action text,p_summary text,p_expected_owner uuid,p_external_ref text DEFAULT NULL,p_valid_at timestamptz DEFAULT NULL,p_settled_at timestamptz DEFAULT NULL,p_earlier_due timestamptz DEFAULT NULL,p_receipt_ref text DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++BEGIN
++ IF NOT EXISTS(SELECT 1 FROM autotax_support_private.ticket WHERE feedback_id=p_feedback_id AND owner_id=p_expected_owner) THEN RAISE EXCEPTION 'authority_owner_mismatch'; END IF;
++ RETURN autotax_support_private.apply_action(p_feedback_id,p_revision,p_operation_id,p_action,p_summary,'service',NULL,NULL,p_external_ref,p_valid_at,p_settled_at,p_earlier_due,p_receipt_ref);
++END$$;
++-- Incident record: service-only verified evidence. No automatic sending or operational approval.
++CREATE FUNCTION public.autotax_support_incident_v2(p_feedback_id uuid,p_revision integer,p_detected_at timestamptz,p_reportable boolean,p_subject_required boolean,p_expected_owner uuid,p_earlier_due timestamptz DEFAULT NULL,p_contained_at timestamptz DEFAULT NULL,p_reviewed_at timestamptz DEFAULT NULL,p_authority_receipt text DEFAULT NULL,p_authority_sent_at timestamptz DEFAULT NULL,p_subject_receipt text DEFAULT NULL,p_subject_sent_at timestamptz DEFAULT NULL,p_subject_earlier_due timestamptz DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE i autotax_support_private.incident; t autotax_support_private.ticket; due timestamptz; subject_deadline timestamptz; ts timestamptz:=clock_timestamp();
++BEGIN
++ SELECT * INTO t FROM autotax_support_private.ticket WHERE feedback_id=p_feedback_id AND category='security' AND owner_id=p_expected_owner FOR UPDATE;IF NOT FOUND OR t.state IN ('closed','resolved') THEN RAISE EXCEPTION 'incident_ticket_required'; END IF;
++ IF p_detected_at IS NULL OR p_detected_at>ts OR p_revision IS NULL OR p_revision<0 OR p_contained_at>ts OR p_reviewed_at>ts OR p_authority_sent_at>ts OR p_subject_sent_at>ts OR (p_authority_receipt IS NULL)<>(p_authority_sent_at IS NULL) OR (p_subject_receipt IS NULL)<>(p_subject_sent_at IS NULL) OR (p_authority_receipt IS NOT NULL AND p_authority_receipt !~ '^[A-Za-z0-9._:-]{1,128}$') OR (p_subject_receipt IS NOT NULL AND p_subject_receipt !~ '^[A-Za-z0-9._:-]{1,128}$') THEN RAISE EXCEPTION 'invalid_incident_evidence'; END IF;
++ SELECT * INTO i FROM autotax_support_private.incident WHERE feedback_id=p_feedback_id FOR UPDATE;
++ IF FOUND THEN
++  IF i.revision<>p_revision OR p_detected_at>i.detected_at OR (i.reportable IS TRUE AND p_reportable IS DISTINCT FROM true) OR (i.subject_notice_required IS TRUE AND p_subject_required IS DISTINCT FROM true) OR (i.authority_receipt IS NOT NULL AND (p_authority_receipt,p_authority_sent_at) IS DISTINCT FROM (i.authority_receipt,i.authority_sent_at)) OR (i.subject_receipt IS NOT NULL AND (p_subject_receipt,p_subject_sent_at) IS DISTINCT FROM (i.subject_receipt,i.subject_sent_at)) OR (i.contained_at IS NOT NULL AND p_contained_at IS DISTINCT FROM i.contained_at) OR (i.reviewed_at IS NOT NULL AND p_reviewed_at IS DISTINCT FROM i.reviewed_at) THEN RAISE EXCEPTION 'incident_monotonicity_or_revision'; END IF;
++ ELSE IF p_revision<>0 THEN RAISE EXCEPTION 'stale_revision'; END IF; END IF;
++ IF p_contained_at<p_detected_at OR (p_reviewed_at IS NOT NULL AND (p_contained_at IS NULL OR p_reviewed_at<p_contained_at)) OR p_authority_sent_at<p_detected_at OR p_subject_sent_at<p_detected_at THEN RAISE EXCEPTION 'invalid_incident_chronology'; END IF;
++ due:=CASE WHEN p_reportable THEN least(p_detected_at+interval '72 hours',p_earlier_due,i.authority_due) END;
++ subject_deadline:=CASE WHEN p_subject_required THEN least(p_detected_at+interval '72 hours',p_subject_earlier_due,i.subject_due) END;
++ INSERT INTO autotax_support_private.incident VALUES(p_feedback_id,p_detected_at,p_reportable,p_subject_required,due,subject_deadline,p_contained_at,p_reviewed_at,p_authority_receipt,p_subject_receipt,p_authority_sent_at,p_subject_sent_at,p_revision+1)
++ ON CONFLICT(feedback_id) DO UPDATE SET detected_at=excluded.detected_at,reportable=excluded.reportable,subject_notice_required=excluded.subject_notice_required,authority_due=excluded.authority_due,subject_due=excluded.subject_due,contained_at=excluded.contained_at,reviewed_at=excluded.reviewed_at,authority_receipt=excluded.authority_receipt,subject_receipt=excluded.subject_receipt,authority_sent_at=excluded.authority_sent_at,subject_sent_at=excluded.subject_sent_at,revision=excluded.revision RETURNING * INTO i;
++ INSERT INTO autotax_support_private.incident_event(feedback_id,revision,snapshot) VALUES(i.feedback_id,i.revision,to_jsonb(i));
++ RETURN to_jsonb(i);
++END$$;
++CREATE FUNCTION public.autotax_support_incident_read_v2(p_feedback_id uuid,p_expected_owner uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE result jsonb; BEGIN
++ SELECT to_jsonb(i) INTO result FROM autotax_support_private.incident i JOIN autotax_support_private.ticket t USING(feedback_id) WHERE i.feedback_id=p_feedback_id AND t.owner_id=p_expected_owner;
++ IF NOT FOUND THEN RAISE EXCEPTION 'incident_not_found'; END IF; RETURN result;
++END$$;
++-- Notice registry is NOT the A6 policy registry. It records a proposed communication only.
++-- No activation, delivery, user assent or public broadcast from this function.
++CREATE FUNCTION public.autotax_support_notice_prepare_v2(p_version text,p_terms_hash text,p_privacy_hash text,p_payment_hash text,p_summary text,p_approval_ref text,p_approved_at timestamptz,p_notice_at timestamptz,p_effective_at timestamptz,p_requires_consent boolean) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE n autotax_support_private.notice;
++BEGIN
++ IF p_version IS NULL OR p_version !~ '^[A-Za-z0-9._-]{1,64}$' OR p_approval_ref IS NULL OR p_approval_ref !~ '^[A-Za-z0-9._:-]{1,128}$' OR p_approved_at>clock_timestamp() THEN RAISE EXCEPTION 'invalid_notice'; END IF;
++ INSERT INTO autotax_support_private.notice VALUES(p_version,p_terms_hash,p_privacy_hash,p_payment_hash,p_summary,p_approval_ref,p_approved_at,p_notice_at,p_effective_at,p_requires_consent) ON CONFLICT(policy_version) DO NOTHING;
++ SELECT * INTO STRICT n FROM autotax_support_private.notice WHERE policy_version=p_version;
++ IF (n.terms_hash,n.privacy_hash,n.payment_hash,n.summary,n.approval_ref,n.approved_at,n.notice_at,n.effective_at,n.requires_consent) IS DISTINCT FROM (p_terms_hash,p_privacy_hash,p_payment_hash,p_summary,p_approval_ref,p_approved_at,p_notice_at,p_effective_at,p_requires_consent) THEN RAISE EXCEPTION 'notice_version_conflict'; END IF;
++ RETURN to_jsonb(n)||jsonb_build_object('delivery','not_sent_by_this_rpc');
++END$$;
++CREATE FUNCTION autotax_support_private.notice_registry_matches(n autotax_support_private.notice) RETURNS boolean LANGUAGE plpgsql STABLE SET search_path='' AS $$
++DECLARE matched boolean; BEGIN
++ IF n.policy_version ~* '(draft|test)' OR to_regclass('autotax_legal_private.policy_versions') IS NULL THEN RETURN false; END IF;
++ EXECUTE 'SELECT EXISTS(SELECT 1 FROM autotax_legal_private.policy_versions WHERE version=$1 AND terms_sha256=$2 AND privacy_sha256=$3 AND payment_sha256=$4)' INTO matched USING n.policy_version,n.terms_hash,n.privacy_hash,n.payment_hash;
++ RETURN matched;
++END$$;
++CREATE FUNCTION public.autotax_support_notice_receipt_v2(p_version text,p_delivery_ref text,p_delivered_at timestamptz) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
++DECLARE n autotax_support_private.notice; r autotax_support_private.notice_receipt;
++BEGIN
++ SELECT * INTO n FROM autotax_support_private.notice WHERE policy_version=p_version FOR SHARE;
++ IF NOT FOUND OR p_delivery_ref IS NULL OR p_delivery_ref !~ '^[A-Za-z0-9._:-]{1,128}$' OR p_delivered_at IS NULL OR p_delivered_at<n.notice_at OR p_delivered_at>clock_timestamp() THEN RAISE EXCEPTION 'invalid_notice_receipt'; END IF;
++ IF NOT autotax_support_private.notice_registry_matches(n) THEN RAISE EXCEPTION 'policy_registry_mismatch'; END IF;
++ INSERT INTO autotax_support_private.notice_receipt VALUES(p_version,p_delivery_ref,p_delivered_at) ON CONFLICT(delivery_ref) DO NOTHING;
++ SELECT * INTO STRICT r FROM autotax_support_private.notice_receipt WHERE delivery_ref=p_delivery_ref;
++ IF (r.policy_version,r.delivered_at) IS DISTINCT FROM (p_version,p_delivered_at) THEN RAISE EXCEPTION 'notice_receipt_conflict'; END IF; RETURN true;
++END$$;
++CREATE FUNCTION public.autotax_support_report_v2(p_expected_owner uuid,p_expected_session uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
++DECLARE u uuid:=autotax_support_private.bound_actor(p_expected_owner,p_expected_session); result jsonb; BEGIN
++ IF NOT public.addon_is_admin() THEN RAISE EXCEPTION 'admin_required'; END IF;
++ WITH clocks AS (
++ SELECT v.kind,v.due,v.done FROM autotax_support_private.ticket t CROSS JOIN LATERAL (VALUES('ack',t.ack_due,t.ack_at),('reconcile',t.reconcile_due,t.reconciled_at),('refund',t.refund_due,t.refund_settled_at)) v(kind,due,done)
++ WHERE v.kind='ack' OR (v.kind='reconcile' AND t.category IN ('complaint','payment','refund')) OR (v.kind='refund' AND t.refund_valid_at IS NOT NULL)
++ ), totals AS (SELECT kind,count(*) FILTER(WHERE due IS NOT NULL AND done<=due) on_time,count(*) FILTER(WHERE due IS NOT NULL AND done>due) completed_late,count(*) FILTER(WHERE done IS NULL AND due<now()) open_overdue,count(*) FILTER(WHERE done IS NULL AND due>=now()) open_not_due,count(*) FILTER(WHERE due IS NULL) unknown FROM clocks GROUP BY kind)
++ SELECT jsonb_build_object('clocks',coalesce(jsonb_agg(to_jsonb(totals)),'[]'::jsonb),'legacy_unknown',(SELECT count(*) FROM public.addon_customer_feedback f WHERE NOT EXISTS(SELECT 1 FROM autotax_support_private.ticket t WHERE t.feedback_id=f.id)),'as_of',now()) INTO result FROM totals; RETURN result;
++END$$;
++-- Default EXECUTE is PUBLIC; explicitly revoke EVERY new private/public entry point.
++REVOKE ALL ON ALL FUNCTIONS IN SCHEMA autotax_support_private FROM PUBLIC, anon, authenticated, service_role;
++DO $$DECLARE r record; BEGIN FOR r IN SELECT p.oid::regprocedure AS signature,p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('autotax_support_submit_v2','autotax_support_inbox_v2','autotax_support_history_v2','autotax_support_action_v2','autotax_support_report_v2','autotax_support_link_v2','autotax_support_authority_v2','autotax_support_incident_v2','autotax_support_incident_read_v2','autotax_support_notice_prepare_v2','autotax_support_notice_receipt_v2') LOOP EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role',r.signature); EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I',r.signature,CASE WHEN r.proname IN ('autotax_support_submit_v2','autotax_support_inbox_v2','autotax_support_history_v2','autotax_support_action_v2','autotax_support_report_v2') THEN 'authenticated' ELSE 'service_role' END); END LOOP; END$$;
++COMMIT;
+diff --git a/supabase/support-proposals/a7-v2/preflight.sql b/supabase/support-proposals/a7-v2/preflight.sql
+new file mode 100644
+index 00000000..0502c840
+--- /dev/null
++++ b/supabase/support-proposals/a7-v2/preflight.sql
+@@ -0,0 +1,23 @@
++-- Read-only assertion of captured production preimages. Never run forward on live.
++DO $check$
++DECLARE mismatch integer;
++BEGIN
++ SELECT count(*) INTO mismatch FROM (VALUES
++('addon_admin_feedback_delete','c0d4d293d48b9f20c7faa61ea6ad402bbf9311670edda7353823bab28fba9835'),
++('addon_admin_feedback_delete_reply','f7307f9857aeb782185ab1ae5b2b23f9aa2fe8ef964d9ab9cbe3f98a11769006'),
++('addon_admin_feedback_list','3d43784936d280e2eee3721d372bd9958c63a1ca043f20132f6dbda3caf24c04'),
++('addon_admin_feedback_reply','4dd179820e3a6bfeaaba3bd567109211fdc3e2b8b43550aaadcab10f8fe85e2c'),
++('addon_feedback_delete_thread','5ff412773c15a0a3e3641873735587159d773a6172b988af19086afc95c0ec02'),
++('addon_feedback_hide_reply','8e72b37b4fca1fe623e1b61a91ce5295bfa20bc3be7be67811d1b52c27ed6d68'),
++('addon_feedback_my_inbox','2adb4b235135d52e353775570dd8288282169c111e6285874f71f9011e41f1db'),
++('addon_feedback_prune_expired','c2de26fee30a661d113b9619b8cb6200f191b3aeb2a29552c4175c2ecf0272f8'),
++('addon_feedback_submit','21168a4f1009853f5a21857e099d31f841c5155d2a2e84b6e0fe2cfc7744f641'),
++('addon_is_admin','fa5742f193ef1695cc046d69cb46ea681f4ee490ffb61c69c40c1750128d6d7a'),
++('autotax_feedback_upload_allowed_v204','172f76938a1fe0ecdf192f46be4d2edf660ec1a845f59f6ff6e1d52aa67de60f')) AS expected(name,digest)
++ WHERE (SELECT count(*) FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname=expected.name AND pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.pg_get_functiondef(p.oid),'UTF8')),'hex')=expected.digest)<>1;
++ IF mismatch<>0 THEN RAISE EXCEPTION 'a7_preimage_mismatch:%',mismatch; END IF;
++ IF (SELECT count(*) FROM pg_catalog.pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname IN ('autotax_feedback_image_owner_upload','autotax_feedback_image_owner_view','autotax_feedback_image_remove'))<>3 THEN RAISE EXCEPTION 'a7_storage_preimage_mismatch'; END IF;
++ IF NOT EXISTS(SELECT 1 FROM pg_catalog.pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='autotax_feedback_image_remove' AND cmd='DELETE' AND roles=ARRAY['authenticated']::name[] AND qual LIKE '%autotax-feedback-images%' AND qual LIKE '%storage.foldername%' AND qual LIKE '%auth.uid()%' AND qual LIKE '%addon_is_admin()%') THEN RAISE EXCEPTION 'a7_storage_remove_policy_mismatch'; END IF;
++ IF NOT EXISTS(SELECT 1 FROM pg_catalog.pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='autotax_feedback_image_owner_upload' AND cmd='INSERT' AND roles=ARRAY['authenticated']::name[] AND with_check LIKE '%autotax_feedback_upload_allowed_v204%') THEN RAISE EXCEPTION 'a7_storage_upload_policy_mismatch'; END IF;
++ IF pg_catalog.has_table_privilege('authenticated','public.addon_customer_feedback','INSERT,UPDATE,DELETE') OR pg_catalog.has_table_privilege('authenticated','public.addon_feedback_replies','INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'a7_direct_write_acl_mismatch'; END IF;
++END $check$;
+diff --git a/supabase/support-proposals/a7-v2/rollback-empty.sql b/supabase/support-proposals/a7-v2/rollback-empty.sql
+new file mode 100644
+index 00000000..c7c38e5e
+--- /dev/null
++++ b/supabase/support-proposals/a7-v2/rollback-empty.sql
+@@ -0,0 +1,23 @@
++-- REVIEW ONLY: pre-use cold rollback. Refuse any managed data, keep all existing feedback.
++BEGIN;
++LOCK TABLE autotax_support_private.config,autotax_support_private.ticket,autotax_support_private.notice,autotax_support_private.legacy_request IN ACCESS EXCLUSIVE MODE;
++DO $$BEGIN IF EXISTS(SELECT 1 FROM autotax_support_private.ticket) OR EXISTS(SELECT 1 FROM autotax_support_private.notice) OR EXISTS(SELECT 1 FROM autotax_support_private.legacy_request) THEN RAISE EXCEPTION 'a7_nonempty_use_disable_not_rollback'; END IF; END$$;
++DROP POLICY a7_managed_feedback_delete_fence ON storage.objects;
++DROP POLICY a7_managed_feedback_update_fence ON storage.objects;
++DROP TRIGGER a7_feedback_insert_guard ON public.addon_customer_feedback;
++DROP TRIGGER a7_feedback_delete_guard ON public.addon_customer_feedback;
++DROP TRIGGER a7_feedback_owner_guard ON public.addon_customer_feedback;
++DROP TRIGGER a7_reply_guard ON public.addon_feedback_replies;
++DO $$DECLARE r record; BEGIN FOR r IN SELECT p.oid::regprocedure AS signature FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('autotax_support_attachment_mutable_v2','autotax_support_submit_v2','autotax_support_inbox_v2','autotax_support_history_v2','autotax_support_action_v2','autotax_support_report_v2','autotax_support_link_v2','autotax_support_authority_v2','autotax_support_incident_v2','autotax_support_incident_read_v2','autotax_support_notice_prepare_v2','autotax_support_notice_receipt_v2') LOOP EXECUTE format('DROP FUNCTION %s',r.signature); END LOOP; END$$;
++-- Explicit dependency order, RESTRICT throughout: unexpected outside dependency blocks rollback.
++DROP FUNCTION autotax_support_private.notice_registry_matches(autotax_support_private.notice);
++DROP FUNCTION autotax_support_private.apply_action(uuid,integer,uuid,text,text,text,uuid,uuid,text,timestamptz,timestamptz,timestamptz,text);
++DROP FUNCTION autotax_support_private.attach_ticket(uuid,uuid,text,uuid,text,timestamptz);
++DROP FUNCTION autotax_support_private.public_state(autotax_support_private.ticket,boolean);
++DROP FUNCTION autotax_support_private.feedback_insert_guard(),autotax_support_private.feedback_delete_guard(),autotax_support_private.feedback_owner_guard(),autotax_support_private.reply_guard();
++DROP FUNCTION autotax_support_private.business_due(timestamptz,text),autotax_support_private.owner_lock(uuid),autotax_support_private.hash(jsonb),autotax_support_private.bound_actor(uuid,uuid);
++DROP FUNCTION autotax_support_private.actor();
++DROP TABLE autotax_support_private.notice_receipt,autotax_support_private.incident_event,autotax_support_private.event,autotax_support_private.link,autotax_support_private.incident,autotax_support_private.notice,autotax_support_private.ticket,autotax_support_private.legacy_request,autotax_support_private.calendar_day,autotax_support_private.config;
++DROP SCHEMA autotax_support_private RESTRICT;
++\ir preflight.sql
++COMMIT;

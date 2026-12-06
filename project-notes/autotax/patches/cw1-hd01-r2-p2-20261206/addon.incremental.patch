@@ -1,0 +1,613 @@
+diff --git a/background.js b/background.js
+index d8741ba..5dd2db9 100644
+--- a/background.js
++++ b/background.js
+@@ -2001,14 +2001,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+     if(!sameTendooWorkerAuthority(authority,await tendooWorkerAuthority()))return {ok:false,error:'Phiên AutoTax đã đổi.'};
+     return {ok:true,supplierName:String(job.sellerName||'').slice(0,160),poId:job.poId||'',
+      poCode:String(job.poCode||'').slice(0,64),
+-     // Same account/store/order was verified above. NH needs the original
+-     // invoice VAT per line, not just the ticket view.
+-     invoiceLines:Array.isArray(job.invoiceLines)?job.invoiceLines.slice(0,250):[],
++     // Same account/store/order was verified above. Preserve the invoice total.
+      invoiceTotal:Number.isSafeInteger(job.invoiceTotal)?job.invoiceTotal:null,
+      invoiceCurrency:String(job.invoiceCurrency||''),
+      sellerMst:String(job.sellerMst||''),
+-     jobState:String(job.state||''),
+-     invoiceDiscount:Number.isSafeInteger(job.invoiceDiscount)?job.invoiceDiscount:null};
++     jobState:String(job.state||'')};
+    })().then(reply,error=>reply({ok:false,error:String(error?.message||error).slice(0,160)}));
+    return true;
+   }
+diff --git a/tendoo-ai-agent.js b/tendoo-ai-agent.js
+index 743a5eb..205e48c 100644
+--- a/tendoo-ai-agent.js
++++ b/tendoo-ai-agent.js
+@@ -24,12 +24,6 @@ let lastCollapseAttempt=0,listCollapseDone=false,checkRunning=false,lastCheckAt=
+ let automaticCreated=false,manualClickAt=0,createButtonMissing=0,managedTicket='';
+ let pendingPayment=null,confirmingPayment=false,confirmedPaymentPo='';
+ let checkingOrder=false;
+-// TEST16: reconcile price on the *exact* previously authenticated ticket.
+-// A source row is matched by unique name AND unchanged quantity; duplicate,
+-// inconsistent or absent rows are flagged, never silently overwritten.
+-let priceLastAt=0,priceRunning=false,priceReviewNeeded=false;
+-const cleanProduct=s=>String(s||'').normalize('NFKC').toLocaleLowerCase('vi-VN')
+- .replace(/\s+/g,' ').trim();
+ function showPriceAlert(message){
+  let banner=document.getElementById('autotax-ai-price-warning');
+  if(!banner){banner=document.createElement('div');banner.id='autotax-ai-price-warning';
+@@ -39,69 +33,6 @@ function showPriceAlert(message){
+   const parent=document.querySelector('main')||document.body;parent.prepend(banner)}
+  banner.textContent=message;
+ }
+-function rowFields(tr){
+- const cells=tr.querySelectorAll(':scope > td');
+- if(cells.length<6)return null;
+- const name=cleanProduct(cells[1].textContent);
+- const priceInput=cells[3].querySelector('input[type="text"],input:not([type])');
+- const qtyInput=cells[4].querySelector('input[type="text"],input:not([type])');
+- if(!name||!priceInput||!qtyInput)return null;
+- return {name,priceInput,qtyInput};
+-}
+-const touchedPrices=new WeakSet();
+-async function reconcilePrices(){
+- if(!ticketId()||priceRunning||Date.now()-priceLastAt<1800)return {ready:false};
+- priceRunning=true;priceLastAt=Date.now();
+- try{
+-  const context=await currentOrderContext();
+-  if(!context?.ok||!Array.isArray(context.invoiceLines)||!context.invoiceLines.length)
+-   return {ready:false};
+-  const expected=context.invoiceLines.filter(l=>globalThis.AutoTaxPriceVi.consistent(l));
+-  // Block auto-order creation if the TAX source itself has inconsistent money.
+-  if(expected.length!==context.invoiceLines.length){
+-   showPriceAlert('AutoTax: Có dòng hóa đơn chưa khớp số lượng × đơn giá = thành tiền. Dừng tự tạo phiếu để Anh/Chị kiểm tra.');
+-   return {ready:false};
+-  }
+-  const trs=[...document.querySelectorAll('table tbody tr')].filter(x=>x.querySelector('td')&&!x.querySelector('td[colspan]'));
+-  let matches=0,unverified=0,modified=0;
+-  const used=new Set();
+-  for(const tr of trs){
+-   const f=rowFields(tr);if(!f){unverified++;continue}
+-   const quantity=globalThis.AutoTaxPriceVi.parse(f.qtyInput.value);
+-   const choices=expected.filter((l,i)=>{
+-    const name=cleanProduct(l.name);
+-    return !used.has(i)&& (f.name===name||f.name.startsWith(name+' '))&&
+-     globalThis.AutoTaxPriceVi.equal(quantity,Number(l.quantity));
+-   });
+-   if(choices.length!==1){unverified++;continue}
+-   const source=choices[0],idx=expected.indexOf(source);used.add(idx);matches++;
+-   const current=globalThis.AutoTaxPriceVi.parse(f.priceInput.value);
+-   if(globalThis.AutoTaxPriceVi.equal(current,Number(source.price)))continue;
+-   if(touchedPrices.has(f.priceInput)){unverified++;continue}
+-   // Adjust only an editable FIRST-PARTY row price input; React will send its
+-   // normal update-extract-product request. No guessed IDs or direct API POST.
+-   if(f.priceInput.disabled||f.priceInput.readOnly){unverified++;continue}
+-   touchedPrices.add(f.priceInput);priceReviewNeeded=true;modified++;
+-   const value=globalThis.AutoTaxPriceVi.display(Number(source.price));
+-   const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;
+-   if(!setter){unverified++;continue}
+-   setter.call(f.priceInput,value);
+-   f.priceInput.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:value}));
+-   f.priceInput.dispatchEvent(new Event('change',{bubbles:true}));
+-   f.priceInput.blur();
+-  }
+-  if(unverified||matches!==expected.length){
+-   showPriceAlert('AutoTax: Đối chiếu '+matches+'/'+expected.length+' dòng theo tên, số lượng và đơn giá. Có dòng chưa xác minh; vui lòng kiểm tra trước khi tạo phiếu.');
+-   return {ready:false};
+-  }
+-  if(modified||priceReviewNeeded){
+-   showPriceAlert('AutoTax đã điều chỉnh ô đơn giá theo dấu Việt Nam (2.806 = hai nghìn tám trăm lẻ sáu). Vui lòng kiểm tra số tiền tại phiếu NHxxx trước khi chọn Lưu nháp hoặc Nhập hàng.');
+-   return {ready:false,review:true};
+-  }
+-  return {ready:true};
+- }finally{priceRunning=false}
+-}
+-
+ const createButtonText=button=>[normalized(button),button?.getAttribute?.('aria-label'),button?.getAttribute?.('title')]
+  .map(value=>String(value||'').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\s+/g,' ').trim())
+  .some(value=>/^tạo\s+phiếu\s+nhập(?:\s*[›»→]|$)/i.test(value));
+@@ -690,141 +621,18 @@ const sameNH=(context)=>{
+    context?.poId&&String(qs.get('id')||'')===String(context.poId)&&
+    context?.poCode&&String(qs.get('po_code')||'')===String(context.poCode);
+ };
+-// Discount rows are identified from ordinary named NH inputs, not tax controls.
+-function nhRows(){
+- const inputs=[...visibleNHScope().querySelectorAll('input[name^="lines."]')].filter(visible);
+- const rows=new Map(),seen=new Set();
+- for(const input of inputs){
+-  const match=/^lines\.(\d+)\./.exec(input.getAttribute('name')||''),tr=input.closest('tr');
+-  if(!match||!tr)continue;
+-  const index=Number(match[1]),old=rows.get(index);
+-  if(old){if(old.tr!==tr)return [];continue;}
+-  if(seen.has(tr)||!Number.isSafeInteger(index))return [];
+-  const cols=[...tr.querySelectorAll(':scope > td')];
+-  if(cols.length<8)continue;
+-  const name=normalized(cols[0].querySelector('h5')||cols[0]);
+-  const quantity=globalThis.AutoTaxPriceVi?.parse(cols[2].querySelector('input')?.value||'');
+-  if(!name||!Number.isFinite(quantity)||quantity<=0)return [];
+-  rows.set(index,{tr,cols,name,quantity,index});seen.add(tr);
+- }
+- return [...rows.values()].sort((a,b)=>a.index-b.index);
+-}
+-const normalizedName=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+- .replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+-function sourceForNH(item,source,assigned){
+- const name=normalizedName(item.name);
+- const eligible=source.map((line,i)=>({line,i})).filter(({line,i})=>
+-  !assigned.has(i)&&globalThis.AutoTaxPriceVi.equal(Number(line.quantity),item.quantity));
+- const exact=eligible.filter(({line})=>normalizedName(line.name)===name);
+- if(exact.length===1)return exact[0];
+- const close=eligible.filter(({line})=>{
+-  const a=normalizedName(line.name);
+-  return a&&name&&(name.startsWith(a+' ')||a.startsWith(name+' '));
+- });
+- return close.length===1?close[0]:null;
+-}
+ // TEST28-R8 NH completion. Content script only uses Tendoo's native form
+ // controls; the background never issues an unverified independent PUT.
+ let finishBusy=false,finishLocked=false,lastFinishAt=0;
+-let discountBusy=false,discountManual=false,discountApplied=false,discountAttempt=0;
+ let lastDraftPopupPo='',checkingVerifiedAt=0,displayingTicketNotice=false;
+ const NH_PATH='/goods/inventory/import-book';
+ const NH_MONEY=globalThis.AutoTaxTendooMoneyR8;
+-const invoiceDiscountFieldSelectors=[
+- 'input[name="discount_amount"]',
+- 'input[name="order_metadata.discount_value"]',
+- 'input[name="additional_info.discount_value"]',
+- 'input[name="discount_value"]'
+-];
+ function visibleNHScope(){
+  const roots=[...document.querySelectorAll('.ant-drawer:not([aria-hidden="true"]),[role="dialog"],form')]
+   .filter(visible).filter(root=>!!root.querySelector('input[name="contact_name"],'+
+     'input[name^="lines."]'));
+  return roots.sort((a,b)=>String(a.innerText||'').length-String(b.innerText||'').length)[0]||document;
+ }
+-function discountControl(scope){
+- const direct=invoiceDiscountFieldSelectors.flatMap(sel=>[...scope.querySelectorAll(sel)])
+-  .filter(node=>visible(node)&&!node.readOnly&&!node.disabled&&!node.closest('tr'));
+- if(direct.length===1)return direct[0];
+- if(direct.length>1)return null;
+- const labels=[...scope.querySelectorAll('label,span,strong')].filter(visible)
+-  .filter(node=>/^(giảm giá|chiết khấu)(?:\s*\(.*\))?\s*:??$/i.test(normalized(node)));
+- const candidates=[];
+- for(const label of labels){
+-  if(label.closest('tr,table'))continue;
+-  const box=label.closest('.ant-form-item,.form-group,.form-item,[role="group"]')||label.parentElement;
+-  const inputs=[...box?.querySelectorAll('input:not([type="hidden"])')||[]]
+-   .filter(visible).filter(node=>!node.readOnly&&!node.disabled&&!node.closest('tr'));
+-  if(inputs.length===1)candidates.push(inputs[0]);
+- }
+- return [...new Set(candidates)].length===1?candidates[0]:null;
+-}
+-async function ensureDiscount(context){
+- if(discountBusy||discountManual)return false;
+- const sourceLines=Array.isArray(context.invoiceLines)?context.invoiceLines:[];
+- const discountedLines=sourceLines.filter(line=>Number.isSafeInteger(line.discount)&&line.discount>0);
+- if(discountedLines.length){
+-  // Prefer precise per-line discounts when the original XML supplies them;
+-  // do NOT also apply TTCKTMai a second time at order level.
+-  const rows=nhRows(),assigned=new Set();
+-  if(rows.length!==sourceLines.length)return false;
+-  for(const row of rows){
+-   const found=sourceForNH(row,sourceLines,assigned);
+-   if(!found)return false;
+-   assigned.add(found.i);
+-   if(!found.line.discount)continue;
+-   const input=row.tr.querySelector(
+-     'input[name="lines.'+row.index+'.line_metadata.discount_value"]');
+-   if(!input||!visible(input)||input.readOnly||input.disabled){
+-    if(++discountAttempt===4)showPriceAlert('Hóa đơn có chiết khấu từng dòng nhưng phiếu NH chưa mở ô giảm giá tương ứng. Cần xem lại trước khi hoàn tất.');
+-    return false;
+-   }
+-   const money=NH_MONEY.dong(input.value);
+-   if(money!==found.line.discount){
+-    if(money!==null&&money!==0)return false;
+-    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;
+-    if(!setter)return false;
+-    const display=NH_MONEY.display(found.line.discount).replace(/\s*đ$/,'');
+-    setter.call(input,display);
+-    input.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:display}));
+-    input.dispatchEvent(new Event('change',{bubbles:true}));input.blur();
+-    return false; // Wait for React to recalculate; verify on the next pass.
+-   }
+-  }
+-  return true;
+- }
+- const need=context.invoiceDiscount;
+- if(need===null||need===undefined||need===0)return true;
+- if(!Number.isSafeInteger(need)||need<0)return false;
+- const field=discountControl(visibleNHScope());
+- if(!field){
+-  if(++discountAttempt===4)showPriceAlert('NH có giảm giá trên hóa đơn nhưng chưa tìm được đúng ô Giảm giá/Chiết khấu của Tendoo; dừng tự nhập để tránh lệch tiền.');
+-  return false;
+- }
+- const current=NH_MONEY?.dong(field.value);
+- if(current===need){discountApplied=true;return true}
+- if(discountApplied||discountManual)return false;
+- if(current!==0&&current!==null){
+-  showPriceAlert('Tendoo đã có mức Giảm giá khác với hóa đơn; cần đối chiếu thủ công.');
+-  return false;
+- }
+- discountBusy=true;
+- try{
+-  // If the form is currently in percentage mode, never insert VND into it.
+-  const group=field.closest('.ant-form-item,.form-group,[role="group"]')||field.parentElement;
+-  const caption=String(group?.textContent||'').slice(0,120);
+-  if(/%|theo phần trăm/i.test(caption)&&!/đ|vnd/i.test(caption))return false;
+-  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;
+-  if(!setter)return false;
+-  const txt=NH_MONEY.display(need).replace(/\s*đ$/,'');
+-  field.focus();setter.call(field,txt);
+-  field.dispatchEvent(new InputEvent('input',{bubbles:true,data:txt,inputType:'insertText'}));
+-  field.dispatchEvent(new Event('change',{bubbles:true}));field.blur();
+-  await sleep(380);
+-  discountApplied=true;
+-  return NH_MONEY.dong(field.value)===need;
+- }finally{discountBusy=false}
+-}
+ // Parse the *bottom* Tendoo total from the active NH form, not the ticket
+ // subtotal or the invoice source. Do not guess if multiple totals disagree.
+ function nhBottomTotal(){
+@@ -947,7 +755,7 @@ async function maybeConfirmNativePayment(){
+ }
+ async function maybeFinishNH(){
+  if(location.pathname!==NH_PATH||finishBusy||finishLocked||Date.now()-lastFinishAt<1100||
+-    !supplierFilled||discountBusy)return;
++    !supplierFilled)return;
+  finishBusy=true;lastFinishAt=Date.now();
+  try{
+   const ctx=await currentOrderContext();
+@@ -955,7 +763,6 @@ async function maybeFinishNH(){
+   if(ctx.invoiceCurrency!=='VND'){
+    showPriceAlert('Đơn vị tiền tệ hóa đơn không phải VND; không tự chốt phiếu NH.');return;
+   }
+-  const discountReady=await ensureDiscount(ctx);
+   // Only the original invoice versus NH bottom total determines final action.
+   await sleep(380);
+   if(!sameNH(ctx)||!supplierFilled)return;
+@@ -964,12 +771,7 @@ async function maybeFinishNH(){
+   if(!amount.ok){
+    showPriceAlert('Chưa xác định được đúng dòng Tổng cộng ở góc dưới phiếu NH. AutoTax không tự bấm Hoàn thành.');return;
+   }
+-  // Unverified discount may still be safely saved as a draft when the
+-  // resulting total differs; NEVER complete an uncertain-discount order.
+-  if(!discountReady&&amount.difference===0){
+-   showPriceAlert('Hóa đơn có Giảm giá chưa xác minh trên NH; không tự Hoàn thành.');return;
+-  }
+-  const action=discountReady&&amount.action==='IMPORT'?'IMPORT':'DRAFT';
++  const action=amount.action;
+   const btn=firstActionButton(action);
+   if(!btn){
+    showPriceAlert('Không tìm được duy nhất nút '+(action==='IMPORT'?'Hoàn thành':'Lưu nháp')+' trên phiếu NH.');return;
+@@ -991,11 +793,6 @@ async function maybeFinishNH(){
+  finally{finishBusy=false}
+ }
+ 
+-document.addEventListener('input',event=>{
+- if(event.isTrusted&&location.pathname===NH_PATH&&
+-    invoiceDiscountFieldSelectors.some(sel=>event.target?.matches?.(sel)))
+-  discountManual=true;
+-},true);
+ let noticeCheckedUrl='',noticeCheckedAt=0,noticeAttempts=0;
+ async function checkTicketDeleteNotice(){
+  if(location.pathname!==NH_PATH)return;
+@@ -1027,9 +824,8 @@ function track(){
+   supplierLookupAt=0;supplierLookupResult=null;supplierCreateStarted=false;
+   supplierCreateSubmitted=false;supplierCreateAt=0;supplierSearchAt=0;
+   supplierUiChosen=false;supplierUiChosenAt=0;
+-  finishBusy=false;finishLocked=false;lastFinishAt=0;discountBusy=false;discountManual=false;discountApplied=false;discountAttempt=0;lastDraftPopupPo='';
++  finishBusy=false;finishLocked=false;lastFinishAt=0;lastDraftPopupPo='';
+   pendingPayment=null;confirmingPayment=false;confirmedPaymentPo='';
+-  if(ticketId())priceReviewNeeded=false;
+   // R18API: never downgrade persisted NH/Ticket states on navigation.
+   document.querySelector('#autotax-ai-nh-notice[data-kind="linking"]')?.remove();
+   removeManualTicketAction();managedTicket='';
+diff --git a/tendoo-ai-api-native-build.js b/tendoo-ai-api-native-build.js
+index 9b27087..cda0130 100644
+--- a/tendoo-ai-api-native-build.js
++++ b/tendoo-ai-api-native-build.js
+@@ -29,7 +29,7 @@ function makeCalculation(input,supplier){
+   supplier_info:{...input.supplier_info,...supplier.info,id:supplier.id},buyer_pay:0,
+   payment_source_id:'',payment_source_name:'',payment_state:'un_paid',is_debit:true};
+ }
+-function makeInbound({input,calculated,supplier,issuedAt,cash,invoiceTotal,forceDraft=false}){
++function makeInbound({input,calculated,supplier,issuedAt,cash,invoiceTotal}){
+  const data=calculated?.data||calculated;
+  if(!inputOK(input,input?.id)||!UUID.test(str(supplier?.id))||
+    !data||!Array.isArray(data.po_details)||data.po_details.length!==input.po_details.length)
+@@ -37,7 +37,7 @@ function makeInbound({input,calculated,supplier,issuedAt,cash,invoiceTotal,force
+  const price=data.price_info||data.price_snapshot;
+  if(!price||!money(price.total_amount_final))throw Error('Tendoo chưa trả tổng tiền VND đáng tin cậy.');
+  if(!money(invoiceTotal))throw Error('Hóa đơn chưa có tổng tiền VND nguyên đồng.');
+- const complete=!forceDraft&&price.total_amount_final===invoiceTotal;
++ const complete=price.total_amount_final===invoiceTotal;
+  if(complete&&(!cash||!UUID.test(str(cash.id))||!str(cash.name).trim()))
+   throw Error('Tendoo chưa xác nhận nguồn tiền mặt để hoàn thành NH.');
+  const byPosition=input.po_details.map((line,i)=>{
+diff --git a/tendoo-ai-core.js b/tendoo-ai-core.js
+index 7d1ca63..4f87e67 100644
+--- a/tendoo-ai-core.js
++++ b/tendoo-ai-core.js
+@@ -137,25 +137,12 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
+  const prepared={key,userId:q.userId,mst:q.mst,invoiceKey:row.key,
+   sellerName:String(full.head.nbten||row.nbten||'').slice(0,160),sellerMst:seller,
+   shopName:String(q.shopName||''),state:'UPLOADING',createdAt:Date.now(),updatedAt:Date.now(),
+-  // R8 exact VND total and invoice-level discount; missing money is never 0.
++  // R8 exact final VND total; missing money is never 0.
+   invoiceCurrency:String(full.head.dvtte||row.dvtte||'VND').trim().toUpperCase(),
+   invoiceTotal:Number.isSafeInteger(Number(full.head.tgtttbso??row.tgtttbso))&&
+     (full.head.tgtttbso??row.tgtttbso)!==null&&
+     (full.head.tgtttbso??row.tgtttbso)!==undefined?
+        Number(full.head.tgtttbso??row.tgtttbso):null,
+-  invoiceDiscount:full.head.ttcktmai!==null&&full.head.ttcktmai!==undefined&&
+-    Number.isSafeInteger(Number(full.head.ttcktmai))&&Number(full.head.ttcktmai)>=0?
+-       Number(full.head.ttcktmai):null,
+-  // Exact invoice metadata for safe price reconciliation on the SAME ticket.
+-  invoiceLines:full.lines.slice(0,250).map(l=>{
+-   return {name:String(l.ten||'').trim().slice(0,180),
+-     quantity:Number(l.sl),price:Number(l.dgia),amount:Number(l.thtien),
+-     // STCKhau is the source line discount amount, NOT an inferred percent.
+-     discount:l.ck===null||l.ck===undefined?null:
+-      (Number.isSafeInteger(Number(l.ck))&&Number(l.ck)>=0?Number(l.ck):null),
+-     unit:String(l.dvt||'').slice(0,30)};
+-  })
+-   .filter(l=>l.name&&Number.isFinite(l.quantity)&&l.quantity>0&&Number.isFinite(l.price)&&l.price>=0),
+   title:[row.khhdon,row.shdon].filter(Boolean).join(' / '),fileName:filename};
+  const {applied}=await mutate('reserve',{prepared});
+  if(!applied)throw Error('Hóa đơn đã có lượt xử lý. Kiểm tra kết quả trên Tendoo.');
+diff --git a/tendoo-direct-api.js b/tendoo-direct-api.js
+index 11efc60..8e5b7ba 100644
+--- a/tendoo-direct-api.js
++++ b/tendoo-direct-api.js
+@@ -436,6 +436,8 @@
+     assertAuthUnchanged(bearer,identity);
+     return json;
+   }
++  const AI_TICKET_TERMINAL=new Set(['CANCELED','CANCELLED','DELETED']);
++  const aiTicketStatus=v=>String(v?.status||v?.voucherStatus||'').trim().toUpperCase();
+   // Strict counts: null/empty are unknown, not zero. A brief bounded
+   // read-only grace period lets asynchronous SKU mapping finish.
+   function aiLinkageCounts(reply,id){
+@@ -487,7 +489,7 @@
+     if(!binding)return {ok:false,error:'Chưa xác minh được ticket thuộc hóa đơn và cửa hàng đã đăng ký. Không chuyển sang kho khác.'};
+     const ticket=await aiFetch(bearer,live,'GET',AI_VOUCHERS+'/'+job.ticketId);
+     const detail=ticket.data?.voucherId?ticket.data:ticket;
+-    if(String(detail.voucherId||'')===job.ticketId&&['CANCELED','CANCELLED','DELETED'].includes(String(detail.status||detail.voucherStatus||'').trim().toUpperCase()))
++    if(String(detail.voucherId||'')===job.ticketId&&AI_TICKET_TERMINAL.has(aiTicketStatus(detail)))
+       return onAction({type:'autotax-ai-reconcile',userId:uid,mst,jobKey:key},{url:chrome.runtime.getURL('index.html')});
+     if(String(detail.voucherId||'')!==job.ticketId||detail.extractStatus!=='SUCCESS')
+       return {ok:false,waiting:true,error:'Tendoo chưa xác nhận trích xuất đúng ticket.'};
+@@ -643,7 +645,7 @@
+       apiStamp:x.apiAttempt?.stamp??null,apiState:x.apiAttempt?.state??null,apiAttemptId:x.apiAttempt?.attemptId??null,
+       supplierStamp:x.supplierAttempt?.stamp??null,supplierState:x.supplierAttempt?.state??null,
+       supplierId:x.supplierId??null,invoiceTotal:x.invoiceTotal??null,sellerMst:x.sellerMst??null,sellerName:x.sellerName??null,
+-      manualLinkRequired:x.manualLinkRequired===true,forceDraft:x.forceDraft===true,tabId:x.tabId??null,
++      manualLinkRequired:x.manualLinkRequired===true,tabId:x.tabId??null,
+       totalProducts:x.totalProducts??null,linkedProducts:x.linkedProducts??null,
+       nativeInboundAt:x.nativeInboundAt??null,nativeInboundObservationId:x.nativeInboundObservationId??null};
+   }
+@@ -844,7 +846,9 @@
+       // The linked counter may lag a few seconds behind the user's last link:
+       // re-read the same ticket before deciding (GET only).
+       {
+-        for(let i=0;i<3&&(!valid||(msg.manualTicketClick!==true&&linked!==total))&&!detail.appVoucherCode&&!detail.purchaseOrderId&&!detail.poId;i++){
++        for(let i=0;msg.manualTicketClick!==true&&i<3&&(!valid||linked!==total)&&
++            !AI_TICKET_TERMINAL.has(aiTicketStatus(detail))&&
++            !detail.appVoucherCode&&!detail.purchaseOrderId&&!detail.poId;i++){
+           await delay(1500);
+           voucher=await aiFetch(auth,live,'GET',AI_VOUCHERS+'/'+job.ticketId);
+           detail=voucher.data?.voucherId?voucher.data:voucher;
+@@ -853,6 +857,8 @@
+       }
+       if(String(detail.voucherId)!==job.ticketId||detail.extractStatus!=='SUCCESS')
+         return {ok:false,error:'Tendoo chưa xác nhận trích xuất đúng ticket.'};
++      if(AI_TICKET_TERMINAL.has(aiTicketStatus(detail)))
++        return {ok:false,error:'Ticket đã hủy hoặc xóa trên Tendoo; chờ xác minh trước khi nhập lại.'};
+       // Manual continuation requires the exact extracted ticket, not all SKU
+       // counters. The same create + pricing + supplier + final-total path follows.
+       if(detail.appVoucherCode||detail.purchaseOrderId||detail.poId){
+@@ -883,7 +889,7 @@
+         if(!aiIntentSame(x,job)||x.poId||x.createNhAttempt||
+            !['TICKET_READY','TICKET_ALL_LINKED','LINKING_REQUIRED'].includes(x.state)||
+            ((x.manualLinkRequired||x.state==='LINKING_REQUIRED')&&msg.manualTicketClick!==true))return null;
+-        return {state:'CREATING_ORDER',totalProducts:total,linkedProducts:linked,forceDraft:false,
++        return {state:'CREATING_ORDER',totalProducts:total,linkedProducts:linked,
+           createNhAttempt:{ticketId:job.ticketId,stamp,attemptId,status:'PENDING'}};
+       });
+       if(!reservation.applied||reservation.job?.createNhAttempt?.attemptId!==attemptId)
+@@ -1578,7 +1584,7 @@
+           const adopted=await aiReadbackCAS(key,job,authority,x=>!aiCreatingNh.has(key)&&!aiTicketCancelRunning.has(key)&&!aiRunning.has(key)?{...x,state:'ORDER_READY',poId:id,poCode:code,updatedAt:Date.now()}:null);
+           if(!adopted.applied||adopted.job.poId!==id||adopted.job.poCode!==code)return {ok:false};
+           job=adopted.job;
+-        }else if(['CANCELED','CANCELLED','DELETED'].includes(String(v.status||v.voucherStatus||'').trim().toUpperCase())){
++        }else if(AI_TICKET_TERMINAL.has(aiTicketStatus(v))){
+           await assertVerifiedIdentity({userId:uid,mst},auth,live);
+           // An exact terminal voucher with no NH linkage releases only this
+           // ticket. Keep an audit anchor and never unlock a bare HTTP 404.
+diff --git a/web/hddt-api.js b/web/hddt-api.js
+index 205878a..ffc6525 100644
+--- a/web/hddt-api.js
++++ b/web/hddt-api.js
+@@ -777,7 +777,12 @@
+     const css=[...root.querySelectorAll('style,[style]')].map(el=>el.tagName==='STYLE'?el.textContent:el.getAttribute('style'));
+     for(const text of css){
+       if(/@import\b/i.test(text))return null;
+-      for(const m of text.matchAll(/url\(\s*([^)]+)\s*\)/gi))if(!local(m[1].trim().replace(/^['"]|['"]$/g,'')))return null;
++      for(const m of text.matchAll(/url\(\s*([^)]+)\s*\)/gi)){
++        const ref=m[1].trim().replace(/^['"]|['"]$/g,'');
++        // Print preparation decodes only font data URLs inside @font-face,
++        // with byte limits and signature checks. External resources stay blocked.
++        if(!local(ref)&&!/^data:font\/(?:woff2?|ttf|otf);base64,[A-Za-z0-9+/]+={0,2}$/i.test(ref))return null;
++      }
+     }
+ 
+     const txt=el=>clean(el?.textContent), norm=v=>clean(v).normalize('NFC').toLowerCase();
+diff --git a/web/tax-html-render.mjs b/web/tax-html-render.mjs
+index dbb19ff..40ee904 100644
+--- a/web/tax-html-render.mjs
++++ b/web/tax-html-render.mjs
+@@ -12,7 +12,8 @@ function imagePdf(images){
+  images.forEach((jpeg,i)=>{const p=3+3*i,x=p+1,c=p+2;obj(p,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Resources << /XObject << /I ${x} 0 R >> >> /Contents ${c} 0 R >>`]);obj(x,[`<< /Type /XObject /Subtype /Image /Width ${CSS_W*SCALE} /Height ${CSS_H*SCALE} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,jpeg,'\nendstream']);const stream='q\n595.276 0 0 841.89 0 0 cm\n/I Do\nQ\n';obj(c,[`<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}endstream`]);});
+  const xref=pos;push(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(let i=1;i<offsets.length;i++)push(String(offsets[i]).padStart(10,'0')+' 00000 n \n');push(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);return join(chunks);
+ }
+-function printCss(text){const s=new CSSStyleSheet();s.replaceSync(text);const out=[];for(const r of s.cssRules){if(r.type===CSSRule.STYLE_RULE)out.push(r.cssText);else if(r.type===CSSRule.MEDIA_RULE&&r.conditionText==='print')for(const q of r.cssRules){if(q.type!==CSSRule.STYLE_RULE)throw Error('Unsupported print rule');out.push(q.cssText);}else if(r.type!==CSSRule.PAGE_RULE)throw Error('Unsupported CSS rule');}return out.join('\n');}
++const printRule=r=>r.type===CSSRule.STYLE_RULE||r.type===CSSRule.FONT_FACE_RULE;
++function printCss(text){const s=new CSSStyleSheet();s.replaceSync(text);const out=[];for(const r of s.cssRules){if(printRule(r))out.push(r.cssText);else if(r.type===CSSRule.MEDIA_RULE&&r.conditionText==='print')for(const q of r.cssRules){if(!printRule(q))throw Error('Unsupported print rule');out.push(q.cssText);}else if(r.type!==CSSRule.PAGE_RULE)throw Error('Unsupported CSS rule');}return out.join('\n');}
+ function loadImage(src){return new Promise((resolve,reject)=>{const img=new Image();let timer=setTimeout(()=>{img.src='';reject(Error('Image decode timeout'))},5000);img.onload=()=>{clearTimeout(timer);resolve(img)};img.onerror=()=>{clearTimeout(timer);reject(Error('Image decode failed'))};img.src=src})}
+ let renderTail=Promise.resolve();
+ export function convertPreparedHtml(html,stop=()=>false){
+@@ -24,11 +25,19 @@ async function renderPreparedHtml(html,stop=()=>false){
+  const tpl=document.createElement('template');tpl.innerHTML=html;const content=tpl.content;
+  const main=content.querySelector('.main-page');if(!main||content.querySelector('script,iframe,object,embed,link'))throw Error('Unprepared source');
+  const style=[...content.querySelectorAll('style')].map(x=>printCss(x.textContent)).join('\n')+`\nhtml,body{margin:0!important;padding:0!important;width:${CSS_W}px!important;height:${CSS_H}px!important;background:white!important;overflow:visible!important;}#at_print_columns{width:${CSS_W}px;height:${CSS_H}px;column-width:${CSS_W}px;column-gap:0;column-fill:auto;overflow:visible;} `;
+- const csp="default-src 'none';img-src data:;style-src 'unsafe-inline';font-src 'none';script-src 'none';connect-src 'none';base-uri 'none';form-action 'none'";
++ const csp="default-src 'none';img-src data:;style-src 'unsafe-inline';font-src data:;script-src 'none';connect-src 'none';base-uri 'none';form-action 'none'";
+  const iframe=document.createElement('iframe');iframe.setAttribute('sandbox','allow-same-origin');iframe.setAttribute('aria-hidden','true');iframe.style.cssText=`position:fixed;left:-100000px;top:0;border:0;width:${CSS_W}px;height:${CSS_H}px;pointer-events:none;`;
+  const docHtml='<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="'+csp+'"><style>'+style+'</style></head><body><div id="at_print_columns">'+main.outerHTML+'</div></body></html>';
+  const loaded=new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Isolated layout timeout')),5000);iframe.addEventListener('load',()=>{clearTimeout(t);resolve()},{once:true})});iframe.srcdoc=docHtml;document.body.append(iframe);
+- try{await loaded;check();const d=iframe.contentDocument,box=d?.getElementById('at_print_columns');if(!box)throw Error('Isolated layout unavailable');await d.fonts.ready;check();let timer;try{await Promise.race([Promise.all([...d.images].map(im=>im.decode())),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Source image timeout')),5000)})]);}finally{clearTimeout(timer)}check();
++ try{await loaded;check();const d=iframe.contentDocument,box=d?.getElementById('at_print_columns');if(!box)throw Error('Isolated layout unavailable');
++ let timer;
++ try{
++  await Promise.race([
++   Promise.all([...d.fonts].map(font=>font.load()).concat([...d.images].map(im=>im.decode()))),
++   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Source image/font timeout')),5000)})
++  ]);
++ }finally{clearTimeout(timer)}
++ check();
+  const count=Math.max(1,Math.ceil(box.scrollWidth/CSS_W));if(count>MAX_PAGES||box.scrollHeight>CSS_H+1)throw Error('Unsupported overflow / page count');
+  const origin=box.getBoundingClientRect();
+  const checkRect=r=>{if(!r.width||!r.height)return;const x=r.left-origin.left,y=r.top-origin.top,right=r.right-origin.left,bottom=r.bottom-origin.top,col=Math.floor((x+0.8)/CSS_W);if(col<0||col>=count||x<col*CSS_W-1||right>(col+1)*CSS_W+1||y<-1||bottom>CSS_H+1)throw Error('Text/image exceeds printable page');};
+diff --git a/web/tax-print-html.mjs b/web/tax-print-html.mjs
+index 4a6707e..b088990 100644
+--- a/web/tax-print-html.mjs
++++ b/web/tax-print-html.mjs
+@@ -2,6 +2,12 @@
+ import QRCode from './vendor/qr-arase/index.mjs';
+ import {matchesTaxInvoiceText} from './tax-pdf-source.mjs';
+ const MAX_HTML=2*1024*1024,MAX_RESOURCE=2*1024*1024,MAX_RESOURCES=8*1024*1024,MAX_FILES=150;
++const MAX_FONT_FACES=16;
++const fontTypes={
++ woff:['woff','wOFF'],woff2:['woff2','wOF2'],
++ ttf:['truetype','\0\x01\0\0'],otf:['opentype','OTTO']
++};
++const DATA_FONT=/^data:font\/(woff2?|ttf|otf);base64,([A-Za-z0-9+/]+={0,2})$/i;
+ const tags=new Set('HTML HEAD BODY TITLE META SCRIPT STYLE LINK DIV SPAN P B I BR TABLE TBODY THEAD TFOOT TR TD TH H1 H2 H3 H4 UL OL LI INPUT IMG STRONG EM HR COL COLGROUP HHDVU LTSUAT'.split(' '));
+ const attrs=new Set('class id content http-equiv name src href rel media style type value colspan rowspan width height align border cellpadding cellspacing alt lang dir'.split(' '));
+ const decode=(value,max)=>{
+@@ -22,7 +28,7 @@ export function archivePrintPayload(files){
+  for(const name of names){
+   if(!name.startsWith(dir)||!archivePath(name))continue;
+   const key=name.slice(dir.length);
+-  if(!/\.(?:html|css|png|jpe?g)$/i.test(key))continue;
++  if(!/\.(?:html|css|png|jpe?g|webp|woff2?|ttf|otf)$/i.test(key))continue;
+   const normalized=key.normalize('NFC').toLowerCase();
+   const data=files[name];
+   if(seen.has(normalized)||!(data instanceof Uint8Array)||!data.length||
+@@ -49,9 +55,17 @@ export function prepareTaxPrint(payload,row){
+  for(const meta of root.querySelectorAll('meta')){const kind=(meta.getAttribute('http-equiv')||'').toLowerCase();if(kind&&!['content-type','x-ua-compatible'].includes(kind))throw Error('Unsafe meta');meta.remove();}
+  const main=root.querySelectorAll('.main-page');if(main.length!==1||!matchesTaxInvoiceText(main[0].textContent.replace(/\s+/g,' '),row))throw Error('CQT HTML identity mismatch');
+  const resolve=(ref,dir='')=>{
+-  const key=String(ref??'').trim().replace(/^\.\//,'');
+-  if(!archivePath(key)||!Object.hasOwn(entries,dir+key))throw Error('Unknown archive resource');
+-  return dir+key;
++  const value=String(ref??'').trim();
++  const parts=dir?dir.slice(0,-1).split('/'):[];
++  if(!value||value.length>512||/[\\:%?#\x00-\x1f\x7f]/.test(value))throw Error('Unknown archive resource');
++  for(const part of value.split('/')){
++   if(!part||(part==='..'&&!parts.length))throw Error('Archive resource escapes invoice folder');
++   if(part==='..')parts.pop();
++   else if(part!=='.')parts.push(part);
++  }
++  const key=parts.join('/');
++  if(!Object.hasOwn(entries,key))throw Error('Unknown archive resource');
++  return key;
+  };
+  const images=new Map();
+  const image=(ref,dir)=>{
+@@ -60,20 +74,69 @@ export function prepareTaxPrint(payload,row){
+   const b=decode(entries[key],MAX_RESOURCE);
+   const jpeg=/\.jpe?g$/i.test(key)&&b[0]===255&&b[1]===216&&b[2]===255&&b.at(-2)===255&&b.at(-1)===217;
+   const png=/\.png$/i.test(key)&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);
+-  if(!jpeg&&!png)throw Error('Invalid or unsupported print image');
+-  const uri='data:image/'+(jpeg?'jpeg':'png')+';base64,'+entries[key];
++  const webp=/\.webp$/i.test(key)&&String.fromCharCode(...b.subarray(0,4))==='RIFF'&&
++   String.fromCharCode(...b.subarray(8,12))==='WEBP';
++  if(!jpeg&&!png&&!webp)throw Error('Invalid or unsupported print image');
++  const uri='data:image/'+(jpeg?'jpeg':webp?'webp':'png')+';base64,'+entries[key];
+   images.set(key,uri);
+   return uri;
+  };
+- const safeCss=(css,dir='')=>{
+-  if(/[\\\x00]|<\s*\/\s*style|@(?:import|font-face|namespace|document|supports|keyframes)\b|expression\s*\(|image-set\s*\(/i.test(css))
++ const fonts=new Map();
++ let faceCount=0,fontBytes=0,expandedCss=0;
++ const font=(ref,dir,format)=>{
++  const inline=DATA_FONT.exec(ref);
++  const key=inline?ref:resolve(ref,dir);
++  const ext=(inline?.[1]||key.slice(key.lastIndexOf('.')+1)).toLowerCase();
++  const type=Object.hasOwn(fontTypes,ext)?fontTypes[ext]:null;
++  if(!type||(format&&format.toLowerCase()!==type[0]))throw Error('Unsupported print font format');
++  if(!fonts.has(key)){
++   const encoded=inline?.[2]||entries[key];
++   const bytes=decode(encoded,MAX_RESOURCE);
++   if(String.fromCharCode(...bytes.subarray(0,4))!==type[1])throw Error('Invalid print font');
++   fontBytes+=bytes.length;
++   if(fontBytes>MAX_RESOURCES)throw Error('Print font budget exceeded');
++   fonts.set(key,'data:font/'+ext+';base64,'+encoded);
++  }
++  return 'url("'+fonts.get(key)+'") format("'+type[0]+'")';
++ };
++ const safeCss=(css,dir='',stylesheet=true)=>{
++  if(/[\\\x00]|<\s*\/\s*style|@(?:import|namespace|document|supports|keyframes)\b|expression\s*\(|image-set\s*\(/i.test(css))
+    throw Error('Unsafe print CSS');
+-  return css.replace(/url\s*\(\s*([^)]+)\s*\)/gi,(_m,ref)=>
+-   'url("'+image(ref.trim().replace(/^['"]|['"]$/g,''),dir)+'")');
++  const parts=css.split(/(@font-face\s*\{[^{}]*\})/gi);
++  const result=parts.map((part,i)=>{
++   if(i%2===0){
++    if(/@font-face\b/i.test(part))throw Error('Malformed print font rule');
++    return part.replace(/url\s*\(\s*([^)]+)\s*\)/gi,(_m,ref)=>
++     'url("'+image(ref.trim().replace(/^['"]|['"]$/g,''),dir)+'")');
++   }
++   if(!stylesheet||++faceCount>MAX_FONT_FACES)throw Error('Too many or misplaced print font faces');
++   const body=part.slice(part.indexOf('{')+1,-1);
++   if(/AT_LOCAL_FONT_/i.test(body))throw Error('Reserved print font token');
++   const urls=/url\(\s*(?:"([^"]+)"|'([^']+)'|(data:font\/[a-z0-9]+;base64,[A-Za-z0-9+/]+={0,2}|[^()'",\s]+))\s*\)\s*(?:format\(\s*["']?([\w-]+)["']?\s*\))?/gi;
++   // Substitute archive-only URLs after checking that they occur solely in src.
++   // Keep other font descriptors (weight/style/range) for native CSS parsing.
++   const sources=[];
++   const rest=body.replace(urls,(_match,dq,sq,bare,format)=>{
++    sources.push(font(dq||sq||bare,dir,format));
++    return 'AT_LOCAL_FONT_'+(sources.length-1);
++   });
++   const declarations=rest.split(';').map(item=>item.trim()).filter(Boolean);
++   const descriptors=declarations.filter(item=>/^src\s*:/i.test(item));
++   if(!sources.length||descriptors.length!==1||
++      !/^src\s*:\s*AT_LOCAL_FONT_\d+(?:\s*,\s*AT_LOCAL_FONT_\d+)*$/i.test(descriptors[0])||
++      declarations.some(item=>!/^(?:font-family|font-style|font-weight|font-stretch|font-display|unicode-range|src)\s*:/i.test(item)||
++       (item!==descriptors[0]&&/AT_LOCAL_FONT_|url\s*\(|local\s*\(/i.test(item)))||
++      declarations.filter(item=>/^font-family\s*:/i.test(item)).length!==1)
++     throw Error('Unsupported print font descriptor');
++   return '@font-face{'+declarations.join(';').replace(/AT_LOCAL_FONT_(\d+)/g,(_m,n)=>sources[Number(n)]??'')+'}';
++  }).join('');
++  expandedCss+=result.length;
++  if(expandedCss>12*1024*1024)throw Error('Expanded print CSS exceeds budget');
++  return result;
+  };
+  for(const el of root.querySelectorAll('style,[style]')){
+   if(el.tagName==='STYLE')el.textContent=safeCss(el.textContent);
+-  if(el.hasAttribute('style'))el.setAttribute('style',safeCss(el.getAttribute('style')));
++  if(el.hasAttribute('style'))el.setAttribute('style',safeCss(el.getAttribute('style'),'',false));
+  }
+  for(const link of root.querySelectorAll('link')){
+   const rel=link.getAttribute('rel')?.toLowerCase();
+@@ -103,7 +166,7 @@ export function prepareTaxPrint(payload,row){
+  }
+  // Serialize only allowlisted inert elements, with CSP first. No raw JS.
+  const css=[...root.querySelectorAll('style')].map(e=>e.outerHTML).join('');for(const e of root.querySelectorAll('style,title'))e.remove();
+- const csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'none'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
++ const csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+  return '<!doctype html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+css+'</head><body>'+root.querySelector('.main-page').outerHTML+'</body></html>';
+ }
+ 

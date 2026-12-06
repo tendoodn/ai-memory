@@ -1,0 +1,23 @@
+# REPORT A8/A3/CC1 · AutoTax HD01 R2 + P2 · 06/12/2026 ICT
+
+**PARTIAL / TEST–NO-GO.** Resumed the exact candidate pair published in fde0005703a59bc93eb3118d80ddd7eb9cdb19e2. Read A8 c63599d3/fad3673c and CC1 aaa03f3f, plus the exact Legal08 finding in CC1 db187095. The new pair and previous bases are in trees.tsv. Full source snapshots rechecked against every Git blob and executable mode. Patches apply and reverse to exact trees. Product commits are local.
+
+| Lane | Outcome |
+|---|---|
+| Tax PDF | Local ZIP processing resolves CSS, PNG/JPEG/WebP, bounded relative subfolders, WOFF/WOFF2/TTF/OTF resources and base64 fonts in font-face. Isolated browser checks font decoding before raster export. The live test used TTF and WOFF2, validated via changes in output PDF pixels. It does not independently validate every format/browser. Unknown, remote, path-outside-root and executable sources fail closed. Identity checks and the existing AutoTax renderer remain intact. |
+| PDF flows | Same three independent actions. Original-only fallback remains NCC → Tax → AutoTax, and each group tracks actual source, invoice identity and missing documents. Native hosted sessions are open. No NCC adapter has verified authorization/production-shape input in this session (0/49 active). CC1 needs the approved 4-invoice run. Scanner unchanged. |
+| Tendoo | Removed special discount fields, DOM mutation and blockers. Automatic advance pauses on missing/unknown links; explicit resume uses the same provider create/finalization path and does not poll link counts. Final authoritative total selects import/draft. Existing supplier-first order, matching/known tax-number conflict, payment/stock validation and duplicate fences kept. Verified terminal ticket suppresses creation and existing reconciliation still unlocks only after owner/store readback. Bare 404 stays held pending CC1's actual provider contract/no NH proof. Sidepanel/calendar/Bỏ qua static files remain invariant and CC1 prior native result was on the earlier candidate. |
+| Legal08 and Consent | A6 exact history-review/rollback plus CC1 disable fix integrated under review. Pre-change H14b reproduced, then fixed variant 6/6 on PG17. Disable keeps owner history while quote/confirm/pending remain closed and expiry/owner checks remain effective. Existing three-policy frontend code and registry activation state preserved. |
+| P2 Trial/Refund/Privacy/Support | Exact A4 Trial+Refund, A5 canonical Privacy and A7 v2 SQL imported as inert review sources. A5 adapter remains uncalled. A7's replacement inbox callers remain out: they require new RPCs even for ordinary feedback and switching now would break the old contract. One feedback ID across authorities, verified OTP event, settlement + entitlement, retention/erase, operational Support/SLA remain pending. No production flags/migrations. |
+| Vault/Device Proof/PIN/MST | Preserve A2/CW1 fences and current release flags. Production-shape source, authoritative identity, native AAL2 proof, sharing/PIN and revocation acceptance remain pending. |
+
+## Evidence
+
+- Actual Chromium 156 with private loopback fixtures: 22/22 scoped tax/archive/three-mode checks, with real PDF rendering and parsing (including the bundled 3in1 sample). Batch sources use fixtures. Font tests 12/12 each for Web and Add-on source on Chromium; zero external requests. CSS503/cache update, rollback and open old/new tabs 6/6.
+- Tendoo real worker/pricing source + synthetic transport/journal: resume 13/13 and terminal readback 15/15. Uncertain 404 negative control remains held. No actual provider mutation or confirmed HTTP deletion contract. Native Windows MV3 and mobile on R2 NOT_RUN.
+- PostgreSQL 17.12 isolated and synthetic authority: A4 Trial/Refund 33/33, A5 Privacy 68/68 plus Node fixture 14/14, A7 55 primary checks plus two concurrency checks and one cold rollback assertion; nonempty rollback correctly denied. F-HIST original expected fail retained, fixed variant 6/6 (24/25 aggregate preserves baseline negative). No hosted Auth/Auth OTP/SePay or real authority implied.
+- Production-target Web build local PASS, Add-on official local packager PASS, 138/138 exact payloads, ZIP CRC PASS, version/ID intact. No activation, provider uploads, live SQL, staging, deployment, GitHub Actions or Automation.
+
+## Private artifacts
+
+[Build TEST](https://drive.google.com/file/d/1oxH0-qrk-nJRTT-40MdwRl2j2oTK0ede/view) · [Exact source snapshots and incremental bundles](https://drive.google.com/file/d/11ARc55lN-i9uzPmeeBfN0zJ5qSHVbIYh/view). Verified sizes, SHA256 and private parent by Drive metadata. No sharing changes. See CC1-A3-HANDOFF.md and SESSION-RECOVERY.md. Agent acknowledgment is pending.

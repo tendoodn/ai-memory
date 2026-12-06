@@ -1,0 +1,14 @@
+{"browser":"156.0.8078.79","network":"loopback fixture only"}
+{"name":"Relative TTF actually changes PDF raster glyphs","ok":true,"base":{"right":392,"ink":2104},"embedded":{"right":388,"ink":2639}}
+{"name":"Inline WOFF2 actually changes PDF raster glyphs","ok":true,"inline":{"right":391,"ink":4086}}
+{"name":"Remote font denied","ok":true,"message":"Unknown archive resource"}
+{"name":"Path escapes invoice root denied","ok":true,"message":"Archive resource escapes invoice folder"}
+{"name":"Local system font denied","ok":true,"message":"Unsupported print font descriptor"}
+{"name":"Missing font denied","ok":true,"message":"Unknown archive resource"}
+{"name":"Mime/signature mismatch denied","ok":true,"message":"Invalid print font"}
+{"name":"Browser-detected corrupt font denied","ok":true,"message":"A network error occurred."}
+{"name":"Format mismatch denied","ok":true,"message":"Unsupported print font format"}
+{"name":"Font URL outside descriptor denied","ok":true,"message":"Invalid or unsupported print image"}
+{"name":"Font face budget enforced","ok":true,"message":"Too many or misplaced print font faces"}
+{"name":"Output source CSP permits only embedded fonts","ok":true}
+{"cases":12,"passed":12,"outbound":[]}

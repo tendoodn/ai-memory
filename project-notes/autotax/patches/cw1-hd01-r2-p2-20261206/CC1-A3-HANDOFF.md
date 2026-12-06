@@ -1,0 +1,11 @@
+# AutoTax HD01 R2 / P2 · TEST–NO-GO · 06/12/2026 ICT
+
+Recover the exact Web and Add-on candidates from the full source tarballs or from the incremental bundles and bases in trees.tsv. Build files and source are private TEST artifacts. Use the checksum manifests before loading the Add-on into an authorized Windows Chromium profile.
+
+Run the three independent PDF actions on Web Root, Lite/installed PWA, and Add-on. Recheck Android/iPhone. Use the same four explicitly authorized synthetic or designated TEST invoices across HD01 and AutoTax, including earlier failures, conventional and cash-register forms. Record identity, ZIP source, count, duplicates, fonts, actual bytes, first/warm scan/detail/XML/PDF timings, request/retry/error, wall/CPU/peak RSS and expiry/disconnect. Keep scanner selection unchanged until comparative evidence supports a change. Do not send invoice data to an unapproved renderer. Select provider adapters only after verifying contract, authorization, browser limits, exact invoice identity and byte preservation. No provider adapters are enabled in this candidate.
+
+Tendoo TEST cases cover ordinary and discount-line manual removal/association, missing or unknown counts, equal/unequal final total, supplier choice and vendor MST conflict, duplicate concurrent click, lost POST response, calendar and Bỏ qua. Capture independent owner/store, exact voucher and absence of NH evidence before proposing a 404 unlock. Known terminal records are reconciled through the existing guarded readback; standalone 404 remains held. No real stock movement.
+
+Review SQL in isolated PostgreSQL 17 only. Legal08 forward → history review → disable is the tested sequence. On an unused empty fixture, remove history functions before the base rollback. Warm stop keeps receipts. A4 Trial and Refund, A5 Privacy and A7 Support v2 remain staged as source review files and replayed independently, with no activation. Confirm authoritative OTP, refund settlement and entitlement, one feedback ID across A4/A5/A7, account-erasure retention, backend readiness before a client move, and hosted Device Proof/PIN/revocation before independent acceptance. Existing inbox continues using its working contract.
+
+A8 owns the gate and A3 independently decides acceptance. No deploy, staging, live SQL, billing, DNS, GitHub Actions or Automation.

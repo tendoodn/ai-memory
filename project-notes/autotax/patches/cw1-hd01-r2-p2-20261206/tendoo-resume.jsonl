@@ -1,0 +1,14 @@
+{"name":"Automatic incomplete pauses and never POSTs","status":"PASS"}
+{"name":"Manual incomplete shares normal create and finalization","status":"PASS"}
+{"name":"Manual missing SKU counts never poll or block provider request","status":"PASS"}
+{"name":"Manual and fully linked automatic finalization have same outcome","status":"PASS"}
+{"name":"Terminal CANCELED denies creation after provider readback","status":"PASS"}
+{"name":"Terminal CANCELLED denies creation after provider readback","status":"PASS"}
+{"name":"Terminal DELETED denies creation after provider readback","status":"PASS"}
+{"name":"Wrong ticket or unfinished extraction still denied","status":"PASS"}
+{"name":"Wrong store and permission denied prevent POST","status":"PASS"}
+{"name":"Lost POST response and retry yield only one write","status":"PASS"}
+{"name":"Concurrent manual requests yield one write","status":"PASS"}
+{"name":"Equal authoritative total imports","status":"PASS"}
+{"name":"Unequal total saves draft","status":"PASS"}
+{"cases":13,"passed":13,"scope":"real source workers and pricing; mocked transport, identity and journal"}

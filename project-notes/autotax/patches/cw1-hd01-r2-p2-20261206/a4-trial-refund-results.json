@@ -1,0 +1,167 @@
+[
+  {
+    "id": "T01",
+    "status": "PASS",
+    "detail": "Exact P1 prerequisites and history preserved; two inactive archived internal components"
+  },
+  {
+    "id": "T02",
+    "status": "PASS",
+    "detail": "Cold rollback restores renewal hash; forward again preserves history"
+  },
+  {
+    "id": "T03",
+    "status": "PASS",
+    "detail": "Issuer service-only; anonymous/authenticated and direct service table access denied"
+  },
+  {
+    "id": "T04",
+    "status": "PASS",
+    "detail": "Invalid activation time refused"
+  },
+  {
+    "id": "T05",
+    "status": "PASS",
+    "detail": "Atomic zero-price 168h 1 MST +100 quota, MST default, no order"
+  },
+  {
+    "id": "T06",
+    "status": "PASS",
+    "detail": "Replay returns original expiry, changed event denied, no duplicate"
+  },
+  {
+    "id": "T07",
+    "status": "PASS",
+    "detail": "Event reuse across owners denied"
+  },
+  {
+    "id": "T08",
+    "status": "PASS",
+    "detail": "Direct order, catalog activation and gift writer fail at DB guard"
+  },
+  {
+    "id": "T09",
+    "status": "PASS",
+    "detail": "Exact legacy dual RPC rolled back on rejected lot write"
+  },
+  {
+    "id": "T10",
+    "status": "PASS",
+    "detail": "Exact personal entitlement reads new codes in common quota engine"
+  },
+  {
+    "id": "T11",
+    "status": "PASS",
+    "detail": "Exact invoice debit and replay on hidden component"
+  },
+  {
+    "id": "T12",
+    "status": "PASS",
+    "detail": "Hidden lot expiry immutable"
+  },
+  {
+    "id": "T13",
+    "status": "PASS",
+    "detail": "Delayed callback beyond original 168h cannot extend trial"
+  },
+  {
+    "id": "T14",
+    "status": "PASS",
+    "detail": "Two native PG sessions serialize same OTP event"
+  },
+  {
+    "id": "T15",
+    "status": "PASS",
+    "detail": "Second component failure atomic; retry same original timestamp"
+  },
+  {
+    "id": "T16",
+    "status": "PASS",
+    "detail": "Historical Trial owner cannot claim again"
+  },
+  {
+    "id": "T17",
+    "status": "PASS",
+    "detail": "Exact renewal cannot extend hidden Trial; new paid lot coexists"
+  },
+  {
+    "id": "T18",
+    "status": "PASS",
+    "detail": "Durable normalized-email anti-repeat despite legacy registry removal (modeled recreation)"
+  },
+  {
+    "id": "T21",
+    "status": "PASS",
+    "detail": "Exact old auto grant disabled; exact MST-only manual grant rejected"
+  },
+  {
+    "id": "T22",
+    "status": "PASS",
+    "detail": "Exact admin grant rejects inactive component; logical TRIAL cannot enter catalog"
+  },
+  {
+    "id": "T20",
+    "status": "PASS",
+    "detail": "Exact expiry crossing denies quota with positive balance"
+  },
+  {
+    "id": "T19",
+    "status": "PASS",
+    "detail": "Warm rollback refused; stop keeps all lots and blocks fallback"
+  },
+  {
+    "id": "R01",
+    "status": "PASS",
+    "detail": "Refund cold forward/rollback/reforward"
+  },
+  {
+    "id": "R02",
+    "status": "PASS",
+    "detail": "Admin/server ACL and no raw table access"
+  },
+  {
+    "id": "R03",
+    "status": "PASS",
+    "detail": "Invalid amount and classification denied"
+  },
+  {
+    "id": "R04",
+    "status": "PASS",
+    "detail": "Partial reservations, idempotent replay and aggregate cap"
+  },
+  {
+    "id": "R05",
+    "status": "PASS",
+    "detail": "Settlement amount/ref replay, cross-request duplicate refused; partial keeps entitlement"
+  },
+  {
+    "id": "R06",
+    "status": "PASS",
+    "detail": "Full settled unused invoice revokes via exact admin routine, retains history and blocks restore"
+  },
+  {
+    "id": "R07",
+    "status": "PASS",
+    "detail": "Used invoice and MST service refund require review; no blanket revoke"
+  },
+  {
+    "id": "R08",
+    "status": "PASS",
+    "detail": "Separate duplicate/excess receipts refunded without touching paid rights; unknown receipt held"
+  },
+  {
+    "id": "R09",
+    "status": "PASS",
+    "detail": "Two concurrent reservations cannot exceed same receipt"
+  },
+  {
+    "id": "R11",
+    "status": "PASS",
+    "detail": "Native concurrent invoice debit/revoke serializes; no quota restored or double spent"
+  },
+  {
+    "id": "R10",
+    "status": "PASS",
+    "detail": "Warm rollback denied, operational stop preserves all ledger and entitlement records"
+  }
+]
