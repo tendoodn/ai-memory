@@ -1,0 +1,5 @@
+PASS IMPORT captures decision before send; readback total stays separate
+PASS DRAFT captures decision before send; readback total stays separate
+PASS uncertain send remains locked with its original pricing
+PASS queue displays unlinked adjustment without editing amounts
+4/4 source + mocked transport/identity/readback

@@ -1,0 +1,18 @@
+# REPORT A8 / A3 / CC1 · AutoTax HD01 R3-V3 · 06/12/2026 ICT
+
+**PARTIAL / TEST–NO-GO / A3 VETO active.** Read A8 dfb7ad68, CC1 f8892de2 report and recovery, A3 327c92fa, exact CW1 R3 e67b04aa and discount decision fad3673c. CC1's independently applied Web tree is 2ec9fc7a12608dfd3ef5098ebcc3a2d7892f17ac and Add-on v3 tree f08e7049fbe740e16e4c6ac0d6a3495035c8d8b0. The patches match requested SHA256 and reverse exactly. Add-on received a subsequent two-file CW1 delta. See trees.tsv and patch-roundtrip.txt.
+
+| Scope | Actual outcome |
+|---|---|
+| Owner correction NH30 | Owner manually completed NH30 on Tendoo. Do not count this as an AutoTax automatic import. CC1 observed an earlier draft; pre-send amount is unavailable, so no proven equal-total routing defect is assigned to this case. CW1 now preserves prepared actual, expected, intent, timestamp, version and PO in the CAS reservation; the readback total remains separate. 4/4 synthetic source/transport cases cover equal, unequal, ambiguous PUT and named discount review. The queue no longer drops discount, signed amount or missing quantity; the full invoice and native pricing remain authoritative. No VAT recalc or new submission behavior. |
+| CC1 runtime | Inherited native Tax 9/9 with empty QR; rebuilt identity 9/9. Supplier 500 recovered twice during authorized CC1 demo; direct cancel verified HTTP 200+CANCELLED without NH; sidebar/popup/date/progress scoped evidence retained. No R3-V3 final-pair native rerun. Bare 404 15-case harness still contains fail-closed negative and owner/store checks. |
+| Issuer originals | Open, 0/49 enabled. CC1 test exported 9 files, all Tax fallback and 0 issuer originals. No authenticated/authorized official route and verifiable original bytes for candidate invoices in this turn. No claim that the CQT fallback is the publisher's file. Keep the 3-in-1 comparison and first-party scanner unchanged pending proper comparison/approval. |
+| CW1 PDF QA | Chromium 156 A3 page cases 10/10 on Web build and Add-on, including blank/duplicate and invariant bytes. Web combined archive/QR/three-mode fixture passed. Add-on archive/QR fixture passed separately on the Add-on module. Earlier R3 presentation previews retained. Current default stays in official print CSS. |
+| Cloud and performance | A3 Cloud flag discrepancy reproduced with both local production-target builds. 357 aligned output paths; only Root HTML/SW differ. Explicit Cloud on marker and asset revisions agree; checkout off, Lite unaffected. Mixed update, rollback, offline fixture 6/6. Delivered build absent marker, same default as R3; A8 selects cutover configuration. Live polling and matched scanner comparison remain NOT_RUN. |
+| P2 and Legal | P2 SQL, Legal History and Auth unchanged. Inherited CC1 PG exact/adapted test results kept; no duplicate replay. Real OTP/hidden Trial, refund verified settlement/rights, operational Privacy/Support/retention, actual AAL2/Device Proof/PIN and protected plaintext migration remain open. |
+
+Official local Web and Add-on packs; 138/138 Add-on payload files, CRC and extension ID mkiaplokedmdchiblhfgjgopbfnibhij. Full source snapshots verified against Git blob modes, and ZIP SHA256 and manifest checked. No deployment, staging, live SQL, billing, DNS, GitHub Actions or Automation.
+
+## Private handoff
+
+Build and source ZIPs confirmed by Drive readback, exact sizes, SHA256 and private parent. [Build TEST](https://drive.google.com/file/d/1lKgaOsQnHo4TodN6Q9sb3ZuXi7wWDI1b/view) · [Exact source and Git bundles](https://drive.google.com/file/d/1iHRdrvLSWDYT2xK9PvBVlslFreeBLSCO/view). CW1 local archive/QR fixtures ran 27/27 Web and 19/19 Add-on after fixture-only corrections retained in first logs. No agent acknowledgment observed.

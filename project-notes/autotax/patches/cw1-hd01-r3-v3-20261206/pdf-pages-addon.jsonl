@@ -1,0 +1,11 @@
+{"name":"complete single page","ok":true,"want":[true,true],"observed":[true,true],"bytesInvariant":true}
+{"name":"different seller not accepted","ok":true,"want":[true,false],"observed":[true,false],"bytesInvariant":true}
+{"name":"distinct continuation with declared page count","ok":true,"want":[true,true],"observed":[true,true],"bytesInvariant":true}
+{"name":"missing page from declared source count","ok":true,"want":[false,false],"observed":[false,false],"bytesInvariant":true}
+{"name":"wrong continuation number","ok":true,"want":[false,false],"observed":[false,false],"bytesInvariant":true}
+{"name":"blank continuation","ok":true,"want":[false,false],"observed":[false,false],"bytesInvariant":true}
+{"name":"white vector page","ok":true,"want":[false,false],"observed":[false,false],"bytesInvariant":true}
+{"name":"duplicate continuation with different page numbers","ok":true,"want":[false,false],"observed":[false,false],"bytesInvariant":true}
+{"name":"image-only duplicate continuation","ok":true,"want":[false,false],"observed":[false,false],"bytesInvariant":true}
+{"name":"different visual-only continuation","ok":true,"want":[true,true],"observed":[true,true],"bytesInvariant":true}
+{"passed":10,"cases":10,"browser":"156.0.8078.79","outbound":[]}

@@ -1,0 +1,7 @@
+CLOUD_XML_DEFAULT=off
+CLOUD_XML_CHECKOUT=off
+94c3f0ada632f589768beac9d5c0767384764d05264156a1ae63623269821f45  /dev/shm/autotax-hd01/web/.cloudflare-pages-dist/index.html
+b41cc04988b8ab6f5ac4a6cf02edd83bfa1222f444c358415a2dac5991864582  /dev/shm/autotax-hd01-v3/cloud-on-dist/index.html
+894bdbabd4e8219d2d07573f449023a3d14115daeb211daf3d8f1c6870929686  /dev/shm/autotax-hd01/web/.cloudflare-pages-dist/sw.js
+7c06638a02218de72f752e50db0d9d1f597b631cceb55af463fcfba1184eb8e3  /dev/shm/autotax-hd01-v3/cloud-on-dist/sw.js
+Both local production-target builds PASS. 357/357 output paths align. Differences limited to Root index.html and sw.js. Browser cache fixture 6/6 on explicit Cloud XML profile.

@@ -1,0 +1,6 @@
+page.evaluate: ReferenceError: AutoTaxZipExport is not defined
+    at eval (eval at evaluate (:311:30), <anonymous>:58:15)
+    at async <anonymous>:337:30
+    at /dev/shm/autotax-hd01-v3/qa/tax-archive-qr.cjs:38:26 {
+  log: []
+}
