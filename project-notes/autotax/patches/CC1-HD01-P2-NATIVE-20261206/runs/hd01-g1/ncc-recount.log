@@ -1,0 +1,7 @@
+raw counts {"mau": 2817, "truongMa": 42, "truongMaKtAi": 295, "duPhong": 0, "linkEp": 0, "linkMap": 0, "linkNb": 0, "vnpt": 0}
+candidate counts {"links": 2672, "ma": 336, "vnpt": 0}
+A8 validation raw_counts equal: True
+url-like values 2816; distinct hosts 1132 (A8 1132)
+key formats {"mau:d10": 1033, "mau:d10-3": 1684, "mau:d12": 52, "mau:d9": 1, "mau:other": 47, "truongMa:d10": 38, "truongMa:d10-3": 3, "truongMa:other": 1, "truongMaKtAi:d10": 204, "truongMaKtAi:d10-3": 91}
+keys failing HD01 import regex ^[0-9]{10}(-[0-9]{3})?$: 101 (A8 101)
+raw rows 3154 - review 146 = 3008; candidate links+ma = 3008

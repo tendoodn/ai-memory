@@ -1,0 +1,33 @@
+# CC1 CW1 candidate recovery 2026-12-06T08:00:18Z
+bases folder SHA256SUMS check:
+A2-P2-SECURITY-CONTINUE-20261206.zip: OK
+A2-P2-SECURITY-EVIDENCE-20261206.zip: OK
+A4-HIDDEN-TRIAL-REFUND-20261206.zip: OK
+BASE-RECOVERY.log: OK
+READ-ME-FIRST.txt: OK
+web base: 1a47856933d2f917757cfec917d114fdeef40694 4721b43e97101aea84037ed39bd6f26c182c9915 
+addon base: 4211cbd3f8f12f2addd9c5f1dc6e54e1440dfe28 0a1766479d9a7d8a66bdf1175522e286a0c3a381 
+web base worktree status (mode-only, Windows extract):  mode change 100755 => 100644 cloudflare/xml-sync/deploy-production.sh; mode change 100755 => 100644 cloudflare/xml-sync/verify-local.sh;
+bundle ui sha256 98fa093c079441bad27df89669334a40f0bcb94bbba6bfdc9ea1d28f69ffdccf heads: 90494fcd15978a3dc222589d68a68a5edc47b249 refs/heads/cw1/p2-parallel-20261206 
+bundle legal08 sha256 5643f7b1248f8bd58b0767ec7db4b0514bdba237ae15c20918776af8e3952402 heads: eee327410018fc5d2706291d65a2d407c14980c0 refs/heads/cw1/p2-parallel-20261206 
+bundle webnext sha256 4ac8151086cc9558fd1dd6a4b2c871810e4e93b58302ba5a65e9c16a7e1ebe89 heads: 34db38b897f3e81874e560bb2e1f488491676686 refs/heads/cw1/p2-next-legal-20261206 
+bundle addonnext sha256 fdd1cccb47d74571515d459700edeeaf2e56c729827c5cfb791d129139814b40 heads: e29064454b565dfaf1f1884392a6e32454f0fd24 refs/heads/cw1/p2-next-legal-20261206 
+web c/ui 90494fcd15978a3dc222589d68a68a5edc47b249 tree 1e47903eb8f1f78c2f5e2cc187c00851943a0a7b parents 1a47856933d2f917757cfec917d114fdeef40694
+web c/legal08 eee327410018fc5d2706291d65a2d407c14980c0 tree fef2a5bd2a8899882994aa0262feea3f6736cf8a parents 90494fcd15978a3dc222589d68a68a5edc47b249
+web c/next 34db38b897f3e81874e560bb2e1f488491676686 tree 0105b4fd9c3faf3a63b471b66a635a09d481af88 parents 25f3171c9e26756bdec519cbdc08aef8598b1446
+addon c/next e29064454b565dfaf1f1884392a6e32454f0fd24 tree aecffa9f25aad892e7cb088f4f7b228755e35d42 parents 35c3f3f1e118f48754324a6caa48330c417d3e99
+web fsck exit 0
+dangling tree af9d2a52891917167e730a679bb701cd6991927a
+addon chain:
+e29064454b565dfaf1f1884392a6e32454f0fd24 aecffa9f25aad892e7cb088f4f7b228755e35d42 [skip ci] [CF-Pages-Skip] Integrate A6 three-policy consent callers for local TEST
+35c3f3f1e118f48754324a6caa48330c417d3e99 e4827d2834fa3f2a701df94634ab89aed01d1502 [skip ci] [CF-Pages-Skip] Integrate A1 legal presentation delta
+4211cbd3f8f12f2addd9c5f1dc6e54e1440dfe28 0a1766479d9a7d8a66bdf1175522e286a0c3a381 [skip ci] [CF-Pages-Skip] Align release 1.3.1.0 metadata and retire stale wording
+web chain:
+34db38b897f3e81874e560bb2e1f488491676686 0105b4fd9c3faf3a63b471b66a635a09d481af88 [skip ci] [CF-Pages-Skip] Pin legal signin asset revision across build and workers
+25f3171c9e26756bdec519cbdc08aef8598b1446 dd2ebd50f7b3592c0ad3b0053a0fa3f818f9ac48 [skip ci] [CF-Pages-Skip] Integrate A6 three-policy consent callers for local TEST
+22dfe319c561a92c1d7060d3c1912705775c84ab be5ef3b8479e6c4f64f158f32154d0f531470d6d [skip ci] [CF-Pages-Skip] Integrate A1 legal presentation delta
+eee327410018fc5d2706291d65a2d407c14980c0 fef2a5bd2a8899882994aa0262feea3f6736cf8a [skip ci] [CF-Pages-Skip] Record inert Legal08 three-policy review source
+90494fcd15978a3dc222589d68a68a5edc47b249 1e47903eb8f1f78c2f5e2cc187c00851943a0a7b [skip ci] [CF-Pages-Skip] Integrate approved P2 navigation and three draft policy pages
+1a47856933d2f917757cfec917d114fdeef40694 4721b43e97101aea84037ed39bd6f26c182c9915 [skip ci] [CF-Pages-Skip] Align release 1.3.1.0 metadata and retire stale wording
+ticket ZIP vs frozen 4211cbd3: 125 same / 9 differ / 0 extra; vs CW1 e2906445: 122 same / 12 differ
+ticket delta files untouched by CW1 (frozen..e2906445): 9/9; combined trial tree af9d2a52891917167e730a679bb701cd6991927a (not a commit, not pushed)

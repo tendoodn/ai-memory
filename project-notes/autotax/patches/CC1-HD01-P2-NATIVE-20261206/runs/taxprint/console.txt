@@ -1,0 +1,9 @@
+PASS frozen P1 custom CQT line tags HHDVU+LTSUAT :: {"r": "REJECT", "err": "Unsupported print element"}
+PASS frozen P0 control without custom tags :: {"r": "OK", "len": 9461}
+PASS frozen N1 unknown element still rejected :: {"r": "REJECT", "err": "Unsupported print element"}
+PASS frozen N2 HHDVU with event attribute still rejected :: {"r": "REJECT", "err": "Unsupported print element"}
+PASS ticket P1 custom CQT line tags HHDVU+LTSUAT :: {"r": "OK", "pdfBytes": 145465, "head": "%PDF-", "eof": true, "pages": 1}
+PASS ticket P0 control without custom tags :: {"r": "OK", "len": 9461}
+PASS ticket N1 unknown element still rejected :: {"r": "REJECT", "err": "Unsupported print element"}
+PASS ticket N2 HHDVU with event attribute still rejected :: {"r": "REJECT", "err": "Unsupported print attribute"}
+TOTAL 8/8 PASS [MOCK fixture]
