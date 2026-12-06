@@ -1,0 +1,930 @@
+diff --git a/docs/index.html b/docs/index.html
+index 80687776..64b7dfb9 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -745,22 +745,22 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="/web/legal-presentation-v1.js?v=20261206-a6legal3"></script>
+ <script src="/web/legal-checkout-v1.js?v=20261206-a6legal3"></script>
+ <script src="./web/account-modal.js?v=20261206-a6legal3"></script>
+-<script src="./web/zip.js?v=20261204-p1p2-final1"></script>
++<script src="./web/zip.js?v=20261206-hd01test1"></script>
+ 
+ 
+ 
+ 
+ <script src="./web/issuer-portals.js?v=20261118registry9"></script>
+ <script src="./web/period-k.js?v=1118k4"></script>
+-<script src="./web/hddt-api.js?v=20261204-p1p2-final1"></script>
++<script src="./web/hddt-api.js?v=20261206-hd01test1"></script>
+ 
+ 
+ <script src="./web/tendoo-import.js?v=1.2.30.4.12"></script>
+ <script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
+-<script src="./web/download-folder.js?v=1230release"></script>
++<script src="./web/download-folder.js?v=20261206-hd01test1"></script>
+ <script src="./web/pdf-name-v121.js?v=20261204-p1p2-final1"></script>
+ <script src="./web/pdf-stack-v1.js?v=20261205-team3-cloud1"></script>
+-<script src="./web/lazy-modules-v130.js?v=20261204-p1p2-final1"></script>
++<script src="./web/lazy-modules-v130.js?v=20261206-hd01test1"></script>
+ <script src="./mst-vault-v2.js?v=20261205-auto-vault1"></script>
+ <script src="./mst-sync.js?v=20261205-final-core1"></script>
+ 
+@@ -775,7 +775,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="/web/query-controls-v1.js?v=20261205-final-core1"></script>
+ <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
+ <script src="./web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+-<script src="./web/web.js?v=20261206-p2-nav1"></script>
++<script src="./web/web.js?v=20261206-hd01test1"></script>
+ 
+ <script src="/web/invoice-ledger-v1.js?v=20261129-excel46"></script>
+ <script src="./web/web-results.js?v=20261128-qa13-enrich"></script>
+diff --git a/docs/lite/index.html b/docs/lite/index.html
+index 1765aa10..0dd18fac 100644
+--- a/docs/lite/index.html
++++ b/docs/lite/index.html
+@@ -63,10 +63,10 @@
+ <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
+ <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/lite/?panel=plans"}}</script>
+ <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
+-<link rel="preload" href="../web/hddt-api.js?v=20261204-p1p2-final1" as="script">
++<link rel="preload" href="../web/hddt-api.js?v=20261206-hd01test1" as="script">
+ <link rel="preload" href="../web/vault.js?v=20261126-r130" as="script">
+ <link rel="preload" href="../web/invoice-cache-v120.js?v=20261205-team3-cloud1" as="script">
+-<link rel="preload" href="../web/web.js?v=20261206-p2-nav1" as="script">
++<link rel="preload" href="../web/web.js?v=20261206-hd01test1" as="script">
+ <link rel="preload" href="../lite/lite.js?v=20261127-range-choose" as="script">
+ <link rel="stylesheet" href="../web/web.css?v=20261130-mst-ui1">
+ <link rel="preconnect" href="https://img.vietqr.io">
+@@ -769,11 +769,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="/web/legal-presentation-v1.js?v=20261206-a6legal3"></script>
+ <script src="/web/legal-checkout-v1.js?v=20261206-a6legal3"></script>
+ <script src="../web/account-modal.js?v=20261206-a6legal3"></script>
+-<script src="../web/zip.js?v=20261204-p1p2-final1"></script>
++<script src="../web/zip.js?v=20261206-hd01test1"></script>
+ 
+ 
+ <script src="../web/issuer-portals.js?v=20261118registry9"></script>
+-<script src="../web/hddt-api.js?v=20261204-p1p2-final1"></script>
++<script src="../web/hddt-api.js?v=20261206-hd01test1"></script>
+ 
+ <script src="../web/tendoo-import.js?v=20261124-local-r75"></script>
+ <script src="../web/stock-cache.js?v=20261124-local-r75"></script>
+@@ -788,9 +788,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ <script src="/web/query-controls-v1.js?v=20261205-final-core1"></script>
+ <script src="../web/pdf-name-v121.js?v=20261204-p1p2-final1"></script>
+ <script src="../web/pdf-stack-v1.js?v=20261205-team3-cloud1"></script>
+-<script src="../web/lazy-modules-v130.js?v=20261204-p1p2-final1"></script>
++<script src="../web/lazy-modules-v130.js?v=20261206-hd01test1"></script>
+ <script src="../web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
+-<script src="../web/web.js?v=20261206-p2-nav1"></script>
++<script src="../web/web.js?v=20261206-hd01test1"></script>
+ 
+ <script src="../web/web-results.js?v=20261128-qa13-enrich"></script>
+ <script src="../dialog-lock-v122.js?v=20261128-r138c"></script>
+diff --git a/docs/lite/sw.js b/docs/lite/sw.js
+index 608c0fac..8da07a1f 100644
+--- a/docs/lite/sw.js
++++ b/docs/lite/sw.js
+@@ -1,8 +1,8 @@
+ /* AutoTax Lite PWA static accelerator v1.2.4.
+    Cache only public static runtime assets. Never cache invoice/API responses,
+    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
+-const STATIC_CACHE='autotax-lite-static-v315-20261206-a6legal3';
+-const STATIC_ASSETS=['/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261206-a6legal3','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261205-final-core1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261205-final-core1','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-p2-nav1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
++const STATIC_CACHE='autotax-lite-static-v315-20261206-hd01test1';
++const STATIC_ASSETS=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/signin/signin-auth-v1.js?v=20261206-a6legal3','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/interactive-hover-v1.css?v=20261205-final-core1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-hd01test1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
+  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+  '/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1',
+  '/auth-start-v19.js?v=20261206-no-catalog1',
+@@ -17,12 +17,12 @@ const STATIC_ASSETS=['/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/l
+  '/web/account-modal.js?v=20261206-a6legal3',
+ 
+ 
+- '/web/hddt-api.js?v=20261204-p1p2-final1',
++ '/web/hddt-api.js?v=20261206-hd01test1',
+  '/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1',
+ 
+  '/web/vault.js?v=20261126-r130',
+  '/web/invoice-cache-v120.js?v=20261205-team3-cloud1',
+- '/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261205-final-core1',
++ '/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261129-cloudsummary',
+  '/ui-v15.css?v=20261206-no-catalog1',
+  '/mobile-rules-v126.js?v=20261203-auth-simple6',
+  '/web/mobile-fit-v20.css?v=20261206-no-catalog1',
+diff --git a/docs/sw.js b/docs/sw.js
+index 8b20c797..bb10f42a 100644
+--- a/docs/sw.js
++++ b/docs/sw.js
+@@ -1,5 +1,5 @@
+-const CACHE='autotax-root-static-v322-20261206-a6legal3';
+-const STATIC=['/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261204-p1p2-final1','/web/zip.js?v=20261204-p1p2-final1','/web/export-zip.js?v=20261204-p1p2-final1','/web/web-pdf.js?v=20261204-p1p2-final1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261206-a6legal3','/web/interactive-hover-v1.css?v=20261205-final-core1','/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1','/web/hddt-api.js?v=20261204-p1p2-final1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261205-final-core1','/web/query-controls-v1.css?v=20261205-final-core1','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-p2-nav1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261205-final-core1','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261206-no-catalog1','/web/invoice-cache-v120.js?v=20261205-team3-cloud1','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1','/auth-start-v19.js?v=20261206-no-catalog1','/signin/signin-auth-v1.js?v=20261206-a6legal3','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261205-final-core1','/ui-v15.css?v=20261206-no-catalog1','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261206-p2-nav1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/sidebar-pricing-v14.css?v=20261206-no-catalog1','/web/mobile-fit-v20.css?v=20261206-no-catalog1','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
++const CACHE='autotax-root-static-v322-20261206-hd01test1';
++const STATIC=['/web/pdf-export-policy-v1.mjs?v=20261206-hd01test1','/web/legal-presentation-v1.js?v=20261206-a6legal3','/web/legal-presentation-v1.css?v=20261206-a6legal3','/web/legal-checkout-v1.js?v=20261206-a6legal3','/web/issuer-reference-provider-registry.js?v=20261118standalone1','/web/issuer-reference-core.js?v=20261118standalone1','/web/issuer-standalone.js?v=20261119-p46-issuer-http404','/web/pdf.js?v=20261204-p1p2-final1','/web/issuer-archive.js?v=20261118source12','/web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','/web/pdf-preview-v120a.js?v=20261205-team3-cloud1','/web/pdf-source.js?v=20261204-p1p2-final1','/web/issuer-pdf.js?v=20261204-p1p2-final1','/web/lazy-modules-v130.js?v=20261206-hd01test1','/web/zip.js?v=20261206-hd01test1','/web/export-zip.js?v=20261206-hd01test1','/web/web-pdf.js?v=20261206-hd01test1','/web/pdf-name-v121.js?v=20261204-p1p2-final1','/web/tax-pdf-source.mjs','/web/tax-print-html.mjs','/web/tax-html-render.mjs','/web/vendor/pdfjs-4.6.82/pdf.mjs','/web/vendor/pdfjs-4.6.82/pdf.worker.mjs','/web/vendor/qr-arase/QR8bitByte.mjs','/web/vendor/qr-arase/QRBitBuffer.mjs','/web/vendor/qr-arase/QRErrorCorrectLevel.mjs','/web/vendor/qr-arase/QRMaskPattern.mjs','/web/vendor/qr-arase/QRMath.mjs','/web/vendor/qr-arase/QRMode.mjs','/web/vendor/qr-arase/QRPolynomial.mjs','/web/vendor/qr-arase/QRRSBlock.mjs','/web/vendor/qr-arase/QRUtil.mjs','/web/vendor/qr-arase/index.mjs','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-vault-fence1','/web/account-modal.js?v=20261206-a6legal3','/web/interactive-hover-v1.css?v=20261205-final-core1','/mst-vault-v2.js?v=20261205-auto-vault1','/mst-sync.js?v=20261205-final-core1','/web/hddt-api.js?v=20261206-hd01test1','/web/workspace-theme-v1.css?v=20261129-pager-hover','/password-toggle.js?v=20261128-r138','/web/r138-layout-v1.css?v=20261205-final-core1','/web/query-controls-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.css?v=20261129-excel46','/web/invoice-ledger-v1.js?v=20261129-excel46','/profile-credential.js?v=20261204-p1p2-final1','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261206-hd01test1','/web/vault.js?v=20261126-r130','/web/mst-quick-excel-v1.js?v=20261204-p1p2-final1','/web/date-range-picker-v1.js?v=20261205-final-core1','/web/query-controls-v1.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261205-team3-cloud1','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261206-p2-nav1','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124','/web/theme-unified-v12.css?v=20261206-no-catalog1','/web/invoice-cache-v120.js?v=20261205-team3-cloud1','/web/web-results.js?v=20261128-qa13-enrich','/app-runtime-v123.js?v=20261128-r138c','/web/liquid-glass-v17.css?v=20261121-glass-login-v17','/web/auth-glass-contrast-v18.css?v=20261206-no-catalog1','/auth-start-v19.js?v=20261206-no-catalog1','/signin/signin-auth-v1.js?v=20261206-a6legal3','/signin/r45-scene-fit.css?v=20261125-r124','/signin/r45-pdf-engine.js?v=20261123-r45','/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61','/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4','/signin/r28/scene-navigation-v10.js?v=a6a1fa4','/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4','/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4','/assets/autotax-logo-browser-light-v14.png','/assets/autotax-logo-browser-dark-v14.png','/assets/autotax-favicon-browser-light-v14.png','/assets/autotax-favicon-browser-dark-v14.png','/theme-browser-v13.js?v=20261205-final-core1','/ui-v15.css?v=20261206-no-catalog1','/mobile-rules-v126.js?v=20261203-auth-simple6','/web/premium-shell-v2.js?v=20261206-p2-nav1','/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle','/web/sidebar-pricing-v14.css?v=20261206-no-catalog1','/web/mobile-fit-v20.css?v=20261206-no-catalog1','/brand-browser-v13.js?v=20261128-restore-theme','/manifest.webmanifest?v=20261123-splash-r41','/pwa-install-v120.js?v=20261129-pwa-resume','/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
+ // Keep the exact previous production query URL for pages already open.
+ const LEGACY_QUERY=[
+  '/web/query-controls-v1.js?v=20261129-cloudsummary',
+diff --git a/docs/vault-device-proof-adapter-v1.mjs b/docs/vault-device-proof-adapter-v1.mjs
+index e2c6e709..423734e5 100644
+--- a/docs/vault-device-proof-adapter-v1.mjs
++++ b/docs/vault-device-proof-adapter-v1.mjs
+@@ -11,38 +11,33 @@ export function createVaultDeviceProof({currentContext,requestTrustedGrant,timeo
+       !Number.isSafeInteger(epoch)||epoch<1||epoch>2147483647||
+       !['enroll','recover'].includes(purpose)||typeof publicKey!=='string'||
+       publicKey.length<300||publicKey.length>800||!/^[A-Za-z0-9+/]+={0,2}$/.test(publicKey))throw locked();
+-    // Context must be supplied by CW1's existing authority, not parsed from caller claims.
+-    // Generation must change on logout, owner switch or invalidation (including ABA).
+-    const capture=await currentContext();
+-    const matches=c=>c&&c.owner===owner&&c.session===session&&c.epoch===epoch&&
+-      c.aal==='aal2'&&c.generation!=null;
+-    if(!matches(capture))throw locked();
+-    const generation=capture.generation;
+-    let der;
+-    try {
+-      der=Uint8Array.from(atob(publicKey),c=>c.charCodeAt(0));
++    // One deadline covers context checks, local key validation and grant request.
++    // Only this proof operation is cancelled; never release the canonical Auth queue.
++    const controller=new AbortController();
++    let timer;
++    const deadline=new Promise((_,reject)=>{
++      timer=setTimeout(()=>{controller.abort();reject(locked());},timeoutMs);
++    });
++    const active=()=>{if(controller.signal.aborted)throw locked();};
++    const run=async()=>{
++      const capture=await currentContext();active();
++      const matches=c=>c&&c.owner===owner&&c.session===session&&c.epoch===epoch&&
++        c.aal==='aal2'&&c.generation!=null;
++      if(!matches(capture))throw locked();
++      const generation=capture.generation;
++      const der=Uint8Array.from(atob(publicKey),c=>c.charCodeAt(0));
+       const key=await crypto.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+       if(key.algorithm.modulusLength!==2048)throw locked();
+-    }catch{throw locked();}
+-    const publicKeyHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',der)),b=>b.toString(16).padStart(2,'0')).join('');
+-    const check=async()=>{const c=await currentContext();if(!matches(c)||c.generation!==generation)throw locked();};
+-    await check();
+-    // Provider owns its independent challenge/verification and authenticated transport.
+-    // No bearer, password, raw Vault key, or private key is passed by this adapter.
+-    // Do not install this adapter until a genuine provider is approved and wired.
+-    let proof,timer;
+-    const controller=new AbortController();
+-    try{
+-      const deadline=new Promise((_,reject)=>{
+-        timer=setTimeout(()=>{controller.abort();reject(locked());},timeoutMs);
+-      });
+-      const request=Promise.resolve().then(()=>requestTrustedGrant(
+-        Object.freeze({challenge,owner,session,epoch,purpose,publicKeyHash}),controller.signal));
+-      proof=await Promise.race([request,deadline]);
+-    }catch{throw locked();}finally{clearTimeout(timer);}
+-    await check();
+-    if(typeof proof!=='string'||proof.length>4096||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(proof))throw locked();
+-    // No local grant cache/retry. Server signature/nonce checks are mandatory.
+-    return proof;
++      const publicKeyHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',der)),b=>b.toString(16).padStart(2,'0')).join('');
++      const check=async()=>{active();const c=await currentContext();active();if(!matches(c)||c.generation!==generation)throw locked();};
++      await check();active();
++      const proof=await requestTrustedGrant(
++        Object.freeze({challenge,owner,session,epoch,purpose,publicKeyHash}),controller.signal);
++      active();await check();active();
++      if(typeof proof!=='string'||proof.length>4096||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(proof))throw locked();
++      return proof;
++    };
++    try{return await Promise.race([run(),deadline]);}
++    catch{throw locked();}finally{clearTimeout(timer);controller.abort();}
+   };
+ }
+diff --git a/docs/vault-device-proof-web-v1.mjs b/docs/vault-device-proof-web-v1.mjs
+index 6ef916c7..1df041a6 100644
+--- a/docs/vault-device-proof-web-v1.mjs
++++ b/docs/vault-device-proof-web-v1.mjs
+@@ -2,45 +2,64 @@ import { createVaultDeviceProof } from './vault-device-proof-adapter-v1.mjs';
+ 
+ const denied=()=>Object.assign(Error('Cần xác minh thiết bị để mở kho MST.'),{code:'MST_DEVICE_VERIFICATION_REQUIRED'});
+ 
+-export async function proveVaultDevice(binding,authority,signal){
++export async function proveVaultDevice(binding,authority,signal,{timeoutMs=60000}={}){
+  if(typeof authority!=='function'||window.self!==window.top||!window.isSecureContext||
+     typeof globalThis.PublicKeyCredential?.parseRequestOptionsFromJSON!=='function'||
+-    typeof navigator.credentials?.get!=='function')throw denied();
++    typeof navigator.credentials?.get!=='function'||!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000)throw denied();
+  const endpoint=new URL('/api/autotax-vault-device-proof-v1',location.origin);
+- signal?.throwIfAborted();
+- const state=await authority();
+- if(!state?.token)throw denied();
+- async function request(body,signal){
+-  const response=await fetch(endpoint,{
+-   method:'POST',headers:{Authorization:'Bearer '+state.token,'Content-Type':'application/json'},
+-   body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',
+-   signal:AbortSignal.any([signal,AbortSignal.timeout(8000)]),
+-  });
+-  if(!response.ok)throw denied();
+-  return response.json();
+- }
+- const prove=createVaultDeviceProof({
+-  currentContext:async()=>{
+-   signal?.throwIfAborted();
+-   const current=await authority();
+-   if(current?.token!==state.token)throw denied();
++ // Bound the entire proof, including initial authority. Never release the Auth queue.
++ const controller=new AbortController();
++ const operation=signal?AbortSignal.any([signal,controller.signal]):controller.signal;
++ const active=()=>{if(operation.aborted)throw denied();};
++ let timer,onAbort;
++ const stopped=new Promise((_,reject)=>{
++  onAbort=()=>reject(denied());
++  operation.addEventListener('abort',onAbort,{once:true});
++  if(operation.aborted)onAbort();
++  timer=setTimeout(()=>controller.abort(),timeoutMs);
++ });
++ const run=async()=>{
++  active();
++  const state=await authority();active();
++  const fields=['owner','session','epoch','aal','generation','token'];
++  if(!state?.token||state.owner!==binding?.owner||state.session!==binding?.session||
++     state.epoch!==binding?.epoch||state.aal!=='aal2'||state.generation==null)throw denied();
++  const captured=Object.fromEntries(fields.map(k=>[k,state[k]]));
++  async function check(){
++   active();const current=await authority();active();
++   if(!fields.every(k=>current?.[k]===captured[k]))throw denied();
+    return current;
+-  },
+-  async requestTrustedGrant(publicBinding,deadline){
+-   const ceremony=signal?AbortSignal.any([signal,deadline]):deadline;
+-   ceremony.throwIfAborted();
+-   const enrollment=await request({action:'begin',binding:publicBinding},ceremony);
+-   if(enrollment?.publicKey?.rpId!==location.hostname||enrollment.publicKey.userVerification!=='required'||
+-      !Array.isArray(enrollment.publicKey.allowCredentials)||!enrollment.publicKey.allowCredentials.length)throw denied();
+-   await authority();
+-   const credential=await navigator.credentials.get({
+-    publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(enrollment.publicKey),signal:ceremony,
++  }
++  async function request(body,ceremony){
++   active();ceremony.throwIfAborted();
++   const response=await fetch(endpoint,{
++    method:'POST',headers:{Authorization:'Bearer '+captured.token,'Content-Type':'application/json'},
++    body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',
++    signal:AbortSignal.any([operation,ceremony,AbortSignal.timeout(8000)]),
+    });
+-   if(typeof credential?.toJSON!=='function')throw denied();
+-   await authority();
+-   const result=await request({action:'complete',ticket:enrollment.ticket,response:credential.toJSON()},ceremony);
+-   return result?.grant;
+-  },
+- });
+- return prove(binding);
++   active();ceremony.throwIfAborted();if(!response.ok)throw denied();
++   const data=await response.json();active();ceremony.throwIfAborted();return data;
++  }
++  const prove=createVaultDeviceProof({currentContext:check,timeoutMs,
++   async requestTrustedGrant(publicBinding,deadline){
++    const ceremony=AbortSignal.any([operation,deadline]);
++    await check();ceremony.throwIfAborted();
++    const enrollment=await request({action:'begin',binding:publicBinding},ceremony);
++    if(enrollment?.publicKey?.rpId!==location.hostname||enrollment.publicKey.userVerification!=='required'||
++       !Array.isArray(enrollment.publicKey.allowCredentials)||!enrollment.publicKey.allowCredentials.length)throw denied();
++    await check();ceremony.throwIfAborted();
++    const credential=await navigator.credentials.get({
++     publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(enrollment.publicKey),signal:ceremony,
++    });
++    active();ceremony.throwIfAborted();if(typeof credential?.toJSON!=='function')throw denied();
++    await check();ceremony.throwIfAborted();
++    const result=await request({action:'complete',ticket:enrollment.ticket,response:credential.toJSON()},ceremony);
++    return result?.grant;
++   },
++  });
++  const grant=await prove(binding);active();await check();return grant;
++ };
++ try{return await Promise.race([run(),stopped]);}
++ catch{throw denied();}
++ finally{clearTimeout(timer);operation.removeEventListener('abort',onAbort);controller.abort();}
+ }
+diff --git a/docs/web/download-folder.js b/docs/web/download-folder.js
+index 7f9a4f0e..75e207f8 100644
+--- a/docs/web/download-folder.js
++++ b/docs/web/download-folder.js
+@@ -166,7 +166,7 @@ async function pickChange(){
+   return shownName();
+  }catch(error){root=previous;throw error}
+ }
+-async function tryHandle(parts,data,mime){
++async function tryHandle(parts,data,mime,current=()=>true){
+  if(!root)return false;
+  const permission=await root.queryPermission({mode:'readwrite'}).catch(()=>null);
+  if(permission!=='granted')return false;
+@@ -174,12 +174,19 @@ async function tryHandle(parts,data,mime){
+   let folder=root;
+   for(const segment of parts.slice(0,-1))
+    folder=await folder.getDirectoryHandle(segment,{create:true});
++  if(!current())throw Error('Phiên tải đã thay đổi.');
+   const fh=await folder.getFileHandle(parts.at(-1),{create:true});
+   const writable=await fh.createWritable();
+-  try{await writable.write(data instanceof Blob?data:new Blob([data],{type:mime}));await writable.close()}
++  try{
++   if(!current())throw Error('Phiên tải đã thay đổi.');
++   await writable.write(data instanceof Blob?data:new Blob([data],{type:mime}));
++   if(!current())throw Error('Phiên tải đã thay đổi.');
++   await writable.close();
++  }
+   catch(error){try{await writable.abort()}catch{}throw error}
+   return true;
+  }catch(error){
++  if(!current())throw error;
+   // An invalid/revoked directory cannot hold a tax invoice hostage.
+   console.warn('AutoTax: using browser download fallback:',error.message);
+   return false;
+@@ -234,7 +241,8 @@ async function saveRootFile(filename,data,mime='application/octet-stream'){
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  return name;
+ }
+-async function saveRootArchive(filename,bytes){
++async function saveRootArchive(filename,bytes,current=()=>true){
++ if(!current())throw Error('Phiên tải đã thay đổi.');
+  if(window.AutoTaxNativeDownloads?.isAvailable){
+   const name=safe(filename);
+   if(!/\.zip$/i.test(name))throw Error('Tệp xuất phải là ZIP.');
+@@ -243,7 +251,8 @@ async function saveRootArchive(filename,bytes){
+  await restored();
+  const name=safe(filename);
+  if(!/\.zip$/i.test(name))throw Error('Tệp xuất phải là ZIP.');
+- if(await tryHandle([name],bytes,'application/zip'))return name;
++ if(await tryHandle([name],bytes,'application/zip',current))return name;
++ if(!current())throw Error('Phiên tải đã thay đổi.');
+  return browserDownload([name],bytes,'application/zip');
+ }
+ async function saveMany(files){
+diff --git a/docs/web/export-zip.js b/docs/web/export-zip.js
+index b69d7557..11bc3d44 100644
+--- a/docs/web/export-zip.js
++++ b/docs/web/export-zip.js
+@@ -13,13 +13,13 @@
+   if(data instanceof Blob)return new Uint8Array(await data.arrayBuffer());
+   return enc.encode(String(data??''));
+  };
+- async function capture(name,data,mime){
++ async function capture(name,data,mime,metadata={}){
+   if(!pending)throw Error('Không có phiên xuất đang chạy.');
+   const path=String(name||'').replace(/\\/g,'/');
+   if(!path||path.split('/').some(x=>!x||x==='.'||x==='..'))throw Error('Đường dẫn không an toàn.');
+   const bytes=await asBytes(data);
+   if(bytes.byteLength>100*1024*1024)throw Error('Tệp vượt 100 MB.');
+-  pending.push({name:path,data:bytes,mime:mime||'application/octet-stream'});
++  pending.push({name:path,data:bytes,mime:mime||'application/octet-stream',identity:metadata.identity,current:metadata.current});
+   return path;
+  }
+  function period(){
+@@ -44,6 +44,7 @@
+    excel:'Bang_ke_chi_tiet_'+base+'.xlsx',
+    xml:'XML_'+base+'.zip',html:'HTML_'+base+'.zip',
+    pdfTax:'PDF_Trong_Dong_'+base+'.zip',
++   pdfOriginal:'PDF_Goc_'+base+'.zip',
+    pdf:'PDF_'+base+'.zip',
+    all:'Tai_tat_ca_'+base+'.zip'
+   };
+@@ -54,13 +55,13 @@
+   if(kind==='xml')return !n.startsWith('html/')&&/\.xml$/i.test(n);
+   if(kind==='html')return n.startsWith('html/')&&/\.(?:html?|css|js|json|xml|jpe?g|png|gif|webp|svg|ico|woff2?|ttf|otf)$/i.test(n);
+   // PDF export groups the approved sources; the Tax-only mode selects Tax PDFs.
+-  if(kind==='pdf')return !!window.AutoTaxPdfNames?.parse?.(basename(file.name));
++  if(kind==='pdf'||kind==='pdfOriginal')return !!window.AutoTaxPdfNames?.parse?.(basename(file.name));
+   if(kind==='pdfTax')return window.AutoTaxPdfNames?.parse?.(basename(file.name))?.kind==='trong_dong';
+   return false;
+  }
+  function group(files,kind){
+   // Keep the highest-priority approved PDF for each seller, serial and number.
+-  if(kind==='pdf'||kind==='pdfTax'){
++  if(kind==='pdf'||kind==='pdfTax'||kind==='pdfOriginal'){
+    const selected=new Map();
+    for(const f of files.filter(f=>isKind(f,kind))){
+     const parsed=window.AutoTaxPdfNames.parse(basename(f.name));
+@@ -69,10 +70,18 @@
+     const data=f.data;
+     if(!(data instanceof Uint8Array)||data.byteLength<5||
+        data[0]!==37||data[1]!==80||data[2]!==68||data[3]!==70||data[4]!==45)continue;
+-    const rank=({dung_lai:3,dung_lai_tu_thue:2,trong_dong:1})[parsed.kind],old=selected.get(parsed.key);
+-    if(rank&&(!old||rank>old.rank))selected.set(parsed.key,{name:'PDF/'+parsed.name,data,originalPath:f.name,rank});
++    const key=f.identity||parsed.key;
++    const rank=({dung_lai:3,dung_lai_tu_thue:2,trong_dong:1})[parsed.kind],old=selected.get(key);
++    if(rank&&(!old||rank>old.rank))selected.set(key,{name:'PDF/'+parsed.name,data,originalPath:f.name,rank});
+    }
+-   return [...selected.values()].map(({rank,...entry})=>entry);
++   const names=new Set();
++   return [...selected.values()].map(({rank,...entry})=>{
++    const name=entry.name;
++    let next=name,n=2;
++    while(names.has(next.toLowerCase()))next='PDF/'+n+++'/'+name.slice(4);
++    names.add(next.toLowerCase());
++    return {...entry,name:next};
++   });
+   }
+   const out=[],used=new Set();
+   for(const f of files.filter(f=>isKind(f,kind))){
+@@ -161,10 +170,10 @@
+    await storage.saveRootArchive(output.all,window.Zip.writeZip(all));
+    return output.all;
+   }
+-  if(['xml','html','pdf','pdfTax'].includes(label)){
++  if(['xml','html','pdf','pdfTax','pdfOriginal'].includes(label)){
+    // When every invoice fails, keep the diagnostic report downloadable
+    // instead of masking its real errors with the generic "no PDF data".
+-   const failedPdf=(label==='pdf'||label==='pdfTax')&&!group(files,label).length;
++   const failedPdf=(label==='pdf'||label==='pdfTax'||label==='pdfOriginal')&&!group(files,label).length;
+    const entries=failedPdf?[{
+     name:'THONG_TIN_NGUON.txt',
+     data:enc.encode('Không tải được PDF nào.\n'+files
+@@ -172,7 +181,9 @@
+       .map(f=>new TextDecoder().decode(f.data)).join('\n'))
+    }]:category(files,label);
+    const zip=window.Zip.writeZip(entries);
+-   await storage.saveRootArchive(output[label],zip);
++   const current=()=>files.every(f=>!f.current||f.current());
++   if(!current())throw Error('Phiên xuất PDF đã thay đổi.');
++   await storage.saveRootArchive(output[label],zip,current);
+    return output[label];
+   }
+   if(!files.length)throw Error('Không có tệp xuất phiếu nhập kho.');
+diff --git a/docs/web/hddt-api.js b/docs/web/hddt-api.js
+index b6f05a0b..6e78f099 100644
+--- a/docs/web/hddt-api.js
++++ b/docs/web/hddt-api.js
+@@ -776,7 +776,7 @@
+   // is recoverable; an unknown structure is not guessed.
+   function taxHtmlFields(files,row) {
+     const entries=Zip.invoiceHtmlEntries(files);
+-    const html=entries.find(([name])=>/(?:^|\/)invoice\.html$/i.test(name));
++    const html=entries.find(([name])=>/(?:^|\/)invoices?\.html$/i.test(name));
+     if(!html||html[1].byteLength>2*1024*1024)return null;
+     let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(html[1]);}catch{return null;}
+     const tpl=document.createElement('template');tpl.innerHTML=raw;
+diff --git a/docs/web/lazy-modules-v130.js b/docs/web/lazy-modules-v130.js
+index f723699c..60a182ac 100644
+--- a/docs/web/lazy-modules-v130.js
++++ b/docs/web/lazy-modules-v130.js
+@@ -52,20 +52,20 @@ async function ensureCommon(){
+   await load('xlsx.js?v=20261129-excel62');
+   await load('workbook-fast-v120.js?v=20261203-p1-final1');
+   await load('report.js?v=20261203-p1-final1');
+-  await load('export-zip.js?v=20261204-p1p2-final1');
++  await load('export-zip.js?v=20261206-hd01test1');
+  })().catch(error=>{common=null;throw error});
+  return common;
+ }
+ async function ensureExport(kind){
+  if(kind==='stock'){
+   await load('xlsx.js?v=20261129-excel62');
+-  await load('export-zip.js?v=20261204-p1p2-final1');
++  await load('export-zip.js?v=20261206-hd01test1');
+   return;
+  }
+  await ensureCommon();
+  if(kind==='pdf'||kind==='pdfTax'||kind==='all'){
+   await window.AutoTaxPdfStack?.load?.();
+-  if(!pdf)pdf=load('web-pdf.js?v=20261204-p1p2-final1').catch(error=>{pdf=null;throw error});
++  if(!pdf)pdf=load('web-pdf.js?v=20261206-hd01test1').catch(error=>{pdf=null;throw error});
+   await pdf;
+  }
+ }
+diff --git a/docs/web/pdf-export-policy-v1.mjs b/docs/web/pdf-export-policy-v1.mjs
+new file mode 100644
+index 00000000..edd777b8
+--- /dev/null
++++ b/docs/web/pdf-export-policy-v1.mjs
+@@ -0,0 +1,63 @@
++/* TEST review only: shared HD01 source selection contract. No network/storage here.
++ * Call only with trusted, owner-bound adapters; upstream must validate actual invoice
++ * identity, PDF parse, and authorization, not merely an untrusted JSON assertion.
++ * Existing production PDF and PDF.zip paths are not modified by this module. */
++export const PDF_FLOWS=Object.freeze({
++ pdf:Object.freeze(['AUTOTAX_REBUILT']),
++ tax:Object.freeze(['TAX_PDF']),
++ original:Object.freeze(['ISSUER_ORIGINAL_BYTES','TAX_PDF','AUTOTAX_REBUILT'])
++});
++const SOURCES=Object.freeze({ISSUER_ORIGINAL_BYTES:['issuer-original-bytes'],TAX_PDF:['verified-tax-pdf-bytes','tax-html-local-raster','tax-html-browser-render'],AUTOTAX_REBUILT:['autotax-existing-renderer','autotax-tax-html-recovery']});
++const UNAVAILABLE=new Set(['unavailable','needs_user_action','provider_denied','invalid_document','budget_exhausted']);
++const MAX_BYTES=12*1024*1024;
++const hasPdfHeader=b=>b instanceof Uint8Array&&b.length>=5&&b.length<=MAX_BYTES&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45;
++export function pdfInvoiceKey(row){
++ const mst=value=>String(value??'').trim().replace(/^(\d{10})-(\d{3})$/,'$1$2');
++ const norm=value=>String(value??'').trim().replace(/^0+(?=\d)/,'');
++ const seller=mst(row?.nbmst),buyer=mst(row?.nmmst),form=norm(row?.khmshdon),serial=String(row?.khhdon??'').trim().toUpperCase(),number=norm(row?.shdon);
++ const validMst=value=>/^(?:\d{10}|\d{12}|\d{13})$/.test(value);
++ return validMst(seller)&&(!buyer||validMst(buyer))&&/^\d+$/.test(form)&&/^[A-Z0-9]+$/.test(serial)&&/^\d{1,20}$/.test(number)?
++  JSON.stringify([seller,buyer,form,serial,number]):null;
++}
++export class PdfScopeError extends Error{constructor(){super('PDF_SCOPE_CHANGED');this.name='PdfScopeError';}}
++function check(current){if(current()!==true)throw new PdfScopeError();}
++export async function selectPdf({mode,invoiceKey,current,adapters,verify}){
++ const tiers=Object.hasOwn(PDF_FLOWS,mode)?PDF_FLOWS[mode]:null;
++ if(!tiers||typeof invoiceKey!=='string'||!invoiceKey||typeof current!=='function'||typeof verify!=='function'||!adapters)throw Error('INVALID_PDF_REQUEST');
++ const attempts=[];
++ for(const origin of tiers){
++  check(current);
++  const load=adapters[origin];
++  if(typeof load!=='function'){attempts.push({origin,status:'unavailable'});continue;}
++  // Unexpected transport errors and loss of AutoTax/GDT authority propagate.
++  // Provider-specific refusal must be deliberately mapped by a trusted adapter.
++  const result=await load({invoiceKey,current});check(current);
++  if(!result||typeof result!=='object')throw Error('INVALID_ADAPTER_RESULT');
++  if(UNAVAILABLE.has(result.status)){attempts.push({origin,status:result.status});continue;}
++  if(result.status!=='ok')throw Error('UNCLASSIFIED_ADAPTER_FAILURE');
++  if(result.invoiceKey!==invoiceKey||result.origin!==origin||!SOURCES[origin].includes(result.sourceMethod)||!hasPdfHeader(result.bytes)){
++   attempts.push({origin,status:'invalid_document'});continue;
++  }
++  // Verify actual bytes with the caller's trusted PDF/identity verifier.
++  // Never trust a provider's filename or an asserted signature.
++  const valid=await verify({invoiceKey,origin,sourceMethod:result.sourceMethod,bytes:result.bytes,current});check(current);
++  if(valid!==true){attempts.push({origin,status:'invalid_document'});continue;}
++  attempts.push({origin,status:'selected'});
++  return {status:'ok',invoiceKey,origin,sourceMethod:result.sourceMethod,bytes:result.bytes,attempts};
++ }
++ check(current);return {status:'missing',invoiceKey,attempts};
++}
++/* Deduplicate exact caller-authorized keys within each separate export. Do not
++ * reuse this Map across accounts, jobs or modes. Save only the selected bytes. */
++export async function exportPdfSet({mode,invoiceKeys,current,adapters,verify,save}){
++ if(!Object.hasOwn(PDF_FLOWS,mode)||!Array.isArray(invoiceKeys)||typeof save!=='function'||typeof current!=='function'||invoiceKeys.some(k=>typeof k!=='string'||!k))throw Error('INVALID_EXPORT');
++ const keys=[...new Set(invoiceKeys)],selected=[],missing=[],counts={ISSUER_ORIGINAL_BYTES:0,TAX_PDF:0,AUTOTAX_REBUILT:0};
++ for(const invoiceKey of keys){
++  check(current);const r=await selectPdf({mode,invoiceKey,current,adapters,verify});check(current);
++  if(r.status==='missing'){missing.push(r);continue;}
++  // save must be an atomic local job staging operation, not an unguarded cloud upload.
++  await save(r);check(current);counts[r.origin]++;
++  selected.push({invoiceKey:r.invoiceKey,origin:r.origin,sourceMethod:r.sourceMethod,attempts:r.attempts});
++ }
++ check(current);return {mode,total:keys.length,saved:selected.length,counts,selected,missing,complete:missing.length===0&&selected.length===keys.length};
++}
+diff --git a/docs/web/tax-pdf-source.mjs b/docs/web/tax-pdf-source.mjs
+index 53c40a03..02944962 100644
+--- a/docs/web/tax-pdf-source.mjs
++++ b/docs/web/tax-pdf-source.mjs
+@@ -33,7 +33,9 @@ export async function loadLocalPdfParser(){
+  }).catch(error=>{parser=null;throw error});
+  return parser;
+ }
+-export async function verifyTaxPdf(bytes,row,shouldStop=()=>false){
++export const verifyTaxPdf=(bytes,row,shouldStop)=>inspectPdf(bytes,shouldStop,text=>matchesTaxInvoiceText(text,row));
++export const verifyPdfStructure=(bytes,shouldStop)=>inspectPdf(bytes,shouldStop);
++async function inspectPdf(bytes,shouldStop=()=>false,verifyText){
+  if(!(bytes instanceof Uint8Array)||bytes.length<64||bytes.length>MAX_BYTES||
+     String.fromCharCode(...bytes.subarray(0,5))!=='%PDF-'||shouldStop())return false;
+  const tail=new TextDecoder().decode(bytes.subarray(Math.max(0,bytes.length-2048)));
+@@ -54,13 +56,14 @@ export async function verifyTaxPdf(bytes,row,shouldStop=()=>false){
+     if(shouldStop())return false;
+     const page=await doc.getPage(i);
+     if(await page.getJSActions())return false;
+-    const content=await page.getTextContent();
+-    const part=content.items.map(x=>x.str||'').join(' ');
+-    text+=' '+part;
++    if(verifyText){
++     const content=await page.getTextContent();
++     text+=' '+content.items.map(x=>x.str||'').join(' ');
++    }
+     page.cleanup();
+     if(text.length>MAX_TEXT)return false;
+    }
+-   return !shouldStop()&&matchesTaxInvoiceText(text,row);
++   return !shouldStop()&&(!verifyText||verifyText(text));
+   };
+   return await Promise.race([parse(),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),10000)})]);
+  }catch{return false;}
+diff --git a/docs/web/tax-print-html.mjs b/docs/web/tax-print-html.mjs
+index 638abd9f..4a6707ee 100644
+--- a/docs/web/tax-print-html.mjs
++++ b/docs/web/tax-print-html.mjs
+@@ -1,47 +1,106 @@
+ // Local CQT print adapter. Treat all archive HTML/JS as untrusted data.
+ import QRCode from './vendor/qr-arase/index.mjs';
+ import {matchesTaxInvoiceText} from './tax-pdf-source.mjs';
+-const MAX_HTML=2*1024*1024,MAX_IMAGE=2*1024*1024;
+-const tags=new Set('HTML HEAD BODY TITLE META SCRIPT STYLE DIV SPAN P B I BR TABLE TBODY THEAD TFOOT TR TD TH H1 H2 H3 H4 UL OL LI INPUT IMG STRONG EM HR COL COLGROUP'.split(' '));
+-const attrs=new Set('class id content http-equiv name src style type value colspan rowspan width height align border cellpadding cellspacing alt lang dir'.split(' '));
++const MAX_HTML=2*1024*1024,MAX_RESOURCE=2*1024*1024,MAX_RESOURCES=8*1024*1024,MAX_FILES=150;
++const tags=new Set('HTML HEAD BODY TITLE META SCRIPT STYLE LINK DIV SPAN P B I BR TABLE TBODY THEAD TFOOT TR TD TH H1 H2 H3 H4 UL OL LI INPUT IMG STRONG EM HR COL COLGROUP HHDVU LTSUAT'.split(' '));
++const attrs=new Set('class id content http-equiv name src href rel media style type value colspan rowspan width height align border cellpadding cellspacing alt lang dir'.split(' '));
+ const decode=(value,max)=>{
+  if(typeof value!=='string'||value.length>Math.ceil(max/3)*4||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value))throw Error('Invalid print resource');
+  const b=Uint8Array.from(atob(value),c=>c.charCodeAt(0));if(b.length>max)throw Error('Print resource exceeds limit');return b;
+ };
+ export function base64(bytes){if(!(bytes instanceof Uint8Array))throw Error('Expected source bytes');let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);}
++function archivePath(name){
++ return typeof name==='string'&&name.length<=512&&!/[\\:%?#\x00-\x1f\x7f]/.test(name)&&name.split('/').every(p=>p&&p!=='.'&&p!=='..');
++}
+ export function archivePrintPayload(files){
+- const names=Object.keys(files||{}),html=names.filter(n=>/(?:^|\/)invoice\.html$/i.test(n));
+- if(html.length!==1||!html[0].split('/').every(n=>n&&n!=='.'&&n!=='..'&&!/[\\:%?#\x00-\x1f]/.test(n)))throw Error('Missing unique invoice.html');
+- const dir=html[0].slice(0,-'invoice.html'.length),out={};
+- for(const name of ['invoice.html','viewinvoice-bg.jpg','sign-check.jpg']){
+-  const data=files[dir+name];if(!(data instanceof Uint8Array)||!data.length||data.length>(name==='invoice.html'?MAX_HTML:MAX_IMAGE))throw Error('Missing or oversized CQT print resource');out[name]=base64(data);
++ const names=Object.keys(files||{}),html=names.filter(n=>/\.html?$/i.test(n));
++ if(names.length>MAX_FILES||html.length!==1||!/(?:^|\/)invoices?\.html$/i.test(html[0])||!archivePath(html[0]))
++  throw Error('Missing unique invoice display HTML');
++ const dir=html[0].slice(0,html[0].lastIndexOf('/')+1);
++ const entries=Object.create(null),seen=new Set();
++ let size=0;
++ for(const name of names){
++  if(!name.startsWith(dir)||!archivePath(name))continue;
++  const key=name.slice(dir.length);
++  if(!/\.(?:html|css|png|jpe?g)$/i.test(key))continue;
++  const normalized=key.normalize('NFC').toLowerCase();
++  const data=files[name];
++  if(seen.has(normalized)||!(data instanceof Uint8Array)||!data.length||
++     data.length>(name===html[0]?MAX_HTML:MAX_RESOURCE))throw Error('Invalid CQT print resource');
++  seen.add(normalized);
++  size+=data.length;
++  if(size>MAX_RESOURCES)throw Error('CQT print resources exceed budget');
++  entries[key]=base64(data);
+  }
+- return out;
++ return {html:html[0].slice(dir.length),entries};
+ }
+ export function prepareTaxPrint(payload,row){
+- const raw=new TextDecoder('utf-8',{fatal:true}).decode(decode(payload?.['invoice.html'],MAX_HTML));
++ const utf8=new TextDecoder('utf-8',{fatal:true});
++ const {html,entries}=payload;
++ const raw=utf8.decode(decode(entries[html],MAX_HTML));
+  // Use an inert template, not DOMParser HTML which may request images.
+  const tpl=document.createElement('template');tpl.innerHTML=raw;const root=tpl.content;
+  const all=[...root.querySelectorAll('*')];if(all.length>120000)throw Error('Invoice DOM too large');
+  for(const el of all){if(!tags.has(el.tagName))throw Error('Unsupported print element');for(const a of el.attributes)if(!attrs.has(a.name.toLowerCase()))throw Error('Unsupported print attribute');}
+- const scripts=[...root.querySelectorAll('script')];if(scripts.length!==1||scripts[0].getAttribute('src')!=='details.js'||scripts[0].textContent.trim())throw Error('Unrecognized CQT script');scripts[0].remove();
++ const scripts=[...root.querySelectorAll('script')];
++ if(scripts.length>1||scripts.some(el=>el.getAttribute('src')?.replace(/^\.\//,'')!=='details.js'||el.textContent.trim()))
++  throw Error('Unrecognized CQT script');
++ for(const script of scripts)script.remove();
+  for(const meta of root.querySelectorAll('meta')){const kind=(meta.getAttribute('http-equiv')||'').toLowerCase();if(kind&&!['content-type','x-ua-compatible'].includes(kind))throw Error('Unsafe meta');meta.remove();}
+  const main=root.querySelectorAll('.main-page');if(main.length!==1||!matchesTaxInvoiceText(main[0].textContent.replace(/\s+/g,' '),row))throw Error('CQT HTML identity mismatch');
+- // Exact recognized source label/value layout. No arbitrary source scripts.
+- const images={};for(const name of ['viewinvoice-bg.jpg','sign-check.jpg']){const b=decode(payload[name],MAX_IMAGE);if(b[0]!==255||b[1]!==216||b[2]!==255||b.at(-2)!==255||b.at(-1)!==217)throw Error('Invalid JPEG');images[name]='data:image/jpeg;base64,'+payload[name];}
+- const safeCss=css=>{
+-  // Reject CSS escapes and external imports/at-rules other than known print rules.
+-  if(/[\\\x00]|<\s*\/\s*style|@(?:import|font-face|namespace|document|supports|keyframes)\b|expression\s*\(|image-set\s*\(/i.test(css))throw Error('Unsafe print CSS');
+-  return css.replace(/url\s*\(\s*([^)]+)\s*\)/gi,(_m,ref)=>{const k=ref.trim().replace(/^['"]|['"]$/g,'');if(!Object.hasOwn(images,k))throw Error('Unknown image reference');return 'url("'+images[k]+'")';});
++ const resolve=(ref,dir='')=>{
++  const key=String(ref??'').trim().replace(/^\.\//,'');
++  if(!archivePath(key)||!Object.hasOwn(entries,dir+key))throw Error('Unknown archive resource');
++  return dir+key;
++ };
++ const images=new Map();
++ const image=(ref,dir)=>{
++  const key=resolve(ref,dir);
++  if(images.has(key))return images.get(key);
++  const b=decode(entries[key],MAX_RESOURCE);
++  const jpeg=/\.jpe?g$/i.test(key)&&b[0]===255&&b[1]===216&&b[2]===255&&b.at(-2)===255&&b.at(-1)===217;
++  const png=/\.png$/i.test(key)&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);
++  if(!jpeg&&!png)throw Error('Invalid or unsupported print image');
++  const uri='data:image/'+(jpeg?'jpeg':'png')+';base64,'+entries[key];
++  images.set(key,uri);
++  return uri;
+  };
+- for(const el of root.querySelectorAll('style,[style]')){if(el.tagName==='STYLE')el.textContent=safeCss(el.textContent);if(el.hasAttribute('style'))el.setAttribute('style',safeCss(el.getAttribute('style')));}
+- for(const el of root.querySelectorAll('[src]')){const ref=el.getAttribute('src');if(el.tagName!=='IMG'||!Object.hasOwn(images,ref))throw Error('Unsafe source reference');el.setAttribute('src',images[ref]);}
++ const safeCss=(css,dir='')=>{
++  if(/[\\\x00]|<\s*\/\s*style|@(?:import|font-face|namespace|document|supports|keyframes)\b|expression\s*\(|image-set\s*\(/i.test(css))
++   throw Error('Unsafe print CSS');
++  return css.replace(/url\s*\(\s*([^)]+)\s*\)/gi,(_m,ref)=>
++   'url("'+image(ref.trim().replace(/^['"]|['"]$/g,''),dir)+'")');
++ };
++ for(const el of root.querySelectorAll('style,[style]')){
++  if(el.tagName==='STYLE')el.textContent=safeCss(el.textContent);
++  if(el.hasAttribute('style'))el.setAttribute('style',safeCss(el.getAttribute('style')));
++ }
++ for(const link of root.querySelectorAll('link')){
++  const rel=link.getAttribute('rel')?.toLowerCase();
++  const media=link.getAttribute('media')?.trim().toLowerCase();
++  if(rel!=='stylesheet'||(media&&!['all','print'].includes(media)))throw Error('Unsupported print stylesheet');
++  const key=resolve(link.getAttribute('href'));
++  if(!/\.css$/i.test(key))throw Error('Invalid print stylesheet');
++  const css=safeCss(utf8.decode(decode(entries[key],MAX_RESOURCE)),key.slice(0,key.lastIndexOf('/')+1));
++  const style=document.createElement('style');style.textContent=css;link.replaceWith(style);
++ }
++ for(const el of root.querySelectorAll('[src]')){
++  if(el.tagName!=='IMG')throw Error('Unsafe source reference');
++  el.setAttribute('src',image(el.getAttribute('src')));
++ }
+  const one=sel=>{const found=root.querySelectorAll(sel);if(found.length!==1)throw Error('Missing/ambiguous CQT display field');return found[0];};
++ const hasQr=root.querySelector('#qrcodeContent,#qrcodeTable')!==null;
++ if(scripts.length||hasQr){
+  const qr=one('#qrcodeContent').getAttribute('value')||'';if(!qr||qr.length>230||! /^[\x20-\x7e]+$/.test(qr))throw Error('Unsupported QR data');
+  const code=new QRCode(9,1);code.addData(qr);code.make();if(code.getModuleCount()!==53)throw Error('Unexpected QR size');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=212;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,212,212);ctx.fillStyle='#000';for(let y=0;y<53;y++)for(let x=0;x<53;x++)if(code.isDark(y,x))ctx.fillRect(x*4,y*4,4,4);
+  const img=document.createElement('img');img.src=canvas.toDataURL('image/png');img.width=80;img.height=80;one('#qrcodeTable').append(img);
+- const subject=one('#cks');const cn=subject.textContent.match(/(?:^|,\s*)CN=([^,]+)/);if(!cn)throw Error('Missing original signer CN');subject.textContent=cn[1].trim();
++ }
++ if(scripts.length){
++  const subject=one('#cks');const cn=subject.textContent.match(/(?:^|,\s*)CN=([^,]+)/);
++  if(!cn)throw Error('Missing original signer CN');
++  subject.textContent=cn[1].trim();
++ }
+  // Serialize only allowlisted inert elements, with CSP first. No raw JS.
+  const css=[...root.querySelectorAll('style')].map(e=>e.outerHTML).join('');for(const e of root.querySelectorAll('style,title'))e.remove();
+  const csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'none'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+diff --git a/docs/web/web-pdf.js b/docs/web/web-pdf.js
+index 3efc00f5..c24b1b61 100644
+--- a/docs/web/web-pdf.js
++++ b/docs/web/web-pdf.js
+@@ -62,11 +62,33 @@ async function pdfForInvoice(row,index,total,mode,current=()=>true){
+   timings,sourceMethod,sourceHost,resolveMs:Math.round(clock()-started)};
+ }
+ 
+-async function create(rows,mode='pdf',current=()=>true){
++async function explicitPdf(row,mode,current){
++ const [{selectPdf,pdfInvoiceKey},{verifyPdfStructure}]=await Promise.all([
++  import('./pdf-export-policy-v1.mjs?v=20261206-hd01test1'),import('./tax-pdf-source.mjs')
++ ]);
++ const app=window.WebInvoiceApp,key=pdfInvoiceKey(row);
++ if(!key)throw Error('Không xác minh được định danh hóa đơn.');
++ const load=(origin,options)=>async()=>{
++  const result=await window.AutoTaxPdfSource.resolve(row,app,{...options,current});
++  if(!result.bytes)return {status:'unavailable'};
++  return {status:'ok',origin,invoiceKey:key,bytes:result.bytes,sourceMethod:result.sourceMethod};
++ };
++ const selected=await selectPdf({mode,invoiceKey:key,current,adapters:{
++  TAX_PDF:load('TAX_PDF',{taxOnly:true}),
++  AUTOTAX_REBUILT:load('AUTOTAX_REBUILT',{renderedOnly:true})
++ },verify:({bytes})=>verifyPdfStructure(bytes,()=>!current())});
++ if(selected.status!=='ok')throw Error('Không có PDF hợp lệ ('+selected.attempts.map(x=>x.origin+': '+x.status).join(', ')+').');
++ const isTax=selected.origin==='TAX_PDF';
++ return {name:'PDF/'+window.AutoTaxPdfNames.name(row,{},isTax?'trong_dong':'dung_lai',row.nbmst),
++  data:selected.bytes,kind:isTax?'tax_attachment':'rendered',identity:key,sourceMethod:selected.sourceMethod,
++  reason:selected.attempts.map(x=>x.origin+': '+x.status).join(', ')};
++}
++async function create(rows,mode='pdf',current=()=>true,{explicit=false}={}){
+  // 'original' is a compatibility alias of the ordinary V2 export, NOT an issuer request.
+  if(!['pdf','original','tax'].includes(mode))throw Error('Chế độ xuất PDF không hợp lệ.');
+  if(!rows.length)throw Error('Không có hóa đơn trong phạm vi xuất.');
+- rows=[...new Map(rows.map(row=>[invoiceKey(row),row])).values()];
++ const invoiceIdentity=explicit?(await import('./pdf-export-policy-v1.mjs?v=20261206-hd01test1')).pdfInvoiceKey:invoiceKey;
++ rows=[...new Map(rows.map((row,index)=>[invoiceIdentity(row)||index,row])).values()];
+  const app=window.WebInvoiceApp,outputs=new Array(rows.length),errors=[];
+  const context=JSON.stringify([app.getAccount?.()?.id,app.getMst?.(),window.WebTaxState?.token]);
+  const active=()=>current()&&context===JSON.stringify([app.getAccount?.()?.id,app.getMst?.(),window.WebTaxState?.token]);
+@@ -78,8 +100,10 @@ async function create(rows,mode='pdf',current=()=>true){
+    const index=offset++;
+    if(index>=rows.length)return;
+    check();
+-   try{outputs[index]=await pdfForInvoice(rows[index],index,rows.length,mode,active)}
+-   catch(e){check();const row=rows[index];errors.push('Hóa đơn '+(row.khhdon||'')+' / '+(row.shdon||'')+': '+(e.message||String(e)));}
++   try{
++    outputs[index]=explicit?await explicitPdf(rows[index],mode,active):await pdfForInvoice(rows[index],index,rows.length,mode,active);
++   }
++   catch(e){check();if(explicit&&[401,403,429].includes(Number(e?.status)))throw e;const row=rows[index];errors.push('Hóa đơn '+(row.khhdon||'')+' / '+(row.shdon||'')+': '+(e.message||String(e)));}
+   }
+  };
+  await Promise.all(Array.from({length:Math.min(2,rows.length)},worker));
+@@ -91,16 +115,18 @@ async function create(rows,mode='pdf',current=()=>true){
+  }
+  const results=[...byInvoice.values()],rendered=results.filter(x=>x.kind==='rendered').length,
+   taxRebuilt=results.filter(x=>x.kind==='tax_rebuilt').length,attachments=results.filter(x=>x.kind==='tax_attachment').length;
+- const guide=['AutoTax - BAO CAO NGUON PDF','Thu tu: PDF dung AutoTax -> PDF dung tu du lieu Thue -> PDF Thue trong dong. PDF goc nha phat hanh tam hoan.',
+-  'Tong: '+results.length+'; AutoTax '+rendered+'; dung tu Thue '+taxRebuilt+'; PDF Thue '+attachments+'; loi '+errors.length+'.'];
++ const policy=explicit?({pdf:'Chỉ PDF dựng AutoTax.',tax:'Chỉ PDF Thuế trống đồng.',original:'PDF gốc NCC → PDF Thuế → PDF dựng AutoTax. Chưa kích hoạt adapter NCC trong bản TEST.'})[mode]:
++  'Thu tu: PDF dung AutoTax -> PDF dung tu du lieu Thue -> PDF Thue trong dong.';
++ const guide=['AutoTax - BAO CAO NGUON PDF',policy,
++  'So hoa don: '+rows.length+'; So PDF: '+results.length+'; PDF goc NCC: 0; AutoTax '+rendered+'; dung tu Thue '+taxRebuilt+'; PDF Thue '+attachments+'; loi '+errors.length+'.'];
+  if(errors.length)guide.push('LOI KHONG XUAT DUOC:',...errors);
+  for(const file of results){
+   const contentHash=await sha256(file.data).catch(()=>'Khong_tinh_duoc');check();
+-  await app.saveFile(file.name,file.data,'application/pdf');check();
++  await app.saveFile(file.name,file.data,'application/pdf',explicit?{identity:file.identity,current:active}:undefined);check();
+   guide.push('', 'TEP: '+file.name,'Nguon: '+({rendered:'AUTOTAX_REBUILT',tax_rebuilt:'TAX_DATA_REBUILT',tax_attachment:'TAX_PDF'})[file.kind],
+     'Dung luong byte: '+file.data.byteLength,'SHA-256: '+contentHash,'Kenh nguon: '+file.sourceMethod,...(file.sourceMethod==='tax-html-local-raster'?['PDF dang anh chuyen doi tu HTML Thue; khong phai PDF goc, khong co chu ky so goc.']:[]),'Ly do: '+(file.reason||''));
+  }
+- check();await app.saveFile('NGUON_PDF_MA_TRA_CUU.txt',guide.join('\n'),'text/plain');check();
++ check();await app.saveFile('NGUON_PDF_MA_TRA_CUU.txt',guide.join('\n'),'text/plain',explicit?{current:active}:undefined);check();
+  return {mode,count:results.length,originals:0,rendered,attachments,taxRebuilt,userSupplied:0,sourceOriginals:0,issuerProviderCount:0,issuerByProvider:{},errors};
+ }
+ window.WebPdfExport={create,attachUserPdf,hasUserPdf,one:(row,current)=>pdfForInvoice(row,0,1,'pdf',current)};
+diff --git a/docs/web/web.js b/docs/web/web.js
+index 9d756a92..42dcc1fb 100644
+--- a/docs/web/web.js
++++ b/docs/web/web.js
+@@ -58,7 +58,7 @@ function requirePaid(){
+  return false;
+ }
+ window.AutoTaxRequirePaid=requirePaid;
+-const premiumActions=['#atLedgerExcelMenu','#exportAllZip','#exportExcel','#exportExcelExpense','#exportExcelFull','#exportXml','#exportHtml','#exportPdf','#exportPdfTax','#resyncInvoices','#exportPdfXmlPairs','#atLedgerExcelConfig','#atLedgerImportToggle','#changeOutputFolderWeb','#openingStockToggle','#openingStockSave','#stockSkuOpen','#stockSkuChoose','#stockSkuSave','#stockMapBtn','#stockCreateProductsBtn','#stockCreateProductsDialogBtn','#stockDownloadBtn','#stockSingleBtn','#saveSkuMap','#downloadMappedStock','#downloadSingleMappedStock','#stockCatalogUpdate','#clearLocalInvoiceHistory','#atEditGrant','#extensionHeaderDownloadBtn','#atSideDownloadBundle','[data-audit]','[data-issuer-popup]','.at-ledger-xml','.at-ledger-import-delete','.lite-entered-check'].join(',');
++const premiumActions=['#atLedgerExcelMenu','#exportAllZip','#exportExcel','#exportExcelExpense','#exportExcelFull','#exportXml','#exportHtml','#exportPdf','#exportPdfTax','#exportPdfOriginal','#resyncInvoices','#exportPdfXmlPairs','#atLedgerExcelConfig','#atLedgerImportToggle','#changeOutputFolderWeb','#openingStockToggle','#openingStockSave','#stockSkuOpen','#stockSkuChoose','#stockSkuSave','#stockMapBtn','#stockCreateProductsBtn','#stockCreateProductsDialogBtn','#stockDownloadBtn','#stockSingleBtn','#saveSkuMap','#downloadMappedStock','#downloadSingleMappedStock','#stockCatalogUpdate','#clearLocalInvoiceHistory','#atEditGrant','#extensionHeaderDownloadBtn','#atSideDownloadBundle','[data-audit]','[data-issuer-popup]','.at-ledger-xml','.at-ledger-import-delete','.lite-entered-check'].join(',');
+ document.addEventListener('click',event=>{
+  if(paidReady()||!(event.target instanceof Element)||!event.target.closest(premiumActions))return;
+  event.preventDefault();event.stopImmediatePropagation();requirePaid();
+@@ -77,7 +77,7 @@ const syncTierUi=tier=>{
+    mstInput.title='MST TRACUU đã khóa, không thể đổi';
+   }else mstInput.removeAttribute('title');
+  }
+- for(const id of ['exportAllZip','exportExcel','exportExcelExpense','exportExcelFull','exportXml','exportHtml','exportPdf','exportPdfTax','resyncInvoices','exportPdfXmlPairs']){
++ for(const id of ['exportAllZip','exportExcel','exportExcelExpense','exportExcelFull','exportXml','exportHtml','exportPdf','exportPdfTax','exportPdfOriginal','resyncInvoices','exportPdfXmlPairs']){
+   const el=$(id);if(!el)continue;el.hidden=false;el.disabled=busy;
+  }
+  document.dispatchEvent(new CustomEvent('autotax-tier-change',{detail:{tier:window.AutoTaxTier}}));
+@@ -218,7 +218,7 @@ const busyState=(value,keepLog=false,success=false)=>{busy=!!value;refreshXmlDia
+   if(spinner)spinner.hidden=!value;
+   const active=$('downloadConsoleActive');if(active)active.hidden=!value;
+   $('progress').hidden=!value&&!keepLog;if(value){$('progressLog').replaceChildren();progressIndex=0;progress('> autotax scan --live');progress('Đang khởi tạo phiên quét…');$('stopBtn').textContent='Dừng'}else if(keepLog){$('stopBtn').textContent='Đóng'}$('searchBtn').disabled=false;$('searchBtn').textContent=value?'Dừng':'Tìm kiếm';
+-  for(const id of ['exportAllZip','exportExcel','exportExcelExpense','exportExcelFull','exportXml','exportHtml','exportPdf','exportPdfTax','resyncInvoices','exportPdfXmlPairs'])if($(id))$(id).disabled=!!value;};
++  for(const id of ['exportAllZip','exportExcel','exportExcelExpense','exportExcelFull','exportXml','exportHtml','exportPdf','exportPdfTax','exportPdfOriginal','resyncInvoices','exportPdfXmlPairs'])if($(id))$(id).disabled=!!value;};
+ const govSession={get token(){return govtToken}};
+ window.WebTaxState=govSession;
+ // QA13 platform: use the existing Web session only; no Chrome storage or new credentials.
+@@ -1750,10 +1750,10 @@ function originalXmlFiles(targetRows,detailMap){
+  }
+  return files;
+ }
+-async function saveFile(filename,data,mime){
++async function saveFile(filename,data,mime,metadata){
+   if(isTracuuOnly())throw Error('Gói TRACUU 0Đ không có quyền tải tệp.');
+  if(!paidReady())throw Error('Chưa xác minh được quyền tải tệp.');
+- if(window.AutoTaxZipExport?.isCapturing())return window.AutoTaxZipExport.capture(filename,data,mime);
++ if(window.AutoTaxZipExport?.isCapturing())return window.AutoTaxZipExport.capture(filename,data,mime,metadata);
+  return AutoTaxDownloadFolder.save(filename,data,mime);
+ }
+ function download(filename,data,mime){
+@@ -1770,7 +1770,7 @@ function download(filename,data,mime){
+  setTimeout(()=>URL.revokeObjectURL(u),30000);
+  return Promise.resolve();
+ }
+-async function exportFileCore(kind,excelOptions=null){
++async function exportFileCore(kind,excelOptions=null,explicitPdf=false){
+   if(isTracuuOnly())throw Error('Gói TRACUU 0Đ không có quyền xuất tệp.');
+  if(!paidReady())throw Error('Chưa xác minh được quyền xuất tệp.');
+  let targetRows=kind==='excel'&&excelOptions?(excelOptions.full||excelOptions.expenseOnly?(window.WebResults?.allRows?.()||rows):(window.WebResults?.excelRows?.()||rows)):(window.WebResults?.exportRows?.()||rows);
+@@ -1778,7 +1778,7 @@ async function exportFileCore(kind,excelOptions=null){
+  if(!targetRows.length)throw Error('Không có hóa đơn trong phạm vi xuất. Kiểm tra các ô đã tick, bộ lọc hoặc phân loại chi phí.');
+  stopped=false;
+  let exportCompleted=false;
+- const label={excel:'Excel',xml:'XML',html:'HTML',pdf:'PDF',pdfTax:'PDF trống đồng'}[kind]||kind;
++ const label={excel:'Excel',xml:'XML',html:'HTML',pdf:'PDF',pdfTax:'PDF Thuế',pdfOriginal:'PDF gốc'}[kind]||kind;
+  progress('Bắt đầu tải '+targetRows.length+' hóa đơn · '+label+'…');
+  try{
+   const stamp=(readVnDate('fromDate')||'').replace(/-/g,'')+'_'+(readVnDate('toDate')||'').replace(/-/g,'')+
+@@ -1834,18 +1834,18 @@ async function exportFileCore(kind,excelOptions=null){
+    if(!n)throw Error('Cổng Thuế chưa cung cấp HTML hợp lệ để xuất.');
+    if(failures.length)await saveFile('html/LOI_HTML.txt',failures.join('\n'),'text/plain');
+    check();show('Đã lưu '+n+' gói HTML Thuế'+(failures.length?'; '+failures.length+' hóa đơn thiếu nguồn.':'.'),!failures.length);
+-  }else if(kind==='pdf'||kind==='pdfTax'){
++  }else if(kind==='pdf'||kind==='pdfTax'||kind==='pdfOriginal'){
+    if(!window.WebPdfExport)throw Error('Bộ xử lý PDF chưa tải xong; vui lòng làm mới trang.');
+    const epoch=detailEpoch,user=account?.id,mst=normalizedMst(currentSearchMst()||govtMst),token=govtToken,expectedMode=selectedMode;
+    const current=()=>!stopped&&paidReady()&&epoch===detailEpoch&&account?.id===user&&normalizedMst(currentSearchMst()||govtMst)===mst&&govtToken===token&&selectedMode===expectedMode;
+-   const result=await window.WebPdfExport.create(targetRows,kind==='pdfTax'?'tax':'pdf',current);
++   const result=await window.WebPdfExport.create(targetRows,kind==='pdfOriginal'?'original':kind==='pdfTax'?'tax':'pdf',current,{explicit:explicitPdf});
+    if(!current())throw Error('Phiên tra cứu đã thay đổi.');
+    show('PDF dựng AutoTax: '+result.rendered+'; dựng từ dữ liệu Thuế: '+result.taxRebuilt+'; PDF Thuế trống đồng: '+result.attachments+
+     (result.errors.length?'. '+result.errors.length+' hóa đơn chưa có PDF hợp lệ; xem báo cáo trong ZIP.':'. Đã xử lý PDF cho các hóa đơn đã chọn.'),result.errors.length===0&&result.count>0);
+    if(!result.count)progress('Không có PDF hợp lệ: '+(result.errors[0]||'Không đủ dữ liệu hóa đơn.')+' Đã tạo báo cáo lỗi trong ZIP.');
+   }else{throw Error('Định dạng tải không được hỗ trợ.');}
+   exportCompleted=true;
+-  progress('Đã hoàn tất tải '+label+' · '+targetRows.length+' hóa đơn.');
++  progress('Đã xử lý yêu cầu '+label+' · '+targetRows.length+' hóa đơn.');
+  }catch(e){progress('Lỗi xuất '+label+': '+e.message);show('Không xuất được tệp: '+e.message);throw e}
+  finally{/* Download Console chỉ hoàn tất sau khi ZIP thực sự được lưu. */}
+ }
+@@ -1864,7 +1864,7 @@ async function exportFile(kind,excelMode='detail'){
+  // while unavailable originals are explicitly marked as reconstructed PDFs.
+  // CAPTCHA and issuer authentication are completed on the issuer's own site.
+  if(busy)return;
+- try{await window.AutoTaxHeavy?.ensureExport(kind==='pdfTax'?'pdf':kind)}
++ try{await window.AutoTaxHeavy?.ensureExport(['pdfTax','pdfOriginal'].includes(kind)?'pdf':kind)}
+  catch(error){return show('Không tải được bộ xuất file: '+(error.message||error))}
+  if(!window.AutoTaxZipExport)return show('Bộ ZIP chưa tải xong; hãy làm mới trang.');
+  busyState(true);show('');
+@@ -1881,7 +1881,7 @@ async function exportFile(kind,excelMode='detail'){
+    },'all');
+    if(warnings.length)show('ZIP đã tạo, định dạng không đủ dữ liệu: '+warnings.join('; '),true);
+   }else{
+-   await window.AutoTaxZipExport.batch(()=>exportFileCore(kind,excelOptions),kind);
++   await window.AutoTaxZipExport.batch(()=>exportFileCore(kind,excelOptions,true),kind);
+   }
+   success=true;
+   progress('Hoàn tất quét, xuất và ghi tệp trên thiết bị.');
+@@ -2191,15 +2191,15 @@ function init(){
+  $('closeGdtLoginError').addEventListener('click',()=>$('gdtLoginErrorDialog').close());
+  const htmlExport=$('exportHtml'),pdfExport=$('exportPdf');
+  if(htmlExport&&!$('exportPdfTax')){
+-  const tax=document.createElement('button');tax.id='exportPdfTax';tax.type='button';tax.className=htmlExport.className;tax.textContent='Tải PDF trống đồng';htmlExport.after(tax);
++  const tax=document.createElement('button');tax.id='exportPdfTax';tax.type='button';tax.className=htmlExport.className;tax.textContent='Tải PDF Thuế';htmlExport.after(tax);
+  }
+  if(pdfExport){
+-  pdfExport.title='Dựng AutoTax → dựng từ dữ liệu Thuế → PDF Thuế trống đồng';
+-  if(!$('exportPdfIssuerDeferred')){
+-   const issuer=document.createElement('button');issuer.id='exportPdfIssuerDeferred';issuer.type='button';issuer.className=pdfExport.className;issuer.textContent='Tải PDF gốc (tạm hoãn)';issuer.disabled=true;issuer.title='Tạm hoãn đến khi hoàn thành toàn bộ P';pdfExport.after(issuer);
++  pdfExport.title='PDF dựng AutoTax';
++  if(!$('exportPdfOriginal')){
++   const issuer=document.createElement('button');issuer.id='exportPdfOriginal';issuer.type='button';issuer.className=pdfExport.className;issuer.textContent='Tải PDF gốc';issuer.title='PDF gốc NCC → PDF Thuế → PDF dựng AutoTax. Adapter NCC chưa kích hoạt trong bản TEST.';pdfExport.after(issuer);
+   }
+  }
+- for(const [id,kind] of [['exportAllZip','all'],['exportExcel','excel'],['exportXml','xml'],['exportHtml','html'],['exportPdf','pdf'],['exportPdfTax','pdfTax']])
++ for(const [id,kind] of [['exportAllZip','all'],['exportExcel','excel'],['exportXml','xml'],['exportHtml','html'],['exportPdf','pdf'],['exportPdfTax','pdfTax'],['exportPdfOriginal','pdfOriginal']])
+   $(id)?.addEventListener('click',()=>exportFile(kind));
+  $('exportExcelExpense')?.addEventListener('click',()=>exportFile('excel','expense'));
+  $('exportExcelFull')?.addEventListener('click',()=>exportFile('excel','full'));
+diff --git a/docs/web/zip.js b/docs/web/zip.js
+index 7ae904d2..220eab8d 100644
+--- a/docs/web/zip.js
++++ b/docs/web/zip.js
+@@ -143,7 +143,7 @@
+       for(let i=1;i<parts.length;i++)if(seen.get(parts.slice(0,i).join('/'))===false)return [];
+     }
+     const html = entries.filter(([name]) => /\.html?$/i.test(name));
+-    if (html.length !== 1 || !/(?:^|\/)invoice\.html$/i.test(html[0][0])) return [];
++    if (html.length !== 1 || !/(?:^|\/)invoices?\.html$/i.test(html[0][0])) return [];
+     const text = dec.decode(html[0][1].subarray(0,4096)).replace(/^\uFEFF/,'').trim();
+     if (!/^(?:<!doctype\s+html\b|<html\b)/i.test(text)) return [];
+     // Include the complete local resource set, keeping relative paths unchanged.

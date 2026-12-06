@@ -1,0 +1,7 @@
+page.evaluate: Error: CQT HTML identity mismatch
+    at prepareTaxPrint (http://127.0.0.1:45241/web/tax-print-html.mjs:50:143)
+    at eval (eval at evaluate (:311:30), <anonymous>:18:16)
+    at async <anonymous>:337:30
+    at /dev/shm/autotax-hd01/evidence/tax-archive-browser.cjs:33:26 {
+  log: []
+}

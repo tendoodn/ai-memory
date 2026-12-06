@@ -1,0 +1,33 @@
+✔ exact three routes (5.500225ms)
+✔ original wins; bytes unchanged (1.006369ms)
+✔ original unavailable -> tax (0.321725ms)
+✔ both unavailable -> existing renderer (0.504022ms)
+✔ all unavailable -> missing, not fake success (0.347816ms)
+✔ PDF Thuế only (0.29925ms)
+✔ PDF Thuế missing does not take other sources (0.268419ms)
+✔ PDF uses only existing renderer (0.24225ms)
+✔ PDF missing does not take other sources (0.780351ms)
+✔ wrong invoice key cannot be selected (0.58146ms)
+✔ HTML labeled original cannot be selected (0.352637ms)
+✔ HTML/error bytes cannot be selected (0.380547ms)
+✔ parse/identity verifier rejection -> next tier (0.373189ms)
+✔ provider CAPTCHA -> fallback without solving CAPTCHA (0.200571ms)
+✔ provider access denied -> fallback (0.107352ms)
+✔ budget exhausted -> fallback (0.140564ms)
+✔ unknown adapter exception aborts, no fallback (1.111385ms)
+✔ account switch while adapter pending aborts (0.325973ms)
+✔ account switch while verify pending aborts (0.186652ms)
+✔ scope closed before start prevents network (0.190635ms)
+✔ four fixture invoices, all three tiers, dedup, exactly one each (0.682596ms)
+✔ missing included in reconciliation (0.248175ms)
+✔ reject invalid mode including inherited keys (0.270782ms)
+✔ no unverified issuer HTML masquerading as original bytes (0.125589ms)
+✔ scope change after save prevents success (0.355204ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 188.380466

@@ -1,0 +1,5 @@
+# SESSION RECOVERY · HD01 local TEST
+
+Restore full sources from the two source tarballs in the private Source ZIP and verify Git tree. When the verified P2 parents are available, use web-hd01.bundle and addon-hd01.bundle to recover the actual commit objects. Their exact parents, current matched trees, build and member SHA256 are in REPORT and manifests. Reverse both cumulative patches only on their exact postimages or reset your disposable QA checkout to the recorded parent. Preserve old P1 artifacts and data. No release switching.
+
+Use the Web production-mode archive and inner Add-on TEST ZIP from the private Build ZIP. CC1-HANDOFF describes native checks; reuse the separate user-supplied HD01 handoff for registry evidence. For Chromium local tests run tax-archive-browser.cjs with the exact Web docs dir, optional 3in1 invoice-template-assets.js, and exact Add-on source dir, using Playwright and allowed Linux Chromium. It reads the sample as inert bytes and emits only pass/count/size. Do not publish the donor data. A8 official renderer/template and all accepted P1 state remain protected. A3 independence, billing and authorization gates remain.

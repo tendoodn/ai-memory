@@ -1,0 +1,1279 @@
+diff --git a/background.js b/background.js
+index e0aca60..d8741ba 100644
+--- a/background.js
++++ b/background.js
+@@ -1672,6 +1672,51 @@ chrome.webRequest?.onCompleted?.addListener(details=>{
+ },{urls:['https://apiv3.tendoo.vn/warehouse/v2/purchase-orders/inbound/*']});
+ 
+ 
++// Native ticket cancellation/deletion can occur directly in Tendoo, with
++// the Side Panel still open or closed. Observe only exact first-party
++// mutations; the HTTP result is a hint, never proof of successful deletion.
++// Keep just the voucher ID in a small ephemeral map (no request/token logging).
++const nativeTicketCancelRequests=new Map();
++const nativeTicketCancelReviewing=new Set();
++const nativeTicketCancelFilter={urls:[
++ 'https://apiv3.tendoo.vn/ai-gateway/api/proxy/warehouse-service/api/v2/ai-vouchers/canceled',
++ 'https://apiv3.tendoo.vn/ai-gateway/api/proxy/warehouse-service/api/v2/ai-vouchers/deleted']};
++chrome.webRequest?.onBeforeRequest?.addListener(details=>{
++ if(details.method!=='POST'||details.tabId<0||details.initiator!=='https://seller-v3.tendoo.vn')return;
++ try{
++  const raw=details.requestBody?.raw;
++  if(!Array.isArray(raw)||raw.length!==1||!raw[0].bytes||raw[0].bytes.byteLength>4096)return;
++  const body=JSON.parse(new TextDecoder().decode(raw[0].bytes));
++  const id=String(body?.voucherId??'');if(!/^\d{1,14}$/.test(id))return;
++  if(nativeTicketCancelRequests.size>=64)nativeTicketCancelRequests.delete(nativeTicketCancelRequests.keys().next().value);
++  nativeTicketCancelRequests.set(details.requestId,{id,tabId:details.tabId});
++ }catch{/* Unknown request shape is not a cancellation signal. */}
++},nativeTicketCancelFilter,['requestBody']);
++chrome.webRequest?.onErrorOccurred?.addListener(details=>nativeTicketCancelRequests.delete(details.requestId),nativeTicketCancelFilter);
++chrome.webRequest?.onCompleted?.addListener(details=>{
++ const hint=nativeTicketCancelRequests.get(details.requestId);
++ nativeTicketCancelRequests.delete(details.requestId);
++ if(!hint||hint.tabId!==details.tabId||details.method!=='POST'||
++    details.initiator!=='https://seller-v3.tendoo.vn'||details.statusCode<200||details.statusCode>=300||
++    nativeTicketCancelReviewing.has(hint.id))return;
++ nativeTicketCancelReviewing.add(hint.id);
++ void(async()=>{
++  const authority=await tendooWorkerAuthority();if(!authority)return;
++  const store='autotax_ai_ticket_jobs_v1';
++  const jobs=(await chrome.storage.local.get(store))[store]||{};
++  const entries=Object.entries(jobs).filter(([,j])=>j.userId===authority.ownerId&&
++    String(j.ticketId||'')===hint.id&&!j.poId&&j.state!=='CANCELLED');
++  if(entries.length!==1)return;
++  const [jobKey,job]=entries[0];
++  // Reuse the existing authenticated GET + owner/epoch + CAS reconciliation.
++  // No automatic cancel/delete POST, no arbitrary 404-to-success conversion.
++  if(!sameTendooWorkerAuthority(authority,await tendooWorkerAuthority()))return;
++  await globalThis.AutoTaxTendooDirect?.onAction({type:'autotax-ai-reconcile',jobKey,
++    userId:job.userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
++ })().catch(()=>{}).finally(()=>nativeTicketCancelReviewing.delete(hint.id));
++},nativeTicketCancelFilter);
++
++
+ chrome.tabs.onRemoved.addListener(tabId=>{
+   (async()=>{
+     const key='autotax_demo_tendoo_tab_'+tabId;
+@@ -1800,10 +1845,24 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+     const entries=Object.entries(jobs).filter(([,j])=>j?.tabId===binding.tabId&&
+       String(j.ticketId)===binding.ticketId&&j.state!=='CANCELLED');
+     if(entries.length!==1)return {ok:false,error:'Không xác định duy nhất ticket của hóa đơn.'};
+-    const [jobKey,job]=entries[0];
++    const [jobKey,originalJob]=entries[0];let job=originalJob;
+     if(job.userId!==authority.ownerId)return {ok:false,error:'Phiên AutoTax đã đổi.'};
++    // Older tickets can carry a blank businessId even though their verified
++    // storeId is present. Recheck and repair before creating the intent.
++    let check=null;
++    if(!job.poId){
++     if(!await tendooTicketDocument(binding))return {ok:false,error:'Ticket đã đổi trang.'};
++     check=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-ticket-recheck',
++      jobKey,userId:job.userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
++     if(!check?.ok)return {ok:false,error:check?.error||'Không xác minh được ticket Tendoo.'};
++     const repaired=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1?.[jobKey];
++     if(!repaired||repaired.userId!==job.userId||repaired.mst!==job.mst||repaired.tabId!==binding.tabId||
++        repaired.ticketId!==job.ticketId||repaired.storeId!==job.storeId||
++        !sameTendooWorkerAuthority(authority,await tendooWorkerAuthority()))return {ok:false,error:'Ticket hoặc phiên AutoTax đã đổi.'};
++     job=repaired;
++    }
+     if(![job.invoiceKey,job.storeId,job.businessId].every(value=>typeof value==='string'&&value))
+-     return {ok:false,error:'Thiếu định danh hóa đơn hoặc cửa hàng của ticket; chỉ đối soát.'};
++     return {ok:false,error:'Chưa khôi phục được liên kết hóa đơn/cửa hàng đã đăng ký; không nhập nhầm kho.'};
+     const intent=tendooTicketIntent(binding,job,authority);
+     const stillBound=async()=>{
+      const fresh=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1?.[jobKey];
+@@ -1825,8 +1884,6 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+      if(!sameTendooWorkerAuthority(authority,await tendooWorkerAuthority()))return {ok:false,maybeCommitted:true,error:'Phiên AutoTax đã đổi; chỉ đối soát, không gửi lại.'};
+      return result;
+     }
+-    const check=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-ticket-recheck',
+-     jobKey,userId:job.userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
+     if(!check?.ok)return {ok:false,error:'Không xác minh được ticket Tendoo.'};
+     // A trusted user click permits a single journaled POST even with missing SKU.
+     // Only automatic progression requires every SKU linked.
+@@ -1950,7 +2007,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+      invoiceTotal:Number.isSafeInteger(job.invoiceTotal)?job.invoiceTotal:null,
+      invoiceCurrency:String(job.invoiceCurrency||''),
+      sellerMst:String(job.sellerMst||''),
+-     jobState:String(job.state||''),forceDraft:job.forceDraft===true,
++     jobState:String(job.state||''),
+      invoiceDiscount:Number.isSafeInteger(job.invoiceDiscount)?job.invoiceDiscount:null};
+    })().then(reply,error=>reply({ok:false,error:String(error?.message||error).slice(0,160)}));
+    return true;
+@@ -2046,13 +2103,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+      change.state='AWAITING_CONFIRMATION';
+     }else if(stage==='AUTO_DRAFT'&&job.poId&&
+        Number.isSafeInteger(job.invoiceTotal)&&Number.isSafeInteger(Number(msg.tendooTotal))&&
+-       (Number(msg.tendooTotal)!==job.invoiceTotal||job.forceDraft===true)&&
++       Number(msg.tendooTotal)!==job.invoiceTotal&&
+        String(msg.poId||'')===String(job.poId)&&
+        String(msg.poCode||'')===String(job.poCode)&&
+        currentUrl.includes('/goods/inventory/import-book')){
+      change.intent='DRAFT';change.state='AWAITING_CONFIRMATION';
+      change.comparedTotal=Number(msg.tendooTotal);change.amountDifference=Number(msg.tendooTotal)-job.invoiceTotal;
+-    }else if(stage==='AUTO_IMPORT'&&job.poId&&job.forceDraft!==true&&
++    }else if(stage==='AUTO_IMPORT'&&job.poId&&
+        Number.isSafeInteger(job.invoiceTotal)&&Number(msg.tendooTotal)===job.invoiceTotal&&
+        String(msg.poId||'')===String(job.poId)&&
+        String(msg.poCode||'')===String(job.poCode)&&
+diff --git a/datepicker.js b/datepicker.js
+index 0bc96a8..ae44a7a 100644
+--- a/datepicker.js
++++ b/datepicker.js
+@@ -37,9 +37,9 @@ const markup = `
+     <div class="u431-hd"><button type="button" class="u431-title" aria-label="Chọn tháng và năm" aria-live="polite"></button><button type="button" class="u431-nav" aria-label="Tháng trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><button type="button" class="u431-nav" aria-label="Tháng sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
+     <div class="u431-wk" aria-hidden="true"></div>
+     <div class="u431-gw"><i class="u431-sel" aria-hidden="true"></i><div class="u431-g" role="grid" aria-label="Ngày"></div></div>
+-  </div>
+-  <p class="u431-live" role="status"></p>
+-<div class="u431-foot"><button type="button" data-today>Hôm nay</button><button type="button" data-close>Đóng</button></div>`;
++    <p class="u431-live" role="status"></p>
++    <div class="u431-foot"><button type="button" data-today>Hôm nay</button><button type="button" data-close>Đóng</button></div>
++  </div>`;
+ 
+ export function createRangePicker({from,to,fromText,toText,anchor,maxTo,limits=()=>({min:'2000-01-01',max:'9999-12-31'})}) {
+   let active = null, closing = false;
+@@ -59,16 +59,23 @@ export function createRangePicker({from,to,fromText,toText,anchor,maxTo,limits=(
+   function reposition() {
+     if (!active) return;
+     const pop = active.pop;
+-    const { left, top, bottom } = active.input.getBoundingClientRect();
+-    const gap = 8;
+-    // Fit the complete calendar into the viewport, even when neither side of
+-    // the field has enough room. The top-layer popover may cover the form;
+-    // its own Close button returns the user to Apply without scrolling.
+-    const width = pop.offsetWidth, height = pop.offsetHeight;
+-    const below = bottom + gap, above = top - height - gap;
+-    const preferred = below + height <= innerHeight - gap ? below : above >= gap ? above : (innerHeight - height) / 2;
+-    pop.style.left = Math.max(gap, Math.min(left, innerWidth - width - gap)) + 'px';
+-    pop.style.top = Math.max(gap, Math.min(preferred, innerHeight - height - gap)) + 'px';
++    // Keep BOTH date inputs visible. Reserve their entire row, then fit
++    // the calendar into one side of it (never center over the fields).
++    const field = active.input.getBoundingClientRect();
++    const range = anchor.getBoundingClientRect();
++    const gap = 6;
++    const below = Math.max(0, innerHeight - range.bottom - gap * 2);
++    const above = Math.max(0, range.top - gap * 2);
++    const useBelow = below >= 270 || below >= above;
++    const room = useBelow ? below : above;
++    // Add-on's approved 80% CSS zoom changes fixed-position CSS coordinates.
++    // Measure in viewport pixels, convert to the popup's own CSS coordinates.
++    const scale = pop.currentCSSZoom || pop.getBoundingClientRect().width / pop.offsetWidth || 1;
++    pop.style.setProperty('--calendar-room', `${Math.max(1,room / scale)}px`);
++    const width = pop.getBoundingClientRect().width, height = pop.getBoundingClientRect().height;
++    pop.style.left = Math.max(gap, Math.min(field.left, innerWidth - width - gap)) / scale + 'px';
++    pop.style.top = (useBelow ? range.bottom + gap : range.top - height - gap) / scale + 'px';
++    moveSel(active,true);
+   }
+   function close(){const old=active;active=null;if(!old)return;closing=true;try{old.input.classList.remove('picking');old.input.setAttribute('aria-expanded','false');if(old.pop.matches(':popover-open'))old.pop.hidePopover();}finally{closing=false;}}
+   function closeAndFocus(item){close();closing=true;try{item.input.focus({preventScroll:true});}finally{closing=false;}}
+diff --git a/index.html b/index.html
+index 503cfeb..73c0ee7 100644
+--- a/index.html
++++ b/index.html
+@@ -240,8 +240,8 @@ header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;li
+         <label class="tile"><input type="checkbox" name="fmt" value="html" /><span>HTML</span></label>
+       </div>
+       <div class="sheet-opts" role="group" aria-label="PDF riêng">
+-        <label class="check"><input type="checkbox" name="fmt" value="pdfTaxOnly"/> Tải PDF trống đồng</label>
+-        <label class="check" title="Tạm hoãn đến khi hoàn thành toàn bộ P"><input type="checkbox" id="pdfIssuerDeferred" disabled/> Tải PDF gốc (tạm hoãn)</label>
++        <label class="check"><input type="checkbox" name="fmt" value="pdfTaxOnly"/> Tải PDF Thuế</label>
++        <label class="check" title="PDF gốc NCC → PDF Thuế → PDF dựng AutoTax. Adapter NCC chưa kích hoạt trong bản TEST."><input type="checkbox" name="fmt" value="pdfOriginal"/> Tải PDF gốc</label>
+       </div>
+       <button id="issuerOpenNext" type="button" class="outline" hidden>Tra PDF gốc đang chờ</button>
+       <!-- Sheet thêm trong file Excel (DS hóa đơn + Chi tiết sản phẩm luôn có) -->
+diff --git a/native-runner.js b/native-runner.js
+index 6704538..f474c86 100644
+--- a/native-runner.js
++++ b/native-runner.js
+@@ -181,10 +181,10 @@ const isPdfBytes=bytes=>bytes instanceof Uint8Array&&bytes.length>=5&&
+ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly, sheets = {}, stockImportQueue = false }, send) {
+   stopFlag = false;
+   const shouldStop = () => stopFlag;
+-  // Owner V2: issuer originals are deferred, never an automatic route.
+-  if(formats.pdfOriginal)throw Error('PDF gốc nhà phát hành tạm hoãn.');
+-  if(formats.pdf&&formats.pdfTaxOnly)throw Error('Chọn PDF thường hoặc PDF trống đồng, không chọn đồng thời.');
+-  const wantPdf=!!(formats.pdf||formats.pdfTaxOnly);
++  const requestedPdf=[formats.pdf&&'pdf',formats.pdfTaxOnly&&'tax',formats.pdfOriginal&&'original'].filter(Boolean);
++  if(requestedPdf.length>1)throw Error('Chọn một luồng PDF cho mỗi lần xuất.');
++  const pdfMode=requestedPdf[0],wantPdf=Boolean(pdfMode);
++  const pdfTools=wantPdf?await Promise.all([import('./web/pdf-export-policy-v1.mjs'),import('./web/tax-pdf-source.mjs')]):null;
+   const exportContext=window.License?.getSessionContext?.();
+   const profile = await HDDT.getSessionInfo();
+   if (!profile.ready) throw new Error('Chưa đăng nhập hoadondientu – hãy đăng nhập rồi bấm ↻');
+@@ -207,7 +207,7 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+   };
+   if(storedSession?.user?.id!==exportContext?.ownerId||!exportScopeCurrent())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+   window.NativeZipBatch.cancel();
+-  const batchToken=window.NativeZipBatch.begin(profile.mst,profile.company,tuNgay,denNgay,exportScopeCurrent);
++  const batchToken=window.NativeZipBatch.begin(profile.mst,profile.company,tuNgay,denNgay,()=>exportScopeCurrent()&&(!wantPdf||!shouldStop()),pdfMode);
+ 
+   // 1. Tra cứu
+   // Hóa đơn điện tử tra theo tháng; máy tính tiền chia đoạn tối đa 30 ngày, mỗi đoạn có CAPTCHA riêng.
+@@ -306,6 +306,7 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+     const order = rows.filter((r) => needProductLines || wantPdf || r.ttxly !== 6)
+       .sort((a, b) => `${a.kind}|${a.month}|${a.form}`.localeCompare(`${b.kind}|${b.month}|${b.form}`));
+     let bucket=null,files=[],bytes=0,activeInvoiceKey='';
++    const exportedPdfKeys=new Set();
+     const flush=async()=>{
+       if(!files.length)return;
+       for(const file of files){
+@@ -335,7 +336,7 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+       activeInvoiceKey=invoiceHistoryKey(row,profile.mst);
+       const sub = HDDT.FORMS[row.form].ep === 'sco-query' ? 'MayTinhTien/' : '';
+       const nameFor=head=>safeName(`${head?.nbmst||row.nbmst||'KhongMST'}_${row.khhdon||'KhongKyHieu'}_${row.shdon||'KhongSo'}`);
+-      let pdfStem=pdfStemFor(row);
++      let pdfStem=pdfStemFor(row),fallbackSaved=false;
+       const startOfInvoice=files.length;
+       const addOriginal=(folder,name,data,sourceKind='')=>{
+         // This invoice contributes exactly one PDF. Keep the bytes unmodified.
+@@ -379,7 +380,6 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+         const sample=window.AutoTaxIssuerReference?.sample(row,inv,profile.mst);
+         if(sample)issuerSamples.set(sample.session_mst+'|'+sample.form_code+'|'+
+           sample.series+'|'+sample.invoice_number,sample);
+-        let fallbackSaved=false;
+         if (inv.xml instanceof Uint8Array) {
+           // Nguyên bytes gốc của cổng (không giải mã/mã hóa lại) để mở được bằng phần mềm của Cục Thuế
+           if (formats.xml && inv.xml) { if(!base)throw Error('Thiếu định danh hóa đơn để đặt tên XML.'); add(`XML/${sub}${base}.xml`, inv.xml); }
+@@ -398,59 +398,56 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+           const expectedSeller=invoiceHistorySeller(row,profile.mst);
+           if(expectedSeller&&expectedSeller!==sellerMst)throw Error('MST người bán không khớp hóa đơn.');
+           const lookup=HDDT.originalLookup(row,inv.head);
+-          let fallbackError='',result='FAILED — chưa có PDF hợp lệ.';
+-          // Normal: official engine, then verified HTML-derived input, then Tax PDF.
+-          // Explicit Tax PDF: skip the two rebuild routes entirely.
+-          if(!formats.pdfTaxOnly){
+-            try{
+-              const complete=globalThis.AutoTaxInvoiceCache?.sufficient(inv,row,{requirePdfDetail:true});
+-              const recovered=!complete&&inv.pdfRecovery?.pdfProvenance==='TAX_DATA_REBUILT'?inv.pdfRecovery:null;
+-              const input=complete?inv:recovered;
+-              if(!input||!globalThis.AutoTaxInvoiceCache?.sufficient(input,row,{requirePdfDetail:true}))throw Error('Thiếu dữ liệu chi tiết gốc hoặc định danh hóa đơn không khớp.');
+-              const rendered=await Pdf.buildInvoicePdf(row,input,lookup);
+-              if(shouldStop())break;
+-              if(!exportScopeCurrent())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+-              if(!isPdfBytes(rendered))throw Error('PDF dựng không hợp lệ.');
+-              addOriginal('PDF',AutoTaxPdfNames.name(row,inv.head,recovered?'dung_lai_tu_thue':'dung_lai',sellerMst),rendered);
+-              fallbackSaved=true;
+-              result=recovered?'TAX_DATA_REBUILT — PDF dựng từ dữ liệu Thuế.':'AUTOTAX_REBUILT — PDF dựng AutoTax.';
+-            }catch(error){fallbackError=error.message||String(error)}
+-          }
+-          if(!fallbackSaved&&!shouldStop()){
+-            try{
+-              if(!exportScopeCurrent())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
++          const current=()=>!shouldStop()&&exportScopeCurrent();
++          const [policy,parser]=pdfTools;
++          const pdfKey=policy.pdfInvoiceKey({...row,nbmst:sellerMst});
++          if(!pdfKey)throw Error('Không xác minh được định danh PDF.');
++          if(exportedPdfKeys.has(pdfKey)){send({type:'progress',done:++done,total:order.length});continue;}
++          const resultFor=(origin,sourceMethod,bytes)=>({status:'ok',invoiceKey:activeInvoiceKey,origin,sourceMethod,bytes});
++          const selection=await policy.selectPdf({mode:pdfMode,invoiceKey:activeInvoiceKey,current,adapters:{
++            AUTOTAX_REBUILT:async()=>{
++              let detail=inv;
++              if(pdfMode==='original'&&!globalThis.AutoTaxInvoiceCache?.sufficient(detail,row,{requirePdfDetail:true})){
++                detail=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope:detailScope,requirePdfDetail:true,
++                  onSource:(result,ms)=>{if(result==='tax'){detailNetworkMs+=ms;detailRequests++;}}});
++              }
++              if(!globalThis.AutoTaxInvoiceCache?.sufficient(detail,row,{requirePdfDetail:true}))return {status:'unavailable'};
++              try{
++                const bytes=await Pdf.buildInvoicePdf(row,detail,lookup);
++                return resultFor('AUTOTAX_REBUILT','autotax-existing-renderer',bytes);
++              }catch(error){if(!current()||[401,403,429].includes(Number(error?.status)))throw error;return {status:'invalid_document'};}
++            },
++            TAX_PDF:async()=>{
+               let source=inv;
+-              // Local/cloud hits have not necessarily acquired the original Tax
+-              // archive. Only make one extra existing export request if needed.
++              const cancelled=()=>!current();
+               if(!source.taxPdf&&!source.taxArchiveAttempted&&!HDDT.hasBoundTaxHtml?.(source,row)){
+-                source=await HDDT.fetchInvoice(row,shouldStop,undefined,{scope:detailScope,taxPdfOnly:true,
+-                  onSource:(source,ms)=>{if(source==='tax'){detailNetworkMs+=ms;detailRequests++;}}});
++                source=await HDDT.fetchInvoice(row,cancelled,undefined,{scope:detailScope,taxPdfOnly:true,
++                  onSource:(result,ms)=>{if(result==='tax'){detailNetworkMs+=ms;detailRequests++;}}});
+               }
+-              if(shouldStop())break;
+-              if(!exportScopeCurrent())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+-              const cancelled=()=>shouldStop()||!exportScopeCurrent();
+-              let bytes=await HDDT.verifiedTaxPdf(source,row,cancelled),method='PDF nguồn Thuế nguyên byte';
+-              if(!bytes&&!cancelled()&&HDDT.hasBoundTaxHtml?.(source,row)){
+-                bytes=await HDDT.convertTaxHtmlPdf(source,row,cancelled);
+-                method='PDF dạng ảnh chuyển đổi cục bộ từ HTML Thuế (không có chữ ký số gốc)';
++              let bytes=await HDDT.verifiedTaxPdf(source,row,cancelled),method='verified-tax-pdf-bytes';
++              if(!bytes&&HDDT.hasBoundTaxHtml?.(source,row)){
++                try{bytes=await HDDT.convertTaxHtmlPdf(source,row,cancelled);method='tax-html-local-raster';}
++                catch(error){if(!current())throw error;return {status:'invalid_document'};}
+               }
+-              if(shouldStop())break;
+-              if(!exportScopeCurrent())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+-              if(!bytes)throw Error('Chưa có PDF Thuế hoặc gói HTML Thuế hợp lệ để chuyển đổi.');
+-              addOriginal('PDF',AutoTaxPdfNames.name(row,inv.head,'trong_dong',sellerMst),bytes,'TAX_PDF');
+-              fallbackSaved=true;result='TAX_PDF — '+method+', không phải PDF gốc nhà phát hành.';
+-            }catch(error){if(error.status===401)throw error;fallbackError=[fallbackError,error.message||String(error)].filter(Boolean).join('; ')}
+-          }
+-          if(!exportScopeCurrent())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+-          if(shouldStop())break;
+-          if(!fallbackSaved)errors++;
+-          const info=[`Hóa đơn ${row.khhdon} / ${row.shdon}, MST bán ${sellerMst}`,result,
+-            ...(!fallbackSaved&&fallbackError?['Lỗi: '+fallbackError]:[])].join('\n');
++              return bytes?resultFor('TAX_PDF',method,bytes):{status:'unavailable'};
++            }
++          },verify:({bytes})=>parser.verifyPdfStructure(bytes,()=>!current())});
++          if(!current())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
++          if(selection.status==='ok'){
++            const kind=selection.origin==='TAX_PDF'?'trong_dong':'dung_lai';
++            addOriginal('PDF',AutoTaxPdfNames.name(row,inv.head,kind,sellerMst),selection.bytes,selection.origin);
++            fallbackSaved=true;exportedPdfKeys.add(pdfKey);
++          }else errors++;
++          const summary=selection.status==='ok'?selection.origin+' — '+selection.sourceMethod:'FAILED — chưa có PDF hợp lệ.';
++          const attempts=selection.attempts.map(x=>x.origin+': '+x.status).join('; ');
++          const info=[`Hóa đơn ${row.khhdon} / ${row.shdon}, MST bán ${sellerMst}`,summary,attempts].join('\n');
+           addOriginal('PDF',`PDF_${pdfStem}_NGUON.txt`,new TextEncoder().encode(info));
+-          send({type:'log',level:fallbackSaved?'ok':'warn',text:`${row.khhdon}-${row.shdon}: ${result}`});
++          send({type:'log',level:fallbackSaved?'ok':'warn',text:`${row.khhdon}-${row.shdon}: ${summary}`});
+         }
+       } catch (e) {
+-        if (e.status === 401) throw e;
++        if ([401,403,429].includes(Number(e.status))) throw e;
++        if(wantPdf&&pdfStem&&!fallbackSaved&&!shouldStop()&&exportScopeCurrent())
++          addOriginal('PDF',`PDF_${pdfStem}_NGUON.txt`,new TextEncoder().encode('FAILED — nguồn không hoàn tất; không ghi PDF.'));
+         if (stopFlag) break; // Dừng: request đang chờ bị hủy, không tính là lỗi
+         errors++;
+         // Keep only machine-safe HTTP and XML status in reconciliation XLSX.
+@@ -613,6 +610,7 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+   if(xmlMissing)send({type:'log',level:'warn',text:`Thiếu XML gốc: ${xmlMissing}/${rows.length} hóa đơn. Các tệp đã xác minh vẫn được lưu.`});
+   if(zipResult.count)send({type:'log',level:'ok',text:(zipResult.archive?'Đã lưu 1 ZIP: ':'Đã lưu Excel độc lập: ')+zipResult.name+
+     (zipResult.archive?' ('+zipResult.count+' tệp, phân nhóm theo MST và định dạng).':' (không nén).')});
++  else if(wantPdf&&zipResult.archive)send({type:'log',level:'warn',text:'Đã lưu báo cáo lỗi PDF, không có PDF hợp lệ.'});
+   else if(!xmlMissing)send({type:'log',level:'ok',text:'Không yêu cầu file xuất bổ sung; nhập kho thực hiện theo từng hóa đơn trên Side Panel.'});
+   send({ type: 'done', total: rows.length, saved:zipResult.count, errors, xmlMissing, stopped: stopFlag || res.stopped, dir:window.AutoTaxDownloadFolder?.label||'' });
+ }
+diff --git a/panel.css b/panel.css
+index ccc90bc..ecea83b 100644
+--- a/panel.css
++++ b/panel.css
+@@ -1000,10 +1000,10 @@ body #downloadFormatTiles.autotax-formats-four>.tile span{
+ 
+ 
+ /* Approved u431 calendar component. */
+-.u431{position:relative;width:min(340px,calc(100vw - 16px));height:auto;display:grid;place-items:center}
+-.u431-c{width:292px;max-width:100%;padding:var(--calendar-pad) var(--calendar-pad) calc(var(--calendar-pad) - 2px);border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
++.u431{position:relative;width:min(256px,calc(100vw - 16px));height:auto;display:grid;place-items:center}
++.u431-c{box-sizing:border-box;width:100%;max-width:100%;padding:var(--calendar-pad) var(--calendar-pad) calc(var(--calendar-pad) - 2px);border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
+ .u431-hd{display:flex;align-items:center;height:var(--day-size);padding:0 2px 0 8px}
+-.u431-hd .u431-title{flex:1;font-size:15px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
++.u431-hd .u431-title{flex:1;font-size:13px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+ .u431-nav{width:30px;height:30px;padding:0;border:0;border-radius:9px;display:grid;place-items:center;background:none;color:var(--ux-ink-2);transform:scale(var(--k,1));transition:background-color .15s,color .15s,opacity .15s,transform .4s cubic-bezier(.34,1.7,.5,1)}
+ .u431-nav:hover:not(:disabled){background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));color:var(--ux-ink)}
+ .u431-nav:active:not(:disabled){--k:.86;transition:transform .1s var(--ux-ease)}
+@@ -1030,11 +1030,11 @@ body #downloadFormatTiles.autotax-formats-four>.tile span{
+ .u431 .u431-d:focus-visible,.u431 .u431-nav:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+ .u431-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ 
+-.at-calendar-pop{--calendar-pad:clamp(4px,2dvh,12px);--day-size:min(32px,calc((100vw - 64px)/7),max(18px,calc((100dvh - 108px)/8)));position:fixed;inset:auto;margin:0;border:0;padding:4px 8px 6px;overflow:visible;background:transparent;color:var(--ux-ink);max-height:none;z-index:30}
++.at-calendar-pop{--calendar-pad:6px;--day-size:min(28px,calc((100vw - 40px)/7),max(19px,calc((var(--calendar-room,300px) - 76px)/7)));position:fixed;inset:auto;margin:0;border:0;box-sizing:border-box;padding:3px 4px 4px;overflow:auto;background:transparent;color:var(--ux-ink);max-height:var(--calendar-room,300px);z-index:30}
+ .at-calendar-pop:not(:popover-open){display:none}.at-calendar-pop .u431-title{height:var(--day-size);border:0;padding:0 4px;background:none;text-align:left;color:var(--ux-ink)}
+ .at-calendar-pop .u431-d.is-out{opacity:.48}.at-calendar-pop .u431-d.is-out[aria-selected=true]{opacity:1}
+ .at-calendar-pop .u431-choices{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,min(38px,calc(var(--day-size) + 6px)));gap:4px}.at-calendar-pop .u431-choice{height:auto;padding:0 3px;background:var(--ux-surface-2);border:0;color:var(--ux-ink)}
+-.at-calendar-pop .u431-foot{display:flex;justify-content:flex-end;gap:8px;padding:3px 8px;background:var(--ux-surface);border-radius:9px}.at-calendar-pop .u431-foot button{height:28px;border:0;background:none;color:var(--ux-ink-2);padding:0 7px}
++.at-calendar-pop .u431-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;padding:3px 0 0;border-top:1px solid var(--ux-line-2);background:transparent}.at-calendar-pop .u431-foot button{height:24px;border:0;background:none;color:var(--ux-ink-2);padding:0 7px}
+ .at-calendar-pop .u431-nav,.at-calendar-pop .u431-d{border:0;padding:0;background:none}.at-calendar-pop .u431-d:hover:not(:disabled):not([aria-selected=true]){background:color-mix(in srgb,var(--ux-ink) 7%,transparent)}
+ .at-calendar-pop [hidden]{display:none!important}
+ .at-calendar-pop{--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1);--ux-accent:#e60026}
+diff --git a/panel.js b/panel.js
+index 2130c49..3c18ccb 100644
+--- a/panel.js
++++ b/panel.js
+@@ -373,11 +373,8 @@ $('to').addEventListener('input', () => { activePreset = null; renderPresets();
+ 
+ const checked = (name) => name==='form'?['hddt','mtt']:[...document.querySelectorAll(`input[name=${name}]:checked`)].map((i) => i.value);
+ function formats() {
+-  // Keep a single PDF checkbox; set obsolete PDF Goc flag false.
+   const selected=checked('fmt');
+-  const f=Object.fromEntries(['excel','xml','pdf','html','pdfTaxOnly'].map(k=>[k,selected.includes(k)]));
+-  f.pdfOriginal=false;
+-  if(f.pdfTaxOnly)f.pdf=false;
++  const f=Object.fromEntries(['excel','xml','pdf','html','pdfTaxOnly','pdfOriginal'].map(k=>[k,selected.includes(k)]));
+   f.lines=f.excel;
+   f.fullDetail=f.excel&&!!$('atAddonExcelFull')?.checked;
+   return f;
+@@ -643,8 +640,11 @@ $('openTendooDemoQueue').addEventListener('click',async()=>{
+ // TEST27: chỉ hiện Sheet thêm khi chọn Excel; các tick đã chọn được giữ nguyên.
+ function syncFormats(e) {
+   const box = (v) => document.querySelector(`input[name=fmt][value=${v}]`);
+-  if(e?.target?.checked&&['pdf','pdfTaxOnly'].includes(e.target.value)){
+-    const other=box(e.target.value==='pdf'?'pdfTaxOnly':'pdf');if(other)other.checked=false;
++  const pdfChoices=['pdf','pdfTaxOnly','pdfOriginal'];
++  if(e?.target?.checked&&pdfChoices.includes(e.target.value)){
++    for(const value of pdfChoices.filter(value=>value!==e.target.value)){
++      const other=box(value);if(other)other.checked=false;
++    }
+   }
+   const excelSelected=!!box('excel')?.checked;
+   $('sheetOpts').hidden=!excelSelected;
+@@ -656,7 +656,7 @@ function syncFormats(e) {
+ }
+ document.querySelectorAll('input[name=fmt]').forEach((i) => i.addEventListener('change', syncFormats));
+ // Tóm tắt lựa chọn ở footer
+-const LABELS = { hddt: 'HĐ điện tử', mtt: 'HĐ máy tính tiền', purchase: 'Mua vào', sold: 'Bán ra', excel: 'Excel', xml: 'XML', html: 'HTML', pdf: 'PDF', pdfTaxOnly: 'PDF trống đồng', pdfIssuerSource: 'PDF Gốc nhà phát hành', pdfTaxSource: 'PDF nguồn Cổng Thuế', pdfAutoTaxFallback: 'PDF dựng AutoTax' };
++const LABELS = { hddt: 'HĐ điện tử', mtt: 'HĐ máy tính tiền', purchase: 'Mua vào', sold: 'Bán ra', excel: 'Excel', xml: 'XML', html: 'HTML', pdf: 'PDF', pdfTaxOnly: 'PDF Thuế', pdfOriginal: 'PDF gốc', pdfIssuerSource: 'PDF Gốc nhà phát hành', pdfTaxSource: 'PDF nguồn Cổng Thuế', pdfAutoTaxFallback: 'PDF dựng AutoTax' };
+ const names = (vals) => vals.map((v) => LABELS[v]).join(' + ') || '—';
+ function summarize() {
+   const from = $('from').value, to = $('to').value;
+@@ -1322,11 +1322,14 @@ async function showStockQueueScreen(){
+   importBtn.dataset.importPending=String(!ready);
+   importBtn.className='autotax-ai-import-action';
+   importBtn.addEventListener('click',()=>{
++   if(stockButtonBusy||batchRunning||batchStarting)return;
++   const core=window.AutoTaxAiCore;
++   card.dataset.aiImportBusy='true';
++   const skip=card.querySelector('.autotax-ai-skip-action');if(skip)skip.hidden=true;
+    void withAiStockAction(importBtn,async()=>{
+     await assertCurrentStockQueue(q);
+     if(legacyImportLocked((await readSavedDrafts(q))[stockRef(row,q)]))
+      throw Error('Hóa đơn đã có lịch sử phiếu nhập. Hãy đối soát trên Tendoo.');
+-    const core=window.AutoTaxAiCore;
+     if(card.dataset.skipped==='true'){
+       await chrome.storage.local.remove(skipKey);card.dataset.skipped='false';card.dataset.importGroup='pending';updateTendooImportTabs();
+     }
+@@ -1334,6 +1337,9 @@ async function showStockQueueScreen(){
+     $('tendooImportStatus').dataset.aiAction='import';
+     try{await core.start(invoice,q,{status:stockStatus,dialog:$('autotaxAiProgress')});}
+     finally{await core.decorate(invoice,q,card,{verifyOrder:false});}
++   }).finally(()=>{
++    delete card.dataset.aiImportBusy;
++    if(card.isConnected)void core.decorate(invoice,q,card,{verifyOrder:false}).catch(()=>{});
+    });
+   });
+   const cancelBtn=document.createElement('button');cancelBtn.type='button';cancelBtn.textContent='Huỷ đơn';cancelBtn.hidden=!cachedJob||cachedJob.state==='CANCELLED'||!(cachedJob.poId||cachedJob.ticketId);
+@@ -1351,8 +1357,8 @@ async function showStockQueueScreen(){
+   skipBtn.addEventListener('click',()=>void withAiStockAction(skipBtn,async()=>{
+    await assertCurrentStockQueue(q);
+    const current=await window.AutoTaxAiCore.get(row,q),legacy=(await readSavedDrafts(q))[stockRef(row,q)];
+-   if(current?.poId||current?.createNhAttempt||legacyImportLocked(legacy)||
+-      (current&&!['NOT_STARTED','CANCELLED','PNG_REJECTED','TICKET_CREATED','LINKING_REQUIRED','TICKET_ALL_LINKED','TICKET_READY'].includes(current.state)))
++   if(card.dataset.aiImportBusy==='true'||(current?.state!=='CANCELLED'&&(current?.ticketId||current?.poId||current?.createNhAttempt))||legacyImportLocked(legacy)||
++      (current&&!['NOT_STARTED','CANCELLED','PNG_REJECTED'].includes(current.state)))
+      throw Error('Phiếu đang xử lý hoặc đã có NH. Không thể bỏ qua.');
+    await chrome.storage.local.set({[skipKey]:true});card.dataset.skipped='true';card.dataset.importGroup='skipped';pick.checked=false;
+    await window.AutoTaxAiCore.decorate(invoice,q,card,{verifyOrder:false});updateTendooImportTabs();stockStatus('Đã chuyển hóa đơn sang Bỏ qua.');
+@@ -1923,6 +1929,8 @@ async function reconcileStoredTendooJobs(){
+ }
+ void reconcileStoredTendooJobs().catch(()=>{});
+ window.addEventListener('focus',()=>void reconcileStoredTendooJobs().catch(()=>{}));
++// Returning from a Tendoo tab (including a side panel that retained focus).
++document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void reconcileStoredTendooJobs().catch(()=>{});});
+ chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.autotax_license_session_v1&&changes.autotax_license_session_v1.oldValue?.user?.id!==changes.autotax_license_session_v1.newValue?.user?.id)void reconcileStoredTendooJobs().catch(()=>{});});
+ 
+ // One account/MST-scoped, session-only view checkpoint. Never store credentials,
+@@ -2073,7 +2081,8 @@ chrome.storage.onChanged.addListener((changes,area)=>{
+     stage==='ORDER_READY'?'Đã tạo NH '+(record.poCode||'')+'. Bấm Tiếp tục xử lý NH để hoàn tất API nền.':
+     stage==='DRAFT_SAVED'?'Đã lưu nháp '+(record.poCode||'')+'.':
+     stage==='IMPORTED'?'Đã nhập hàng '+(record.poCode||'')+'.':
+-    stage==='COMPLETE_UNVERIFIED'?'NH chưa xác minh xong. Không gửi trùng.':null;
++    stage==='COMPLETE_UNVERIFIED'?'NH chưa xác minh xong. Không gửi trùng.':
++    stage==='CANCELLED'?'Tendoo đã xác nhận hủy. Có thể nhập hàng lại.':null;
+    if(message)stockStatus(message);
+   }
+   // Never paint a different invoice's stored green PASS into the active job.
+diff --git a/tendoo-ai-agent.js b/tendoo-ai-agent.js
+index ef527d4..743a5eb 100644
+--- a/tendoo-ai-agent.js
++++ b/tendoo-ai-agent.js
+@@ -21,9 +21,9 @@ const visible=node=>!!node&&!node.disabled&&node.isConnected&&node.getClientRect
+ const normalized=node=>String(node?.textContent||'').trim().replace(/\s+/g,' ');
+ let lastUrl='',supplierFilled=false,fetchingSupplier=false;
+ let lastCollapseAttempt=0,listCollapseDone=false,checkRunning=false,lastCheckAt=0;
+-let automaticCreated=false,manualClickAt=0,createButtonMissing=0,managedTicket=false;
++let automaticCreated=false,manualClickAt=0,createButtonMissing=0,managedTicket='';
+ let pendingPayment=null,confirmingPayment=false,confirmedPaymentPo='';
+-let lastLinkStage='',checkingOrder=false;
++let checkingOrder=false;
+ // TEST16: reconcile price on the *exact* previously authenticated ticket.
+ // A source row is matched by unique name AND unchanged quantity; duplicate,
+ // inconsistent or absent rows are flagged, never silently overwritten.
+@@ -121,31 +121,42 @@ const collapse=()=>{
+ // so DOM row counts must NOT veto a verified all-linked ticket.
+ function createButton(){
+  const candidates=[...document.querySelectorAll('main button,main [role="button"],button[data-action="create-stock-in"]')]
+-  .filter(button=>visible(button)&&!button.closest?.('[aria-hidden="true"]')&&createButtonText(button));
++  .filter(button=>visible(button)&&button.getAttribute('aria-disabled')!=='true'&&!button.closest?.('[aria-hidden="true"]')&&createButtonText(button));
+  // Require a unique, enabled native create button; never click an ambiguous choice.
+  return candidates.length===1?candidates[0]:null;
+ }
+-function stageOnce(name,extra={}){
+- if(lastLinkStage!==name){lastLinkStage=name;void send({type:'autotax-ai-stage',stage:name,...extra})}
++function removeManualTicketAction(){document.getElementById('autotax-ai-manual-create')?.remove();}
++function ensureManualTicketAction(id){
++ if(ticketId()!==id||managedTicket!==id||manualTicketCreateBusy||createButton()){removeManualTicketAction();return;}
++ const main=document.querySelector('main');if(!main)return;
++ let button=document.getElementById('autotax-ai-manual-create');
++ if(button?.dataset.ticketId===id)return;
++ removeManualTicketAction();
++ button=document.createElement('button');button.id='autotax-ai-manual-create';button.type='button';
++ button.dataset.ticketId=id;button.textContent='Tạo phiếu nhập — AutoTax';
++ button.addEventListener('click',event=>{if(!event.isTrusted)return;event.preventDefault();event.stopImmediatePropagation();requestTicketCreation(id);});
++ main.prepend(button);
+ }
+ async function inspectTicket(){
+- const id=ticketId();if(!id||checkRunning||automaticCreated||Date.now()-manualClickAt<4500)return;
+- if(Date.now()-lastCheckAt<1800)return;
++ const id=ticketId(),route=location.href;if(!id||checkRunning||automaticCreated||Date.now()-manualClickAt<4500)return;
++ if(manualTicketCreateBusy||Date.now()-lastCheckAt<1800)return;
+  checkRunning=true;lastCheckAt=Date.now();
+  try{
+   const server=await send({type:'autotax-ai-ticket-check'});
+-  if(!server?.ok||String(server.ticketId)!==id||
+-    !Number.isInteger(server.total)||server.total<1||
+-    !Number.isInteger(server.linked)||server.linked<0||server.linked>server.total)return;
+-  managedTicket=true; // exact voucher matched a registered AutoTax invoice
++  if(location.href!==route||ticketId()!==id)return;
++  const known=Number.isInteger(server?.total)&&server.total>0&&Number.isInteger(server?.linked)&&server.linked>=0&&server.linked<=server.total;
++  if(!server?.ok||String(server.ticketId)!==id||(!known&&!(server.linkageKnown===false&&server.requiresManualClick===true))){managedTicket='';removeManualTicketAction();return;}
++  managedTicket=id; // exact voucher matched a registered AutoTax invoice
++  if(server.requiresManualClick===true||!server.allLinked||server.linked!==server.total)ensureManualTicketAction(id);
++  else removeManualTicketAction();
+   if(!server.allLinked||server.linked!==server.total){
+    // Pause automatic creation only; the human may click Create NH while incomplete.
+    if(linkNoticeTicket!==id){linkNoticeTicket=id;detailNotice(LINK_NEEDED_TEXT,'linking');}
+-   stageOnce('LINKING_REQUIRED',{total:server.total,linked:server.linked});
++   // The authenticated worker already persisted the pause; no duplicate UI journal write.
+    return;
+   }
+   if(linkNoticeTicket===id){document.querySelector('#autotax-ai-nh-notice[data-kind="linking"]')?.remove();linkNoticeTicket='';}
+-  stageOnce('TICKET_ALL_LINKED',{total:server.total,linked:server.linked});
++  // The worker already persisted the authoritative linkage state.
+   // Tickets which NEVER required manual SKU linking can advance automatically.
+   // Any ticket recorded as missing remains paused until the native click.
+   if(server.autoEligible===true&&!server.requiresManualClick&&!manualTicketCreateBusy){
+@@ -191,12 +202,9 @@ function followTicketNh(stamp){
+  setTimeout(tick,4000);
+ }
+ let manualTicketCreateBusy=false;
+-window.addEventListener?.('click',event=>{
+- const button=event.target?.closest?.('button,[role="button"]');
+- if(!ticketId()||!managedTicket||!event.isTrusted||!button||!createButtonText(button))return;
+- event.preventDefault();event.stopImmediatePropagation();
+- if(manualTicketCreateBusy)return;
+- manualTicketCreateBusy=true;manualClickAt=Date.now();
++function requestTicketCreation(id){
++ if(!id||ticketId()!==id||managedTicket!==id||manualTicketCreateBusy)return;
++ manualTicketCreateBusy=true;manualClickAt=Date.now();removeManualTicketAction();
+  detailNotice('AutoTax đang tạo phiếu nhập từ ticket này. Trang sẽ tự chuyển sang phiếu NH; không bấm lại.','progress');
+  followTicketNh(manualClickAt);
+  void send({type:'autotax-ai-create-nh-from-ticket',manualTicketClick:true})
+@@ -209,6 +217,13 @@ window.addEventListener?.('click',event=>{
+       String(result.finalError||'').slice(0,120));
+   }).catch(error=>showPriceAlert(String(error?.message||error).slice(0,160)))
+   .finally(()=>{manualTicketCreateBusy=false});
++}
++window.addEventListener?.('click',event=>{
++ const button=event.target?.closest?.('button,[role="button"]');
++ const id=ticketId();
++ if(!id||managedTicket!==id||!event.isTrusted||!button||!createButtonText(button))return;
++ event.preventDefault();event.stopImmediatePropagation();
++ requestTicketCreation(id);
+ },true);
+ // Normal human buttons in an ALREADY OPEN NH must still be recognized.
+ document.addEventListener('click',event=>{
+@@ -457,7 +472,7 @@ function reactInput(el,value){
+  el.dispatchEvent(new Event('change',{bubbles:true}));
+  return true;
+ }
+-function exactSupplierRow(popup,name){
++function exactSupplierRow(popup,name,id){
+  const wanted=cleanName(name);
+  // User's 22/11 captured Tendoo DOM nests the contact name in
+  // li.ant-list-item > div > ... > h3; the entire row may also carry a
+@@ -474,7 +489,12 @@ function exactSupplierRow(popup,name){
+       .some(el=>cleanName(el.textContent)===wanted);
+    return heading||cleanName(li.textContent)===wanted;
+   });
+- return items.length===1?items[0]:null;
++ const rowId=row=>String(row.getAttribute('data-row-key')||row.getAttribute('data-id')||row.getAttribute('data-value')||'');
++ const exact=items.find(row=>rowId(row)===String(id||'')&&!!id);
++ if(exact)return exact;
++ // Where the native list does not expose IDs, follow its first same-name row.
++ // A known different ID must never be selected. The worker verifies saved NCC.
++ return items.length&&!rowId(items[0])?items[0]:null;
+ }
+ function tendooNewContactButton(popup){
+  const matches=[...popup.querySelectorAll('button')].filter(visible)
+@@ -608,14 +628,8 @@ async function fillSupplier(){
+   }
+   if(Date.now()-supplierSearchAt<350)return; // Wait for GET /contacts?search=.
+   // The user's first-party recording proves this is the actual Tendoo picker.
+-  // Click a UNIQUE visible exact-name option immediately instead of blocking
+-  // the UI on a second background identity/API roundtrip. No financial commit
+-  // can follow until the exact supplier is independently reconciled.
+-  const visibleExact=exactSupplierRow(picker.root,name);
+-  if(visibleExact&&!supplierUiChosen){
+-   supplierUiChosen=true;supplierUiChosenAt=Date.now();
+-   visibleExact.click();return;
+-  }
++  // Resolve the first compatible seller via the API before choosing its
++  // native row. No financial commit until the seller selection is verified.
+   const server=await lookupNccOnce();
+   if(!server?.ok){
+    if(!server?.pending&&supplierAttempts%6===0)
+@@ -635,9 +649,10 @@ async function fillSupplier(){
+        return;
+      }
+    }
+-   const row=exactSupplierRow(picker.root,server.supplierName);
++   const row=exactSupplierRow(picker.root,server.supplierName,server.supplierId);
+    if(row){
+     supplierClickedIntent={id:String(server.supplierId),name:cleanName(server.supplierName),po:String(context.poId)};
++    supplierUiChosen=true;supplierUiChosenAt=Date.now();
+     row.click();await sleep(220);
+     if(supplierSelection(control,server.supplierName,server.supplierId)){
+      supplierFilled=true;
+@@ -846,7 +861,7 @@ function firstActionButton(mode){
+   .filter(visible).filter(b=>!b.closest('[aria-hidden="true"]')&&label.test(normalized(b)));
+  return candidates.length===1?candidates[0]:null;
+ }
+-const LINK_NEEDED_TEXT='Thiếu liên kết sản phẩm.\nCó thể liên kết thêm hoặc bấm Tạo phiếu nhập ngay.\nPhiếu còn thiếu SKU sẽ chỉ lưu nháp để kiểm tra.\nAI sẽ lo phần còn lại ♥';
++const LINK_NEEDED_TEXT='Thiếu liên kết sản phẩm.\nAnh/Chị có thể liên kết thêm hoặc bấm Tạo phiếu nhập để tiếp tục.\nAutoTax sẽ điền nhà cung cấp, đối chiếu tổng tiền và lưu nháp nếu lệch.\nAI sẽ lo phần còn lại ♥';
+ let linkNoticeTicket='';
+ function detailNotice(message,kind='warning'){
+  if(typeof document.createElement!=='function')return;
+@@ -951,10 +966,10 @@ async function maybeFinishNH(){
+   }
+   // Unverified discount may still be safely saved as a draft when the
+   // resulting total differs; NEVER complete an uncertain-discount order.
+-  if(!discountReady&&amount.difference===0&&!ctx.forceDraft){
++  if(!discountReady&&amount.difference===0){
+    showPriceAlert('Hóa đơn có Giảm giá chưa xác minh trên NH; không tự Hoàn thành.');return;
+   }
+-  const action=!ctx.forceDraft&&discountReady&&amount.action==='IMPORT'?'IMPORT':'DRAFT';
++  const action=discountReady&&amount.action==='IMPORT'?'IMPORT':'DRAFT';
+   const btn=firstActionButton(action);
+   if(!btn){
+    showPriceAlert('Không tìm được duy nhất nút '+(action==='IMPORT'?'Hoàn thành':'Lưu nháp')+' trên phiếu NH.');return;
+@@ -1017,8 +1032,8 @@ function track(){
+   if(ticketId())priceReviewNeeded=false;
+   // R18API: never downgrade persisted NH/Ticket states on navigation.
+   document.querySelector('#autotax-ai-nh-notice[data-kind="linking"]')?.remove();
+-  if(ticketId()){automaticCreated=false;createButtonMissing=0;lastLinkStage='';linkNoticeTicket=''}
+-  else managedTicket=false;
++  removeManualTicketAction();managedTicket='';
++  if(ticketId()){automaticCreated=false;createButtonMissing=0;linkNoticeTicket=''}
+  }
+  collapse();
+  if(ticketId()){
+diff --git a/tendoo-ai-core.js b/tendoo-ai-core.js
+index d62d628..7d1ca63 100644
+--- a/tendoo-ai-core.js
++++ b/tendoo-ai-core.js
+@@ -92,7 +92,7 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
+    userId:q.userId,mst:q.mst,jobKey:key}).catch(()=>null);
+   // A previously missing-SKU ticket stays paused until the user clicks
+   // Tendoo's own Create-NH button. Reopening AutoTax NEVER runs this POST.
+-  if(!check?.ok||!Number.isInteger(check.total)||!Number.isInteger(check.linked)){
++  if(!check?.ok||(!(check.linkageKnown===false&&check.requiresManualClick===true)&&(!Number.isInteger(check.total)||!Number.isInteger(check.linked)))){
+    status('Tendoo chưa xác minh số SKU; không tạo phiếu hoặc mở NH.');return;
+   }
+   if(!check.allLinked||check.requiresManualClick){
+@@ -114,7 +114,7 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
+   const tab=await chrome.tabs.create({url:ticketUrl(old.ticketId),active:true});
+   await mutate('attach-tab',{ticketId:old.ticketId,tabId:tab.id});
+   status(check.allLinked?'Đã liên kết đủ sau khi liên kết thủ công: chờ Anh/Chị bấm Tạo phiếu nhập.':
+-    'Chưa liên kết '+(check.total-check.linked)+'/'+check.total+' sản phẩm; mở ticket để liên kết.');return;
++    Number.isInteger(check.total)&&Number.isInteger(check.linked)?'Chưa liên kết '+(check.total-check.linked)+'/'+check.total+' sản phẩm; mở ticket để liên kết hoặc tạo phiếu.':'Chưa rõ số liên kết; mở ticket để kiểm tra và tạo phiếu.');return;
+  }
+  if(old?.state!=='CANCELLED'&&['UPLOADING','VALIDATING_PDF','UPLOADING_AI','CREATING_TICKET','EXTRACTING','EXTRACTION_UNCERTAIN','UPLOAD_UNCERTAIN','PENDING_TICKET'].includes(old?.state)){
+   if(!batch&&Number.isInteger(old.tabId)){try{await chrome.tabs.update(old.tabId,{active:true});status('Đang chờ ticket từ lượt trước. Không upload lại để tránh trùng.');return;}catch{}}
+@@ -188,7 +188,7 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
+     created.finalState==='DRAFT_SAVED'?(batch?'Đã lưu nháp.':'Đã lưu nháp và mở NH.'):
+     'API nền chưa xác nhận lưu/nhập NH: '+String(created.finalError||'thiếu dữ liệu Tendoo').slice(0,160);
+    status(note);show(dialog,note);
+-  }else if(Number.isInteger(result.totalProducts)&&result.totalProducts>0&&
++  }else if(result.extractSucceeded===true||Number.isInteger(result.totalProducts)&&result.totalProducts>0&&
+            Number.isInteger(result.linkedProducts)&&result.linkedProducts>=0&&result.linkedProducts<result.totalProducts){
+    // Ticket UI is only needed to let the user link missing SKU.
+    await mutate('manual-link',{ticketId:String(result.ticketId)});
+@@ -236,7 +236,7 @@ async function decorate(invoice,q,card,{verifyOrder=true}={}){
+  if(st&&canOpenTicket){st.hidden=false;st.textContent='Đã tạo ticket'+(state==='LINKING_REQUIRED'||(Number(x.totalProducts)>Number(x.linkedProducts))?' · Thiếu liên kết':'');}
+  else if(st&&st.textContent.startsWith('Đã tạo ticket')){st.hidden=true;st.textContent='';}
+  const skip=card.querySelector('.autotax-ai-skip-action');
+- if(skip)skip.hidden=skipped||hasNh||cancelling||!(canOpenTicket||['NOT_STARTED','CANCELLED','PNG_REJECTED'].includes(state));
++ if(skip)skip.hidden=card.dataset.aiImportBusy==='true'||skipped||hasTicket||hasNh||cancelling||!['NOT_STARTED','CANCELLED','PNG_REJECTED'].includes(state);
+  const cancel=card.querySelector('.autotax-ai-delete-action');
+  if(cancel){cancel.hidden=!(hasTicket||hasNh);cancel.textContent=cancelling?'Kiểm tra hủy':'Huỷ đơn';cancel.disabled=false;cancel.dataset.importPending='false';}
+  // Avoid a second import click. The draft button only re-reads exact NH.
+diff --git a/tendoo-ai-notices.css b/tendoo-ai-notices.css
+index 91e78e7..1ca80da 100644
+--- a/tendoo-ai-notices.css
++++ b/tendoo-ai-notices.css
+@@ -13,3 +13,6 @@
+ #autotax-ai-nh-notice.autotax-red-notice [data-text]{white-space:pre-line!important;font:600 1em/1.55 system-ui,Arial,sans-serif!important;margin:0 0 9px!important;color:#711323!important}
+ #autotax-ai-nh-notice.autotax-red-notice button[data-close]{display:block!important;margin-left:auto!important;padding:5px 10px!important;border-radius:9px!important;background:#be1534!important;border:1px solid #8d0d23!important;color:#fff!important;font:750 .8em/1.3 system-ui,Arial,sans-serif!important;cursor:pointer!important}
+ #autotax-ai-nh-notice.autotax-red-notice button[data-close]:focus-visible{outline:3px solid #bb2848!important;outline-offset:3px!important}
++
++#autotax-ai-manual-create{display:block!important;width:fit-content!important;max-width:100%!important;margin:8px 0!important;padding:8px 14px!important;border:1px solid #8d0d23!important;border-radius:9px!important;background:#be1534!important;color:#fff!important;font:750 14px/1.4 system-ui,Arial,sans-serif!important;cursor:pointer!important}
++#autotax-ai-manual-create:focus-visible{outline:3px solid #bb2848!important;outline-offset:3px!important}
+diff --git a/tendoo-direct-api.js b/tendoo-direct-api.js
+index 4f6ce66..11efc60 100644
+--- a/tendoo-direct-api.js
++++ b/tendoo-direct-api.js
+@@ -343,12 +343,13 @@
+     // Match SELLER NAME first as requested; the MST is only a second check.
+     const byName=[...matched.values()].filter(x=>x.name);
+     const byTax=[...matched.values()].filter(x=>x.tax);
+-    const conflicts=byName.filter(x=>tax&&x.tax===false&&
+-      onlyDigits(x.info.billing_info?.tax_code||x.info.tax_number||x.info.tax_code));
+-    if(conflicts.length)throw Error('Nhà cung cấp trùng tên nhưng khác MST trên hóa đơn; cần kiểm tra thủ công.');
+-    const candidates=byName.length?byName:byTax;
+-    if(candidates.length>1)throw Error('Có nhiều nhà cung cấp Tendoo cùng tên/MST, không thể tự lựa chọn.');
+-    if(candidates.length===1){
++    // Select the first exact seller name in Tendoo's returned order. Do not
++    // attach a contact explicitly carrying a different tax number.
++    const compatible=byName.filter(x=>!tax||x.tax||!onlyDigits(x.info.billing_info?.tax_code||x.info.tax_number||x.info.tax_code||x.info.tax_id||x.info.contact_tax_number||x.info.contact_info?.tax_number));
++    if(byName.length&&!compatible.length)throw Error('Nhà cung cấp trùng tên nhưng khác MST trên hóa đơn; cần kiểm tra thủ công.');
++    if(name&&!byName.length&&byTax.length)throw Error('MST đã có nhà cung cấp mang tên khác; cần kiểm tra tên người bán.');
++    const candidates=name?compatible:byTax;
++    if(candidates.length){
+       const rec=candidates[0];
+       const nameFound=String(rec.info.contact_name||rec.info.name||sellerName);
+       return {id:rec.id,info:{id:rec.id,contact_name:nameFound,
+@@ -454,42 +455,63 @@
+     }
+     return counts;
+   }
++  // Repair only missing metadata of a registered ticket, never rebind a
++  // ticket to a different store. The caller already obtained the exact voucher
++  // through the verified Tendoo session; the journal's stored store is the anchor.
++  function aiTicketBindingRepair(key,job,live){
++    let identity;try{identity=JSON.parse(key)}catch{identity=null;}
++    const canonical=Array.isArray(identity)&&identity.length===6&&identity[0]===job.userId&&identity[1]===job.mst&&
++      typeof identity[2]==='string'&&!!identity[2];
++    // Existing fully bound jobs need no migration. Recover a missing invoice
++    // key only from the canonical journal key, never from page text.
++    const invoiceKey=job.invoiceKey==null||String(job.invoiceKey)===''?(canonical?identity[2]:''):String(job.invoiceKey);
++    if(!invoiceKey||(canonical&&invoiceKey!==identity[2])||
++       !tokenOK(job.storeId)||job.storeId!==live.storeId||
++       (job.businessId&&![live.businessId,live.activeBusinessId].includes(job.businessId)))return null;
++    const businessId=job.businessId||live.businessId||live.activeBusinessId;
++    if(!tokenOK(businessId))return null;
++    return {invoiceKey,businessId};
++  }
+   async function aiTicketCheck(msg){
+     const key=String(msg.jobKey||''),uid=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,'');
+-    const jobs=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]||{};
+-    const job=jobs[key];
++    const data=await chrome.storage.local.get([...aiAuthorityKeys,AI_JOB_STORE]);
++    const authority=aiAuthoritySnapshot(data,uid),job=data[AI_JOB_STORE]?.[key];
+     if(!job||job.userId!==uid||job.mst!==mst||!aiVoucherId(job.ticketId))
+       return {ok:false,error:'Không tìm thấy ticket của đúng hóa đơn/cửa hàng.'};
+     if(aiRunning.has(key)||aiCreatingNh.has(key)||aiTicketCancelRunning.has(key)||job.poId||job.createNhAttempt||
+        !['TICKET_CREATED','TICKET_READY','LINKING_REQUIRED','TICKET_ALL_LINKED','EXTRACTING','EXTRACTION_UNCERTAIN'].includes(job.state))
+       return {ok:false,busy:true,error:'Ticket đang được xử lý hoặc không còn ở bước liên kết.'};
+-    const actualUser=(await chrome.storage.local.get('autotax_license_session_v1')).autotax_license_session_v1?.user?.id;
+-    if(actualUser!==uid)return {ok:false,error:'Tài khoản AutoTax đã đổi.'};
+     const bearer=await requireFreshAuth();
+     const live=await assertVerifiedIdentity({userId:uid,mst},bearer);
+-    if(job.storeId&&job.storeId!==live.storeId||job.businessId&&job.businessId!==live.businessId)
+-      return {ok:false,error:'Ticket thuộc cửa hàng khác. Không tự tạo phiếu.'};
++    const binding=aiTicketBindingRepair(key,job,live);
++    if(!binding)return {ok:false,error:'Chưa xác minh được ticket thuộc hóa đơn và cửa hàng đã đăng ký. Không chuyển sang kho khác.'};
+     const ticket=await aiFetch(bearer,live,'GET',AI_VOUCHERS+'/'+job.ticketId);
+-    if(String(ticket.voucherId||ticket.data?.voucherId||'')!==job.ticketId)
+-      return {ok:false,error:'Tendoo không trả đúng ID ticket.'};
++    const detail=ticket.data?.voucherId?ticket.data:ticket;
++    if(String(detail.voucherId||'')===job.ticketId&&['CANCELED','CANCELLED','DELETED'].includes(String(detail.status||detail.voucherStatus||'').trim().toUpperCase()))
++      return onAction({type:'autotax-ai-reconcile',userId:uid,mst,jobKey:key},{url:chrome.runtime.getURL('index.html')});
++    if(String(detail.voucherId||'')!==job.ticketId||detail.extractStatus!=='SUCCESS')
++      return {ok:false,waiting:true,error:'Tendoo chưa xác nhận trích xuất đúng ticket.'};
+     const {total,linked,valid:verified}=aiLinkageCounts(ticket,job.ticketId);
+-    if(!verified)return {ok:false,waiting:true,error:'Ticket chưa trích xuất xong hoặc thiếu số sản phẩm đáng tin cậy.'};
+-    const allLinked=total===linked;
+-    const requiresManualClick=!allLinked||job.manualLinkRequired===true||job.state==='LINKING_REQUIRED';
+-    const updated=await aiModify(key,x=>x.ticketId===job.ticketId&&!x.poId&&!x.createNhAttempt&&
+-      x.state===job.state&&!aiTicketCancelRunning.has(key)&&!aiCreatingNh.has(key)?{
+-      totalProducts:total,linkedProducts:linked,
+-      ...(['TICKET_CREATED','TICKET_READY','LINKING_REQUIRED','TICKET_ALL_LINKED','EXTRACTING','EXTRACTION_UNCERTAIN'].includes(x.state)?{
+-        state:allLinked?'TICKET_ALL_LINKED':'LINKING_REQUIRED',
+-        manualLinkRequired:requiresManualClick||x.manualLinkRequired===true}:{})}:null);
+-    if(updated.ticketId!==job.ticketId||updated.poId||updated.createNhAttempt||
+-       !['LINKING_REQUIRED','TICKET_ALL_LINKED'].includes(updated.state)||aiTicketCancelRunning.has(key)||aiCreatingNh.has(key)||aiRunning.has(key))
+-      return {ok:false,busy:true,error:'Ticket đã thay đổi; kiểm tra lại trước khi tiếp tục.'};
+-    const manual=requiresManualClick||updated.manualLinkRequired===true;
+-    return {ok:true,total,linked,allLinked,ticketId:job.ticketId,
+-      requiresManualClick:manual,autoEligible:allLinked&&!manual,
+-      allowAutoCreate:!job.poId&&
+-       ['TICKET_CREATED','TICKET_READY','LINKING_REQUIRED','TICKET_ALL_LINKED','EXTRACTING','EXTRACTION_UNCERTAIN'].includes(job.state)};
++    // Missing/unknown counters pause automation, not an explicit human resume.
++    const allLinked=verified&&total===linked;
++    const manual=!allLinked||job.manualLinkRequired===true||job.state==='LINKING_REQUIRED';
++    const next={...binding,totalProducts:total,linkedProducts:linked,
++      state:allLinked?'TICKET_ALL_LINKED':'LINKING_REQUIRED',manualLinkRequired:manual};
++    if(Object.keys(next).some(k=>next[k]!==job[k])){
++      if(job.invoiceKey!==binding.invoiceKey||job.businessId!==binding.businessId)
++        await globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
++      await assertVerifiedIdentity({userId:uid,mst},bearer,live);
++      // No provider mutation. Atomically repair metadata and persist linkage
++      // under the ORIGINAL owner/epoch, exact journal and duplicate guard.
++      const saved=await aiReadbackCAS(key,job,authority,x=>
++        !aiTicketCancelRunning.has(key)&&!aiCreatingNh.has(key)&&!aiRunning.has(key)?
++          {...x,...next,updatedAt:Date.now()}:null,true);
++      if(!saved.applied)return {ok:false,busy:true,error:'Ticket đã thay đổi; kiểm tra lại trước khi tiếp tục.'};
++    }else await aiCheckCurrent(key,job,authority);
++    if(aiTicketCancelRunning.has(key)||aiCreatingNh.has(key)||aiRunning.has(key))
++      return {ok:false,busy:true,error:'Ticket đang được xử lý.'};
++    return {ok:true,total,linked,linkageKnown:verified,allLinked,ticketId:job.ticketId,
++      requiresManualClick:manual,autoEligible:allLinked&&!manual,allowAutoCreate:true};
+   }
+   async function aiHeadlessStart(msg){
+     requireServerMutation();
+@@ -530,7 +552,9 @@
+       const auth=await requireFreshAuth();
+       const live=await assertVerifiedIdentity({userId:uid,mst},auth);
+       assertBatchStore(msg,live);
+-      await setState({storeId:live.storeId,businessId:live.businessId,
++      const businessId=live.businessId||live.activeBusinessId;
++      if(!tokenOK(live.storeId)||!tokenOK(businessId))throw Error('Tendoo chưa xác nhận cửa hàng để tạo ticket.');
++      await setState({storeId:live.storeId,businessId,
+        state:'UPLOADING_AI',headlessAttemptId:crypto.randomUUID()});
+       const form=new FormData();
+       form.append('files',new Blob([bytes],{type:'image/png'}),filename);
+@@ -564,8 +588,8 @@
+         const missing=valid&&linked<total;
+         await requirePermission();
+         await setState({state:valid?(missing?'LINKING_REQUIRED':'TICKET_READY'):'TICKET_CREATED',
+-         manualLinkRequired:missing,totalProducts:total,linkedProducts:linked});
+-        return {ok:true,ticketId,totalProducts:valid?total:null,linkedProducts:valid?linked:null};
++         manualLinkRequired:missing||!valid,totalProducts:total,linkedProducts:linked});
++        return {ok:true,ticketId,extractSucceeded:true,linkageKnown:valid,totalProducts:valid?total:null,linkedProducts:valid?linked:null};
+        }
+        if(['ERROR','FAILED','FAILURE'].includes(status))
+         throw Error('Tendoo báo lỗi trích xuất ticket #'+ticketId+'.');
+@@ -827,10 +851,10 @@
+           ({total,linked,valid}=aiLinkageCounts(voucher,job.ticketId));
+         }
+       }
+-      if(String(detail.voucherId)!==job.ticketId||
+-         !valid)
+-        return {ok:false,error:'Chưa xác minh được liên kết SKU cho đúng ticket.'};
+-      // Both paths verify ticket identity and counts; only automatic requires all linked.
++      if(String(detail.voucherId)!==job.ticketId||detail.extractStatus!=='SUCCESS')
++        return {ok:false,error:'Tendoo chưa xác nhận trích xuất đúng ticket.'};
++      // Manual continuation requires the exact extracted ticket, not all SKU
++      // counters. The same create + pricing + supplier + final-total path follows.
+       if(detail.appVoucherCode||detail.purchaseOrderId||detail.poId){
+         await aiAssertScope(intent,key,job,authority);
+         const attemptId=crypto.randomUUID(),stamp=Date.now();
+@@ -840,13 +864,13 @@
+         if(recovered)return recovered;
+         return {ok:false,error:'Ticket đã có dấu vết phiếu NH; chờ đối soát, không tạo trùng.'};
+       }
+-      if(linked!==total&&msg.manualTicketClick!==true){
++      if((!valid||linked!==total)&&msg.manualTicketClick!==true){
+         await aiAssertScope(intent,key,job,authority);
+         await aiModify(key,x=>aiIntentSame(x,job)?{
+          state:'LINKING_REQUIRED',manualLinkRequired:true,totalProducts:total,linkedProducts:linked}:null);
+         // Only automatic creation requires all links. A native human click may try once.
+         return {ok:false,incomplete:true,total,linked,
+-          error:'Ticket còn '+(total-linked)+'/'+total+' sản phẩm chưa liên kết SKU. Có thể bấm Tạo phiếu nhập để lưu nháp.'};
++          error:valid?'Ticket còn '+(total-linked)+'/'+total+' sản phẩm chưa liên kết SKU. Bấm Tạo phiếu nhập để tiếp tục.':'Chưa rõ số SKU liên kết. Bấm Tạo phiếu nhập để tiếp tục.'};
+       }
+       if((job.manualLinkRequired||job.state==='LINKING_REQUIRED')&&msg.manualTicketClick!==true)
+         return {ok:false,requiresManualClick:true,error:'Cần bấm Tạo phiếu nhập trên Tendoo sau khi liên kết SKU.'};
+@@ -859,7 +883,7 @@
+         if(!aiIntentSame(x,job)||x.poId||x.createNhAttempt||
+            !['TICKET_READY','TICKET_ALL_LINKED','LINKING_REQUIRED'].includes(x.state)||
+            ((x.manualLinkRequired||x.state==='LINKING_REQUIRED')&&msg.manualTicketClick!==true))return null;
+-        return {state:'CREATING_ORDER',totalProducts:total,linkedProducts:linked,forceDraft:linked!==total,
++        return {state:'CREATING_ORDER',totalProducts:total,linkedProducts:linked,forceDraft:false,
+           createNhAttempt:{ticketId:job.ticketId,stamp,attemptId,status:'PENDING'}};
+       });
+       if(!reservation.applied||reservation.job?.createNhAttempt?.attemptId!==attemptId)
+@@ -1390,21 +1414,25 @@
+       const priced=await getJson(auth,'POST',PATHS.aiNativePricing,original);
+       const calculated=priced?.data||priced;
+       const total=(calculated?.price_info||calculated?.price_snapshot)?.total_amount_final;
+-      const equal=initial.forceDraft!==true&&Number.isSafeInteger(total)&&total===initial.invoiceTotal;
++      const equal=Number.isSafeInteger(total)&&total===initial.invoiceTotal;
+       const cash=equal?await activeCashSource(auth,live.businessId||live.activeBusinessId):null;
+       const prepared=globalThis.AutoTaxTendooAiNativeBuild.makeInbound({
+        input:msg.pricingInput,calculated:priced,supplier,issuedAt:msg.pricingInput.created_po_at,
+-       cash,invoiceTotal:initial.invoiceTotal,forceDraft:initial.forceDraft===true});
++       cash,invoiceTotal:initial.invoiceTotal});
+       // The user asked not to re-check/modify Tendoo VAT. The first-party
+       // pricing response is used directly, without a separate VAT decision.
+       await progress(tabId,initial.invoiceKey,
+         'API nền: đối chiếu tổng '+prepared.actual.toLocaleString('vi-VN')+'đ với hóa đơn '+
+         prepared.expected.toLocaleString('vi-VN')+'đ; '+
+-        (prepared.complete?'sẽ nhập hàng.':initial.forceDraft?'ticket thiếu SKU, sẽ lưu nháp.':'lệch tiền, sẽ lưu nháp.'));
++        (prepared.complete?'sẽ nhập hàng.':'lệch tiền, sẽ lưu nháp.'));
+       await assertVerifiedIdentity({userId:uid,mst},auth,live);
+-      const pre=await getJson(auth,'POST',PATHS.aiNativePrecheck,prepared.precheck);
+-      if(pre?.data?.has_negative_quantity_stock!==false)
+-        throw Error('Tendoo chưa xác nhận an toàn tồn kho qua precheck.');
++      // A draft is processing/un_paid and does not complete a stock movement.
++      // Preserve the inventory precheck for actual import only.
++      if(prepared.complete){
++        const pre=await getJson(auth,'POST',PATHS.aiNativePrecheck,prepared.precheck);
++        if(pre?.data?.has_negative_quantity_stock!==false)
++          throw Error('Tendoo chưa xác nhận an toàn tồn kho qua precheck.');
++      }
+       const fresh=await readDetail();
+       if(String(fresh.id)!==poId||String(fresh.purchase_order_code)!==initial.poCode||
+          String(fresh.purchase_order_status).toLowerCase()!=='processing'||
+@@ -1528,14 +1556,17 @@
+     }
+     if(msg.type==='autotax-ai-reconcile'){
+       const uid=String(msg.userId||''),mst=String(msg.mst||'').replace(/\D/g,''),key=String(msg.jobKey||'');
+-      const signed=(await chrome.storage.local.get('autotax_license_session_v1')).autotax_license_session_v1?.user?.id;
+-      let job=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]?.[key];
+-      if(!uid||!job||signed!==uid||job.userId!==uid||job.mst!==mst||job.state==='CANCELLED')return {ok:false};
++      const snapshot=await chrome.storage.local.get([...aiAuthorityKeys,AI_JOB_STORE]);
++      const authority=aiAuthoritySnapshot(snapshot,uid);
++      let job=snapshot[AI_JOB_STORE]?.[key];
++      if(!uid||!job||job.userId!==uid||job.mst!==mst||job.state==='CANCELLED')return {ok:false};
+       if(aiRunning.has(key)||aiCreatingNh.has(key)||apiFinalizing.has(key)||aiResumeRunning.has(key)||aiCancelRunning.has(key)||aiTicketCancelRunning.has(key))return {ok:false,busy:true};
+       if(!job.poId&&aiVoucherId(job.ticketId)){
++        if(Object.entries(snapshot[AI_JOB_STORE]||{}).some(([k,j])=>k!==key&&j?.state!=='CANCELLED'&&j?.ticketId===job.ticketId))return {ok:false,error:'Ticket chưa có liên kết hóa đơn duy nhất.'};
+         const auth=await requireFreshAuth(),live=await assertVerifiedIdentity({userId:uid,mst},auth);
+-        if(job.storeId&&job.storeId!==live.storeId||job.businessId&&![live.businessId,live.activeBusinessId].includes(job.businessId))return {ok:false};
+-        const reply=await aiFetch(auth,live,'GET',AI_VOUCHERS+'/'+job.ticketId),v=reply.data||reply;
++        if(!aiTicketBindingRepair(key,job,live))return {ok:false};
++        await aiAssertReadback(null,key,job,authority);
++        const reply=await aiFetch(auth,live,'GET',AI_VOUCHERS+'/'+job.ticketId),v=reply.data?.voucherId!=null?reply.data:reply;
+         if(String(v.voucherId)!==job.ticketId)return {ok:false};
+         const id=String(v.purchaseOrderId||v.poId||''),code=String(v.appVoucherCode||'');
+         if(id||code){
+@@ -1544,13 +1575,19 @@
+           const d=(await getJson(auth,'GET',PATHS.cancelOrderDetail+'?'+params)).data;
+           if(String(d?.id)!==id||String(d?.purchase_order_code)!==code||!d.business_id||![live.businessId,live.activeBusinessId].includes(d.business_id))return {ok:false};
+           await assertVerifiedIdentity({userId:uid,mst},auth,live);
+-          const adopted=await aiModify(key,x=>x.updatedAt===job.updatedAt&&x.state===job.state&&x.ticketId===job.ticketId&&!x.poId?{state:'ORDER_READY',poId:id,poCode:code}:null);
+-          if(adopted.poId!==id||adopted.poCode!==code)return {ok:false};
+-          job=adopted;
+-        }else if(['CANCELED','CANCELLED','DELETED'].includes(String(v.status||v.voucherStatus||'').toUpperCase())){
++          const adopted=await aiReadbackCAS(key,job,authority,x=>!aiCreatingNh.has(key)&&!aiTicketCancelRunning.has(key)&&!aiRunning.has(key)?{...x,state:'ORDER_READY',poId:id,poCode:code,updatedAt:Date.now()}:null);
++          if(!adopted.applied||adopted.job.poId!==id||adopted.job.poCode!==code)return {ok:false};
++          job=adopted.job;
++        }else if(['CANCELED','CANCELLED','DELETED'].includes(String(v.status||v.voucherStatus||'').trim().toUpperCase())){
+           await assertVerifiedIdentity({userId:uid,mst},auth,live);
+-          await aiModify(key,x=>x.updatedAt===job.updatedAt&&x.state===job.state&&x.ticketId===job.ticketId&&!x.poId?{state:'CANCELLED',cancelledAt:Date.now()}:null);
+-          return {ok:true};
++          // An exact terminal voucher with no NH linkage releases only this
++          // ticket. Keep an audit anchor and never unlock a bare HTTP 404.
++          const status=String(v.status||v.voucherStatus||'').trim().toUpperCase();
++          const cleared=await aiReadbackCAS(key,job,authority,x=>
++            !aiRunning.has(key)&&!aiCreatingNh.has(key)&&!aiTicketCancelRunning.has(key)&&!apiFinalizing.has(key)&&!aiResumeRunning.has(key)&&!aiCancelRunning.has(key)&&!x.poId?
++              {...x,state:'CANCELLED',cancelledAt:Date.now(),updatedAt:Date.now(),cancelledTicketId:x.ticketId,
++               ticketId:'',ticketDeleted:status==='DELETED',createNhAttempt:null,manualLinkRequired:false,checkedStatus:status}:null);
++          return {ok:cleared.applied,state:cleared.applied?'CANCELLED':job.state};
+         }else return {ok:true};
+       }
+       if(!job.poId)return {ok:false};
+diff --git a/web/hddt-api.js b/web/hddt-api.js
+index bb4ae31..205878a 100644
+--- a/web/hddt-api.js
++++ b/web/hddt-api.js
+@@ -757,7 +757,7 @@
+   // is recoverable; an unknown structure is not guessed.
+   function taxHtmlFields(files,row) {
+     const entries=Zip.invoiceHtmlEntries(files);
+-    const html=entries.find(([name])=>/(?:^|\/)invoice\.html$/i.test(name));
++    const html=entries.find(([name])=>/(?:^|\/)invoices?\.html$/i.test(name));
+     if(!html||html[1].byteLength>2*1024*1024)return null;
+     let raw;try{raw=new TextDecoder('utf-8',{fatal:true}).decode(html[1]);}catch{return null;}
+     const tpl=document.createElement('template');tpl.innerHTML=raw;
+diff --git a/web/pdf-export-policy-v1.mjs b/web/pdf-export-policy-v1.mjs
+new file mode 100644
+index 0000000..edd777b
+--- /dev/null
++++ b/web/pdf-export-policy-v1.mjs
+@@ -0,0 +1,63 @@
++/* TEST review only: shared HD01 source selection contract. No network/storage here.
++ * Call only with trusted, owner-bound adapters; upstream must validate actual invoice
++ * identity, PDF parse, and authorization, not merely an untrusted JSON assertion.
++ * Existing production PDF and PDF.zip paths are not modified by this module. */
++export const PDF_FLOWS=Object.freeze({
++ pdf:Object.freeze(['AUTOTAX_REBUILT']),
++ tax:Object.freeze(['TAX_PDF']),
++ original:Object.freeze(['ISSUER_ORIGINAL_BYTES','TAX_PDF','AUTOTAX_REBUILT'])
++});
++const SOURCES=Object.freeze({ISSUER_ORIGINAL_BYTES:['issuer-original-bytes'],TAX_PDF:['verified-tax-pdf-bytes','tax-html-local-raster','tax-html-browser-render'],AUTOTAX_REBUILT:['autotax-existing-renderer','autotax-tax-html-recovery']});
++const UNAVAILABLE=new Set(['unavailable','needs_user_action','provider_denied','invalid_document','budget_exhausted']);
++const MAX_BYTES=12*1024*1024;
++const hasPdfHeader=b=>b instanceof Uint8Array&&b.length>=5&&b.length<=MAX_BYTES&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45;
++export function pdfInvoiceKey(row){
++ const mst=value=>String(value??'').trim().replace(/^(\d{10})-(\d{3})$/,'$1$2');
++ const norm=value=>String(value??'').trim().replace(/^0+(?=\d)/,'');
++ const seller=mst(row?.nbmst),buyer=mst(row?.nmmst),form=norm(row?.khmshdon),serial=String(row?.khhdon??'').trim().toUpperCase(),number=norm(row?.shdon);
++ const validMst=value=>/^(?:\d{10}|\d{12}|\d{13})$/.test(value);
++ return validMst(seller)&&(!buyer||validMst(buyer))&&/^\d+$/.test(form)&&/^[A-Z0-9]+$/.test(serial)&&/^\d{1,20}$/.test(number)?
++  JSON.stringify([seller,buyer,form,serial,number]):null;
++}
++export class PdfScopeError extends Error{constructor(){super('PDF_SCOPE_CHANGED');this.name='PdfScopeError';}}
++function check(current){if(current()!==true)throw new PdfScopeError();}
++export async function selectPdf({mode,invoiceKey,current,adapters,verify}){
++ const tiers=Object.hasOwn(PDF_FLOWS,mode)?PDF_FLOWS[mode]:null;
++ if(!tiers||typeof invoiceKey!=='string'||!invoiceKey||typeof current!=='function'||typeof verify!=='function'||!adapters)throw Error('INVALID_PDF_REQUEST');
++ const attempts=[];
++ for(const origin of tiers){
++  check(current);
++  const load=adapters[origin];
++  if(typeof load!=='function'){attempts.push({origin,status:'unavailable'});continue;}
++  // Unexpected transport errors and loss of AutoTax/GDT authority propagate.
++  // Provider-specific refusal must be deliberately mapped by a trusted adapter.
++  const result=await load({invoiceKey,current});check(current);
++  if(!result||typeof result!=='object')throw Error('INVALID_ADAPTER_RESULT');
++  if(UNAVAILABLE.has(result.status)){attempts.push({origin,status:result.status});continue;}
++  if(result.status!=='ok')throw Error('UNCLASSIFIED_ADAPTER_FAILURE');
++  if(result.invoiceKey!==invoiceKey||result.origin!==origin||!SOURCES[origin].includes(result.sourceMethod)||!hasPdfHeader(result.bytes)){
++   attempts.push({origin,status:'invalid_document'});continue;
++  }
++  // Verify actual bytes with the caller's trusted PDF/identity verifier.
++  // Never trust a provider's filename or an asserted signature.
++  const valid=await verify({invoiceKey,origin,sourceMethod:result.sourceMethod,bytes:result.bytes,current});check(current);
++  if(valid!==true){attempts.push({origin,status:'invalid_document'});continue;}
++  attempts.push({origin,status:'selected'});
++  return {status:'ok',invoiceKey,origin,sourceMethod:result.sourceMethod,bytes:result.bytes,attempts};
++ }
++ check(current);return {status:'missing',invoiceKey,attempts};
++}
++/* Deduplicate exact caller-authorized keys within each separate export. Do not
++ * reuse this Map across accounts, jobs or modes. Save only the selected bytes. */
++export async function exportPdfSet({mode,invoiceKeys,current,adapters,verify,save}){
++ if(!Object.hasOwn(PDF_FLOWS,mode)||!Array.isArray(invoiceKeys)||typeof save!=='function'||typeof current!=='function'||invoiceKeys.some(k=>typeof k!=='string'||!k))throw Error('INVALID_EXPORT');
++ const keys=[...new Set(invoiceKeys)],selected=[],missing=[],counts={ISSUER_ORIGINAL_BYTES:0,TAX_PDF:0,AUTOTAX_REBUILT:0};
++ for(const invoiceKey of keys){
++  check(current);const r=await selectPdf({mode,invoiceKey,current,adapters,verify});check(current);
++  if(r.status==='missing'){missing.push(r);continue;}
++  // save must be an atomic local job staging operation, not an unguarded cloud upload.
++  await save(r);check(current);counts[r.origin]++;
++  selected.push({invoiceKey:r.invoiceKey,origin:r.origin,sourceMethod:r.sourceMethod,attempts:r.attempts});
++ }
++ check(current);return {mode,total:keys.length,saved:selected.length,counts,selected,missing,complete:missing.length===0&&selected.length===keys.length};
++}
+diff --git a/web/tax-pdf-source.mjs b/web/tax-pdf-source.mjs
+index 53c40a0..0294496 100644
+--- a/web/tax-pdf-source.mjs
++++ b/web/tax-pdf-source.mjs
+@@ -33,7 +33,9 @@ export async function loadLocalPdfParser(){
+  }).catch(error=>{parser=null;throw error});
+  return parser;
+ }
+-export async function verifyTaxPdf(bytes,row,shouldStop=()=>false){
++export const verifyTaxPdf=(bytes,row,shouldStop)=>inspectPdf(bytes,shouldStop,text=>matchesTaxInvoiceText(text,row));
++export const verifyPdfStructure=(bytes,shouldStop)=>inspectPdf(bytes,shouldStop);
++async function inspectPdf(bytes,shouldStop=()=>false,verifyText){
+  if(!(bytes instanceof Uint8Array)||bytes.length<64||bytes.length>MAX_BYTES||
+     String.fromCharCode(...bytes.subarray(0,5))!=='%PDF-'||shouldStop())return false;
+  const tail=new TextDecoder().decode(bytes.subarray(Math.max(0,bytes.length-2048)));
+@@ -54,13 +56,14 @@ export async function verifyTaxPdf(bytes,row,shouldStop=()=>false){
+     if(shouldStop())return false;
+     const page=await doc.getPage(i);
+     if(await page.getJSActions())return false;
+-    const content=await page.getTextContent();
+-    const part=content.items.map(x=>x.str||'').join(' ');
+-    text+=' '+part;
++    if(verifyText){
++     const content=await page.getTextContent();
++     text+=' '+content.items.map(x=>x.str||'').join(' ');
++    }
+     page.cleanup();
+     if(text.length>MAX_TEXT)return false;
+    }
+-   return !shouldStop()&&matchesTaxInvoiceText(text,row);
++   return !shouldStop()&&(!verifyText||verifyText(text));
+   };
+   return await Promise.race([parse(),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),10000)})]);
+  }catch{return false;}
+diff --git a/web/tax-print-html.mjs b/web/tax-print-html.mjs
+index 638abd9..4a6707e 100644
+--- a/web/tax-print-html.mjs
++++ b/web/tax-print-html.mjs
+@@ -1,47 +1,106 @@
+ // Local CQT print adapter. Treat all archive HTML/JS as untrusted data.
+ import QRCode from './vendor/qr-arase/index.mjs';
+ import {matchesTaxInvoiceText} from './tax-pdf-source.mjs';
+-const MAX_HTML=2*1024*1024,MAX_IMAGE=2*1024*1024;
+-const tags=new Set('HTML HEAD BODY TITLE META SCRIPT STYLE DIV SPAN P B I BR TABLE TBODY THEAD TFOOT TR TD TH H1 H2 H3 H4 UL OL LI INPUT IMG STRONG EM HR COL COLGROUP'.split(' '));
+-const attrs=new Set('class id content http-equiv name src style type value colspan rowspan width height align border cellpadding cellspacing alt lang dir'.split(' '));
++const MAX_HTML=2*1024*1024,MAX_RESOURCE=2*1024*1024,MAX_RESOURCES=8*1024*1024,MAX_FILES=150;
++const tags=new Set('HTML HEAD BODY TITLE META SCRIPT STYLE LINK DIV SPAN P B I BR TABLE TBODY THEAD TFOOT TR TD TH H1 H2 H3 H4 UL OL LI INPUT IMG STRONG EM HR COL COLGROUP HHDVU LTSUAT'.split(' '));
++const attrs=new Set('class id content http-equiv name src href rel media style type value colspan rowspan width height align border cellpadding cellspacing alt lang dir'.split(' '));
+ const decode=(value,max)=>{
+  if(typeof value!=='string'||value.length>Math.ceil(max/3)*4||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value))throw Error('Invalid print resource');
+  const b=Uint8Array.from(atob(value),c=>c.charCodeAt(0));if(b.length>max)throw Error('Print resource exceeds limit');return b;
+ };
+ export function base64(bytes){if(!(bytes instanceof Uint8Array))throw Error('Expected source bytes');let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);}
++function archivePath(name){
++ return typeof name==='string'&&name.length<=512&&!/[\\:%?#\x00-\x1f\x7f]/.test(name)&&name.split('/').every(p=>p&&p!=='.'&&p!=='..');
++}
+ export function archivePrintPayload(files){
+- const names=Object.keys(files||{}),html=names.filter(n=>/(?:^|\/)invoice\.html$/i.test(n));
+- if(html.length!==1||!html[0].split('/').every(n=>n&&n!=='.'&&n!=='..'&&!/[\\:%?#\x00-\x1f]/.test(n)))throw Error('Missing unique invoice.html');
+- const dir=html[0].slice(0,-'invoice.html'.length),out={};
+- for(const name of ['invoice.html','viewinvoice-bg.jpg','sign-check.jpg']){
+-  const data=files[dir+name];if(!(data instanceof Uint8Array)||!data.length||data.length>(name==='invoice.html'?MAX_HTML:MAX_IMAGE))throw Error('Missing or oversized CQT print resource');out[name]=base64(data);
++ const names=Object.keys(files||{}),html=names.filter(n=>/\.html?$/i.test(n));
++ if(names.length>MAX_FILES||html.length!==1||!/(?:^|\/)invoices?\.html$/i.test(html[0])||!archivePath(html[0]))
++  throw Error('Missing unique invoice display HTML');
++ const dir=html[0].slice(0,html[0].lastIndexOf('/')+1);
++ const entries=Object.create(null),seen=new Set();
++ let size=0;
++ for(const name of names){
++  if(!name.startsWith(dir)||!archivePath(name))continue;
++  const key=name.slice(dir.length);
++  if(!/\.(?:html|css|png|jpe?g)$/i.test(key))continue;
++  const normalized=key.normalize('NFC').toLowerCase();
++  const data=files[name];
++  if(seen.has(normalized)||!(data instanceof Uint8Array)||!data.length||
++     data.length>(name===html[0]?MAX_HTML:MAX_RESOURCE))throw Error('Invalid CQT print resource');
++  seen.add(normalized);
++  size+=data.length;
++  if(size>MAX_RESOURCES)throw Error('CQT print resources exceed budget');
++  entries[key]=base64(data);
+  }
+- return out;
++ return {html:html[0].slice(dir.length),entries};
+ }
+ export function prepareTaxPrint(payload,row){
+- const raw=new TextDecoder('utf-8',{fatal:true}).decode(decode(payload?.['invoice.html'],MAX_HTML));
++ const utf8=new TextDecoder('utf-8',{fatal:true});
++ const {html,entries}=payload;
++ const raw=utf8.decode(decode(entries[html],MAX_HTML));
+  // Use an inert template, not DOMParser HTML which may request images.
+  const tpl=document.createElement('template');tpl.innerHTML=raw;const root=tpl.content;
+  const all=[...root.querySelectorAll('*')];if(all.length>120000)throw Error('Invoice DOM too large');
+  for(const el of all){if(!tags.has(el.tagName))throw Error('Unsupported print element');for(const a of el.attributes)if(!attrs.has(a.name.toLowerCase()))throw Error('Unsupported print attribute');}
+- const scripts=[...root.querySelectorAll('script')];if(scripts.length!==1||scripts[0].getAttribute('src')!=='details.js'||scripts[0].textContent.trim())throw Error('Unrecognized CQT script');scripts[0].remove();
++ const scripts=[...root.querySelectorAll('script')];
++ if(scripts.length>1||scripts.some(el=>el.getAttribute('src')?.replace(/^\.\//,'')!=='details.js'||el.textContent.trim()))
++  throw Error('Unrecognized CQT script');
++ for(const script of scripts)script.remove();
+  for(const meta of root.querySelectorAll('meta')){const kind=(meta.getAttribute('http-equiv')||'').toLowerCase();if(kind&&!['content-type','x-ua-compatible'].includes(kind))throw Error('Unsafe meta');meta.remove();}
+  const main=root.querySelectorAll('.main-page');if(main.length!==1||!matchesTaxInvoiceText(main[0].textContent.replace(/\s+/g,' '),row))throw Error('CQT HTML identity mismatch');
+- // Exact recognized source label/value layout. No arbitrary source scripts.
+- const images={};for(const name of ['viewinvoice-bg.jpg','sign-check.jpg']){const b=decode(payload[name],MAX_IMAGE);if(b[0]!==255||b[1]!==216||b[2]!==255||b.at(-2)!==255||b.at(-1)!==217)throw Error('Invalid JPEG');images[name]='data:image/jpeg;base64,'+payload[name];}
+- const safeCss=css=>{
+-  // Reject CSS escapes and external imports/at-rules other than known print rules.
+-  if(/[\\\x00]|<\s*\/\s*style|@(?:import|font-face|namespace|document|supports|keyframes)\b|expression\s*\(|image-set\s*\(/i.test(css))throw Error('Unsafe print CSS');
+-  return css.replace(/url\s*\(\s*([^)]+)\s*\)/gi,(_m,ref)=>{const k=ref.trim().replace(/^['"]|['"]$/g,'');if(!Object.hasOwn(images,k))throw Error('Unknown image reference');return 'url("'+images[k]+'")';});
++ const resolve=(ref,dir='')=>{
++  const key=String(ref??'').trim().replace(/^\.\//,'');
++  if(!archivePath(key)||!Object.hasOwn(entries,dir+key))throw Error('Unknown archive resource');
++  return dir+key;
++ };
++ const images=new Map();
++ const image=(ref,dir)=>{
++  const key=resolve(ref,dir);
++  if(images.has(key))return images.get(key);
++  const b=decode(entries[key],MAX_RESOURCE);
++  const jpeg=/\.jpe?g$/i.test(key)&&b[0]===255&&b[1]===216&&b[2]===255&&b.at(-2)===255&&b.at(-1)===217;
++  const png=/\.png$/i.test(key)&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);
++  if(!jpeg&&!png)throw Error('Invalid or unsupported print image');
++  const uri='data:image/'+(jpeg?'jpeg':'png')+';base64,'+entries[key];
++  images.set(key,uri);
++  return uri;
+  };
+- for(const el of root.querySelectorAll('style,[style]')){if(el.tagName==='STYLE')el.textContent=safeCss(el.textContent);if(el.hasAttribute('style'))el.setAttribute('style',safeCss(el.getAttribute('style')));}
+- for(const el of root.querySelectorAll('[src]')){const ref=el.getAttribute('src');if(el.tagName!=='IMG'||!Object.hasOwn(images,ref))throw Error('Unsafe source reference');el.setAttribute('src',images[ref]);}
++ const safeCss=(css,dir='')=>{
++  if(/[\\\x00]|<\s*\/\s*style|@(?:import|font-face|namespace|document|supports|keyframes)\b|expression\s*\(|image-set\s*\(/i.test(css))
++   throw Error('Unsafe print CSS');
++  return css.replace(/url\s*\(\s*([^)]+)\s*\)/gi,(_m,ref)=>
++   'url("'+image(ref.trim().replace(/^['"]|['"]$/g,''),dir)+'")');
++ };
++ for(const el of root.querySelectorAll('style,[style]')){
++  if(el.tagName==='STYLE')el.textContent=safeCss(el.textContent);
++  if(el.hasAttribute('style'))el.setAttribute('style',safeCss(el.getAttribute('style')));
++ }
++ for(const link of root.querySelectorAll('link')){
++  const rel=link.getAttribute('rel')?.toLowerCase();
++  const media=link.getAttribute('media')?.trim().toLowerCase();
++  if(rel!=='stylesheet'||(media&&!['all','print'].includes(media)))throw Error('Unsupported print stylesheet');
++  const key=resolve(link.getAttribute('href'));
++  if(!/\.css$/i.test(key))throw Error('Invalid print stylesheet');
++  const css=safeCss(utf8.decode(decode(entries[key],MAX_RESOURCE)),key.slice(0,key.lastIndexOf('/')+1));
++  const style=document.createElement('style');style.textContent=css;link.replaceWith(style);
++ }
++ for(const el of root.querySelectorAll('[src]')){
++  if(el.tagName!=='IMG')throw Error('Unsafe source reference');
++  el.setAttribute('src',image(el.getAttribute('src')));
++ }
+  const one=sel=>{const found=root.querySelectorAll(sel);if(found.length!==1)throw Error('Missing/ambiguous CQT display field');return found[0];};
++ const hasQr=root.querySelector('#qrcodeContent,#qrcodeTable')!==null;
++ if(scripts.length||hasQr){
+  const qr=one('#qrcodeContent').getAttribute('value')||'';if(!qr||qr.length>230||! /^[\x20-\x7e]+$/.test(qr))throw Error('Unsupported QR data');
+  const code=new QRCode(9,1);code.addData(qr);code.make();if(code.getModuleCount()!==53)throw Error('Unexpected QR size');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=212;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,212,212);ctx.fillStyle='#000';for(let y=0;y<53;y++)for(let x=0;x<53;x++)if(code.isDark(y,x))ctx.fillRect(x*4,y*4,4,4);
+  const img=document.createElement('img');img.src=canvas.toDataURL('image/png');img.width=80;img.height=80;one('#qrcodeTable').append(img);
+- const subject=one('#cks');const cn=subject.textContent.match(/(?:^|,\s*)CN=([^,]+)/);if(!cn)throw Error('Missing original signer CN');subject.textContent=cn[1].trim();
++ }
++ if(scripts.length){
++  const subject=one('#cks');const cn=subject.textContent.match(/(?:^|,\s*)CN=([^,]+)/);
++  if(!cn)throw Error('Missing original signer CN');
++  subject.textContent=cn[1].trim();
++ }
+  // Serialize only allowlisted inert elements, with CSP first. No raw JS.
+  const css=[...root.querySelectorAll('style')].map(e=>e.outerHTML).join('');for(const e of root.querySelectorAll('style,title'))e.remove();
+  const csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'none'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+diff --git a/web/zip.js b/web/zip.js
+index 7ae904d..220eab8 100644
+--- a/web/zip.js
++++ b/web/zip.js
+@@ -143,7 +143,7 @@
+       for(let i=1;i<parts.length;i++)if(seen.get(parts.slice(0,i).join('/'))===false)return [];
+     }
+     const html = entries.filter(([name]) => /\.html?$/i.test(name));
+-    if (html.length !== 1 || !/(?:^|\/)invoice\.html$/i.test(html[0][0])) return [];
++    if (html.length !== 1 || !/(?:^|\/)invoices?\.html$/i.test(html[0][0])) return [];
+     const text = dec.decode(html[0][1].subarray(0,4096)).replace(/^\uFEFF/,'').trim();
+     if (!/^(?:<!doctype\s+html\b|<html\b)/i.test(text)) return [];
+     // Include the complete local resource set, keeping relative paths unchanged.
+diff --git a/zip-batch.js b/zip-batch.js
+index 0ffadbf..7fdeacd 100644
+--- a/zip-batch.js
++++ b/zip-batch.js
+@@ -9,14 +9,14 @@ const fileDate=value=>{const v=String(value||'').trim();
+ const bytes=async v=>v instanceof Uint8Array?v:v instanceof ArrayBuffer?new Uint8Array(v):
+  v instanceof Blob?new Uint8Array(await v.arrayBuffer()):
+  ArrayBuffer.isView(v)?new Uint8Array(v.buffer,v.byteOffset,v.byteLength):new TextEncoder().encode(String(v??''));
+-function begin(mst,alias='',from='',to='',scopeCurrent=()=>true){
++function begin(mst,alias='',from='',to='',scopeCurrent=()=>true,pdfMode){
+  if(current)throw Error('Đang có một đợt tải chưa hoàn tất.');
+  const digits=String(mst||'').replace(/\D/g,'');
+  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(digits))throw Error('MST không hợp lệ khi tạo ZIP.');
+  if(!scopeCurrent())throw Error('Phạm vi xuất dữ liệu đã thay đổi.');
+  const token=Object.freeze({});
+  activeToken=token;
+- current={token,scopeCurrent,mst:digits,alias:safe(alias),from:String(from||''),to:String(to||''),files:[],total:0};
++ current={token,scopeCurrent,pdfMode,mst:digits,alias:safe(alias),from:String(from||''),to:String(to||''),files:[],total:0};
+  return token;
+ }
+ async function capture(name,data,mime,invoiceIdentity='',token,sourceKind=''){
+@@ -109,7 +109,7 @@ function categorized(batch){
+   const parsed=globalThis.AutoTaxPdfNames.parse(f.name);
+   if(!parsed)continue;
+   // Canonical seller/series/number is stable across history-key aliases.
+-  const key=parsed.key;
++  const key=f.identity||parsed.key;
+   const old=selected.get(key);
+   const rank={trong_dong:0,dung_lai_tu_thue:1,dung_lai:2};
+   if(!old||rank[parsed.kind]>rank[globalThis.AutoTaxPdfNames.parse(old.name)?.kind])selected.set(key,f);
+@@ -143,10 +143,10 @@ async function finish(token){
+   ].join('\n'))
+  });
+  if(g.xml.length)formats.push(archive(batch.mst+'_xml.zip',[...g.xml,formatReport('XML',g.xml)]));
+- if(g.pdf.length){
++ if(g.pdf.length||(batch.pdfMode&&g.note.length)){
+   const allSources=g.note.map(f=>f.name+'\n'+new TextDecoder().decode(f.data));
+   const provenance=new TextEncoder().encode([
+-   'AutoTax - PDF dựng bằng engine chính thức',
++   'AutoTax - '+({pdf:'PDF dựng AutoTax',tax:'PDF Thuế trống đồng',original:'PDF gốc: NCC → Thuế → AutoTax (adapter NCC chưa kích hoạt trong bản TEST)'})[batch.pdfMode],
+    'MST: '+batch.mst+' | TU: '+batch.from+' | DEN: '+batch.to,
+    'PDF_Dung_Lai_: bản dựng AutoTax, KHÔNG PHẢI PDF GỐC.',
+    'PDF_Dung_Lai_Tu_Thue: bản dựng từ dữ liệu HTML Thuế đã đối chiếu; KHÔNG PHẢI PDF GỐC.',
+@@ -156,7 +156,7 @@ async function finish(token){
+    'Số tệp PDF: '+g.pdf.length,
+    ...allSources
+   ].join('\n\n'));
+-  formats.push(archive(batch.mst+'_pdf.zip',
++  formats.push(archive(batch.mst+(({original:'_pdf_goc',tax:'_pdf_thue'})[batch.pdfMode]||'_pdf')+'.zip',
+     [...g.pdf,{name:'THONG_TIN_NGUON.txt',data:provenance}]));
+  }
+  if(g.html.length)formats.push(archive(batch.mst+'_html.zip',[...g.html,formatReport('HTML',g.html)]));

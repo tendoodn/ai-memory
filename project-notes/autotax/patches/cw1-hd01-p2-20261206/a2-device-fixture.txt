@@ -1,0 +1,37 @@
+✔ valid proof with actual RSA-2048 SPKI hash; no private key or bearer (10.629426ms)
+✔ initial authority stalls: reject by deadline, no request (30.750483ms)
+✔ initial authority late: no request after timeout (121.742331ms)
+✔ second authority stalls: no request (41.059498ms)
+✔ provider stalls: abort delivered (40.711739ms)
+✔ final authority stalls: no late proof returned (40.586906ms)
+✔ late provider after deadline cannot release grant (131.418685ms)
+✔ ABA generation change (1.266105ms)
+✔ wrong session (0.358262ms)
+✔ wrong owner (0.254959ms)
+✔ AAL1 does not recover (0.429843ms)
+✔ invalid proof (2.730619ms)
+✔ invalid SPKI (0.906555ms)
+✔ baseline positive: one begin, one complete, actual RSA SPKI (9.618027ms)
+✔ outer first authority hung; bounded, no network (30.711061ms)
+✔ outer first authority late; no network later (120.411079ms)
+✔ external abort while first authority hangs (0.678099ms)
+✔ external abort already set (0.444539ms)
+✔ generation changes between outer and inner capture; same token (0.516328ms)
+✔ owner mismatch at initial authority (0.255692ms)
+✔ AAL1 denied before fetch (0.192151ms)
+✔ epoch changes during begin; no credential or complete (2.519085ms)
+✔ generation changes during authenticator; no complete (1.446711ms)
+✔ uncooperative authenticator after deadline cannot complete (184.806464ms)
+✔ late begin response cannot prompt authenticator (151.20509ms)
+✔ late complete result denied (171.379054ms)
+✔ abort while authenticator hangs; no complete (1.394648ms)
+✔ invalid rpId rejected (0.978041ms)
+✔ token changes before complete; no complete (1.094606ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1399.60373
