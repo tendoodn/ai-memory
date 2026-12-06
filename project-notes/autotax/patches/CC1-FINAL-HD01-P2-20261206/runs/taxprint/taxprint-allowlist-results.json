@@ -1,0 +1,49 @@
+[
+ {
+  "variant": "ticket",
+  "id": "P1",
+  "desc": "P1 custom CQT line tags HHDVU+LTSUAT",
+  "expected": "OK",
+  "observed": {
+   "r": "OK",
+   "pdfBytes": 145465,
+   "head": "%PDF-",
+   "eof": true,
+   "pages": 1
+  },
+  "status": "PASS"
+ },
+ {
+  "variant": "ticket",
+  "id": "P0",
+  "desc": "P0 control without custom tags",
+  "expected": "OK",
+  "observed": {
+   "r": "OK",
+   "len": 9461
+  },
+  "status": "PASS"
+ },
+ {
+  "variant": "ticket",
+  "id": "N1",
+  "desc": "N1 unknown element still rejected",
+  "expected": "REJECT:Unsupported print element",
+  "observed": {
+   "r": "REJECT",
+   "err": "Unsupported print element"
+  },
+  "status": "PASS"
+ },
+ {
+  "variant": "ticket",
+  "id": "N2",
+  "desc": "N2 HHDVU with event attribute still rejected",
+  "expected": "REJECT:Unsupported print attribute",
+  "observed": {
+   "r": "REJECT",
+   "err": "Unsupported print attribute"
+  },
+  "status": "PASS"
+ }
+]

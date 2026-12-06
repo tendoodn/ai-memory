@@ -1,0 +1,88 @@
+{"t": 2.45, "guard": "active-v2", "pages": 4}
+{"t": 202.87, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/purchase", "armed": true}
+{"t": 207.41, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/sold", "armed": true}
+{"t": 210.04, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 212.06, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 216.07, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 224.09, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 226.12, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 228.15, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 232.17, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 240.2, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 242.21, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 373.1, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/purchase", "armed": true}
+{"t": 376.44, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/sold", "armed": true}
+{"t": 379.16, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 381.23, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 385.24, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 393.26, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 395.27, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 397.28, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 401.29, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 409.31, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 411.35, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 414.11, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 417.39, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 420.09, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 422.58, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 426.49, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 429.58, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 432.1, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 435.6, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 526.39, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/purchase", "armed": true}
+{"t": 529.5, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/sold", "armed": true}
+{"t": 532.31, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 534.33, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 538.35, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 546.37, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 548.38, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 550.38, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 554.4, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 562.43, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 564.44, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 567.68, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 571.77, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 574.34, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 576.92, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 580.21, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 585.1, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 588.03, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 592.2, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 634.89, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/purchase", "armed": true}
+{"t": 637.7, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/sold", "armed": true}
+{"t": 640.32, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 642.34, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 646.37, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 654.39, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 656.41, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 658.46, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 662.5, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 670.52, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 672.54, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 675.88, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 680.15, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 683.78, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 687.64, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 691.65, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 694.67, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 697.81, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 703.34, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 744.71, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/purchase", "armed": true}
+{"t": 747.71, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/sold", "armed": true}
+{"t": 750.21, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 752.23, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 756.25, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 764.27, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 766.29, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 768.31, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 772.33, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 780.4, "blocked": "gateway", "op": "captcha", "path": ""}
+{"t": 782.43, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 784.92, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 787.63, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 790.4, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 794.04, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 796.9, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 799.5, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 802.28, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}
+{"t": 805.19, "allowed": "gateway", "op": "get", "path": "/api/query/invoices/export-xml", "armed": true}

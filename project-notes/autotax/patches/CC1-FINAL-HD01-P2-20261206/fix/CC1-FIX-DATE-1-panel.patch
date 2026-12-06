@@ -1,0 +1,41 @@
+diff --git a/panel.js b/panel.js
+index 3c18ccb..2edf88f 100644
+--- a/panel.js
++++ b/panel.js
+@@ -869,7 +869,7 @@ async function viewInvoiceDetailInCurrentTab(invoice,queue){
+    sl:l.sl??null,dgia:l.dgia??null}));
+  const payload={title:[row.khhdon,row.shdon].filter(Boolean).join(' / '),
+    sellerMst:row.nbmst||'',sellerName:row.nbten||'',buyerMst:row.nmmst||queue.mst,
+-   buyerName:row.nmten||'',issuedAt:row.tdlap||'',tax:row.tgtthue??null,
++   buyerName:row.nmten||'',issuedAt:invoiceDateVN(row.tdlap),tax:row.tgtthue??null,
+    total:row.tgtttbso??null,lines};
+  try{
+    await chrome.scripting.executeScript({target:{tabId:tab.id},files:['invoice-detail-overlay.js']});
+@@ -1268,7 +1268,15 @@ chrome.storage.onChanged.addListener((changes,area)=>{
+   if(pending||historySession&&scopeExpired(historySession))clearInvoiceHistoryView();
+  }
+ });
+-function importDateKey(value){const text=String(value||'');const a=/^(\d{4})-(\d{2})-(\d{2})/.exec(text),b=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(text);return a?a[1]+a[2]+a[3]:b?b[3]+b[2]+b[1]:'99999999';}
++// GDT tdlap is a UTC instant (e.g. 2026-12-03T17:00:00Z = 04/12/2026 in Vietnam). Show the invoice date in
++// Asia/Ho_Chi_Minh, the same rule as the Excel report; never slice the UTC date.
++let invoiceDateFormatter;
++function invoiceDateVN(value){const raw=String(value||'').trim();if(!raw)return '';
++ const b=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(raw);if(b)return b[1]+'/'+b[2]+'/'+b[3];
++ const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);if(a)return a[3]+'/'+a[2]+'/'+a[1];
++ const dt=new Date(raw);if(!Number.isFinite(dt.getTime()))return '';
++ return (invoiceDateFormatter??=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'})).format(dt);}
++function importDateKey(value){const d=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(invoiceDateVN(value));return d?d[3]+d[2]+d[1]:'99999999';}
+ function oldestInvoices(invoices){return [...invoices].sort((a,b)=>importDateKey(a.row?.tdlap).localeCompare(importDateKey(b.row?.tdlap)));}
+ async function showStockQueueScreen(){
+  if(batchRunning)return;
+@@ -1301,9 +1309,7 @@ async function showStockQueueScreen(){
+   pick.setAttribute('aria-label','Chọn hóa đơn '+name.textContent);
+   pick.addEventListener('change',updateBatchControls);choice.append(pick,name);
+   const date=document.createElement('strong');date.className='tendoo-invoice-date';
+-  const rawDate=String(row.tdlap||'');
+-  const isoDate=/^(\d{4})-(\d{2})-(\d{2})/.exec(rawDate);
+-  const issued=isoDate?isoDate[3]+'/'+isoDate[2]+'/'+isoDate[1]:rawDate;
++  const issued=invoiceDateVN(row.tdlap);
+   date.textContent='Ngày lập: '+(issued||'—');
+   const meta=document.createElement('div');meta.className='tendoo-import-meta-row';meta.append(choice,date);
+   const seller=document.createElement('small');seller.textContent=row.nbten||'Người bán chưa rõ';
