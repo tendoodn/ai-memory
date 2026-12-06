@@ -1,0 +1,17 @@
+chromium 159.0.8154.6 launch args: none beyond Playwright defaults (no insecure-origin or policy override)
+PASS web N0 insecure about:blank reproduces A6 BLOCKED cause: no crypto.subtle, valid pages cannot be verified :: [{'secure': False, 'subtle': 'undefined', 'url': 'about:blank'}, "REJECTED:Cannot read properties of undefined (reading 'digest')"]
+PASS web P0 positive control: same pages verify in the secure loopback context :: [{'secure': True, 'subtle': 'object', 'url': 'http://localhost:8765/legal-fixture'}, 'VERIFIED']
+PASS web N1 N1 terms body one word altered -> rejected :: REJECTED:Phiên hoặc thông tin giao dịch đã thay đổi. Không chuyển khoản lại.
+PASS web N2 N2 privacy page wrong data-policy-version -> rejected :: REJECTED:Chưa xác minh được nội dung chính sách đang có hiệu lực.
+PASS web N3 N3 payment page still noindex -> rejected :: REJECTED:Chưa xác minh được nội dung chính sách đang có hiệu lực.
+PASS web N4 N4 payment page note still says not effective -> rejected :: REJECTED:Chưa xác minh được nội dung chính sách đang có hiệu lực.
+PASS web N5 response URL differs from the canonical policy URL (redirect) -> rejected :: REJECTED:Phiên hoặc thông tin giao dịch đã thay đổi. Không chuyển khoản lại.
+PASS addon N0 insecure about:blank reproduces A6 BLOCKED cause: no crypto.subtle, valid pages cannot be verified :: [{'secure': False, 'subtle': 'undefined', 'url': 'about:blank'}, "REJECTED:Cannot read properties of undefined (reading 'digest')"]
+PASS addon P0 positive control: same pages verify in the secure loopback context :: [{'secure': True, 'subtle': 'object', 'url': 'http://localhost:8765/legal-fixture'}, 'VERIFIED']
+PASS addon N1 N1 terms body one word altered -> rejected :: REJECTED:Phiên hoặc thông tin giao dịch đã thay đổi. Không chuyển khoản lại.
+PASS addon N2 N2 privacy page wrong data-policy-version -> rejected :: REJECTED:Chưa xác minh được nội dung chính sách đang có hiệu lực.
+PASS addon N3 N3 payment page still noindex -> rejected :: REJECTED:Chưa xác minh được nội dung chính sách đang có hiệu lực.
+PASS addon N4 N4 payment page note still says not effective -> rejected :: REJECTED:Chưa xác minh được nội dung chính sách đang có hiệu lực.
+PASS addon N5 response URL differs from the canonical policy URL (redirect) -> rejected :: REJECTED:Phiên hoặc thông tin giao dịch đã thay đổi. Không chuyển khoản lại.
+TOTAL 14/14 PASS
+exit 0

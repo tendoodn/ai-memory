@@ -1,0 +1,240 @@
+[
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X0",
+    "desc": "r5 production 08 applies (live production fingerprints 3/3)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X1",
+    "desc": "pending lookup is empty and inert before any policy/receipt",
+    "status": "PASS",
+    "detail": "[]"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X2",
+    "desc": "Web and Add-on sessions confirm the same package scope: one order; the second gets the first receipt (pending_existing)",
+    "status": "PASS",
+    "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-06T11:42:16.917898+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON89D6E1705C'}, 'success': True, 'order_id': 'fb1c952d-6e94-4494-a4cb-21aa375ac000', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-06T11:42:16.917898+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDON89D6E1705C', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': 'c8"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X3",
+    "desc": "pending lookup: owner sees the order from either session; other owner empty; anon denied; expired session refused",
+    "status": "PASS",
+    "detail": "[{'mst': None, 'kind': 'package', 'amount_vnd': 15000, 'receipt_id': 'c8b77594-b58e-4141-a3d3-82b8f1534549', 'accepted_at': '2026-12-06T11:32:16.948706+07:00', 'package_code': 'MST30', 'policy_version': 'CC1-SYNTH-1', 'transaction_id': 'fb1c952d-6e94-4494-a4cb-21aa375ac000', 'transaction_kind': 'package'}] | []"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X4",
+    "desc": "a different package scope is a separate purchase (new order)",
+    "status": "PASS",
+    "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 40000, 'expires_at': '2026-12-06T11:42:17.665336+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON8880866E0A'}, 'success': True, 'order_id': '3fb87c52-f06e-4d50-a437-6a6b88d9f54e', 'amount_vnd': 40000, 'coupon_code': None, 'package_code': 'MST90', 'qr_expires_at': '2026-12-06T11:42:17.665336+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDON8880866E0A', 'discount_amount_vnd': 0, 'original_amount_vnd': 40000}, 'replayed': False, 'receipt_id': 'b1"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X5",
+    "desc": "after the pending order's QR expired, the same scope creates a new order",
+    "status": "PASS",
+    "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-06T11:42:18.049097+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDONB06ADB11D0'}, 'success': True, 'order_id': '2fb2cbed-5538-470e-b376-de801b34da3c', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-06T11:42:18.049097+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDONB06ADB11D0', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': '38"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X6",
+    "desc": "two concurrent confirms of two quotes (two sessions, same scope): exactly one new order, both get one receipt",
+    "status": "PASS",
+    "detail": "[{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-06T11:42:18.512278+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON7575EB3039'}, 'success': True, 'order_id': '6188ad31-62e2-429a-a150-c8222f5c2bda', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-06T11:42:18.512278+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDON7575EB3039', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': 'c"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X7",
+    "desc": "explicit replacement quote (replace_order_id = pending order) is not short-circuited",
+    "status": "PASS",
+    "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-06T11:42:19.067352+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON4EE6491222'}, 'success': True, 'order_id': 'd23a4563-c7ee-47aa-8d0a-ed4c08c138c0', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-06T11:42:19.067352+07:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDON4EE6491222', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': 'ec"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X8",
+    "desc": "Tendoo v127 (no pending limit) from two sessions: one Tendoo order; second gets pending_existing",
+    "status": "PASS",
+    "detail": "{'result': {'mst': '0000000000', 'payment': {'bank_code': 'TEST', 'amount_vnd': 90000, 'expires_at': '2026-12-06T11:42:19.956457+07:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'TDO5256E926D23B09'}, 'success': True, 'order_id': '08fcf35f-cd45-4e52-9303-81058414162a', 'amount_vnd': 90000, 'coupon_code': None, 'package_code': 'TENDOO365', 'validity_days': 365, 'discount_amount_vnd': 0, 'original_amount_vnd': 90000}, 'replayed': False, 'receipt_id': '67ae0688-650e-49d9-bdbc-a85873dd6007', 'server_time': '2026-12-06T11:32:19.989906+07:00', 'transaction_i"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X9",
+    "desc": "old client: legacy v200 still works unchanged (legacy enforcement is a later separate step)",
+    "status": "PASS",
+    "detail": "00000000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\ntrue"
+  },
+  {
+    "scenario": "r5-legal-cross-client-production",
+    "id": "X10",
+    "desc": "disable revokes the pending lookup together with quote/confirm; receipts kept",
+    "status": "PASS",
+    "detail": "00000000c1\n10000000-0000-4000-8000-0000000000c1\nERROR:  permission denied for function autotax_legal_checkout_pending_v1"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L1",
+    "desc": "cc1/08 forward applies in one transaction",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L2",
+    "desc": "duplicate apply refused by preimage gate",
+    "status": "PASS",
+    "detail": "undle/cc1/08-legal-consent-backend.sql:56: ERROR:  CC1 08 preimage: legal backend already present\nCONTEXT:  PL/pgSQL function inline_code_block line 9 at RAISE\n"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L3",
+    "desc": "legacy checkout RPC bodies + ACL unchanged by forward",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L9",
+    "desc": "A6 production-body-tests.sql RAW against the CC1 migration (15 grouped cases)",
+    "status": "PASS",
+    "detail": "00000000-0000-4000-8000-000000000001\n10000000-0000-4000-8000-000000000001\n15 grouped production-body cases passed\n"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L4",
+    "desc": "inert default: status RPC returns null for anon and authenticated (no policy enabled)",
+    "status": "PASS",
+    "detail": "NULL | 0000000-0000-4000-8000-0000000000c1\nNULL"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L5",
+    "desc": "inert default: quote refused legal_policy_not_current (nothing confirmable against a draft)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L6",
+    "desc": "old-client compatibility: legacy Tendoo checkout v127 still creates an order as authenticated",
+    "status": "PASS",
+    "detail": "00000000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\ntrue"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L7",
+    "desc": "old-client compatibility: legacy package order v200 still creates an order as authenticated",
+    "status": "PASS",
+    "detail": "00000000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\ntrue"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L8",
+    "desc": "role isolation: anon/service_role cannot quote/confirm; no API role reaches legal tables/record_checkout",
+    "status": "PASS",
+    "detail": "false,false,false,false,false,false,false"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L10",
+    "desc": "status RPC exposes only the enabled version + hashes",
+    "status": "PASS",
+    "detail": "000-0000-4000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\nCC1-SYNTH-1"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L11",
+    "desc": "CC1 hardening: expired Auth session (not_after in the past) cannot quote",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L12",
+    "desc": "two concurrent confirms of one quote: one order, one receipt, both callers get the same receipt",
+    "status": "PASS",
+    "detail": "rids=['38175a9d-5f87-4377-8895-f726dcaecd03', '38175a9d-5f87-4377-8895-f726dcaecd03'] orders 1->2"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L13",
+    "desc": "policy registry immutable (hash rewrite refused)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L14",
+    "desc": "only one enabled policy at a time",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L15",
+    "desc": "rollback-before-use refuses once receipts exist (data-preserving)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L16",
+    "desc": "legitimate account deletion cascades the account's receipts/quotes; others untouched",
+    "status": "PASS",
+    "detail": "exit=0 left=0 "
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L17",
+    "desc": "disable (after use): status null, receipts kept, authenticated loses quote/confirm",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L18",
+    "desc": "after disable the legacy checkout path still works (clients fall back)",
+    "status": "PASS",
+    "detail": "00000000-0000-4000-8000-0000000000c2\n10000000-0000-4000-8000-0000000000c2\ntrue"
+  },
+  {
+    "scenario": "legal-forward",
+    "id": "L19",
+    "desc": "legacy checkout RPC bodies + ACL unchanged after disable",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "local-hashes",
+    "id": "R1",
+    "desc": "rollback restores schema/ACL/trigger digest; exact forward re-applies",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "local-hashes",
+    "id": "P1",
+    "desc": "activation template refuses draft and remains inert",
+    "status": "PASS",
+    "detail": "DRAFT-001|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\npsql:G:/AutoTax/work/cc1-p2/legal/08-legal-policy-enable.THREE-HASH.review.sql:34: ERROR:  enable: draft/test versions are never enabled\nCONTEXT:  PL/pgSQL function inline_code_block line 9 at RAISE\n"
+  },
+  {
+    "scenario": "local-hashes",
+    "id": "P2",
+    "desc": "template pins all three hashes; exact replay succeeds",
+    "status": "PASS",
+    "detail": "CW1-QA-001|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\n"
+  },
+  {
+    "scenario": "local-hashes",
+    "id": "P3",
+    "desc": "changed payment hash under same version rejected; enabled state preserved",
+    "status": "PASS",
+    "detail": "CW1-QA-001|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\npsql:G:/AutoTax/work/cc1-p2/legal/08-legal-policy-enable.THREE-HASH.review.sql:34: ERROR:  enable: version exists with different hashes (immutable registry)\nCONTEXT:  PL/pgSQL function inline_code_block line 19 at RAISE\n"
+  }
+]

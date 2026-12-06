@@ -1,0 +1,489 @@
+$ psql -f setup.sql -> exit 0
+$ psql -f production-body-fixture.sql -> exit 0
+$ psql <<SQL
+alter table auth.sessions add column not_after timestamptz;
+SQL -> exit 0
+$ psql -f production-rpc-snapshot.sql -> exit 0
+$ psql <<SQL
+grant usage on schema auth, public to anon, authenticated, service_role;grant execute on all functions in schema auth to anon, authenticated, service_role;
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-0000000000c1','{}'),('00000000-0000-4000-8000-0000000000c2','{}');
+insert into auth.sessions(id,user_id,not_after) values('10000000-0000-4000-8000-0000000000c1','00000000-0000-4000-8000-0000000000c1',null),('10000000-0000-4000-8000-0000000000cf','00000000-0000-4000-8000-0000000000c1',now()-interval '1 minute'),('10000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000c2',null);
+insert into public.addon_package_catalog values('MST30','mst',15000,1,30,true,null);
+insert into public.autotax_tendoo_plans_v125 values('TENDOO365',90000,365,'tendoo_import_stock',true);
+insert into public.addon_usage_modes values('00000000-0000-4000-8000-0000000000c1','mst');
+insert into public.addon_mst_assignments values('00000000-0000-4000-8000-0000000000c1','0000000000');
+select 1;
+SQL -> exit 0
+1
+$ psql -f 08-legal-consent-backend.sql -> exit 0
+$ psql <<SQL
+insert into autotax_legal_private.policy_versions(version,terms_sha256,privacy_sha256,payment_sha256,enabled)
+values('CC1-HIST-OLD','1111111111111111111111111111111111111111111111111111111111111111','2222222222222222222222222222222222222222222222222222222222222222','3333333333333333333333333333333333333333333333333333333333333333',false),('CC1-HIST-NEW','4444444444444444444444444444444444444444444444444444444444444444','5555555555555555555555555555555555555555555555555555555555555555','6666666666666666666666666666666666666666666666666666666666666666',true);
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-0000000000c3','{}');
+insert into auth.sessions(id,user_id,not_after) values('10000000-0000-4000-8000-0000000000c3','00000000-0000-4000-8000-0000000000c3',null),('10000000-0000-4000-8000-0000000000ce','00000000-0000-4000-8000-0000000000c1',null);
+SQL -> exit 0
+$ psql <<SQL
+insert into autotax_legal_private.receipts(owner_id,policy_version,terms_sha256,privacy_sha256,payment_sha256,accepted_at,purpose,transaction_kind,transaction_id,amount_vnd,offer)
+select '00000000-0000-4000-8000-0000000000c1', case when g<=10 then 'CC1-HIST-OLD' else 'CC1-HIST-NEW' end,
+ case when g<=10 then '1111111111111111111111111111111111111111111111111111111111111111' else '4444444444444444444444444444444444444444444444444444444444444444' end, case when g<=10 then '2222222222222222222222222222222222222222222222222222222222222222' else '5555555555555555555555555555555555555555555555555555555555555555' end, case when g<=10 then '3333333333333333333333333333333333333333333333333333333333333333' else '6666666666666666666666666666666666666666666666666666666666666666' end,
+ case when g between 8 and 12 then timestamptz '2026-12-01 10:00:00+07' else timestamptz '2026-11-01 00:00:00+07' + g*interval '1 hour' end,
+ 'checkout','package',gen_random_uuid(),15000*g,jsonb_build_object('package','MST30','owner_note','INTERNAL-'||g,'bank','SECRET-BANK-'||g)
+from generate_series(1,23) g;
+insert into autotax_legal_private.receipts(owner_id,policy_version,terms_sha256,privacy_sha256,payment_sha256,accepted_at,purpose,transaction_kind,transaction_id,amount_vnd,offer)
+select '00000000-0000-4000-8000-0000000000c2','CC1-HIST-NEW','4444444444444444444444444444444444444444444444444444444444444444','5555555555555555555555555555555555555555555555555555555555555555','6666666666666666666666666666666666666666666666666666666666666666',timestamptz '2026-12-01 10:00:00+07','checkout','cloud',gen_random_uuid(),1000,'{}'::jsonb from generate_series(1,3);
+insert into autotax_legal_private.receipts(owner_id,policy_version,terms_sha256,privacy_sha256,payment_sha256,purpose,transaction_kind,transaction_id)
+values('00000000-0000-4000-8000-0000000000c3','CC1-HIST-NEW','4444444444444444444444444444444444444444444444444444444444444444','5555555555555555555555555555555555555555555555555555555555555555','6666666666666666666666666666666666666666666666666666666666666666','signup','signup','00000000-0000-4000-8000-0000000000c3');
+SQL -> exit 0
+$ psql <<SQL
+select string_agg(id::text,',' order by accepted_at desc,id desc) from autotax_legal_private.receipts where owner_id='00000000-0000-4000-8000-0000000000c1';
+SQL -> exit 0
+b91884d4-3204-4f34-b43b-5a1766527ab8,b8719a16-e4ab-4a25-98f4-a133b5c2b7ee,5e9f6c8b-e29b-49c6-a228-b925cc5c4f19,51f25190-4977-4bd0-ab5c-9d774301b660,3cae4b51-c92b-4629-b5e0-ed4861d466e8,20f22ceb-cd9f-4802-8267-fb85a87b9e1d,6381ab43-c8c4-4d13-91bd-04adf7d2b599,77224db9-9019-42ea-b29d-e20faf5e30a7,c6f8962b-71f4-4004-a565-51e31a487cc2,5d067cf7-ae06-4e8a-afec-561c325b59b8,08454709-2230-4821-a2f0-899e0957f5c5,18125b37-c2ae-4f8f-8c74-ebe32d6ddf06,af329543-39c1-4a67-b2bc-e389bf931e23,7e4bbbac-8966-4423-8394-89e26f3cce25,4c485bca-2e54-4f1d-90e3-e7e3cc8848e8,19e05c04-fb24-4b98-91b2-4c46343d21c7,01554ad0-ad16-419e-880e-6cc70e18243f,38e4f071-e4a9-4958-8b12-51bac506332c,014a1d14-e446-4a95-98af-a62340727de8,b1e95e00-0b7b-40fd-8f42-f42c7d50f2bf,0e5982c0-7319-4e8c-80ca-78f8fdd29eae,26a3dadc-2a62-4012-a8c0-f57d12c544f1,bcfdb0d0-edff-4eaf-9992-894be00cce40
+$ psql <<SQL
+select md5(string_agg(x,E'\n' order by x)) from (
+ select 'fn '||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||') '||md5(pg_get_functiondef(p.oid))||' '||coalesce(p.proacl::text,'default') x
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_toast%'
+ union all select 'rel '||c.oid::regclass||' '||c.relkind::text||' '||coalesce(c.relacl::text,'default') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_toast%'
+ union all select 'nsp '||nspname||' '||coalesce(nspacl::text,'') from pg_namespace where nspname not like 'pg_%' and nspname<>'information_schema'
+ union all select 'trg '||tgrelid::regclass||'.'||tgname from pg_trigger where not tgisinternal
+) s;
+SQL -> exit 0
+08fd09daafbca962a2f93af26de5dcc3
+$ psql <<SQL
+select md5(string_agg(r::text,'|' order by id)) from autotax_legal_private.receipts r;
+SQL -> exit 0
+72e94d37171e7838d3c911947f1ecf40
+$ psql -f history-review.sql -> exit 0
+### RESULT a6-history H0 PASS :: A6 history-review.sql applies unchanged on the Legal08 three-hash postimage (single transaction) :: 
+$ psql <<SQL
+select string_agg(p.oid::regprocedure||'|def='||p.prosecdef||'|cfg='||coalesce(array_to_string(p.proconfig,','),'')||'|acl='||coalesce(p.proacl::text,'-')
+ ||'|auth='||has_function_privilege('authenticated',p.oid,'EXECUTE')||'|anon='||has_function_privilege('anon',p.oid,'EXECUTE')
+ ||'|svc='||has_function_privilege('service_role',p.oid,'EXECUTE'),' ; ' order by p.proname desc)
+ from pg_proc p where p.proname in ('receipt_history','autotax_legal_receipt_history_v1');
+SQL -> exit 0
+autotax_legal_api_private.receipt_history(timestamp with time zone,uuid)|def=true|cfg=search_path=""|acl={postgres=X/postgres,authenticated=X/postgres}|auth=true|anon=false|svc=false ; autotax_legal_receipt_history_v1(timestamp with time zone,uuid)|def=false|cfg=search_path=""|acl={postgres=X/postgres,authenticated=X/postgres}|auth=true|anon=false|svc=false
+### RESULT a6-history H1 PASS :: ACL: EXECUTE only authenticated (+owner), never PUBLIC/anon/service_role; private SECURITY DEFINER, public INVOKER; both search_path='' :: autotax_legal_api_private.receipt_history(timestamp with time zone,uuid)|def=true|cfg=search_path=""|acl={postgres=X/postgres,authenticated=X/postgres}|auth=true|anon=false|svc=false ; autotax_legal_receipt_history_v1(timestamp with time zone,uuid)|def=false|cfg=search_path=""|acl={postgres=X/postgres,authenticated=X/postgres}|auth=true|anon=false|svc=false
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+[{"purpose": "checkout", "amount_vnd": 180000, "receipt_id": "b91884d4-3204-4f34-b43b-5a1766527ab8", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0999e630-a595-42fc-97c1-ae2e1f1963c5", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 135000, "receipt_id": "b8719a16-e4ab-4a25-98f4-a133b5c2b7ee", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5170032e-3e58-41ca-9056-1a169cf3cb5e", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 165000, "receipt_id": "5e9f6c8b-e29b-49c6-a228-b925cc5c4f19", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "9df4f932-8486-486f-a1f2-fba2a306039c", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 120000, "receipt_id": "51f25190-4977-4bd0-ab5c-9d774301b660", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "e564140f-76f7-4038-9f37-cdf9a412d234", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 150000, "receipt_id": "3cae4b51-c92b-4629-b5e0-ed4861d466e8", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "24a58d49-fb9c-44fe-87da-848004b7dd11", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 345000, "receipt_id": "20f22ceb-cd9f-4802-8267-fb85a87b9e1d", "accepted_at": "2026-11-01T23:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "fc2018f6-1564-452b-97a3-334e5ec557b8", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 330000, "receipt_id": "6381ab43-c8c4-4d13-91bd-04adf7d2b599", "accepted_at": "2026-11-01T22:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0b72e040-4506-4868-8528-cca1dd5cf1a1", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 315000, "receipt_id": "77224db9-9019-42ea-b29d-e20faf5e30a7", "accepted_at": "2026-11-01T21:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "7d1ee3dc-fa86-4c08-9f38-49a6297c76a6", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 300000, "receipt_id": "c6f8962b-71f4-4004-a565-51e31a487cc2", "accepted_at": "2026-11-01T20:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "084b1e7f-b6f9-46c6-9da5-53a2004c8cdb", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 285000, "receipt_id": "5d067cf7-ae06-4e8a-afec-561c325b59b8", "accepted_at": "2026-11-01T19:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "63462290-dba8-4a60-a6a3-559cd6ff3d05", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 270000, "receipt_id": "08454709-2230-4821-a2f0-899e0957f5c5", "accepted_at": "2026-11-01T18:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "06a78381-856b-4906-8658-897000404a5e", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 255000, "receipt_id": "18125b37-c2ae-4f8f-8c74-ebe32d6ddf06", "accepted_at": "2026-11-01T17:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0ab60f4b-606b-4bd5-9fd1-6898f17073a1", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 240000, "receipt_id": "af329543-39c1-4a67-b2bc-e389bf931e23", "accepted_at": "2026-11-01T16:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "443f0e7e-ff2e-40c7-b39c-ebd23af3299b", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 225000, "receipt_id": "7e4bbbac-8966-4423-8394-89e26f3cce25", "accepted_at": "2026-11-01T15:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "a1d5978f-67fa-4a68-a5e3-35981b3dc794", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 210000, "receipt_id": "4c485bca-2e54-4f1d-90e3-e7e3cc8848e8", "accepted_at": "2026-11-01T14:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "a7965aaf-a064-4367-a9b6-2562645b0481", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 195000, "receipt_id": "19e05c04-fb24-4b98-91b2-4c46343d21c7", "accepted_at": "2026-11-01T13:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0315ca70-80fc-46d5-83c1-a1c4fa7a360a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 105000, "receipt_id": "01554ad0-ad16-419e-880e-6cc70e18243f", "accepted_at": "2026-11-01T07:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "8b39509c-a6c5-4631-b4e0-5f7f425b5c7a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 90000, "receipt_id": "38e4f071-e4a9-4958-8b12-51bac506332c", "accepted_at": "2026-11-01T06:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "41329a29-75df-4622-9b73-d66f2d08adfd", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 75000, "receipt_id": "014a1d14-e446-4a95-98af-a62340727de8", "accepted_at": "2026-11-01T05:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5e74c168-391e-40ca-9639-ce5962d2dcfd", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 60000, "receipt_id": "b1e95e00-0b7b-40fd-8f42-f42c7d50f2bf", "accepted_at": "2026-11-01T04:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "b987efb2-59e7-419d-9381-faff41a034ca", "transaction_kind": "package"}]
+### RESULT a6-history H2 PASS :: page 1: exactly 20 newest receipts of the owner, ordered accepted_at desc, id desc (equal timestamps tie-broken by id) :: {'got': 20}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1('2026-11-01T04:00:00+07:00','b1e95e00-0b7b-40fd-8f42-f42c7d50f2bf');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+[{"purpose": "checkout", "amount_vnd": 45000, "receipt_id": "0e5982c0-7319-4e8c-80ca-78f8fdd29eae", "accepted_at": "2026-11-01T03:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5dc6aa0c-e592-487a-842b-a0bc85709879", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 30000, "receipt_id": "26a3dadc-2a62-4012-a8c0-f57d12c544f1", "accepted_at": "2026-11-01T02:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "492a9caf-7824-4ee6-adf0-9e690029586a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 15000, "receipt_id": "bcfdb0d0-edff-4eaf-9992-894be00cce40", "accepted_at": "2026-11-01T01:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "42b5cf00-25fa-4c83-83f1-b809299a9643", "transaction_kind": "package"}]
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1('2026-11-01T01:00:00+07:00','bcfdb0d0-edff-4eaf-9992-894be00cce40');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+[]
+### RESULT a6-history H3 PASS :: page 2 (cursor = last row): returns the remaining 3, no duplicate, no gap; page 3 empty :: {'p2': 3}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1('2026-12-01T10:00:00+07:00','b8719a16-e4ab-4a25-98f4-a133b5c2b7ee');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+[{"purpose": "checkout", "amount_vnd": 165000, "receipt_id": "5e9f6c8b-e29b-49c6-a228-b925cc5c4f19", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "9df4f932-8486-486f-a1f2-fba2a306039c", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 120000, "receipt_id": "51f25190-4977-4bd0-ab5c-9d774301b660", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "e564140f-76f7-4038-9f37-cdf9a412d234", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 150000, "receipt_id": "3cae4b51-c92b-4629-b5e0-ed4861d466e8", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "24a58d49-fb9c-44fe-87da-848004b7dd11", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 345000, "receipt_id": "20f22ceb-cd9f-4802-8267-fb85a87b9e1d", "accepted_at": "2026-11-01T23:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "fc2018f6-1564-452b-97a3-334e5ec557b8", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 330000, "receipt_id": "6381ab43-c8c4-4d13-91bd-04adf7d2b599", "accepted_at": "2026-11-01T22:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0b72e040-4506-4868-8528-cca1dd5cf1a1", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 315000, "receipt_id": "77224db9-9019-42ea-b29d-e20faf5e30a7", "accepted_at": "2026-11-01T21:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "7d1ee3dc-fa86-4c08-9f38-49a6297c76a6", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 300000, "receipt_id": "c6f8962b-71f4-4004-a565-51e31a487cc2", "accepted_at": "2026-11-01T20:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "084b1e7f-b6f9-46c6-9da5-53a2004c8cdb", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 285000, "receipt_id": "5d067cf7-ae06-4e8a-afec-561c325b59b8", "accepted_at": "2026-11-01T19:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "63462290-dba8-4a60-a6a3-559cd6ff3d05", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 270000, "receipt_id": "08454709-2230-4821-a2f0-899e0957f5c5", "accepted_at": "2026-11-01T18:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "06a78381-856b-4906-8658-897000404a5e", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 255000, "receipt_id": "18125b37-c2ae-4f8f-8c74-ebe32d6ddf06", "accepted_at": "2026-11-01T17:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0ab60f4b-606b-4bd5-9fd1-6898f17073a1", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 240000, "receipt_id": "af329543-39c1-4a67-b2bc-e389bf931e23", "accepted_at": "2026-11-01T16:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "443f0e7e-ff2e-40c7-b39c-ebd23af3299b", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 225000, "receipt_id": "7e4bbbac-8966-4423-8394-89e26f3cce25", "accepted_at": "2026-11-01T15:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "a1d5978f-67fa-4a68-a5e3-35981b3dc794", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 210000, "receipt_id": "4c485bca-2e54-4f1d-90e3-e7e3cc8848e8", "accepted_at": "2026-11-01T14:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "a7965aaf-a064-4367-a9b6-2562645b0481", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 195000, "receipt_id": "19e05c04-fb24-4b98-91b2-4c46343d21c7", "accepted_at": "2026-11-01T13:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0315ca70-80fc-46d5-83c1-a1c4fa7a360a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 105000, "receipt_id": "01554ad0-ad16-419e-880e-6cc70e18243f", "accepted_at": "2026-11-01T07:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "8b39509c-a6c5-4631-b4e0-5f7f425b5c7a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 90000, "receipt_id": "38e4f071-e4a9-4958-8b12-51bac506332c", "accepted_at": "2026-11-01T06:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "41329a29-75df-4622-9b73-d66f2d08adfd", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 75000, "receipt_id": "014a1d14-e446-4a95-98af-a62340727de8", "accepted_at": "2026-11-01T05:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5e74c168-391e-40ca-9639-ce5962d2dcfd", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 60000, "receipt_id": "b1e95e00-0b7b-40fd-8f42-f42c7d50f2bf", "accepted_at": "2026-11-01T04:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "b987efb2-59e7-419d-9381-faff41a034ca", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 45000, "receipt_id": "0e5982c0-7319-4e8c-80ca-78f8fdd29eae", "accepted_at": "2026-11-01T03:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5dc6aa0c-e592-487a-842b-a0bc85709879", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 30000, "receipt_id": "26a3dadc-2a62-4012-a8c0-f57d12c544f1", "accepted_at": "2026-11-01T02:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "492a9caf-7824-4ee6-adf0-9e690029586a", "transaction_kind": "package"}]
+### RESULT a6-history H4 PASS :: cursor inside a group of 5 equal timestamps continues exactly after that row (keyset on (accepted_at,id)) :: {'tie': 5}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1('2026-11-01T04:00:00+07:00',null);
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  legal_history_cursor_invalid
+CONTEXT:  PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 4 at RAISE
+SQL function "autotax_legal_receipt_history_v1" statement 1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1(null,'b1e95e00-0b7b-40fd-8f42-f42c7d50f2bf');
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  legal_history_cursor_invalid
+CONTEXT:  PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 4 at RAISE
+SQL function "autotax_legal_receipt_history_v1" statement 1
+### RESULT a6-history H5 PASS :: half cursor (only time or only id) rejected legal_history_cursor_invalid :: [('ERR', 'ERROR:  legal_history_cursor_invalid\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 4 at RAISE\nSQL function "autotax_legal_receipt_history_v1" statement 1'), ('ERR', 'ERROR:  legal_history_cursor_invalid\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 4 at RAISE\nSQL fu
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1('2026-11-01T04:00:00+07:00','not-a-uuid');
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  invalid input syntax for type uuid: "not-a-uuid"
+LINE 1: ...al_receipt_history_v1('2026-11-01T04:00:00+07:00','not-a-uui...
+                                                             ^
+### RESULT a6-history H6 PASS :: malformed UUID cursor rejected by the argument parser :: ('ERR', 'ERROR:  invalid input syntax for type uuid: "not-a-uuid"\nLINE 1: ...al_receipt_history_v1(\'2026-11-01T04:00:00+07:00\',\'not-a-uui...\n                                                             ^')
+$ psql <<SQL
+select string_agg(id::text,',') from autotax_legal_private.receipts where owner_id='00000000-0000-4000-8000-0000000000c2';
+SQL -> exit 0
+7c5c56b3-2391-4a2d-b068-22c80982f842,e5ae6ddc-6f29-49ff-ac65-788384e1193c,14c927da-5e71-43bb-a48a-f73babb189cb
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1('2026-12-01 10:00:00+07','7c5c56b3-2391-4a2d-b068-22c80982f842');
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+[{"purpose": "checkout", "amount_vnd": 165000, "receipt_id": "5e9f6c8b-e29b-49c6-a228-b925cc5c4f19", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "9df4f932-8486-486f-a1f2-fba2a306039c", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 120000, "receipt_id": "51f25190-4977-4bd0-ab5c-9d774301b660", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "e564140f-76f7-4038-9f37-cdf9a412d234", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 150000, "receipt_id": "3cae4b51-c92b-4629-b5e0-ed4861d466e8", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "24a58d49-fb9c-44fe-87da-848004b7dd11", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 345000, "receipt_id": "20f22ceb-cd9f-4802-8267-fb85a87b9e1d", "accepted_at": "2026-11-01T23:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "fc2018f6-1564-452b-97a3-334e5ec557b8", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 330000, "receipt_id": "6381ab43-c8c4-4d13-91bd-04adf7d2b599", "accepted_at": "2026-11-01T22:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0b72e040-4506-4868-8528-cca1dd5cf1a1", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 315000, "receipt_id": "77224db9-9019-42ea-b29d-e20faf5e30a7", "accepted_at": "2026-11-01T21:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "7d1ee3dc-fa86-4c08-9f38-49a6297c76a6", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 300000, "receipt_id": "c6f8962b-71f4-4004-a565-51e31a487cc2", "accepted_at": "2026-11-01T20:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "084b1e7f-b6f9-46c6-9da5-53a2004c8cdb", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 285000, "receipt_id": "5d067cf7-ae06-4e8a-afec-561c325b59b8", "accepted_at": "2026-11-01T19:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "63462290-dba8-4a60-a6a3-559cd6ff3d05", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 270000, "receipt_id": "08454709-2230-4821-a2f0-899e0957f5c5", "accepted_at": "2026-11-01T18:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "06a78381-856b-4906-8658-897000404a5e", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 255000, "receipt_id": "18125b37-c2ae-4f8f-8c74-ebe32d6ddf06", "accepted_at": "2026-11-01T17:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0ab60f4b-606b-4bd5-9fd1-6898f17073a1", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 240000, "receipt_id": "af329543-39c1-4a67-b2bc-e389bf931e23", "accepted_at": "2026-11-01T16:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "443f0e7e-ff2e-40c7-b39c-ebd23af3299b", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 225000, "receipt_id": "7e4bbbac-8966-4423-8394-89e26f3cce25", "accepted_at": "2026-11-01T15:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "a1d5978f-67fa-4a68-a5e3-35981b3dc794", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 210000, "receipt_id": "4c485bca-2e54-4f1d-90e3-e7e3cc8848e8", "accepted_at": "2026-11-01T14:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "a7965aaf-a064-4367-a9b6-2562645b0481", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 195000, "receipt_id": "19e05c04-fb24-4b98-91b2-4c46343d21c7", "accepted_at": "2026-11-01T13:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0315ca70-80fc-46d5-83c1-a1c4fa7a360a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 105000, "receipt_id": "01554ad0-ad16-419e-880e-6cc70e18243f", "accepted_at": "2026-11-01T07:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "8b39509c-a6c5-4631-b4e0-5f7f425b5c7a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 90000, "receipt_id": "38e4f071-e4a9-4958-8b12-51bac506332c", "accepted_at": "2026-11-01T06:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "41329a29-75df-4622-9b73-d66f2d08adfd", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 75000, "receipt_id": "014a1d14-e446-4a95-98af-a62340727de8", "accepted_at": "2026-11-01T05:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5e74c168-391e-40ca-9639-ce5962d2dcfd", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 60000, "receipt_id": "b1e95e00-0b7b-40fd-8f42-f42c7d50f2bf", "accepted_at": "2026-11-01T04:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "b987efb2-59e7-419d-9381-faff41a034ca", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 45000, "receipt_id": "0e5982c0-7319-4e8c-80ca-78f8fdd29eae", "accepted_at": "2026-11-01T03:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5dc6aa0c-e592-487a-842b-a0bc85709879", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 30000, "receipt_id": "26a3dadc-2a62-4012-a8c0-f57d12c544f1", "accepted_at": "2026-11-01T02:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "492a9caf-7824-4ee6-adf0-9e690029586a", "transaction_kind": "package"}]
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c2',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c2',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c2
+10000000-0000-4000-8000-0000000000c2
+[{"purpose": "checkout", "amount_vnd": 1000, "receipt_id": "e5ae6ddc-6f29-49ff-ac65-788384e1193c", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "03d45c63-f25a-4266-aebc-1d7c1a46dc07", "transaction_kind": "cloud"}, {"purpose": "checkout", "amount_vnd": 1000, "receipt_id": "7c5c56b3-2391-4a2d-b068-22c80982f842", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "ff4979ed-cb0a-4ac4-ba02-e54e92a091fb", "transaction_kind": "cloud"}, {"purpose": "checkout", "amount_vnd": 1000, "receipt_id": "14c927da-5e71-43bb-a48a-f73babb189cb", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "6ba66b82-27b8-4649-8e3d-d50fd52ab698", "transaction_kind": "cloud"}]
+### RESULT a6-history H7 PASS :: cross-owner: B's receipt id as cursor never reveals B rows to A; B sees only its own 3 :: {'a_with_b_cursor': 20, 'b': 3}
+### RESULT a6-history H8 PASS :: old receipts keep their original policy version and all three original hashes; server timestamps returned :: {'old': 10}
+### RESULT a6-history H9 PASS :: response fields limited to receipt_id/transaction_id/kind/purpose/policy+3 hashes/accepted_at/amount_vnd: no owner_id, offer, bank or credential data :: ['accepted_at', 'amount_vnd', 'payment_sha256', 'policy_version', 'privacy_sha256', 'purpose', 'receipt_id', 'terms_sha256', 'transaction_id', 'transaction_kind']
+$ psql <<SQL
+update auth.sessions set not_after=now()-interval '1 minute' where id='10000000-0000-4000-8000-0000000000cf'; delete from auth.sessions where id='10000000-0000-4000-8000-0000000000ce';
+SQL -> exit 0
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cf',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cf
+ERROR:  legal_session_required
+CONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE
+PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization
+SQL function "autotax_legal_receipt_history_v1" statement 1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000ce',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000ce
+ERROR:  legal_session_required
+CONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE
+PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization
+SQL function "autotax_legal_receipt_history_v1" statement 1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+
+ERROR:  legal_session_required
+CONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 5 at RAISE
+PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization
+SQL function "autotax_legal_receipt_history_v1" statement 1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c2',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c2
+ERROR:  legal_session_required
+CONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE
+PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization
+SQL function "autotax_legal_receipt_history_v1" statement 1
+$ psql <<SQL
+begin;
+set local role anon;
+select set_config('test.uid','',true);
+select set_config('test.sid','',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+
+
+ERROR:  permission denied for function autotax_legal_receipt_history_v1
+### RESULT a6-history H10 PASS :: expired, deleted, missing or other-owner session, and anon: all denied (legal_session_required / permission) :: {'expired': ('ERR', 'ERROR:  legal_session_required\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE\nPL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization\nSQL function "autotax_legal_rece'), 'deleted': ('ERR', 'ERROR:  legal_session_required\nCONTEXT:  PL/pgSQL f
+$ psql <<SQL
+begin;
+set local role service_role;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  permission denied for function autotax_legal_receipt_history_v1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select count(*) from autotax_legal_private.receipts;
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  permission denied for schema autotax_legal_private
+LINE 1: select count(*) from autotax_legal_private.receipts;
+                             ^
+### RESULT a6-history H11 PASS :: service_role EXECUTE denied; authenticated direct read of the private receipts table denied :: [('ERR', 'ERROR:  permission denied for function autotax_legal_receipt_history_v1'), '0000000c1\nERROR:  permission denied for schema autotax_legal_private\nLINE 1: select count(*) from autotax_legal_private.receipts;\n                             ^']
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c2',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c2',true);
+select autotax_legal_api_private.receipt_history(null,null);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c2
+10000000-0000-4000-8000-0000000000c2
+[{"purpose": "checkout", "amount_vnd": 1000, "receipt_id": "e5ae6ddc-6f29-49ff-ac65-788384e1193c", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "03d45c63-f25a-4266-aebc-1d7c1a46dc07", "transaction_kind": "cloud"}, {"purpose": "checkout", "amount_vnd": 1000, "receipt_id": "7c5c56b3-2391-4a2d-b068-22c80982f842", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "ff4979ed-cb0a-4ac4-ba02-e54e92a091fb", "transaction_kind": "cloud"}, {"purpose": "checkout", "amount_vnd": 1000, "receipt_id": "14c927da-5e71-43bb-a48a-f73babb189cb", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "6ba66b82-27b8-4649-8e3d-d50fd52ab698", "transaction_kind": "cloud"}]
+### RESULT a6-history H12 PASS :: private definer function called directly by the granted role still applies the session-owner predicate (B sees only B) :: {'n': 3}
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1(null,null); select count(*) from pg_stat_xact_user_tables where n_tup_ins+n_tup_upd+n_tup_del>0;
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+[{"purpose": "checkout", "amount_vnd": 180000, "receipt_id": "b91884d4-3204-4f34-b43b-5a1766527ab8", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0999e630-a595-42fc-97c1-ae2e1f1963c5", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 135000, "receipt_id": "b8719a16-e4ab-4a25-98f4-a133b5c2b7ee", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5170032e-3e58-41ca-9056-1a169cf3cb5e", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 165000, "receipt_id": "5e9f6c8b-e29b-49c6-a228-b925cc5c4f19", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "9df4f932-8486-486f-a1f2-fba2a306039c", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 120000, "receipt_id": "51f25190-4977-4bd0-ab5c-9d774301b660", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "e564140f-76f7-4038-9f37-cdf9a412d234", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 150000, "receipt_id": "3cae4b51-c92b-4629-b5e0-ed4861d466e8", "accepted_at": "2026-12-01T10:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "24a58d49-fb9c-44fe-87da-848004b7dd11", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 345000, "receipt_id": "20f22ceb-cd9f-4802-8267-fb85a87b9e1d", "accepted_at": "2026-11-01T23:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "fc2018f6-1564-452b-97a3-334e5ec557b8", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 330000, "receipt_id": "6381ab43-c8c4-4d13-91bd-04adf7d2b599", "accepted_at": "2026-11-01T22:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0b72e040-4506-4868-8528-cca1dd5cf1a1", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 315000, "receipt_id": "77224db9-9019-42ea-b29d-e20faf5e30a7", "accepted_at": "2026-11-01T21:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "7d1ee3dc-fa86-4c08-9f38-49a6297c76a6", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 300000, "receipt_id": "c6f8962b-71f4-4004-a565-51e31a487cc2", "accepted_at": "2026-11-01T20:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "084b1e7f-b6f9-46c6-9da5-53a2004c8cdb", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 285000, "receipt_id": "5d067cf7-ae06-4e8a-afec-561c325b59b8", "accepted_at": "2026-11-01T19:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "63462290-dba8-4a60-a6a3-559cd6ff3d05", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 270000, "receipt_id": "08454709-2230-4821-a2f0-899e0957f5c5", "accepted_at": "2026-11-01T18:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "06a78381-856b-4906-8658-897000404a5e", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 255000, "receipt_id": "18125b37-c2ae-4f8f-8c74-ebe32d6ddf06", "accepted_at": "2026-11-01T17:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0ab60f4b-606b-4bd5-9fd1-6898f17073a1", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 240000, "receipt_id": "af329543-39c1-4a67-b2bc-e389bf931e23", "accepted_at": "2026-11-01T16:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "443f0e7e-ff2e-40c7-b39c-ebd23af3299b", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 225000, "receipt_id": "7e4bbbac-8966-4423-8394-89e26f3cce25", "accepted_at": "2026-11-01T15:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "a1d5978f-67fa-4a68-a5e3-35981b3dc794", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 210000, "receipt_id": "4c485bca-2e54-4f1d-90e3-e7e3cc8848e8", "accepted_at": "2026-11-01T14:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "a7965aaf-a064-4367-a9b6-2562645b0481", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 195000, "receipt_id": "19e05c04-fb24-4b98-91b2-4c46343d21c7", "accepted_at": "2026-11-01T13:00:00+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "0315ca70-80fc-46d5-83c1-a1c4fa7a360a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 105000, "receipt_id": "01554ad0-ad16-419e-880e-6cc70e18243f", "accepted_at": "2026-11-01T07:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "8b39509c-a6c5-4631-b4e0-5f7f425b5c7a", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 90000, "receipt_id": "38e4f071-e4a9-4958-8b12-51bac506332c", "accepted_at": "2026-11-01T06:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "41329a29-75df-4622-9b73-d66f2d08adfd", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 75000, "receipt_id": "014a1d14-e446-4a95-98af-a62340727de8", "accepted_at": "2026-11-01T05:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "5e74c168-391e-40ca-9639-ce5962d2dcfd", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 60000, "receipt_id": "b1e95e00-0b7b-40fd-8f42-f42c7d50f2bf", "accepted_at": "2026-11-01T04:00:00+07:00", "terms_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "payment_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "policy_version": "CC1-HIST-OLD", "privacy_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "transaction_id": "b987efb2-59e7-419d-9381-faff41a034ca", "transaction_kind": "package"}]
+0
+### RESULT a6-history H13 PASS :: read-only: the call writes no row (no tuple insert/update/delete in its transaction) :: 22222222222222222222222222", "transaction_id": "b987efb2-59e7-419d-9381-faff41a034ca", "transaction_kind": "package"}]
+0
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+27
+$ psql -f 08-legal-consent-backend-disable.sql -> exit 0
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  permission denied for schema autotax_legal_api_private
+LINE 2:  select autotax_legal_api_private.receipt_history(p_before_a...
+                ^
+QUERY:  
+ select autotax_legal_api_private.receipt_history(p_before_at,p_before_id)
+
+CONTEXT:  SQL function "autotax_legal_receipt_history_v1" during startup
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+27
+### RESULT a6-history H14a PASS :: Legal08 disable (CC1 R5 file, RAW) after history: succeeds and keeps every receipt :: {'dis': 0, 'receipts': '27'}
+### RESULT a6-history H14b FAIL :: after Legal08 disable the owner can still read own history (A6 plan: disable preserves owner history) :: {'got': ('ERR', 'ERROR:  permission denied for schema autotax_legal_api_private\nLINE 2:  select autotax_legal_api_private.receipt_history(p_before_a...\n                ^\nQUERY:  \n select autotax_legal_api_private.receipt_history(p_before_at,p_before_id)\n\nCONTEXT:  SQL function "autotax_legal_receipt_history_v1" duri')}
+$ psql <<SQL
+delete from auth.users where id='00000000-0000-4000-8000-0000000000c3';
+SQL -> exit 0
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts where owner_id='00000000-0000-4000-8000-0000000000c3';
+SQL -> exit 0
+0
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+26
+### RESULT a6-history H15 PASS :: legitimate account deletion cascades only that account's receipts :: 
+$ psql <<SQL
+select md5(string_agg(r::text,'|' order by id)) from autotax_legal_private.receipts r;
+SQL -> exit 0
+4093747e78bbee1951f05a91074ed356
+$ psql -f history-rollback.sql -> exit 0
+$ psql <<SQL
+select count(*) from pg_proc where proname in ('receipt_history','autotax_legal_receipt_history_v1');
+SQL -> exit 0
+0
+$ psql <<SQL
+select md5(string_agg(r::text,'|' order by id)) from autotax_legal_private.receipts r;
+SQL -> exit 0
+4093747e78bbee1951f05a91074ed356
+### RESULT a6-history H16 PASS :: A6 history-rollback.sql removes only the two functions and preserves every receipt byte-for-byte :: 
+$ psql -f history-review.sql -> exit 0
+$ psql -f history-review.sql -> exit 3
+psql:G:/AutoTax/work/cc1-p2/a6/history-review.sql:15: ERROR:  function "receipt_history" already exists with same argument types
+### RESULT a6-history H17 PASS :: forward re-applies after rollback; a second forward is refused (function already exists) :: 
+$ psql -f setup.sql -> exit 0
+$ psql -f production-body-fixture.sql -> exit 0
+$ psql <<SQL
+alter table auth.sessions add column not_after timestamptz;
+SQL -> exit 0
+$ psql -f production-rpc-snapshot.sql -> exit 0
+$ psql <<SQL
+grant usage on schema auth, public to anon, authenticated, service_role;grant execute on all functions in schema auth to anon, authenticated, service_role;
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-0000000000c1','{}'),('00000000-0000-4000-8000-0000000000c2','{}');
+insert into auth.sessions(id,user_id,not_after) values('10000000-0000-4000-8000-0000000000c1','00000000-0000-4000-8000-0000000000c1',null),('10000000-0000-4000-8000-0000000000cf','00000000-0000-4000-8000-0000000000c1',now()-interval '1 minute'),('10000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000c2',null);
+insert into public.addon_package_catalog values('MST30','mst',15000,1,30,true,null);
+insert into public.autotax_tendoo_plans_v125 values('TENDOO365',90000,365,'tendoo_import_stock',true);
+insert into public.addon_usage_modes values('00000000-0000-4000-8000-0000000000c1','mst');
+insert into public.addon_mst_assignments values('00000000-0000-4000-8000-0000000000c1','0000000000');
+select 1;
+SQL -> exit 0
+1
+$ psql -f 08-legal-consent-backend.sql -> exit 0
+$ psql <<SQL
+insert into autotax_legal_private.policy_versions(version,terms_sha256,privacy_sha256,payment_sha256,enabled)
+values('CC1-HIST-NEW','4444444444444444444444444444444444444444444444444444444444444444','5555555555555555555555555555555555555555555555555555555555555555','6666666666666666666666666666666666666666666666666666666666666666',true);
+insert into autotax_legal_private.receipts(owner_id,policy_version,terms_sha256,privacy_sha256,payment_sha256,purpose,transaction_kind,transaction_id,amount_vnd,offer)
+select u,'CC1-HIST-NEW','4444444444444444444444444444444444444444444444444444444444444444','5555555555555555555555555555555555555555555555555555555555555555','6666666666666666666666666666666666666666666666666666666666666666','checkout','package',gen_random_uuid(),15000,'{}'::jsonb
+from (values('00000000-0000-4000-8000-0000000000c1'::uuid),('00000000-0000-4000-8000-0000000000c1'),('00000000-0000-4000-8000-0000000000c2')) v(u);
+SQL -> exit 0
+$ psql -f history-review.sql -> exit 0
+$ psql -f 08-legal-consent-backend-disable.HISTORY.sql -> exit 0
+$ psql <<SQL
+select string_agg(p.oid::regprocedure||'='||has_function_privilege('authenticated',p.oid,'EXECUTE'),' ; ' order by 1)
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('autotax_legal_api_private','public') and p.proname ~ '^(autotax_legal|issue_quote|confirm_quote|pending_checkouts|session_owner|receipt_history)';
+SQL -> exit 0
+autotax_legal_policy_current_v1()=true ; autotax_legal_confirm_v1(uuid,text,boolean)=false ; autotax_legal_api_private.session_owner()=false ; autotax_legal_quote_v1(text,text,text,text,uuid,text,text)=false ; autotax_legal_api_private.issue_quote(text,text,text,text,uuid,text,text)=false ; autotax_legal_api_private.confirm_quote(uuid,text,boolean)=false ; autotax_legal_receipt_history_v1(timestamp with time zone,uuid)=true ; autotax_legal_api_private.receipt_history(timestamp with time zone,uuid)=true ; autotax_legal_checkout_pending_v1()=false ; autotax_legal_api_private.pending_checkouts()=false
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+[{"purpose": "checkout", "amount_vnd": 15000, "receipt_id": "1ced9ce3-d6e9-4a75-b09d-b84c459e0647", "accepted_at": "2026-12-06T11:37:50.396179+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "9562d6e4-c8a2-4418-9e57-30f52db9aa77", "transaction_kind": "package"}, {"purpose": "checkout", "amount_vnd": 15000, "receipt_id": "35fef7b0-e55d-4c30-b08e-aebeb594198b", "accepted_at": "2026-12-06T11:37:50.394342+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "f65e0d78-d2da-4ad7-9332-3f4d6765368c", "transaction_kind": "package"}]
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c2',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c2',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 0
+00000000-0000-4000-8000-0000000000c2
+10000000-0000-4000-8000-0000000000c2
+[{"purpose": "checkout", "amount_vnd": 15000, "receipt_id": "e6571e99-33e3-4d04-9f05-196fce5e6f01", "accepted_at": "2026-12-06T11:37:50.396333+07:00", "terms_sha256": "4444444444444444444444444444444444444444444444444444444444444444", "payment_sha256": "6666666666666666666666666666666666666666666666666666666666666666", "policy_version": "CC1-HIST-NEW", "privacy_sha256": "5555555555555555555555555555555555555555555555555555555555555555", "transaction_id": "12d80864-e149-41d2-b397-e666877ec832", "transaction_kind": "package"}]
+$ psql <<SQL
+select count(*) from autotax_legal_private.policy_versions where enabled;
+SQL -> exit 0
+0
+$ psql <<SQL
+select public.autotax_legal_policy_current_v1() is null;
+SQL -> exit 0
+t
+### RESULT a6-history-disable-proposal V1 PASS :: proposal disable applies (its own postimage guard passes): policy disabled, policy_current null :: 
+### RESULT a6-history-disable-proposal V2 PASS :: after proposal disable: owner reads own history (A 2 rows, B 1 row), never the other owner's :: {'a': 2, 'b': 1}
+### RESULT a6-history-disable-proposal V3 PASS :: after proposal disable: authenticated has EXECUTE only on the two history functions (+policy_current); quote/confirm/pending/session_owner denied :: autotax_legal_policy_current_v1()=true ; autotax_legal_confirm_v1(uuid,text,boolean)=false ; autotax_legal_api_private.session_owner()=false ; autotax_legal_quote_v1(text,text,text,text,uuid,text,text)=false ; autotax_legal_api_private.issue_quote(text,text,text,text,uuid,text,text)=false ; autotax_legal_api_private.confirm_quote(uuid,text,boolean)=false ; autotax_legal_receipt_history_v1(timestam
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_quote_v1('package','MST30','0000000000',null,null,'mst','CC1-HIST-NEW');
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  permission denied for function autotax_legal_quote_v1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000c1',true);
+select public.autotax_legal_checkout_pending_v1();
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000c1
+ERROR:  permission denied for function autotax_legal_checkout_pending_v1
+### RESULT a6-history-disable-proposal V4 PASS :: negative control: quote and pending RPCs still denied after proposal disable :: ['000-8000-0000000000c1\n10000000-0000-4000-8000-0000000000c1\nERROR:  permission denied for function autotax_legal_quote_v1', '00000000c1\n10000000-0000-4000-8000-0000000000c1\nERROR:  permission denied for function autotax_legal_checkout_pending_v1']
+$ psql <<SQL
+begin;
+set local role anon;
+select set_config('test.uid','',true);
+select set_config('test.sid','',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+
+
+ERROR:  permission denied for function autotax_legal_receipt_history_v1
+$ psql <<SQL
+begin;
+set local role authenticated;
+select set_config('test.uid','00000000-0000-4000-8000-0000000000c1',true);
+select set_config('test.sid','10000000-0000-4000-8000-0000000000cf',true);
+select public.autotax_legal_receipt_history_v1(null,null);
+commit;
+SQL -> exit 3
+00000000-0000-4000-8000-0000000000c1
+10000000-0000-4000-8000-0000000000cf
+ERROR:  legal_session_required
+CONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE
+PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization
+SQL function "autotax_legal_receipt_history_v1" statement 1
+### RESULT a6-history-disable-proposal V5 PASS :: negative control: anon and expired session still denied history after proposal disable :: [('ERR', 'ERROR:  permission denied for function autotax_legal_receipt_history_v1'), ('ERR', 'ERROR:  legal_session_required\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE\nPL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization\nSQL function "autotax_legal_rece')]
+$ psql -f history-rollback.sql -> exit 0
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+3
+$ psql <<SQL
+select count(*) from pg_proc where proname in ('receipt_history','autotax_legal_receipt_history_v1');
+SQL -> exit 0
+0
+### RESULT a6-history-disable-proposal V6 PASS :: history rollback after proposal disable removes the functions; receipts kept (3) :: 

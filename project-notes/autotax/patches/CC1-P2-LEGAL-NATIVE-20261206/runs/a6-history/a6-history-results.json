@@ -1,0 +1,177 @@
+[
+  {
+    "scenario": "a6-history",
+    "id": "H0",
+    "desc": "A6 history-review.sql applies unchanged on the Legal08 three-hash postimage (single transaction)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H1",
+    "desc": "ACL: EXECUTE only authenticated (+owner), never PUBLIC/anon/service_role; private SECURITY DEFINER, public INVOKER; both search_path=''",
+    "status": "PASS",
+    "detail": "autotax_legal_api_private.receipt_history(timestamp with time zone,uuid)|def=true|cfg=search_path=\"\"|acl={postgres=X/postgres,authenticated=X/postgres}|auth=true|anon=false|svc=false ; autotax_legal_receipt_history_v1(timestamp with time zone,uuid)|def=false|cfg=search_path=\"\"|acl={postgres=X/postgres,authenticated=X/postgres}|auth=true|anon=false|svc=false"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H2",
+    "desc": "page 1: exactly 20 newest receipts of the owner, ordered accepted_at desc, id desc (equal timestamps tie-broken by id)",
+    "status": "PASS",
+    "detail": "{'got': 20}"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H3",
+    "desc": "page 2 (cursor = last row): returns the remaining 3, no duplicate, no gap; page 3 empty",
+    "status": "PASS",
+    "detail": "{'p2': 3}"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H4",
+    "desc": "cursor inside a group of 5 equal timestamps continues exactly after that row (keyset on (accepted_at,id))",
+    "status": "PASS",
+    "detail": "{'tie': 5}"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H5",
+    "desc": "half cursor (only time or only id) rejected legal_history_cursor_invalid",
+    "status": "PASS",
+    "detail": "[('ERR', 'ERROR:  legal_history_cursor_invalid\\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 4 at RAISE\\nSQL function \"autotax_legal_receipt_history_v1\" statement 1'), ('ERR', 'ERROR:  legal_history_cursor_invalid\\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 4 at RAISE\\nSQL function \"autotax_legal_receipt_history_v1\" statement 1')]"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H6",
+    "desc": "malformed UUID cursor rejected by the argument parser",
+    "status": "PASS",
+    "detail": "('ERR', 'ERROR:  invalid input syntax for type uuid: \"not-a-uuid\"\\nLINE 1: ...al_receipt_history_v1(\\'2026-11-01T04:00:00+07:00\\',\\'not-a-uui...\\n                                                             ^')"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H7",
+    "desc": "cross-owner: B's receipt id as cursor never reveals B rows to A; B sees only its own 3",
+    "status": "PASS",
+    "detail": "{'a_with_b_cursor': 20, 'b': 3}"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H8",
+    "desc": "old receipts keep their original policy version and all three original hashes; server timestamps returned",
+    "status": "PASS",
+    "detail": "{'old': 10}"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H9",
+    "desc": "response fields limited to receipt_id/transaction_id/kind/purpose/policy+3 hashes/accepted_at/amount_vnd: no owner_id, offer, bank or credential data",
+    "status": "PASS",
+    "detail": "['accepted_at', 'amount_vnd', 'payment_sha256', 'policy_version', 'privacy_sha256', 'purpose', 'receipt_id', 'terms_sha256', 'transaction_id', 'transaction_kind']"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H10",
+    "desc": "expired, deleted, missing or other-owner session, and anon: all denied (legal_session_required / permission)",
+    "status": "PASS",
+    "detail": "{'expired': ('ERR', 'ERROR:  legal_session_required\\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE\\nPL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization\\nSQL function \"autotax_legal_rece'), 'deleted': ('ERR', 'ERROR:  legal_session_required\\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE\\nPL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variab"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H11",
+    "desc": "service_role EXECUTE denied; authenticated direct read of the private receipts table denied",
+    "status": "PASS",
+    "detail": "[('ERR', 'ERROR:  permission denied for function autotax_legal_receipt_history_v1'), '0000000c1\\nERROR:  permission denied for schema autotax_legal_private\\nLINE 1: select count(*) from autotax_legal_private.receipts;\\n                             ^']"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H12",
+    "desc": "private definer function called directly by the granted role still applies the session-owner predicate (B sees only B)",
+    "status": "PASS",
+    "detail": "{'n': 3}"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H13",
+    "desc": "read-only: the call writes no row (no tuple insert/update/delete in its transaction)",
+    "status": "PASS",
+    "detail": "22222222222222222222222222\", \"transaction_id\": \"b987efb2-59e7-419d-9381-faff41a034ca\", \"transaction_kind\": \"package\"}]\n0"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H14a",
+    "desc": "Legal08 disable (CC1 R5 file, RAW) after history: succeeds and keeps every receipt",
+    "status": "PASS",
+    "detail": "{'dis': 0, 'receipts': '27'}"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H14b",
+    "desc": "after Legal08 disable the owner can still read own history (A6 plan: disable preserves owner history)",
+    "status": "FAIL",
+    "detail": "{'got': ('ERR', 'ERROR:  permission denied for schema autotax_legal_api_private\\nLINE 2:  select autotax_legal_api_private.receipt_history(p_before_a...\\n                ^\\nQUERY:  \\n select autotax_legal_api_private.receipt_history(p_before_at,p_before_id)\\n\\nCONTEXT:  SQL function \"autotax_legal_receipt_history_v1\" duri')}"
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H15",
+    "desc": "legitimate account deletion cascades only that account's receipts",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H16",
+    "desc": "A6 history-rollback.sql removes only the two functions and preserves every receipt byte-for-byte",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "a6-history",
+    "id": "H17",
+    "desc": "forward re-applies after rollback; a second forward is refused (function already exists)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "a6-history-disable-proposal",
+    "id": "V1",
+    "desc": "proposal disable applies (its own postimage guard passes): policy disabled, policy_current null",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "a6-history-disable-proposal",
+    "id": "V2",
+    "desc": "after proposal disable: owner reads own history (A 2 rows, B 1 row), never the other owner's",
+    "status": "PASS",
+    "detail": "{'a': 2, 'b': 1}"
+  },
+  {
+    "scenario": "a6-history-disable-proposal",
+    "id": "V3",
+    "desc": "after proposal disable: authenticated has EXECUTE only on the two history functions (+policy_current); quote/confirm/pending/session_owner denied",
+    "status": "PASS",
+    "detail": "autotax_legal_policy_current_v1()=true ; autotax_legal_confirm_v1(uuid,text,boolean)=false ; autotax_legal_api_private.session_owner()=false ; autotax_legal_quote_v1(text,text,text,text,uuid,text,text)=false ; autotax_legal_api_private.issue_quote(text,text,text,text,uuid,text,text)=false ; autotax_legal_api_private.confirm_quote(uuid,text,boolean)=false ; autotax_legal_receipt_history_v1(timestamp with time zone,uuid)=true ; autotax_legal_api_private.receipt_history(timestamp with time zone,uuid)=true ; autotax_legal_checkout_pending_v1()=false ; autotax_legal_api_private.pending_checkouts()="
+  },
+  {
+    "scenario": "a6-history-disable-proposal",
+    "id": "V4",
+    "desc": "negative control: quote and pending RPCs still denied after proposal disable",
+    "status": "PASS",
+    "detail": "['000-8000-0000000000c1\\n10000000-0000-4000-8000-0000000000c1\\nERROR:  permission denied for function autotax_legal_quote_v1', '00000000c1\\n10000000-0000-4000-8000-0000000000c1\\nERROR:  permission denied for function autotax_legal_checkout_pending_v1']"
+  },
+  {
+    "scenario": "a6-history-disable-proposal",
+    "id": "V5",
+    "desc": "negative control: anon and expired session still denied history after proposal disable",
+    "status": "PASS",
+    "detail": "[('ERR', 'ERROR:  permission denied for function autotax_legal_receipt_history_v1'), ('ERR', 'ERROR:  legal_session_required\\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.session_owner() line 9 at RAISE\\nPL/pgSQL function autotax_legal_api_private.receipt_history(timestamp with time zone,uuid) line 2 during statement block local variable initialization\\nSQL function \"autotax_legal_rece')]"
+  },
+  {
+    "scenario": "a6-history-disable-proposal",
+    "id": "V6",
+    "desc": "history rollback after proposal disable removes the functions; receipts kept (3)",
+    "status": "PASS",
+    "detail": ""
+  }
+]

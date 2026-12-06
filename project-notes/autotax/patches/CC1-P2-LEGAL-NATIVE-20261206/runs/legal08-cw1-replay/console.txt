@@ -1,0 +1,35 @@
+PASS r5-legal-cross-client-production X0 r5 production 08 applies (live production fingerprints 3/3)
+PASS r5-legal-cross-client-production X1 pending lookup is empty and inert before any policy/receipt
+PASS r5-legal-cross-client-production X2 Web and Add-on sessions confirm the same package scope: one order; the second gets the first receipt (pending_existing)
+PASS r5-legal-cross-client-production X3 pending lookup: owner sees the order from either session; other owner empty; anon denied; expired session refused
+PASS r5-legal-cross-client-production X4 a different package scope is a separate purchase (new order)
+PASS r5-legal-cross-client-production X5 after the pending order's QR expired, the same scope creates a new order
+PASS r5-legal-cross-client-production X6 two concurrent confirms of two quotes (two sessions, same scope): exactly one new order, both get one receipt
+PASS r5-legal-cross-client-production X7 explicit replacement quote (replace_order_id = pending order) is not short-circuited
+PASS r5-legal-cross-client-production X8 Tendoo v127 (no pending limit) from two sessions: one Tendoo order; second gets pending_existing
+PASS r5-legal-cross-client-production X9 old client: legacy v200 still works unchanged (legacy enforcement is a later separate step)
+PASS r5-legal-cross-client-production X10 disable revokes the pending lookup together with quote/confirm; receipts kept
+PASS legal-forward L1 cc1/08 forward applies in one transaction
+PASS legal-forward L2 duplicate apply refused by preimage gate
+PASS legal-forward L3 legacy checkout RPC bodies + ACL unchanged by forward
+PASS legal-forward L9 A6 production-body-tests.sql RAW against the CC1 migration (15 grouped cases)
+PASS legal-forward L4 inert default: status RPC returns null for anon and authenticated (no policy enabled)
+PASS legal-forward L5 inert default: quote refused legal_policy_not_current (nothing confirmable against a draft)
+PASS legal-forward L6 old-client compatibility: legacy Tendoo checkout v127 still creates an order as authenticated
+PASS legal-forward L7 old-client compatibility: legacy package order v200 still creates an order as authenticated
+PASS legal-forward L8 role isolation: anon/service_role cannot quote/confirm; no API role reaches legal tables/record_checkout
+PASS legal-forward L10 status RPC exposes only the enabled version + hashes
+PASS legal-forward L11 CC1 hardening: expired Auth session (not_after in the past) cannot quote
+PASS legal-forward L12 two concurrent confirms of one quote: one order, one receipt, both callers get the same receipt
+PASS legal-forward L13 policy registry immutable (hash rewrite refused)
+PASS legal-forward L14 only one enabled policy at a time
+PASS legal-forward L15 rollback-before-use refuses once receipts exist (data-preserving)
+PASS legal-forward L16 legitimate account deletion cascades the account's receipts/quotes; others untouched
+PASS legal-forward L17 disable (after use): status null, receipts kept, authenticated loses quote/confirm
+PASS legal-forward L18 after disable the legacy checkout path still works (clients fall back)
+PASS legal-forward L19 legacy checkout RPC bodies + ACL unchanged after disable
+PASS local-hashes R1 rollback restores schema/ACL/trigger digest; exact forward re-applies
+PASS local-hashes P1 activation template refuses draft and remains inert
+PASS local-hashes P2 template pins all three hashes; exact replay succeeds
+PASS local-hashes P3 changed payment hash under same version rejected; enabled state preserved
+TOTAL 34/34 PASS

@@ -1,0 +1,6 @@
+$ (tsyringe integrity in lockfile replaced by a wrong sha512) npm ci --offline --ignore-scripts --cache <populated>
+npm error code ENOTCACHED
+npm error request to https://registry.npmjs.org/tsyringe/-/tsyringe-4.10.0.tgz failed: cache mode is 'only-if-cached' but no cached response is available.
+npm error A complete log of this run can be found in: G:\AutoTax\work\cc1-p2\worker\cache\_logs\2026-12-06T04_43_54_118Z-debug-0.log
+npm exit 1
+ls: cannot access 'node_modules/tsyringe': No such file or directory

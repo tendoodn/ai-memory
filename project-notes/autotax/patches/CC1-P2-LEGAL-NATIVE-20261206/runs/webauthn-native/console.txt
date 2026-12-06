@@ -1,0 +1,12 @@
+PASS W1 secure loopback + real navigator.credentials.create (ES256, UV) verified by pinned verifyRegistrationResponse; single-device, not backed up :: {"secure":{"secure":true,"pkc":"function","uvpa":true},"fmt":"none","deviceType":"singleDevice","backedUp":false}
+PASS W2 real navigator.credentials.get assertion accepted by the product verifier contract (UV required, owner handle, counter advanced) :: {"verified":true,"userVerified":true,"credentialId":"ilfBLO2oWVsYLbpnm_gm9y5TuPIa2A7K-DMH1E_JHwI","deviceType":"singleDevice","backedUp":false,"newCounter":2}
+PASS W3 replay of the identical assertion after counter update is rejected :: {"v3":{"verified":false},"prevCounter":1,"stored":2}
+PASS W4 negative: expected production origin vs loopback-signed clientData (origin binding) -> rejected :: {"verified":false}
+PASS W5 negative: wrong RP ID hash -> rejected :: {"verified":false}
+PASS W6 negative: challenge from another ceremony -> rejected :: {"verified":false}
+PASS W7 negative: credential enrolled for another owner handle -> rejected :: {"verified":false}
+PASS W4p positive control: the same W4-W7 assertion verifies with correct parameters :: {"verified":true,"userVerified":true,"credentialId":"ilfBLO2oWVsYLbpnm_gm9y5TuPIa2A7K-DMH1E_JHwI","deviceType":"singleDevice","backedUp":false,"newCounter":3}
+PASS W8 browser refuses a get() for rpId tracuuhoadon.top from the loopback origin (SecurityError) :: {"error":"SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain. Subsequently, an attempt to fetch the .well-known/we"}
+PASS W9 assertion without user verification (UV flag 0) is rejected by the product contract :: {"v9":{"verified":false},"uvFlag":0}
+PASS W10 negative control: insecure about:blank cannot run a WebAuthn ceremony :: {"secure":false,"result":"TypeError"}
+TOTAL 11/11 PASS

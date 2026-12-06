@@ -1,0 +1,31 @@
+diff --git a/a6/browser-legal.py b/tools/browser-legal-cc1.py
+index 8076313..5233731 100644
+--- a/a6/browser-legal.py
++++ b/tools/browser-legal-cc1.py
+@@ -1,15 +1,21 @@
+ from pathlib import Path
+ from playwright.sync_api import sync_playwright
+ import json
+-root=Path('/tmp/a6p2'); w=root/'w1/docs'; a=root/'aone'; results=[]
+-policies={x:(w/x/'index.html').read_text() for x in ['dieu-khoan-su-dung','chinh-sach-bao-mat','chinh-sach-thanh-toan-va-hoan-tien']}
++import sys
++root=Path(sys.argv[1]); CHROME=sys.argv[2]; w=root/'w1/docs'; a=root/'aone'; results=[]
++policies={x:(w/x/'index.html').read_text(encoding='utf-8') for x in ['dieu-khoan-su-dung','chinh-sach-bao-mat','chinh-sach-thanh-toan-va-hoan-tien']}
+ # TEST-only transformation of non-body draft metadata; never modify product policy pages.
+-from bs4 import BeautifulSoup
++# CC1 ADAPTED: bs4 not installed (no download); same three TEST-only edits with stdlib re, each asserted to hit exactly once.
++import re
++def _one(pat,rep,s):
++ out,n=re.subn(pat,rep,s,count=1,flags=re.S);assert n==1,pat;return out
+ active={}
+ for route,html in policies.items():
+- s=BeautifulSoup(html,'html.parser');s.select_one('meta[name=robots]')['content']='index,follow';s.select_one('.meta')['data-policy-version']='fixture-v1';s.select_one('.note').string='TEST fixture only';active[route]=str(s)
++ s=_one(r'<meta name="robots" content="[^"]*">','<meta name="robots" content="index,follow">',html)
++ s=_one(r'<p class="meta">','<p class="meta" data-policy-version="fixture-v1">',s)
++ s=_one(r'<p class="note">.*?</p>','<p class="note">TEST fixture only</p>',s);active[route]=s
+ with sync_playwright() as p:
+- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,chromium_sandbox=True,args=['--disable-dev-shm-usage'])
++ browser=p.chromium.launch(executable_path=CHROME,headless=True,chromium_sandbox=True,args=['--disable-dev-shm-usage'])
+  for surface,folder,helper in [('web',w/'web',w/'web/legal-checkout-v1.js'),('addon',a,a/'legal-checkout-v1.js')]:
+   page=browser.new_page();page.route('**/*',lambda route:route.abort());page.route('http://localhost:8765/legal-fixture',lambda route:route.fulfill(status=200,content_type='text/html',body='<html></html>'));page.goto('http://localhost:8765/legal-fixture');assert page.evaluate('isSecureContext && !!crypto.subtle');page.set_content('<form><span data-at-legal-preview-links>Preview</span><div id="signup" hidden></div></form><dialog id="checkout"><form method="dialog"><p id="summary"></p><div id="consent" hidden></div><button value="accept">Accept</button><button value="cancel">Cancel</button></form></dialog><button id="history">History</button><button id="more">More</button><button data-legal-refund-copy disabled hidden>Copy</button><p id="status"></p><div id="account" hidden></div>');page.add_script_tag(path=str(folder/'legal-presentation-v1.js'));page.add_script_tag(path=str(helper));
+   def test(name,expr,arg=None):

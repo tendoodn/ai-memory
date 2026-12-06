@@ -1,0 +1,17 @@
+0c68c9768388fd0e9d5730590f1cc0354e69abb2 ./README.md
+b9bdd1d5bafc00fa00943ae916b8dd85ebd1dc6b ./issuer/device-route.mjs
+4bfbc2a075a005d16b0dd9e4f0919ed38cccebc4 ./issuer/scoped-identity-worker.mjs
+3df2a728f7acd968b5cc656acb68c1a3c4ecca26 ./issuer/scoped-rpc-client.mjs
+b2b7489e7478530a71bc45cf89778a6235fa28b3 ./issuer/scoped-rpc-token.mjs
+060bbc31eee9bd9411dfff370df8d5e573e32e5c ./issuer/trusted-grant-issuer.mjs
+2c8632e5fc82d806d786805dd3b27573a76edf91 ./issuer/webauthn-verifier-contract.mjs
+fb12edb7f89f20d19bf8439276feaa6e50150d61 ./kek.mjs
+7fb29980f136e903b0afbb889069585441e2f4cc ./package-lock.json
+703baa31eec8df4253116ae270cd1498b2c8b9be ./package.json
+3ffae85e12c698f2e5f1ad2ce0d538dc1ed7477e ./test/scoped-identity.test.mjs
+4a93b52378ccf2eb99f142861746469d65122e85 ./test/webauthn.test.mjs
+f174a1e859ff43045cf8299ad9e8e4863b5eef17 ./worker.mjs
+9e4a4a93ae530f5f52f901491c97d2a30d429936 ./wrangler.example.jsonc
+81e9f9cfa1504ee4244cbc641fe17ad5434b1b0b supabase/functions/autotax-vault-broker-v1/broker.mjs
+6b7d259de5927ee0fe3ad63432be2271c8c8f557 supabase/functions/autotax-vault-broker-v1/device.mjs
+0b5542128c44cea33b144b722575aba47f293b5c supabase/functions/autotax-vault-broker-v1/kms.mjs

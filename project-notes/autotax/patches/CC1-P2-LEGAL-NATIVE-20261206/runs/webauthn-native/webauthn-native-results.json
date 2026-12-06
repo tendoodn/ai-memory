@@ -1,0 +1,126 @@
+[
+ {
+  "id": "W1",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "secure loopback + real navigator.credentials.create (ES256, UV) verified by pinned verifyRegistrationResponse; single-device, not backed up",
+  "status": "PASS",
+  "detail": {
+   "secure": {
+    "secure": true,
+    "pkc": "function",
+    "uvpa": true
+   },
+   "fmt": "none",
+   "deviceType": "singleDevice",
+   "backedUp": false
+  }
+ },
+ {
+  "id": "W2",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "real navigator.credentials.get assertion accepted by the product verifier contract (UV required, owner handle, counter advanced)",
+  "status": "PASS",
+  "detail": {
+   "verified": true,
+   "userVerified": true,
+   "credentialId": "ilfBLO2oWVsYLbpnm_gm9y5TuPIa2A7K-DMH1E_JHwI",
+   "deviceType": "singleDevice",
+   "backedUp": false,
+   "newCounter": 2
+  }
+ },
+ {
+  "id": "W3",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "replay of the identical assertion after counter update is rejected",
+  "status": "PASS",
+  "detail": {
+   "v3": {
+    "verified": false
+   },
+   "prevCounter": 1,
+   "stored": 2
+  }
+ },
+ {
+  "id": "W4",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "negative: expected production origin vs loopback-signed clientData (origin binding) -> rejected",
+  "status": "PASS",
+  "detail": {
+   "verified": false
+  }
+ },
+ {
+  "id": "W5",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "negative: wrong RP ID hash -> rejected",
+  "status": "PASS",
+  "detail": {
+   "verified": false
+  }
+ },
+ {
+  "id": "W6",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "negative: challenge from another ceremony -> rejected",
+  "status": "PASS",
+  "detail": {
+   "verified": false
+  }
+ },
+ {
+  "id": "W7",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "negative: credential enrolled for another owner handle -> rejected",
+  "status": "PASS",
+  "detail": {
+   "verified": false
+  }
+ },
+ {
+  "id": "W4p",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "positive control: the same W4-W7 assertion verifies with correct parameters",
+  "status": "PASS",
+  "detail": {
+   "verified": true,
+   "userVerified": true,
+   "credentialId": "ilfBLO2oWVsYLbpnm_gm9y5TuPIa2A7K-DMH1E_JHwI",
+   "deviceType": "singleDevice",
+   "backedUp": false,
+   "newCounter": 3
+  }
+ },
+ {
+  "id": "W8",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "browser refuses a get() for rpId tracuuhoadon.top from the loopback origin (SecurityError)",
+  "status": "PASS",
+  "detail": {
+   "error": "SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain. Subsequently, an attempt to fetch the .well-known/we"
+  }
+ },
+ {
+  "id": "W9",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "assertion without user verification (UV flag 0) is rejected by the product contract",
+  "status": "PASS",
+  "detail": {
+   "v9": {
+    "verified": false
+   },
+   "uvFlag": 0
+  }
+ },
+ {
+  "id": "W10",
+  "label": "NATIVE-BROWSER+SYNTHETIC-AUTHENTICATOR",
+  "desc": "negative control: insecure about:blank cannot run a WebAuthn ceremony",
+  "status": "PASS",
+  "detail": {
+   "secure": false,
+   "result": "TypeError"
+  }
+ }
+]

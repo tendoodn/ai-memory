@@ -1,0 +1,28 @@
+PASS web draft blocked
+PASS web all three published body hashes and version verified in fixture
+PASS web third page tampered blocked
+PASS web first signup mounts unchecked A1 control
+PASS web unchecked signup denied
+PASS web checked signup sends all three exact metadata hashes
+PASS web policy version switch clears assent
+PASS web inactive no metadata / stale state must first reset
+PASS web checkout without assent denied
+PASS web checkout explicit assent accepted
+PASS web history receipt A1 only, no unverified refund submit
+PASS web refund detail shows reference and no money approval
+PASS web logout disposes private history and copy action
+PASS addon draft blocked
+PASS addon all three published body hashes and version verified in fixture
+PASS addon third page tampered blocked
+PASS addon first signup mounts unchecked A1 control
+PASS addon unchecked signup denied
+PASS addon checked signup sends all three exact metadata hashes
+PASS addon policy version switch clears assent
+PASS addon inactive no metadata / stale state must first reset
+PASS addon checkout without assent denied
+PASS addon checkout explicit assent accepted
+PASS addon history receipt A1 only, no unverified refund submit
+PASS addon refund detail shows reference and no money approval
+PASS addon logout disposes private history and copy action
+26/26 PASS Chromium DOM (provider and effective-policy metadata fixture)
+exit 0

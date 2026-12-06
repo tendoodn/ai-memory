@@ -1,0 +1,21 @@
+diff --git a/legal/bundle/cc1/08-legal-consent-backend-disable.sql b/proposal/08-legal-consent-backend-disable.HISTORY.sql
+index 2e7036b..0c18979 100644
+--- a/legal/bundle/cc1/08-legal-consent-backend-disable.sql
++++ b/proposal/08-legal-consent-backend-disable.HISTORY.sql
+@@ -27,7 +27,15 @@ begin
+   end if;
+ end
+ $cc1_r5_pending$;
+-revoke usage on schema autotax_legal_api_private from authenticated;
++-- CC1 P2 (A6 history): keep schema USAGE when the owner-only receipt history RPC is installed, so disabling the policy
++-- does not hide an owner's own past receipts. Every other function in the schema stays without EXECUTE for authenticated.
++do $cc1_a6_history$
++begin
++  if to_regprocedure('public.autotax_legal_receipt_history_v1(timestamptz,uuid)') is null then
++    revoke usage on schema autotax_legal_api_private from authenticated;
++  end if;
++end
++$cc1_a6_history$;
+ 
+ do $cc1_postimage$
+ begin
