@@ -1,0 +1,58 @@
+[
+  {
+    "scenario": "delta",
+    "id": "Q1",
+    "desc": "two sessions have one pending order and receipt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "delta",
+    "id": "Q2",
+    "desc": "pending list reports one receipt; another owner sees none; anon denied",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "delta",
+    "id": "Q3",
+    "desc": "original quote remains bound to issuing session",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "delta",
+    "id": "Q4",
+    "desc": "changed quoted price cannot reuse prior receipt or create another order",
+    "status": "PASS",
+    "detail": "('ERR', '0000000000c1\\n10000000-0000-4000-8000-0000000000cc\\nERROR:  legal_pending_incompatible\\nCONTEXT:  PL/pgSQL function autotax_legal_api_private.confirm_quote(uuid,text,boolean) line 36 at RAISE\\nSQL function \"autotax_legal_confirm_v1\" statement 1')"
+  },
+  {
+    "scenario": "delta",
+    "id": "Q5",
+    "desc": "retry of second quote after QR expiry returns first receipt without another order",
+    "status": "PASS",
+    "detail": "{'replayed': True, 'receipt_id': '05c75c08-0afd-40ed-b881-cd562ba8854d', 'transaction_id': '5af2e489-8277-4a90-8839-a88c528dce90', 'transaction_kind': 'package'}"
+  },
+  {
+    "scenario": "delta",
+    "id": "Q6",
+    "desc": "linked receipt replay survives the original quote expiry within retention",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "delta",
+    "id": "Q7",
+    "desc": "new quote after previous order expiry remains eligible",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "delta",
+    "id": "Q8",
+    "desc": "disable revokes lookup and preserves receipts; legacy functions untouched",
+    "status": "PASS",
+    "detail": ""
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "pass": 7,
+  "total": 7,
+  "cases": [
+    {
+      "name": "new_grant_success",
+      "pass": true
+    },
+    {
+      "name": "new_quota_denied_profile_kept",
+      "pass": true
+    },
+    {
+      "name": "new_unchecked_concurrent_grant_no_revoke",
+      "pass": true
+    },
+    {
+      "name": "explicit_revoke_confirmed",
+      "pass": true
+    },
+    {
+      "name": "explicit_revoke_cancelled",
+      "pass": true
+    },
+    {
+      "name": "wrong_mst_ack_no_retry",
+      "pass": true
+    },
+    {
+      "name": "owner_switch_after_save_stops_grant",
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "scenario": "signup-trigger",
+    "id": "S1",
+    "desc": "Legal08 baseline is inert until the actual trigger is attached",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "signup-trigger",
+    "id": "S2",
+    "desc": "receipt uses server version, hashes and time",
+    "status": "PASS",
+    "detail": "signup|CW1-SYNTHETIC|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|t"
+  },
+  {
+    "scenario": "signup-trigger",
+    "id": "S3",
+    "desc": "legacy signup, stale policy and string true create accounts without invented receipts",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "signup-trigger",
+    "id": "S4",
+    "desc": "later metadata edits cannot fabricate a signup receipt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "signup-trigger",
+    "id": "S5",
+    "desc": "removing trigger preserves existing receipt and legacy signup",
+    "status": "PASS",
+    "detail": ""
+  }
+]

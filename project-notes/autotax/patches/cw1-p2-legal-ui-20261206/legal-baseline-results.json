@@ -1,0 +1,37 @@
+[
+  {
+    "scenario": "baseline",
+    "id": "Q1",
+    "desc": "two sessions have one pending order and receipt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "baseline",
+    "id": "Q2",
+    "desc": "pending list reports one receipt; another owner sees none; anon denied",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "baseline",
+    "id": "Q3",
+    "desc": "original quote remains bound to issuing session",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "scenario": "baseline",
+    "id": "Q4",
+    "desc": "changed quoted price cannot reuse prior receipt or create another order",
+    "status": "FAIL",
+    "detail": "{'replayed': True, 'receipt_id': '02c84126-02c7-47b1-bc9a-bf3e04aa153b', 'transaction_id': 'b14d5f23-3073-4c52-a49e-ba2b385eed73', 'pending_existing': True, 'transaction_kind': 'package'}"
+  },
+  {
+    "scenario": "baseline",
+    "id": "Q5",
+    "desc": "retry of second quote after QR expiry returns first receipt without another order",
+    "status": "FAIL",
+    "detail": "{'result': {'payment': {'bank_code': 'TEST', 'amount_vnd': 15000, 'expires_at': '2026-12-06T00:27:21.313179+00:00', 'account_name': 'SYNTHETIC ONLY', 'bank_account': '0000000000', 'transfer_content': 'ADDON791165CDFE'}, 'success': True, 'order_id': '713fb9ae-ada8-46bf-a18e-a5ee42fb4cdd', 'amount_vnd': 15000, 'coupon_code': None, 'package_code': 'MST30', 'qr_expires_at': '2026-12-06T00:27:21.313179+00:00', 'auto_activated': False, 'mst_purchase_mode': 'capacity', 'payment_reference': 'ADDON791165CDFE', 'discount_amount_vnd': 0, 'original_amount_vnd': 15000}, 'replayed': False, 'receipt_id': 'fe"
+  }
+]

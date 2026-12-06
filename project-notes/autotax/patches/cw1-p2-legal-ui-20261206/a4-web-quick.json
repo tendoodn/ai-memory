@@ -1,0 +1,38 @@
+{
+  "pass": 8,
+  "total": 8,
+  "tests": [
+    {
+      "name": "web_uses_delta_only_pinned_token",
+      "pass": true
+    },
+    {
+      "name": "web_profile_retained_above_local_cap",
+      "pass": true
+    },
+    {
+      "name": "web_no_password_report_and_scrub",
+      "pass": true
+    },
+    {
+      "name": "server_capacity_reject_stops_later_grants",
+      "pass": true
+    },
+    {
+      "name": "wrong_mst_ack_stops_remaining_grants_no_retry",
+      "pass": true
+    },
+    {
+      "name": "owner_epoch_change_stops_batch",
+      "pass": true
+    },
+    {
+      "name": "token_rotation_no_substitution",
+      "pass": true
+    },
+    {
+      "name": "blank_activation_no_grant",
+      "pass": true
+    }
+  ]
+}

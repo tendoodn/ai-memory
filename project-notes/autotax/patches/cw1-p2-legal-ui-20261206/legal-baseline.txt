@@ -1,0 +1,5 @@
+PASS baseline Q1 two sessions have one pending order and receipt
+PASS baseline Q2 pending list reports one receipt; another owner sees none; anon denied
+PASS baseline Q3 original quote remains bound to issuing session
+FAIL baseline Q4 changed quoted price cannot reuse prior receipt or create another order
+FAIL baseline Q5 retry of second quote after QR expiry returns first receipt without another order

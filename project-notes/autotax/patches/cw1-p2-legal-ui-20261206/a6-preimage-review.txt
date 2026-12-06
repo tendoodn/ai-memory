@@ -1,0 +1,17 @@
+A6 cumulative preflight web
+error: patch failed: docs/chinh-sach-bao-mat/index.html:1
+error: docs/chinh-sach-bao-mat/index.html: patch does not apply
+error: docs/dieu-khoan-su-dung/index.html: already exists in working directory
+error: patch failed: docs/lite/sw.js:1
+error: docs/lite/sw.js: patch does not apply
+error: patch failed: docs/login/index.html:142
+error: docs/login/index.html: patch does not apply
+error: patch failed: docs/signin/index.html:11
+error: docs/signin/index.html: patch does not apply
+error: patch failed: docs/sw.js:1
+error: docs/sw.js: patch does not apply
+Cumulative patch requires explicit rebase; no wholesale apply.
+A6 cumulative preflight addon
+error: patch failed: index.html:506
+error: index.html: patch does not apply
+Cumulative patch requires explicit rebase; no wholesale apply.

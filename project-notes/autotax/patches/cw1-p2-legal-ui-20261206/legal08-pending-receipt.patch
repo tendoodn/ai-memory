@@ -1,0 +1,28 @@
+--- a/cc1/08-legal-consent-backend.sql
++++ b/cc1/08-legal-consent-backend.sql
+@@ -342,6 +342,13 @@
+      where o.id=r2.transaction_id and o.user_id=u and o.status='pending' and o.qr_expires_at>now())))
+   order by r2.accepted_at desc limit 1;
+  if found and (q.scope->>'replace_order_id') is distinct from r.transaction_id::text then
++  -- Persist confirmation of this exact quote before returning a reused receipt.
++  if r.policy_version is distinct from q.policy_version or q.scope->>'replace_order_id' is not null
++   or not exists(select 1 from autotax_legal_private.quotes q2
++     where q2.receipt_id=r.id and q2.owner_id=u and q2.kind=q.kind
++       and (q2.scope - 'replace_order_id') = (q.scope - 'replace_order_id') and q2.offer=q.offer)
++  then raise exception 'legal_pending_incompatible';end if;
++  update autotax_legal_private.quotes set receipt_id=r.id where id=q.id;
+   return jsonb_build_object('replayed',true,'pending_existing',true,'receipt_id',r.id,
+    'transaction_id',r.transaction_id,'transaction_kind',r.transaction_kind);
+  end if;
+@@ -413,7 +420,10 @@
+  return coalesce((select jsonb_agg(jsonb_build_object('receipt_id',r2.id,'transaction_kind',r2.transaction_kind,
+    'transaction_id',r2.transaction_id,'kind',q2.kind,'package_code',q2.scope->>'package_code','mst',q2.scope->>'mst',
+    'amount_vnd',r2.amount_vnd,'policy_version',r2.policy_version,'accepted_at',r2.accepted_at) order by r2.accepted_at desc)
+-  from autotax_legal_private.receipts r2 join autotax_legal_private.quotes q2 on q2.receipt_id=r2.id
++  from autotax_legal_private.receipts r2
++  join lateral (select q3.kind,q3.scope from autotax_legal_private.quotes q3
++    where q3.receipt_id=r2.id and q3.owner_id=u
++    order by q3.created_at,q3.id limit 1) q2 on true
+   where r2.owner_id=u and ((r2.transaction_kind in ('package','cloud') and exists(select 1 from public.addon_orders o
+      where o.id=r2.transaction_id and o.user_id=u and o.status='pending' and o.qr_expires_at>now()))
+    or (r2.transaction_kind='tendoo_order' and exists(select 1 from public.autotax_tendoo_orders_v125 o

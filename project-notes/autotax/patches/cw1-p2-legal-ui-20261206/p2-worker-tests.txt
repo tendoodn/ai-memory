@@ -1,0 +1,13 @@
+✔ private signer and broker authenticate one short-lived scoped credential (73.206728ms)
+✔ broker, ceremony and device proof use independent public keys (9.970055ms)
+✔ pinned SimpleWebAuthn verifies actual ES256 assertion and identity, origin, RP, UV and counter negatives (34.36583ms)
+✔ exact issuer signs only after verified assertion and atomic mock consumption (13.012134ms)
+✔ first-party issuer route verifies signed challenge and protects live session before grant (62.035565ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 616.954639

@@ -1,0 +1,11 @@
+PASS r5-legal-cross-client-production X0 r5 production 08 applies (live production fingerprints 3/3)
+PASS r5-legal-cross-client-production X1 pending lookup is empty and inert before any policy/receipt
+PASS r5-legal-cross-client-production X2 Web and Add-on sessions confirm the same package scope: one order; the second gets the first receipt (pending_existing)
+PASS r5-legal-cross-client-production X3 pending lookup: owner sees the order from either session; other owner empty; anon denied; expired session refused
+PASS r5-legal-cross-client-production X4 a different package scope is a separate purchase (new order)
+PASS r5-legal-cross-client-production X5 after the pending order's QR expired, the same scope creates a new order
+PASS r5-legal-cross-client-production X6 two concurrent confirms of two quotes (two sessions, same scope): exactly one new order, both get one receipt
+PASS r5-legal-cross-client-production X7 explicit replacement quote (replace_order_id = pending order) is not short-circuited
+PASS r5-legal-cross-client-production X8 Tendoo v127 (no pending limit) from two sessions: one Tendoo order; second gets pending_existing
+PASS r5-legal-cross-client-production X9 old client: legacy v200 still works unchanged (legacy enforcement is a later separate step)
+PASS r5-legal-cross-client-production X10 disable revokes the pending lookup together with quote/confirm; receipts kept
