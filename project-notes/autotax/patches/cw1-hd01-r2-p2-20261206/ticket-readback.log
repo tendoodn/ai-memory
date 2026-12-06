@@ -1,0 +1,16 @@
+PASS terminal CANCELLED clears only ticket
+PASS terminal CANCELED clears only ticket
+PASS terminal DELETED clears only ticket
+PASS terminal  deleted  clears only ticket
+PASS wrong voucher cannot unlock
+PASS unknown active status stays locked
+PASS bare HTTP 404 remains locked
+PASS wrong store remains locked
+PASS epoch switch prevents unlock
+PASS busy prevents reconciliation
+PASS concurrent create after GET prevents unlock
+PASS terminal ticket with existing linked NH verifies NH, not reset
+PASS linked NH wrong business remains locked
+PASS native cancellation hint schedules exact read-only reconciliation
+PASS other initiator, unrelated voucher, failed HTTP do not reconcile
+SUMMARY 15/15 PASS — actual source branch/observer, fixture authority/provider, no native MV3 or real Tendoo

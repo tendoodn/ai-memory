@@ -1,0 +1,33 @@
+T01 PASS Exact P1 prerequisites and history preserved; two inactive archived internal components
+T02 PASS Cold rollback restores renewal hash; forward again preserves history
+T03 PASS Issuer service-only; anonymous/authenticated and direct service table access denied
+T04 PASS Invalid activation time refused
+T05 PASS Atomic zero-price 168h 1 MST +100 quota, MST default, no order
+T06 PASS Replay returns original expiry, changed event denied, no duplicate
+T07 PASS Event reuse across owners denied
+T08 PASS Direct order, catalog activation and gift writer fail at DB guard
+T09 PASS Exact legacy dual RPC rolled back on rejected lot write
+T10 PASS Exact personal entitlement reads new codes in common quota engine
+T11 PASS Exact invoice debit and replay on hidden component
+T12 PASS Hidden lot expiry immutable
+T13 PASS Delayed callback beyond original 168h cannot extend trial
+T14 PASS Two native PG sessions serialize same OTP event
+T15 PASS Second component failure atomic; retry same original timestamp
+T16 PASS Historical Trial owner cannot claim again
+T17 PASS Exact renewal cannot extend hidden Trial; new paid lot coexists
+T18 PASS Durable normalized-email anti-repeat despite legacy registry removal (modeled recreation)
+T21 PASS Exact old auto grant disabled; exact MST-only manual grant rejected
+T22 PASS Exact admin grant rejects inactive component; logical TRIAL cannot enter catalog
+T20 PASS Exact expiry crossing denies quota with positive balance
+T19 PASS Warm rollback refused; stop keeps all lots and blocks fallback
+R01 PASS Refund cold forward/rollback/reforward
+R02 PASS Admin/server ACL and no raw table access
+R03 PASS Invalid amount and classification denied
+R04 PASS Partial reservations, idempotent replay and aggregate cap
+R05 PASS Settlement amount/ref replay, cross-request duplicate refused; partial keeps entitlement
+R06 PASS Full settled unused invoice revokes via exact admin routine, retains history and blocks restore
+R07 PASS Used invoice and MST service refund require review; no blanket revoke
+R08 PASS Separate duplicate/excess receipts refunded without touching paid rights; unknown receipt held
+R09 PASS Two concurrent reservations cannot exceed same receipt
+R11 PASS Native concurrent invoice debit/revoke serializes; no quota restored or double spent
+R10 PASS Warm rollback denied, operational stop preserves all ledger and entitlement records

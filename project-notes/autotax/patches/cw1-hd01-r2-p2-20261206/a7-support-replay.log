@@ -1,0 +1,652 @@
+DO
+DO
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+GRANT
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+REVOKE
+GRANT
+CREATE TABLE
+ALTER TABLE
+GRANT
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE FUNCTION
+CREATE FUNCTION
+INSERT 0 3
+INSERT 0 3
+INSERT 0 1
+SET
+BEGIN
+DO
+DO
+CREATE SCHEMA
+REVOKE
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+DO
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE POLICY
+CREATE POLICY
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+DO
+COMMIT
+SET
+SET
+psql:tests/pg-regression.sql:14: NOTICE:  PASS inert ordinary feedback replay
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:15: NOTICE:  PASS managed gate default off [support_intake_disabled]
+ error 
+-------
+ 
+(1 row)
+
+RESET
+UPDATE 1
+INSERT 0 61
+SET
+SET
+psql:tests/pg-regression.sql:21: NOTICE:  PASS managed idempotent
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:22: NOTICE:  PASS changed request blocked [idempotency_conflict]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:23: NOTICE:  PASS wrong expected session [session_scope_changed]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:24: NOTICE:  PASS legacy thread delete fenced [managed_feedback_retention_review_required]
+ error 
+-------
+ 
+(1 row)
+
+INSERT 0 2
+psql:tests/pg-regression.sql:26: NOTICE:  PASS managed image deletion fenced
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:27: NOTICE:  PASS legacy image deletion retained
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:28: NOTICE:  PASS keyset page cap
+ ok 
+----
+ 
+(1 row)
+
+SET
+psql:tests/pg-regression.sql:30: NOTICE:  PASS cross-owner history denied [feedback_not_found]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:31: NOTICE:  PASS cross-owner mutation denied [feedback_not_found]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:32: NOTICE:  PASS forged admin denied [admin_required]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:33: NOTICE:  PASS browser service authority denied [permission denied for function autotax_support_authority_v2]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:34: NOTICE:  PASS B cannot list A
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:35: NOTICE:  PASS private table denied [permission denied for schema autotax_support_private]
+ error 
+-------
+ 
+(1 row)
+
+SET
+psql:tests/pg-regression.sql:37: NOTICE:  PASS old admin reply fenced [managed_feedback_use_v2]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:38: NOTICE:  PASS admin ack
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:39: NOTICE:  PASS ack replay no revision increment
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:40: NOTICE:  PASS stale CAS [stale_revision]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:41: NOTICE:  PASS investigate
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:42: NOTICE:  PASS request info
+ ok 
+----
+ 
+(1 row)
+
+SET
+psql:tests/pg-regression.sql:44: NOTICE:  PASS customer supplement
+ ok 
+----
+ 
+(1 row)
+
+SET
+psql:tests/pg-regression.sql:46: NOTICE:  PASS reconcile
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:47: NOTICE:  PASS close
+ ok 
+----
+ 
+(1 row)
+
+SET
+psql:tests/pg-regression.sql:49: NOTICE:  PASS reopen
+ ok 
+----
+ 
+(1 row)
+
+RESET
+psql:tests/pg-regression.sql:51: NOTICE:  PASS clocks preserved through reopen
+ ok 
+----
+ 
+(1 row)
+
+SET
+SET
+psql:tests/pg-regression.sql:54: NOTICE:  PASS old reply delete fenced [feedback_reply_not_found]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:55: NOTICE:  PASS SLA report
+ ok 
+----
+ 
+(1 row)
+
+RESET
+SET
+SET
+SET
+psql:tests/pg-regression.sql:61: NOTICE:  PASS refund ack
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:62: NOTICE:  PASS ordinary admin cannot close refund [special_authority_required]
+ error 
+-------
+ 
+(1 row)
+
+RESET
+SET
+psql:tests/pg-regression.sql:64: NOTICE:  PASS authority owner correlation [feedback_not_found]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:65: NOTICE:  PASS refund link same ticket
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:66: NOTICE:  PASS valid refund clock
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:67: NOTICE:  PASS settlement requires evidence [authority_receipt_required]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:68: NOTICE:  PASS settlement proof reflected
+ ok 
+----
+ 
+(1 row)
+
+RESET
+psql:tests/pg-regression.sql:70: NOTICE:  PASS 14 calendar days from valid request
+ ok 
+----
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 2
+SET
+psql:tests/pg-regression.sql:75: NOTICE:  PASS privacy adopts existing feedback
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:76: NOTICE:  PASS legacy prune only removes ordinary expired
+ ok 
+----
+ 
+(1 row)
+
+RESET
+psql:tests/pg-regression.sql:78: NOTICE:  PASS managed expired reply retained
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:79: NOTICE:  PASS legacy account cascade cannot silently erase managed case [managed_feedback_retention_review_required]
+ error 
+-------
+ 
+(1 row)
+
+SET
+SET
+SET
+psql:tests/pg-regression.sql:84: NOTICE:  PASS incident ack
+ ok 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:tests/pg-regression.sql:86: NOTICE:  PASS incident link
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:87: NOTICE:  PASS incident triage persisted
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:88: NOTICE:  PASS incident close before notice denied [incident_review_required]
+ error 
+-------
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:90: NOTICE:  PASS incident evidence persisted
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:91: NOTICE:  PASS incident close verified fixture
+ ok 
+----
+ 
+(1 row)
+
+RESET
+psql:tests/pg-regression.sql:93: NOTICE:  PASS incident independent deadlines
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:94: NOTICE:  PASS incident audit snapshots
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:96: NOTICE:  PASS missing calendar does not fabricate due
+ ok 
+----
+ 
+(1 row)
+
+SET
+psql:tests/pg-regression.sql:98: NOTICE:  PASS notice draft inert
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:99: NOTICE:  PASS delivery receipt without registry blocked [policy_registry_mismatch]
+ error 
+-------
+ 
+(1 row)
+
+RESET
+CREATE SCHEMA
+CREATE TABLE
+INSERT 0 1
+SET
+psql:tests/pg-regression.sql:104: NOTICE:  PASS matching registry receipt
+ ok 
+----
+ 
+(1 row)
+
+RESET
+BEGIN
+UPDATE 1
+COMMIT
+psql:tests/pg-regression.sql:107: NOTICE:  PASS operational stop
+ ok 
+----
+ 
+(1 row)
+
+SET
+SET
+psql:tests/pg-regression.sql:109: NOTICE:  PASS existing history accessible after disable
+ ok 
+----
+ 
+(1 row)
+
+psql:tests/pg-regression.sql:110: NOTICE:  PASS new managed stop [support_intake_disabled]
+ error 
+-------
+ 
+(1 row)
+
+RESET
+PG fixture assertions reached end (only claim PASS after actual successful psql exit)
+same key raw [(0, '74a98ef1-406e-41c6-a1bf-c9c0ef2e5ddb', ''), (0, '74a98ef1-406e-41c6-a1bf-c9c0ef2e5ddb', ''), (0, '74a98ef1-406e-41c6-a1bf-c9c0ef2e5ddb', ''), (0, '74a98ef1-406e-41c6-a1bf-c9c0ef2e5ddb', ''), (0, '74a98ef1-406e-41c6-a1bf-c9c0ef2e5ddb', ''), (0, '74a98ef1-406e-41c6-a1bf-c9c0ef2e5ddb', ''), (0, '74a98ef1-406e-41c6-a1bf-c9c0ef2e5ddb', ''), (0, '74a98ef1-406e-41c6-a1bf-c9c0ef2e5ddb', '')]
+PASS concurrent same key exactly one feedback id
+rate raw [(0, '1fc42a7d-da7b-4eae-a5d8-d1bdbd43151b', ''), (0, 'bd9d6ec4-3c37-4d2e-972b-31c4d2667ee9', ''), (0, '47c2d3de-6c64-413d-ba3d-e50a2f214f4b', ''), (0, '96afc9a6-1ed2-49d0-9fe9-575c97dc6238', ''), (0, '65ab00ac-0066-4a4d-936b-159aa3aba174', ''), (0, 'f9f1fcd8-13fe-424e-bc2f-095f7f15190d', ''), (0, '4595c76b-1598-4d1f-8f94-2bfff0ec9176', ''), (0, 'f764792d-a15c-471b-a2c2-cca2eb91bc69', ''), (0, 'e4283650-62d3-436b-9177-2ae5efe65044', ''), (0, '6ca0a0ae-0478-4220-acfc-eeb36813dc60', ''), (0, '49f98899-d594-465b-815e-c416b93fa276', ''), (0, '46b14f41-933f-4d93-987c-17a7829f33de', ''), (0, 'efce4ad5-fcc1-46c6-a352-b265c82b187f', ''), (0, 'a5b0e66e-0c99-45bc-ad33-34f2e4618bca', ''), (0, 'e86ec909-57d7-4282-8e40-c235f2d7002d', ''), (0, 'ba5359ad-e54a-45dc-b29c-33b4d082f29e', ''), (0, '1f222d15-283a-444f-8932-c443ed5b21c5', ''), (0, 'd8f08594-efc4-4f86-9afd-37a7591aa881', ''), (1, '', 'ERROR:  feedback_rate_limit\nCONTEXT:  PL/pgSQL function public.addon_feedback_submit(text) line 11 at RAISE\nPL/pgSQL function public.autotax_support_submit_v2(text,text,uuid,uuid,uuid) line 18 at assignment'), (0, '58f83ce4-5956-4819-a6ad-5e10ce4d6092', ''), (1, '', 'ERROR:  feedback_rate_limit\nCONTEXT:  PL/pgSQL function public.addon_feedback_submit(text) line 11 at RAISE\nPL/pgSQL function public.autotax_support_submit_v2(text,text,uuid,uuid,uuid) line 18 at assignment'), (1, '', 'ERROR:  feedback_rate_limit\nCONTEXT:  PL/pgSQL function public.addon_feedback_submit(text) line 11 at RAISE\nPL/pgSQL function public.autotax_support_submit_v2(text,text,uuid,uuid,uuid) line 18 at assignment'), (1, '', 'ERROR:  feedback_rate_limit\nCONTEXT:  PL/pgSQL function public.addon_feedback_submit(text) line 11 at RAISE\nPL/pgSQL function public.autotax_support_submit_v2(text,text,uuid,uuid,uuid) line 18 at assignment'), (1, '', 'ERROR:  feedback_rate_limit\nCONTEXT:  PL/pgSQL function public.addon_feedback_submit(text) line 11 at RAISE\nPL/pgSQL function public.autotax_support_submit_v2(text,text,uuid,uuid,uuid) line 18 at assignment')]
+PASS concurrent rate cap 20 including existing request
+DO
+DO
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+GRANT
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+REVOKE
+GRANT
+CREATE TABLE
+ALTER TABLE
+GRANT
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE FUNCTION
+CREATE FUNCTION
+INSERT 0 3
+INSERT 0 3
+INSERT 0 1
+SET
+BEGIN
+DO
+DO
+CREATE SCHEMA
+REVOKE
+CREATE TABLE
+INSERT 0 1
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+DO
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+REVOKE
+GRANT
+CREATE POLICY
+CREATE POLICY
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+DO
+COMMIT
+BEGIN
+LOCK TABLE
+DO
+DROP POLICY
+DROP POLICY
+DROP TRIGGER
+DROP TRIGGER
+DROP TRIGGER
+DROP TRIGGER
+DO
+DROP FUNCTION
+DROP FUNCTION
+DROP FUNCTION
+DROP FUNCTION
+DROP FUNCTION
+DROP FUNCTION
+DROP FUNCTION
+DROP TABLE
+DROP SCHEMA
+DO
+COMMIT
+psql:tests/pg-cold-rollback.sql:4: NOTICE:  PASS empty rollback removes only proposal
+ ok 
+----
+ 
+(1 row)
+
+Cold rollback assertions reached end
+BEGIN
+LOCK TABLE
+psql:proposal/supabase/support-proposals/a7-v2/rollback-empty.sql:4: ERROR:  a7_nonempty_use_disable_not_rollback
+CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE
+NONEMPTY ROLLBACK refused (check exact error above)

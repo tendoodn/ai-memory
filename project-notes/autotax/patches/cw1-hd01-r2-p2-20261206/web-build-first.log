@@ -1,0 +1,23 @@
+R125 pruned unreferenced legacy asset: site-footer-v123d.js
+R125 pruned unreferenced legacy asset: site-footer.js
+R125 pruned unreferenced legacy asset: extension-link-v120.js
+R125 pruned unreferenced legacy asset: signin/auth-paper-v6.js
+R125 pruned unreferenced legacy asset: signin/auth-paper-v6.css
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Duplicate SW assets: sw.js
+    at file:///dev/shm/autotax-hd01/web/cloudflare/pages/build.mjs:854:2
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

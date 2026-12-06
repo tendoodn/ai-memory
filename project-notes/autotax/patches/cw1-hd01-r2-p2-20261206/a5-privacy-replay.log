@@ -1,0 +1,174 @@
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE SCHEMA
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 4
+INSERT 0 4
+INSERT 0 2
+INSERT 0 2
+INSERT 0 3
+INSERT 0 2
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 2
+INSERT 0 1
+INSERT 0 2
+CREATE FUNCTION
+CREATE FUNCTION
+ALTER FUNCTION
+ALTER FUNCTION
+REVOKE
+GRANT
+BEGIN
+SET
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+ALTER TABLE
+ALTER TABLE
+REVOKE
+CREATE FUNCTION
+REVOKE
+CREATE FUNCTION
+REVOKE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE INDEX
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+CREATE TRIGGER
+REVOKE
+GRANT
+COMMIT
+PASS intake AAL1
+PASS retry same nonce
+PASS nonce mismatch
+PASS stale owner
+PASS cross owner list
+PASS invalid scope
+PASS wrong session
+PASS anonymous denied
+PASS service role denied
+PASS direct private access denied
+PASS non admin queue
+PASS admin AAL1 denied
+PASS admin queue scoped
+PASS export AAL1 denied
+PASS export profile excludes others and secrets
+PASS export orders allowlist
+PASS export pagination
+PASS export page2
+PASS export invalid section
+PASS export stale owner
+PASS preflight unverified denied
+PASS ack persisted
+PASS stale revision
+PASS skip verification denied
+PASS verified requires evidence
+PASS verified
+PASS preflight no execute and own paid count
+PASS evidence replay denied
+PASS in progress
+PASS await retention
+PASS outcome attestation
+PASS same admin final review denied
+PASS second admin review not completion
+PASS one feedback and one reply
+PASS privacy feedback protected
+PASS paid rows and auth preserved
+PASS concurrent retry same nonce
+PASS pagination my requests
+PASS snapshot projected 21 sections
+PASS snapshot wrong owner
+PASS snapshot AAL1 denied
+PASS snapshot excludes direct service role
+PASS device metadata safe
+PASS share membership own only
+PASS XML index no path
+PASS ticket meta actual canonical
+PASS ticket meta cross owner returns null
+PASS ticket meta fake admin denied
+PASS ticket meta admin
+PASS reply retention hold
+PASS ordinary feedback delete unchanged
+PASS managed account deletion rolls back
+PASS paid rows preserved after cascade failure
+PASS snapshot row cap fail closed
+PASS snapshot over cap no partial success
+PASS cleanup synthetic cap fixture
+PASS cancel reviewed denied
+PASS cancel cross owner denied
+PASS cancel stale revision denied
+PASS cancel persists
+PASS cancel retry idempotent
+PASS withdrawn cannot advance
+PASS rollback populated fails closed
+PASS disable preserves records
+PASS disabled submit denied
+PASS disabled export denied
+PASS disabled status still available
+PASS ledger retained after disable
+TOTAL 68/68 PASS
+✔ canonical RPC owner bound (18.532536ms)
+✔ bad kind never calls transport (0.933814ms)
+✔ stale before call blocked (0.28642ms)
+✔ stale after call blocks receipt (0.268579ms)
+✔ server error redacted (0.592384ms)
+✔ snapshot local delivery and explicit not complete (0.54197ms)
+✔ snapshot cross owner denied (0.320548ms)
+✔ snapshot missing section denied (0.252596ms)
+✔ unexpected secret field denied (0.915941ms)
+✔ nested object denied (0.477725ms)
+✔ logout in snapshot no delivery (0.314725ms)
+✔ page cursor exact (0.5552ms)
+✔ cancel uses revision and id (0.187505ms)
+✔ cancel cannot pretend execution (0.158524ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123.163192
