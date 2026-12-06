@@ -1,0 +1,152 @@
+diff --git a/native-runner.js b/native-runner.js
+index b0e5132..a196c7f 100644
+--- a/native-runner.js
++++ b/native-runner.js
+@@ -400,11 +400,12 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+           const lookup=HDDT.originalLookup(row,inv.head);
+           const current=()=>!shouldStop()&&exportScopeCurrent();
+           const [policy,parser]=pdfTools;
+-          const pdfKey=policy.pdfInvoiceKey({...row,nbmst:sellerMst});
++          const pdfRow={...row,nbmst:sellerMst};
++          const pdfKey=policy.pdfInvoiceKey(pdfRow);
+           if(!pdfKey)throw Error('Không xác minh được định danh PDF.');
+           if(exportedPdfKeys.has(pdfKey)){send({type:'progress',done:++done,total:order.length});continue;}
+-          const resultFor=(origin,sourceMethod,bytes)=>({status:'ok',invoiceKey:activeInvoiceKey,origin,sourceMethod,bytes});
+-          const selection=await policy.selectPdf({mode:pdfMode,invoiceKey:activeInvoiceKey,current,adapters:{
++          const resultFor=(origin,sourceMethod,bytes)=>({status:'ok',invoiceKey:pdfKey,origin,sourceMethod,bytes});
++          const selection=await policy.selectPdf({mode:pdfMode,invoiceKey:pdfKey,invoice:pdfRow,current,adapters:{
+             AUTOTAX_REBUILT:async()=>{
+               let detail=inv;
+               if(pdfMode==='original'&&!globalThis.AutoTaxInvoiceCache?.sufficient(detail,row,{requirePdfDetail:true})){
+@@ -434,7 +435,7 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
+           },verify:({bytes})=>parser.verifyPdfStructure(bytes,()=>!current())});
+           if(!current())throw Error('Phạm vi tài khoản/MST xuất dữ liệu đã thay đổi.');
+           if(selection.status==='ok'){
+-            const kind=selection.origin==='TAX_PDF'?'trong_dong':'dung_lai';
++            const kind=({ISSUER_ORIGINAL_BYTES:'goc',TAX_PDF:'trong_dong',AUTOTAX_REBUILT:'dung_lai'})[selection.origin];
+             addOriginal('PDF',AutoTaxPdfNames.name(row,inv.head,kind,sellerMst),selection.bytes,selection.origin);
+             fallbackSaved=true;exportedPdfKeys.add(pdfKey);
+           }else errors++;
+diff --git a/web/pdf-export-policy-v1.mjs b/web/pdf-export-policy-v1.mjs
+index edd777b..ca18ddd 100644
+--- a/web/pdf-export-policy-v1.mjs
++++ b/web/pdf-export-policy-v1.mjs
+@@ -21,9 +21,11 @@ export function pdfInvoiceKey(row){
+ }
+ export class PdfScopeError extends Error{constructor(){super('PDF_SCOPE_CHANGED');this.name='PdfScopeError';}}
+ function check(current){if(current()!==true)throw new PdfScopeError();}
+-export async function selectPdf({mode,invoiceKey,current,adapters,verify}){
++export async function selectPdf({mode,invoiceKey,invoice,current,adapters,verify}){
+  const tiers=Object.hasOwn(PDF_FLOWS,mode)?PDF_FLOWS[mode]:null;
+  if(!tiers||typeof invoiceKey!=='string'||!invoiceKey||typeof current!=='function'||typeof verify!=='function'||!adapters)throw Error('INVALID_PDF_REQUEST');
++ const expected=mode==='original'&&invoice?
++  Object.fromEntries(['nbmst','nmmst','khmshdon','khhdon','shdon'].map(key=>[key,invoice[key]])):null;
+  const attempts=[];
+  for(const origin of tiers){
+   check(current);
+@@ -40,20 +42,34 @@ export async function selectPdf({mode,invoiceKey,current,adapters,verify}){
+   }
+   // Verify actual bytes with the caller's trusted PDF/identity verifier.
+   // Never trust a provider's filename or an asserted signature.
+-  const valid=await verify({invoiceKey,origin,sourceMethod:result.sourceMethod,bytes:result.bytes,current});check(current);
++  let bytes=result.bytes,valid=false;
++  if(origin==='ISSUER_ORIGINAL_BYTES'){
++   // A filename or trust in the transport cannot bind the bytes to an
++   // invoice. Use a private snapshot so async verification and export see
++   // the same document even if the upstream buffer is reused.
++   if(pdfInvoiceKey(expected)===invoiceKey){
++    bytes=bytes.slice();
++    const {verifyTaxPdf}=await import('./tax-pdf-source.mjs');
++    check(current);
++    valid=await verifyTaxPdf(bytes,expected,()=>!current());
++   }
++  }else{
++   valid=await verify({invoiceKey,origin,sourceMethod:result.sourceMethod,bytes,current});
++  }
++  check(current);
+   if(valid!==true){attempts.push({origin,status:'invalid_document'});continue;}
+   attempts.push({origin,status:'selected'});
+-  return {status:'ok',invoiceKey,origin,sourceMethod:result.sourceMethod,bytes:result.bytes,attempts};
++  return {status:'ok',invoiceKey,origin,sourceMethod:result.sourceMethod,bytes,attempts};
+  }
+  check(current);return {status:'missing',invoiceKey,attempts};
+ }
+ /* Deduplicate exact caller-authorized keys within each separate export. Do not
+  * reuse this Map across accounts, jobs or modes. Save only the selected bytes. */
+-export async function exportPdfSet({mode,invoiceKeys,current,adapters,verify,save}){
++export async function exportPdfSet({mode,invoiceKeys,invoiceForKey,current,adapters,verify,save}){
+  if(!Object.hasOwn(PDF_FLOWS,mode)||!Array.isArray(invoiceKeys)||typeof save!=='function'||typeof current!=='function'||invoiceKeys.some(k=>typeof k!=='string'||!k))throw Error('INVALID_EXPORT');
+  const keys=[...new Set(invoiceKeys)],selected=[],missing=[],counts={ISSUER_ORIGINAL_BYTES:0,TAX_PDF:0,AUTOTAX_REBUILT:0};
+  for(const invoiceKey of keys){
+-  check(current);const r=await selectPdf({mode,invoiceKey,current,adapters,verify});check(current);
++  check(current);const r=await selectPdf({mode,invoiceKey,invoice:invoiceForKey?.(invoiceKey),current,adapters,verify});check(current);
+   if(r.status==='missing'){missing.push(r);continue;}
+   // save must be an atomic local job staging operation, not an unguarded cloud upload.
+   await save(r);check(current);counts[r.origin]++;
+diff --git a/zip-batch.js b/zip-batch.js
+index 5d0d207..567a449 100644
+--- a/zip-batch.js
++++ b/zip-batch.js
+@@ -19,6 +19,7 @@ function begin(mst,alias='',from='',to='',scopeCurrent=()=>true,pdfMode){
+  current={token,scopeCurrent,pdfMode,mst:digits,alias:safe(alias),from:String(from||''),to:String(to||''),files:[],total:0};
+  return token;
+ }
++const issuerPdf=(kind,mode,identity,origin)=>kind==='goc'&&mode==='original'&&!!identity&&origin==='ISSUER_ORIGINAL_BYTES';
+ async function capture(name,data,mime,invoiceIdentity='',token,sourceKind=''){
+  const batch=current;
+  if(!batch||token!==undefined&&token!==batch.token||!batch.scopeCurrent())throw Error('Đợt tải không còn hiệu lực.');
+@@ -29,7 +30,8 @@ async function capture(name,data,mime,invoiceIdentity='',token,sourceKind=''){
+  if(batch.total+content.length>350*1024*1024)throw Error('Dữ liệu quá 350 MB.');
+  if(/\.pdf$/i.test(nameStr)){
+   const parsed=globalThis.AutoTaxPdfNames.parse(nameStr);
+-  if(!(['dung_lai','dung_lai_tu_thue'].includes(parsed?.kind)||(parsed?.kind==='trong_dong'&&sourceKind==='TAX_PDF'&&token===batch.token&&invoiceIdentity))||content.length<5||String.fromCharCode(...content.subarray(0,5))!=='%PDF-')
++  if(!(['dung_lai','dung_lai_tu_thue'].includes(parsed?.kind)||(parsed?.kind==='trong_dong'&&sourceKind==='TAX_PDF'&&token===batch.token&&invoiceIdentity)||
++      (token===batch.token&&issuerPdf(parsed?.kind,batch.pdfMode,invoiceIdentity,sourceKind)))||content.length<5||String.fromCharCode(...content.subarray(0,5))!=='%PDF-')
+    throw Error('PDF dựng hoặc nguồn PDF chưa được xác minh.');
+  }
+  batch.total+=content.length;
+@@ -85,7 +87,8 @@ function categorized(batch){
+   else if(/\.pdf$/i.test(leaf)){
+     // V2 scoped renderer results, preserve provenance and exact PDF bytes.
+     const parsed=globalThis.AutoTaxPdfNames.parse(leaf);
+-    if(!['dung_lai','dung_lai_tu_thue'].includes(parsed?.kind)&&!(parsed?.kind==='trong_dong'&&f.sourceKind==='TAX_PDF'&&f.invoiceIdentity))continue;
++    if(!['dung_lai','dung_lai_tu_thue'].includes(parsed?.kind)&&!(parsed?.kind==='trong_dong'&&f.sourceKind==='TAX_PDF'&&f.invoiceIdentity)&&
++       !issuerPdf(parsed?.kind,batch.pdfMode,f.invoiceIdentity,f.sourceKind))continue;
+     if(!(f.data.length>=5&&f.data[0]===37&&f.data[1]===80&&f.data[2]===68&&f.data[3]===70&&f.data[4]===45))continue;
+     groups.pdf.push({name:parsed.name,data:f.data,identity:f.invoiceIdentity});
+    }
+@@ -111,7 +114,7 @@ function categorized(batch){
+   // Canonical seller/series/number is stable across history-key aliases.
+   const key=f.identity||parsed.key;
+   const old=selected.get(key);
+-  const rank={trong_dong:0,dung_lai_tu_thue:1,dung_lai:2};
++  const rank=batch.pdfMode==='original'?{goc:3,trong_dong:2,dung_lai:1,dung_lai_tu_thue:0}:{trong_dong:0,dung_lai_tu_thue:1,dung_lai:2};
+   if(!old||rank[parsed.kind]>rank[globalThis.AutoTaxPdfNames.parse(old.name)?.kind])selected.set(key,f);
+  }
+  groups.pdf=[...selected.values()];
+@@ -130,7 +133,7 @@ async function finish(token){
+   for(const f of g[group])if(f.identity)invoiceFormats[f.identity]={...invoiceFormats[f.identity],...flags};
+  for(const f of g.pdf)if(f.identity){
+   const kind=AutoTaxPdfNames.parse(f.name)?.kind;
+-  invoiceFormats[f.identity]={...invoiceFormats[f.identity],pdf:true,...(kind==='trong_dong'?{pdfTaxSource:true}:kind==='dung_lai_tu_thue'?{pdfTaxDataRebuilt:true}:{pdfAutoTaxFallback:true})};
++  invoiceFormats[f.identity]={...invoiceFormats[f.identity],pdf:true,...(kind==='goc'?{pdfIssuerOriginal:true}:kind==='trong_dong'?{pdfTaxSource:true}:kind==='dung_lai_tu_thue'?{pdfTaxDataRebuilt:true}:{pdfAutoTaxFallback:true})};
+  }
+  const formats=[],metadata=globalThis.chrome?.runtime?.getManifest?.();
+  const version=metadata?.version_name||metadata?.version;
+@@ -148,13 +151,14 @@ async function finish(token){
+  if(g.pdf.length||(batch.pdfMode&&g.note.length)){
+   const allSources=g.note.map(f=>f.name+'\n'+new TextDecoder().decode(f.data));
+   const provenance=new TextEncoder().encode([
+-   label+' - '+({pdf:'PDF dựng AutoTax',tax:'PDF Thuế trống đồng',original:'PDF gốc: NCC → Thuế → AutoTax (adapter NCC chưa kích hoạt trong bản TEST)'})[batch.pdfMode],
++   label+' - '+({pdf:'PDF dựng AutoTax',tax:'PDF Thuế trống đồng',original:'PDF gốc: NCC → Thuế → AutoTax'})[batch.pdfMode],
+    'MST: '+batch.mst+' | TU: '+batch.from+' | DEN: '+batch.to,
+    'PDF_Dung_Lai_: bản dựng AutoTax, KHÔNG PHẢI PDF GỐC.',
+    'PDF_Dung_Lai_Tu_Thue: bản dựng từ dữ liệu HTML Thuế đã đối chiếu; KHÔNG PHẢI PDF GỐC.',
+    'PDF_Trong_Dong: PDF nguồn Thuế đã đối chiếu định danh; KHÔNG PHẢI PDF GỐC.',
+    'Mỗi hóa đơn chỉ giữ kết quả hợp lệ có ưu tiên cao hơn.',
+-   ...g.pdf.map(f=>({trong_dong:'TAX_PDF',dung_lai_tu_thue:'TAX_DATA_REBUILT',dung_lai:'AUTOTAX_REBUILT'}[AutoTaxPdfNames.parse(f.name)?.kind])+' | '+f.name),
++   'Số PDF gốc từ NCC: '+g.pdf.filter(f=>AutoTaxPdfNames.parse(f.name)?.kind==='goc').length,
++   ...g.pdf.map(f=>({goc:'ISSUER_ORIGINAL_BYTES',trong_dong:'TAX_PDF',dung_lai_tu_thue:'TAX_DATA_REBUILT',dung_lai:'AUTOTAX_REBUILT'}[AutoTaxPdfNames.parse(f.name)?.kind])+' | '+f.name),
+    'Số tệp PDF: '+g.pdf.length,
+    ...allSources
+   ].join('\n\n'));

@@ -1,0 +1,5 @@
+90c479e3ebde83317e828cc52d4f137af804f36465fc5a41aab9510839fb7380  /dev/shm/autotax-hd01/web/docs/web/pdf-export-policy-v1.mjs
+90c479e3ebde83317e828cc52d4f137af804f36465fc5a41aab9510839fb7380  /dev/shm/autotax-hd01/addon/web/pdf-export-policy-v1.mjs
+2071a8df0e3c4054d9bb480959cfa812035a2bed465c2a223f5165836e78b0aa  addon.incremental.patch
+8ca0e0d34bdb2caf58c3e642f24556b55c236833908a0b142324543bb931ea9d  web.incremental.patch
+Protected PDF renderer and manifest, shared verifier and packaged Web source parity PASS

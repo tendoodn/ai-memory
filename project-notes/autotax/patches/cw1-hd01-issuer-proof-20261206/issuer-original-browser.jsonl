@@ -1,0 +1,20 @@
+{"surface":"web","name":"original validates actual invoice identity and preserves bytes","status":"PASS"}
+{"surface":"web","name":"same number and different seller never counted as original","status":"PASS"}
+{"surface":"web","name":"missing invoice identity cannot authorize original","status":"PASS"}
+{"surface":"web","name":"PDF identity must match the key requested by caller","status":"PASS"}
+{"surface":"web","name":"ordinary and Tax never invoke issuer","status":"PASS"}
+{"surface":"web","name":"owner scope change stops selection","status":"PASS"}
+{"surface":"web","name":"real ZIP retains one exact original per distinct issuer","status":"PASS"}
+{"surface":"web","name":"original excludes mislabelled/misrouted original","status":"PASS"}
+{"surface":"web","name":"pdf excludes mislabelled/misrouted original","status":"PASS"}
+{"surface":"addon","name":"original validates actual invoice identity and preserves bytes","status":"PASS"}
+{"surface":"addon","name":"same number and different seller never counted as original","status":"PASS"}
+{"surface":"addon","name":"missing invoice identity cannot authorize original","status":"PASS"}
+{"surface":"addon","name":"PDF identity must match the key requested by caller","status":"PASS"}
+{"surface":"addon","name":"ordinary and Tax never invoke issuer","status":"PASS"}
+{"surface":"addon","name":"owner scope change stops selection","status":"PASS"}
+{"surface":"addon","name":"real ZIP retains one exact original per distinct issuer","status":"PASS"}
+{"surface":"addon","name":"Add-on manifest reports actual number of originals","status":"PASS"}
+{"surface":"addon","name":"original excludes mislabelled/misrouted original","status":"PASS"}
+{"surface":"addon","name":"pdf excludes mislabelled/misrouted original","status":"PASS"}
+{"browser":"156.0.8078.79","outbound":[],"classification":"Chromium fixture with synthetic provider bytes"}

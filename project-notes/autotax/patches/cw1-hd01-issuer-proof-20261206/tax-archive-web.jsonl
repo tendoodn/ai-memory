@@ -1,0 +1,23 @@
+{"chromium":"156.0.8078.79","name":"invoice.html ZIP and local resources","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"invoice.html isolated inline output","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"invoice.html original local renderer emits parseable PDF","status":"PASS","bytes":69995}
+{"chromium":"156.0.8078.79","name":"invoice.html wrong seller rejected","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"invoices.html ZIP and local resources","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"invoices.html isolated inline output","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"invoices.html original local renderer emits parseable PDF","status":"PASS","bytes":70273}
+{"chromium":"156.0.8078.79","name":"invoices.html wrong seller rejected","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"ambiguous invoice HTML rejected","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"external stylesheet rejected","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"parent traversal rejected","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"archive CSS external URL rejected","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"inline executable source rejected","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"legitimate empty QR retains an empty placeholder","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"empty QR still yields valid PDF bytes","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"normal QR is rendered","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"malformed non-ASCII QR fails","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"overlong QR fails","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"fake PDF header rejected","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"Web ZIP pdf selection, count and same-number sellers","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"Web ZIP tax selection, count and same-number sellers","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"Web ZIP original selection, count and same-number sellers","status":"PASS"}
+{"chromium":"156.0.8078.79","name":"Web all missing yields diagnostics ZIP only","status":"PASS"}
