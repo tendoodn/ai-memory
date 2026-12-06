@@ -1,0 +1,5 @@
+PASS signup-trigger S1 Legal08 baseline is inert until the actual trigger is attached
+PASS signup-trigger S2 receipt uses server version, hashes and time
+PASS signup-trigger S3 legacy signup, stale policy and string true create accounts without invented receipts
+PASS signup-trigger S4 later metadata edits cannot fabricate a signup receipt
+PASS signup-trigger S5 removing trigger preserves existing receipt and legacy signup

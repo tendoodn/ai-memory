@@ -1,0 +1,72 @@
+$ psql -f setup.sql -> exit 0
+$ psql -f production-body-fixture.sql -> exit 0
+$ psql <<SQL
+create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;
+SQL -> exit 0
+$ psql <<SQL
+alter table auth.sessions add column not_after timestamptz;
+SQL -> exit 0
+$ psql -f production-rpc-snapshot.sql -> exit 0
+$ psql <<SQL
+grant usage on schema auth, public to anon, authenticated, service_role;grant execute on all functions in schema auth to anon, authenticated, service_role;
+SQL -> exit 0
+$ psql -f 08-legal-consent-backend.sql -> exit 0
+$ psql <<SQL
+insert into autotax_legal_private.policy_versions(version,terms_sha256,privacy_sha256,payment_sha256,enabled) values('CW1-SYNTHETIC',repeat('a',64),repeat('b',64),repeat('c',64),true);
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-000000000001','{"terms_accepted": true, "terms_version": "CW1-SYNTHETIC", "terms_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "privacy_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "payment_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "accepted_at": "2000-01-01T00:00:00Z"}');
+SQL -> exit 0
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+0
+### RESULT signup-trigger S1 PASS :: Legal08 baseline is inert until the actual trigger is attached :: 
+$ psql <<SQL
+create trigger autotax_legal_capture_signup after insert on auth.users for each row execute function autotax_legal_private.capture_signup();
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-000000000002','{"terms_accepted": true, "terms_version": "CW1-SYNTHETIC", "terms_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "privacy_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "payment_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "accepted_at": "2000-01-01T00:00:00Z"}');
+SQL -> exit 0
+$ psql <<SQL
+select purpose,policy_version,terms_sha256,privacy_sha256,payment_sha256,accepted_at>now()-interval '1 minute' from autotax_legal_private.receipts where owner_id='00000000-0000-4000-8000-000000000002';
+SQL -> exit 0
+signup|CW1-SYNTHETIC|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc|t
+### RESULT signup-trigger S2 PASS :: receipt uses server version, hashes and time :: signup|CW1-SYNTHETIC|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc|t
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-000000000003','{}');
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-000000000004','{"terms_accepted": true, "terms_version": "stale"}');
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-000000000005','{"terms_accepted": "true", "terms_version": "CW1-SYNTHETIC"}');
+SQL -> exit 0
+$ psql <<SQL
+select count(*) from auth.users;
+SQL -> exit 0
+5
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+1
+### RESULT signup-trigger S3 PASS :: legacy signup, stale policy and string true create accounts without invented receipts :: 
+$ psql <<SQL
+update auth.users set raw_user_meta_data='{"terms_accepted": true, "terms_version": "CW1-SYNTHETIC", "terms_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "privacy_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "payment_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "accepted_at": "2000-01-01T00:00:00Z"}' where id='00000000-0000-4000-8000-000000000003';
+SQL -> exit 0
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+1
+### RESULT signup-trigger S4 PASS :: later metadata edits cannot fabricate a signup receipt :: 
+$ psql <<SQL
+drop trigger autotax_legal_capture_signup on auth.users;
+SQL -> exit 0
+$ psql <<SQL
+insert into auth.users(id,raw_user_meta_data) values('00000000-0000-4000-8000-000000000006','{"terms_accepted": true, "terms_version": "CW1-SYNTHETIC", "terms_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "privacy_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "payment_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "accepted_at": "2000-01-01T00:00:00Z"}');
+SQL -> exit 0
+$ psql <<SQL
+select count(*) from autotax_legal_private.receipts;
+SQL -> exit 0
+1
+### RESULT signup-trigger S5 PASS :: removing trigger preserves existing receipt and legacy signup :: 

@@ -1,0 +1,16 @@
+P1 PASS 12 FAIL 8
+A8 PASS 12 FAIL 8
+✖ -> ✖  Lite opens full version
+✖ -> ✖  calendar dropdown follows the focused from/to date field
+✖ -> ✖  collapsed sidebar routes categories directly to their destinations
+✖ -> ✖  legacy burgundy CSS removed, control-only CSS retained
+✖ -> ✖  manual theme persists across pages and is not tied to system media preference
+✖ -> ✖  mobile/PWA has fixed sidebar, two-line centered heading and locked pinch
+✔ -> -  native pricing card replaces /hddt iframe on Web/Lite
+✖ -> ✖  permissions popup is theme-aware and gear has no circular border
+- -> ✔  pricing catalog moved to standalone /hddt; Web/Lite contain no catalog or cart
+✔ -> -  pricing startup fee card, invoice groups, and no redundant service link
+✔ -> -  standalone HĐĐT page restored to white/red Tendoo
+- -> ✔  standalone HĐĐT uses own catalog files, not old calculator or AutoTax APIs
+- -> ✔  standalone catalog retains startup fee, invoice groups and search without Admin send
+✖ -> ✖  three embedded settings routes exist without welcome strip

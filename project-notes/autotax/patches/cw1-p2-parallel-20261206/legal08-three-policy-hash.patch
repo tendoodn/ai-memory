@@ -1,0 +1,84 @@
+--- a/cc1/08-legal-consent-backend.sql
++++ b/cc1/08-legal-consent-backend.sql
+@@ -62,6 +62,7 @@
+  version text primary key check (length(version) between 1 and 64),
+  terms_sha256 text not null check (terms_sha256 ~ '^[0-9a-f]{64}$'),
+  privacy_sha256 text not null check (privacy_sha256 ~ '^[0-9a-f]{64}$'),
++ payment_sha256 text not null check (payment_sha256 ~ '^[0-9a-f]{64}$'),
+  enabled boolean not null default false,
+  created_at timestamptz not null default clock_timestamp()
+ );
+@@ -72,6 +73,7 @@
+  policy_version text not null references autotax_legal_private.policy_versions(version),
+  terms_sha256 text not null check (terms_sha256 ~ '^[0-9a-f]{64}$'),
+  privacy_sha256 text not null check (privacy_sha256 ~ '^[0-9a-f]{64}$'),
++ payment_sha256 text not null check (payment_sha256 ~ '^[0-9a-f]{64}$'),
+  accepted_at timestamptz not null default clock_timestamp(),
+  purpose text not null check (purpose in ('signup','checkout')),
+  transaction_kind text not null check (transaction_kind in ('signup','package','cloud','tendoo_order','tendoo_grant')),
+@@ -94,7 +96,8 @@
+ language plpgsql set search_path='' as $$
+ begin
+  if new.version is distinct from old.version or new.terms_sha256 is distinct from old.terms_sha256
+- or new.privacy_sha256 is distinct from old.privacy_sha256 then
++ or new.privacy_sha256 is distinct from old.privacy_sha256
++ or new.payment_sha256 is distinct from old.payment_sha256 then
+   raise exception 'legal_version_immutable';
+  end if;
+  return new;
+@@ -112,11 +115,14 @@
+ begin
+  if new.raw_user_meta_data->'terms_accepted' is distinct from 'true'::jsonb then return new; end if;
+  select * into v from autotax_legal_private.policy_versions
+- where enabled and version=new.raw_user_meta_data->>'terms_version' for share;
++ where enabled and version=new.raw_user_meta_data->>'terms_version'
++   and terms_sha256=new.raw_user_meta_data->>'terms_sha256'
++   and privacy_sha256=new.raw_user_meta_data->>'privacy_sha256'
++   and payment_sha256=new.raw_user_meta_data->>'payment_sha256' for share;
+  if not found then return new; end if;
+- insert into autotax_legal_private.receipts(owner_id,policy_version,terms_sha256,privacy_sha256,
++ insert into autotax_legal_private.receipts(owner_id,policy_version,terms_sha256,privacy_sha256,payment_sha256,
+   purpose,transaction_kind,transaction_id)
+- values(new.id,v.version,v.terms_sha256,v.privacy_sha256,'signup','signup',new.id)
++ values(new.id,v.version,v.terms_sha256,v.privacy_sha256,v.payment_sha256,'signup','signup',new.id)
+  on conflict(transaction_kind,transaction_id) do nothing;
+  return new;
+ end;
+@@ -168,14 +174,17 @@
+  if actual->>'currency' is distinct from 'VND' or actual is distinct from p_confirmed then
+   raise exception 'legal_offer_changed';
+  end if;
+- insert into autotax_legal_private.receipts(owner_id,policy_version,terms_sha256,privacy_sha256,
++ insert into autotax_legal_private.receipts(owner_id,policy_version,terms_sha256,privacy_sha256,payment_sha256,
+   purpose,transaction_kind,transaction_id,amount_vnd,offer)
+- values(v_uid,v.version,v.terms_sha256,v.privacy_sha256,'checkout',p_kind,p_id,
++ values(v_uid,v.version,v.terms_sha256,v.privacy_sha256,v.payment_sha256,'checkout',p_kind,p_id,
+   (actual->>'amount_vnd')::bigint,actual)
+  on conflict(transaction_kind,transaction_id) do nothing returning id into receipt_id;
+  if receipt_id is not null then return receipt_id; end if;
+  select * into existing from autotax_legal_private.receipts where transaction_kind=p_kind and transaction_id=p_id;
+  if not found or existing.owner_id is distinct from v_uid or existing.policy_version is distinct from v.version
++ or existing.terms_sha256 is distinct from v.terms_sha256
++ or existing.privacy_sha256 is distinct from v.privacy_sha256
++ or existing.payment_sha256 is distinct from v.payment_sha256
+  or existing.offer is distinct from actual then raise exception 'legal_receipt_conflict'; end if;
+  return existing.id;
+ end;
+@@ -308,7 +317,7 @@
+  insert into autotax_legal_private.quotes(owner_id,session_id,policy_version,kind,scope,offer,expires_at)
+  values(u,sid,v.version,p_kind,request_scope,snapshot,clock_timestamp()+interval '2 minutes') returning * into q;
+  return jsonb_build_object('quote_id',q.id,'kind',q.kind,'scope',q.scope,'offer',q.offer,'policy_version',v.version,
+- 'terms_sha256',v.terms_sha256,'privacy_sha256',v.privacy_sha256,'expires_at',q.expires_at);
++ 'terms_sha256',v.terms_sha256,'privacy_sha256',v.privacy_sha256,'payment_sha256',v.payment_sha256,'expires_at',q.expires_at);
+ end $$;
+ 
+ create function autotax_legal_api_private.confirm_quote(p_quote_id uuid,p_version text,p_accepted boolean)
+@@ -405,7 +414,7 @@
+ -- Policy status for clients: null = no enabled policy (keep legacy checkout); never exposes drafts.
+ create function public.autotax_legal_policy_current_v1()
+ returns jsonb language sql stable security definer set search_path='' as $$
+- select jsonb_build_object('version',v.version,'terms_sha256',v.terms_sha256,'privacy_sha256',v.privacy_sha256)
++ select jsonb_build_object('version',v.version,'terms_sha256',v.terms_sha256,'privacy_sha256',v.privacy_sha256,'payment_sha256',v.payment_sha256)
+  from autotax_legal_private.policy_versions v where v.enabled
+ $$;
+ revoke all on function public.autotax_legal_policy_current_v1() from public, anon, authenticated, service_role;

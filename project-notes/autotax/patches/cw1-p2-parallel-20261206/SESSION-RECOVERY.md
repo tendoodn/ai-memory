@@ -1,0 +1,6 @@
+# SESSION RECOVERY · P2 parallel integration
+
+1. Restore frozen Web P1 1a478569 from A8's approved baseline archive. Verify the private UI archive SHA256 in REPORT A8/A3 and check its internal SHA256SUMS. Fetch web-private.bundle locally. The commit and tree must match web-tree.txt. It contains the original A8 patch with approved draft policy body. Keep body and identifiers in the private artifact.
+2. Fetch web-legal08-review.bundle on top of the UI revision. Verify integrated-tree.txt. For source rollback use the recorded parents. The second commit adds review-only SQL and has no effect on the Web build manifest.
+3. Preserve pre-use rollback and post-use disable as separate SQL operations. Use full-legal08-run.py on the isolated PG17 fixture from CC1/R5 with the A6 procedure snapshot and adapted three-hash seeds from adapt-three-hash-fixtures.py. It checks exact forward bytes. For the pending case use the 58834865 recovery harness. Raw SQL outputs here are from local fixtures with synthetic identities/data.
+4. Exact policy body hashes and native cache cases appear in policy-browser.txt and cache-browser.jsonl. Do not seed any draft as effective. Continue with the verified A6 caller proposal and A3 review, then other scoped P2 evidence as it arrives. Keep approved P1 code and A8 UI fixed outside the audited paths.
