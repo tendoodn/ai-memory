@@ -1,0 +1,22 @@
+# A4 — PURCHASE HISTORY / RECEIPT SQL AUTHORITY — 2026-12-06
+
+Status: LOCAL SQL PASS 66/66 — INTEGRATION HOLD — TEST/NO-GO/FREE ONLY. A8 sole integration; A3 independent VETO. No product repo, production, staging, live SQL, payment/refund/account deletion, email, Actions or Automation changes.
+
+Read A8 3f76bccf31c22c2a7c524f4b127aed35cd1eb7e2 and A4 6a35b872579ee1779e56b9c2344890dd166c9cde; A5 b55017ec, A6 74085805, A7 8570450e; actual A6 quote SQL, v32 archive and v211 hard delete source. Current full integrated tree and live catalog not reconstructed/verified. Captured credit v200 body unchanged from older cloudflare/xml-sync/cloud-checkout.production.sql, not claimed current live body.
+
+Proposal only: supabase/proposals/a4-purchase-receipt-v3/{forward.sql,disable.sql,rollback-before-use.sql}. Existing addon_orders.a4_receipt_offer_v3 and autotax_sepay_receipts_v200.a4_confirmed_snapshot_v3 JSONB columns; no new ledger/table/public endpoint or quota engine. Private freeze_offer, confirm_snapshot and history functions, two separated unassigned NOLOGIN roles, deferred credit/snapshot guard and unique indexes, owner/session-scoped read. Freeze catalog terms at order; validate actual entitlement/amount and attested settlement ID/reference/time; preserve NULL unlimited expiry and original receipt after refund. Current/archive history, incomplete coverage explicit, no fabricated legacy snapshot. Scope positive simple MST/invoice payments only. Refund annotation not aggregate settlement proof. No fabricated reconciliation IDs/time when missing. A6 must integrate verifier + credit + snapshot atomically; missing bank reference (provider permits empty) holds transaction for reconciliation, never silently discard payment. A5/A7 consume same snapshot. Email/PDF integration not completed.
+
+66 distinct final adapted native PostgreSQL 17.12 tests: H01–38 receipt/history/ACL; C01–07 actual captured v200 body with adapted dependencies; E01–05 direct writers/separated roles; I01–07 combined prior exact classifier; R01–09 disable/rollback. Two concurrent callbacks one receipt/event/lot; second distinct paid transfer review; direct duplicate reject. Warm stop prevents new freeze but allows in-flight settle; cold rollback refuses populated data, drift refuses, cold row digests 11 fixture tables unchanged; warm 4 ledger tables unchanged. Private socket/no TCP, both isolated clusters stopped. Earlier 45 repeated tests not added. Prior classifier 44/44 retained unchanged; 7 new delta tests verify history survives lot removal/refund and archive, pending/unknown HOLD, same checkout lock and confirmed-receipt delete guard. No real v213 integration or deletion.
+
+Parent proposal-only commit 6c3b9a751eb5c02d4d6e2c68ebe2060d6ea880a9 tree 0e7469136606541276aa64984a6ac1be09cf765c. Local proposal commit 2ae14c9c68002278d333ba219c5578217ba3f8db tree edc37c70f84619af0882add1e74bb2145828a896; reverse/forward tree exact. Not a product-repo commit.
+SHA256:
+forward a730aa1602fc1afe99e001e836c3b2d1b603a3cfc29f04192e3e3eb92dbb8c04
+disable ff32f2a09b482beaf378ae702e8590a19c69a339e8b3173bbc27d19ee3e648e4
+rollback f4b5b5ffb8e09b26dc9421e182d110a60adb8815772d83680e1d4d2484599a74
+forward patch 6930e4536c83d5e79037e4dd33141c0c9179bc833f5cc765997f5fe7074b3bfd
+reverse patch 79ffcf19d620befd4c24b4378702f35dbe13a295c4dc734a7c728c8709c9d35b
+final results 244be599b9afabad15946e9b41b530eeb33012ba1fa4942e4220cfda71152d25
+
+Evidence: /AutoTax/A4-PURCHASE-HISTORY-RECEIPT-AUTHORITY-20261206.zip; file_000000005da882118627c8771b0f17a3; libfile_23750eff0178819199ab3fb8750d67ce. 156876 bytes, 85 entries CRC PASS, 84/84 inner SHA256 PASS. ZIP SHA256 e03d88dfaabb14eff8d1d2f903f13cfa8c4588e04d2573f7147e33fcc16020d1. Raw logs, SQL, forward/reverse patch, manifests, tests, reproducibility, handoff interfaces included.
+
+OPEN: A6 actual provider verifier and email outbox, real catalog/preimage all-writer/ACL/RLS and mixed-version gates; actual refund aggregate and entitlement proof, renewals/Combo/Cloud/Tendoo/zero monetary grants; missing reconciliation field workflow; actual A5 v213 and retention/cleanup/pseudonymization with history coverage. A7 PDF exact snapshot integration. Prior OTP authoritative issuer/manual claim, legacy v115 compatibility still HOLD, previous MST/quota PASS unchanged. No new implementation of those gates claimed. No direct agent ACK. A8 integrate once and A3 verify independently.
