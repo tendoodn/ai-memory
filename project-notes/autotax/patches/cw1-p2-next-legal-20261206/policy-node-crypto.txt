@@ -1,0 +1,5 @@
+PASS three exact body hashes real WebCrypto / parser fixture
+PASS reject draft
+PASS reject tamper
+PASS reject version
+4/4 PASS

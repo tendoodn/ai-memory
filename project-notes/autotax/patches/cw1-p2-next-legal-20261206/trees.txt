@@ -1,0 +1,19 @@
+[cw1/p2-next-legal-20261206 22dfe319] [skip ci] [CF-Pages-Skip] Integrate A1 legal presentation delta
+ 10 files changed, 93 insertions(+), 10 deletions(-)
+ create mode 100644 docs/web/legal-presentation-v1.css
+ create mode 100644 docs/web/legal-presentation-v1.js
+web A1 22dfe319c561a92c1d7060d3c1912705775c84ab be5ef3b8479e6c4f64f158f32154d0f531470d6d eee327410018fc5d2706291d65a2d407c14980c0
+[cw1/p2-next-legal-20261206 25f3171c] [skip ci] [CF-Pages-Skip] Integrate A6 three-policy consent callers for local TEST
+ 12 files changed, 273 insertions(+), 98 deletions(-)
+ create mode 100644 docs/web/legal-checkout-v1.js
+web A6 25f3171c9e26756bdec519cbdc08aef8598b1446 dd2ebd50f7b3592c0ad3b0053a0fa3f818f9ac48 22dfe319c561a92c1d7060d3c1912705775c84ab
+[cw1/p2-next-legal-20261206 35c3f3f] [skip ci] [CF-Pages-Skip] Integrate A1 legal presentation delta
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+addon A1 35c3f3f1e118f48754324a6caa48330c417d3e99 e4827d2834fa3f2a701df94634ab89aed01d1502 4211cbd3f8f12f2addd9c5f1dc6e54e1440dfe28
+[cw1/p2-next-legal-20261206 e290644] [skip ci] [CF-Pages-Skip] Integrate A6 three-policy consent callers for local TEST
+ 6 files changed, 310 insertions(+), 120 deletions(-)
+ create mode 100644 legal-checkout-v1.js
+ create mode 100644 legal-presentation-v1.css
+ create mode 100644 legal-presentation-v1.js
+addon A6 e29064454b565dfaf1f1884392a6e32454f0fd24 aecffa9f25aad892e7cb088f4f7b228755e35d42 35c3f3f1e118f48754324a6caa48330c417d3e99
+web build-cohort 34db38b897f3e81874e560bb2e1f488491676686 0105b4fd9c3faf3a63b471b66a635a09d481af88 25f3171c9e26756bdec519cbdc08aef8598b1446

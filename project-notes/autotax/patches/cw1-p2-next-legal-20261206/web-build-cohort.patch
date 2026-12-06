@@ -1,0 +1,54 @@
+From 34db38b897f3e81874e560bb2e1f488491676686 Mon Sep 17 00:00:00 2001
+From: Louis <cogio34@gmail.com>
+Date: Sun, 6 Dec 2026 04:31:47 +0000
+Subject: [PATCH] [skip ci] [CF-Pages-Skip] Pin legal signin asset revision
+ across build and workers
+
+---
+ cloudflare/pages/build.mjs      | 9 ++++++---
+ cloudflare/pages/build.test.mjs | 5 ++++-
+ 2 files changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/cloudflare/pages/build.mjs b/cloudflare/pages/build.mjs
+index e82b7e7c..7c2662c1 100644
+--- a/cloudflare/pages/build.mjs
++++ b/cloudflare/pages/build.mjs
+@@ -301,7 +301,8 @@ assert(r62Entry.includes("destination='/?panel=account'") &&
+  r62AccountCss.includes('#paymentArea .at-qr-fallback[hidden]'),
+  'R62 forced password redirect or QR fallback lost');
+ 
+-const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=20261128-mobile34"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/signin-auth-v1.js?v=20261204-p1p2-final1"]];
++const signinAuthUrl='/signin/signin-auth-v1.js?v=20261206-a6legal3';
++const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=20261128-mobile34"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19",signinAuthUrl]];
+ for(const [,newUrl] of r28UrlRewrites){
+  assert(signinR28Html.includes(newUrl),'Missing original R28 script/style '+newUrl);
+ }
+@@ -898,8 +899,10 @@ assert(signinHtml.includes('/signin/r28/signin-swipe-nav-r17.css?v=20261128-mobi
+  'Missing R17 full-height auth swipe and link-scroll style');
+ assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
+  'Missing live motion controller for PDF / Team / phone');
+-assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261204-p1p2-final1'),
+- 'Missing slide animation controller for auth forms');
++for(const surface of ['signin/index.html','login/index.html','sw.js','lite/sw.js']){
++ assert(readFileSync(join(OUTPUT,surface),'utf8').includes(signinAuthUrl),
++  'Signin Auth revision mismatch: '+surface);
++}
+ for(const [asset,version] of [
+  ['v8-motion-v4-auth-v10.css','20261122-v8-auth10'],
+  ['v4-auth-fixed-height-v10.js','20261122-bidoors25']
+diff --git a/cloudflare/pages/build.test.mjs b/cloudflare/pages/build.test.mjs
+index 95f19eb0..57e52071 100644
+--- a/cloudflare/pages/build.test.mjs
++++ b/cloudflare/pages/build.test.mjs
+@@ -640,7 +640,10 @@ test('R120b monthly Free quota filters server results and revalidates cached row
+ 
+ test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
+  const auth=read('signin/signin-auth-v1.js'), page=read('xac-nhan/index.html');
+- assert.match(read('signin/index.html'),/\/signin\/signin-auth-v1\.js\?v=20261204-p1p2-final1/);
++ const signinAuthUrl='/signin/signin-auth-v1.js?v=20261206-a6legal3';
++ for(const surface of ['signin/index.html','login/index.html','sw.js','lite/sw.js']){
++  assert.ok(read(surface).includes(signinAuthUrl),surface);
++ }
+  assert.match(auth,/openOtp\(email,'email'\)/);
+  assert.match(auth,/openOtp\(email,'recovery'\)/);
+  assert.match(page,/auth\.verifyOtp\(/);

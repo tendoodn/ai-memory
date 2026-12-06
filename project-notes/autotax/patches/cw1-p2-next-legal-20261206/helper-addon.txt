@@ -1,0 +1,39 @@
+PASS affirmative package quote and receipt; journal clears only on ack
+PASS unchecked / cancelled: no confirm
+PASS quote amount rejected
+PASS expired unaccepted quote rejected
+PASS owner changed while accepting
+PASS owner changed during confirm retains journal
+PASS same owner new session during confirm rejected
+PASS stale new session cannot resume old quote
+PASS lost response across new instance reuses exact quote, pending blocks new order
+PASS recovery terminal readback releases journal
+PASS expired confirm exact P0001 permits new quote
+PASS failed durable write cannot call confirm
+PASS malformed receipt retained
+PASS wrong package rejected
+PASS actual Cloud response shape lacks top-level amount
+PASS Tendoo paid order
+PASS Tendoo zero amount grant, normalized coupon
+PASS duplicate begin serialized same owner and origin
+PASS no locks, no mutation
+PASS old QR expiry rejected
+PASS no token or banking in pending journal
+PASS ack cannot clear another owner session
+PASS unknown policy fails closed before quote
+PASS third hash mismatch fails closed
+PASS policy transition while confirm pending never falls back
+PASS active policy changed version before confirm fails closed
+PASS authoritative inactive explicit null permits legacy once
+PASS inactive lost legacy response retained, no repeat
+PASS inactive changed to active before dispatch rejected
+PASS pending from another client blocks new quote
+PASS exact pending replacement allowed
+PASS unverified replacement rejected
+PASS history includes three immutable hashes, not token
+PASS malformed history denied
+PASS no duplicate legacy confirm even after acknowledgement
+PASS active registry without verified page bytes cannot quote
+PASS verified page result version cannot differ from registry
+PASS history stale owner rejected after server response
+38/38 PASS
