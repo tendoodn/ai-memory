@@ -1,0 +1,13 @@
+# AutoTax HD01 R3 · partial TEST · 06/12/2026 ICT
+
+Pin the Web and Add-on commits/trees in trees.tsv. Install only in an authorized test profile. Full source snapshots and incremental bundles are separate from the runtime build. The Source/P2-Inputs directory contains verified originals for CC1's three missing inputs. Extract them into the existing cc1-p2/in custody directory after checksum verification.
+
+**CC1** owns BUG-TAXQR-1, BUG-TENDOO-SUPPLIER-500 and supplier stale status. The published BUG-DATE-1 delta was applied once from d368bde. No other exact CC1 product patch was published as of this handoff. Send remaining patches with exact preimage/postimage, including whether supplier status is part of the supplier delta. Use the same authorized Tax/demo range and clean R3 profile. Verify duplicate prevention, known and ambiguous supplier results, exact invoice/owner/store, independently verified cancellation/deletion contract, and no blind creation on HTTP404. The earlier native results apply to R1 plus the separately identified date scratch.
+
+**A3** independently re-gates the R3 PDF page checks, three action modes, short-path MTT handling, vault probe scope, cache, and transactional Privacy-to-Support. Blank and duplicate continuations fail closed and PDF bytes are invariant. Pagination completeness can be confirmed where the source declares page counts; a missing unnumbered page cannot be inferred from PDF alone. CC1 tests authentic permitted originals separately. Existing fallback and names are retained. Production PDF appearance requires Owner approval.
+
+The Comparison directory holds two concrete PDF TEST outputs from the same synthetic invoice and the background asset recovered from the bundled sample. It also holds a local Chromium searchable PDF research sample showing native print pagination across 72 synthetic lines. No handwritten watermark, signature, invoice data or provider integration is present in these comparisons. These files are not the production renderer.
+
+A5 Privacy and A7 Support remain prerequisites to the new bridge SQL. Install the bridge last in a disposable PG17 test. A5 creates the canonical feedback row. When the existing A7 intake/privacy gates are both on in the fixture, the A7 metadata is linked on that same ID in the same transaction. Roll back the bridge before rolling back A5/A7. The bridge rollback keeps existing receipts and ticket history. Leave operational activation off. Real A4 OTP verification, confirmed settlement plus entitlement and a single refund authority, retention/account deletion, approved Consent, production-shape Device Proof/PIN/V03/V04 remain open.
+
+No deployment, staging, live SQL, DNS, billing, GitHub Actions or Automation. A8 owns coordination, with A3 VETO.

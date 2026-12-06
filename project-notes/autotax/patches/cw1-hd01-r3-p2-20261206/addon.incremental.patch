@@ -1,0 +1,313 @@
+diff --git a/mst-vault-v2.js b/mst-vault-v2.js
+index 92d313f..bab9e78 100644
+--- a/mst-vault-v2.js
++++ b/mst-vault-v2.js
+@@ -47,7 +47,7 @@
+   }finally{input.fill(0);}
+  }
+  function create({context,derive,crypt,uncrypt,keyOp,rpc,broker,deviceProof,identityRecord=validIdentity,generation=()=>undefined}){
+-  const verified=new Map(),recovery=new Map(),enrollment=new Set(),pendingProofs=new Map();let epoch=0,missingUntil=0,seen=false;
++  const verified=new Map(),recovery=new Map(),enrollment=new Set(),pendingProofs=new Map();let epoch=0,missingUntil=0,probe=null,seen=false;
+   // A password login can cross a navigation with a non-extractable key. The
+   // JWT claim is a local scope identifier only; server RLS still guards rows.
+   async function stageLoginKey(session,password,isCurrent){
+@@ -158,7 +158,27 @@
+   }
+   async function snapshot(ctx,e){
+    if(Date.now()<missingUntil){await current(ctx,e);return null;}
+-   let s;try{s=await rpc(ctx,'autotax_vault_snapshot_v2',{});}catch(err){if(!seen&&err?.status===404&&err?.code==='PGRST202'){await current(ctx,e);missingUntil=Date.now()+30000;return null;}throw err;}
++   // Collapse initial reads only. Once V2 is known, writes/readbacks must
++   // observe a fresh snapshot, and missing V2 can never trigger legacy fallback.
++   let read;
++   if(seen)read=rpc(ctx,'autotax_vault_snapshot_v2',{});
++   else if(probe?.owner===ctx.userId&&probe.token===ctx.token&&probe.epoch===e&&probe.generation===ctx.generation)
++    read=probe.read;
++   else{
++    const entry={owner:ctx.userId,token:ctx.token,epoch:e,generation:ctx.generation,read:null};
++    entry.read=Promise.resolve().then(()=>rpc(ctx,'autotax_vault_snapshot_v2',{})).finally(()=>{if(probe===entry)probe=null;});
++    probe=entry;read=entry.read;
++   }
++   let s;
++   try{s=await read;}
++   catch(err){
++    if(!seen&&err?.status===404&&err?.code==='PGRST202'){
++     await current(ctx,e);
++     if(seen)throw err;
++     missingUntil=Date.now()+5*60000;return null;
++    }
++    throw err;
++   }
+    await current(ctx,e);
+    if(!Number.isSafeInteger(s?.epoch)||s.epoch<1||!Array.isArray(s.rows)||!Array.isArray(s.legacy))throw Error('Kho MST trả dữ liệu không hợp lệ.');
+    seen=true;return s;
+diff --git a/panel.js b/panel.js
+index 3c18ccb..2edf88f 100644
+--- a/panel.js
++++ b/panel.js
+@@ -869,7 +869,7 @@ async function viewInvoiceDetailInCurrentTab(invoice,queue){
+    sl:l.sl??null,dgia:l.dgia??null}));
+  const payload={title:[row.khhdon,row.shdon].filter(Boolean).join(' / '),
+    sellerMst:row.nbmst||'',sellerName:row.nbten||'',buyerMst:row.nmmst||queue.mst,
+-   buyerName:row.nmten||'',issuedAt:row.tdlap||'',tax:row.tgtthue??null,
++   buyerName:row.nmten||'',issuedAt:invoiceDateVN(row.tdlap),tax:row.tgtthue??null,
+    total:row.tgtttbso??null,lines};
+  try{
+    await chrome.scripting.executeScript({target:{tabId:tab.id},files:['invoice-detail-overlay.js']});
+@@ -1268,7 +1268,15 @@ chrome.storage.onChanged.addListener((changes,area)=>{
+   if(pending||historySession&&scopeExpired(historySession))clearInvoiceHistoryView();
+  }
+ });
+-function importDateKey(value){const text=String(value||'');const a=/^(\d{4})-(\d{2})-(\d{2})/.exec(text),b=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(text);return a?a[1]+a[2]+a[3]:b?b[3]+b[2]+b[1]:'99999999';}
++// GDT tdlap is a UTC instant (e.g. 2026-12-03T17:00:00Z = 04/12/2026 in Vietnam). Show the invoice date in
++// Asia/Ho_Chi_Minh, the same rule as the Excel report; never slice the UTC date.
++let invoiceDateFormatter;
++function invoiceDateVN(value){const raw=String(value||'').trim();if(!raw)return '';
++ const b=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(raw);if(b)return b[1]+'/'+b[2]+'/'+b[3];
++ const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);if(a)return a[3]+'/'+a[2]+'/'+a[1];
++ const dt=new Date(raw);if(!Number.isFinite(dt.getTime()))return '';
++ return (invoiceDateFormatter??=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'})).format(dt);}
++function importDateKey(value){const d=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(invoiceDateVN(value));return d?d[3]+d[2]+d[1]:'99999999';}
+ function oldestInvoices(invoices){return [...invoices].sort((a,b)=>importDateKey(a.row?.tdlap).localeCompare(importDateKey(b.row?.tdlap)));}
+ async function showStockQueueScreen(){
+  if(batchRunning)return;
+@@ -1301,9 +1309,7 @@ async function showStockQueueScreen(){
+   pick.setAttribute('aria-label','Chọn hóa đơn '+name.textContent);
+   pick.addEventListener('change',updateBatchControls);choice.append(pick,name);
+   const date=document.createElement('strong');date.className='tendoo-invoice-date';
+-  const rawDate=String(row.tdlap||'');
+-  const isoDate=/^(\d{4})-(\d{2})-(\d{2})/.exec(rawDate);
+-  const issued=isoDate?isoDate[3]+'/'+isoDate[2]+'/'+isoDate[1]:rawDate;
++  const issued=invoiceDateVN(row.tdlap);
+   date.textContent='Ngày lập: '+(issued||'—');
+   const meta=document.createElement('div');meta.className='tendoo-import-meta-row';meta.append(choice,date);
+   const seller=document.createElement('small');seller.textContent=row.nbten||'Người bán chưa rõ';
+diff --git a/web/hddt-api.js b/web/hddt-api.js
+index ffc6525..6a1ecd7 100644
+--- a/web/hddt-api.js
++++ b/web/hddt-api.js
+@@ -43,7 +43,6 @@
+   // "Hệ thống phát hiện hành vi không hợp lệ".
+   const API = 'https://hoadondientu.gdt.gov.vn/api';
+   const URL_PROFILE = `${API}/security-taxpayer/profile`;
+-  const URL_CAPTCHA = `${API}/captcha`; // → { key, content: "<svg …>" } (svg-captcha)
+   const URL_SEARCH = (ep, path, search, state) =>
+     `${API}/${ep}/invoices/${path}?sort=tdlap:desc&size=${PAGE_SIZE}${state ? `&state=${encodeURIComponent(state)}` : ''}&search=${search}`;
+   const invParams = (inv) => new URLSearchParams({ nbmst: inv.nbmst, khhdon: inv.khhdon, shdon: inv.shdon, khmshdon: inv.khmshdon });
+@@ -102,10 +101,6 @@
+   const RETRIES = 3;       // lỗi 500 tạm thời / 429 / mạng / hết giờ
+   // Lỗi 500 mang thông báo này là lỗi cố định (vd. hóa đơn không mã không có XML gốc) → không thử lại
+   const PERMANENT = /không tồn tại|không có quyền|không tìm thấy|chưa có thông tin/i;
+-  // Captcha giải sai → lấy captcha mới, tối đa ngần ấy lần cho 1 request. Cổng báo sai captcha thế nào chưa kiểm chứng
+-  // (26/10/2026): coi là sai captcha khi thông báo nhắc tới captcha / mã xác nhận, hoặc mã 400.
+-  const CAPTCHA_TRIES = 3;
+-  const CAPTCHA_ERR = /captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i;
+ 
+   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+   // Chờ được ngắt bằng Dừng (kiểm tra mỗi giây); onSec(giây còn lại) để giao diện đếm ngược
+@@ -192,7 +187,7 @@
+   // để giao diện đếm giây; onRetry({ err, attempt, max }) ngay khi 1 lần thất bại (báo sớm, không đợi hết lượt).
+   // Bấm Dừng (shouldStop) hủy luôn request đang chờ thay vì đợi hết timeout.
+   const STOPPED = 'Đã dừng theo yêu cầu';
+-  // 429 có lượt thử lại riêng (RATE_RETRIES); request kèm captcha (extra) thì ném ngay để searchGet chờ rồi lấy captcha mới.
++  // 429 có lượt thử lại riêng (RATE_RETRIES); tôn trọng thời gian chờ của cổng.
+   // API/CAPTCHA/429 retry engine from local v0.2.9; transport remains AutoTax gateway.
+   async function get(url, act, { shouldStop = () => false, timeout = TIMEOUT, retries = RETRIES, onWait, onRetry, auth, extra, endPoint } = {}) {
+     for (let i = 0, rated = 0; ; i++) {
+@@ -306,41 +301,6 @@
+     ...issuerFields(d),
+   });
+ 
+-  // 1 captcha mới của cổng, giải ngay trên máy (captcha-svg.js). Giữ nguyên hoa/thường như kết quả giải.
+-  async function solveCaptcha(shouldStop) {
+-    const c = await json(await get(URL_CAPTCHA, '', { shouldStop, auth: false }));
+-    if (!c?.key || !c?.content) throw new Error('Cổng thuế không trả captcha');
+-    // Như người gõ captcha: chờ ngẫu nhiên 2, 3 hoặc 4 giây rồi mới gửi
+-    await sleep(1000 * (2 + Math.floor(Math.random() * 3)));
+-    const solver = await ensureCaptchaSolver();
+-    return { ckey: c.key, cvalue: solver.solve(c.content).text };
+-  }
+-  const captchaError = (e) => e instanceof HttpError && (e.status === 400 || CAPTCHA_ERR.test(`${e.raw} ${e.message}`));
+-
+-  // GET 1 trang danh sách. Nguồn cần captcha (sco-query): mỗi lần gọi 1 captcha mới, gửi ckey + cvalue ở cả query string
+-  // lẫn header như trang của cổng; giải sai thì lấy captcha khác, tối đa CAPTCHA_TRIES lần. 429: captcha có thể đã bị dùng
+-  // → chờ như get() rồi lấy captcha mới (lượt riêng, không tính vào lượt giải sai).
+-  async function searchGet(form, url, act, opts) {
+-    if (!FORMS[form].captcha) return get(url, act, opts);
+-    for (let i = 1, rated = 0; ; i++) {
+-      const c = await solveCaptcha(opts.shouldStop);
+-      try {
+-        return await get(`${url}&${new URLSearchParams(c)}`, act, { ...opts, extra: c });
+-      } catch (e) {
+-        if (e.status === 429 && rated < RATE_RETRIES && !opts.shouldStop()) {
+-          const ms = rateWait(e, ++rated);
+-          opts.onRetry?.({ err: new Error(`${e.message} – chờ ${Math.round(ms / 1000)} giây`), attempt: rated + 1, max: RATE_RETRIES + 1 });
+-          await pause(ms, opts.shouldStop, (left) => opts.onWait?.({ secs: left, rate: true, attempt: rated + 1, max: RATE_RETRIES + 1 }));
+-          i--;
+-          continue;
+-        }
+-        if (!captchaError(e) || opts.shouldStop()) throw e;
+-        if (i >= CAPTCHA_TRIES) throw new HttpError(`Không qua được captcha của cổng sau ${CAPTCHA_TRIES} lần thử (${e.message.replace(/\.+$/, '')})`, e.status, e.raw);
+-        opts.onRetry?.({ err: new Error('Giải captcha sai'), attempt: i + 1, max: CAPTCHA_TRIES });
+-      }
+-    }
+-  }
+-
+   // Đọc các trang theo state của máy chủ. Tổng số là chỉ báo chứ không phải điều kiện dừng.
+   // v0.2.9: traverse all cursor states and retry underreported page totals; AutoTax keeps onBatch.
+   async function readMonth(kind, form, chunk, filters, { onPage, onBatch=()=>{}, shouldStop, onWait, onRetry }) {
+@@ -353,7 +313,7 @@
+       const seen=new Set();
+       do{
+         if(shouldStop())return {rows:[...map.values()],total,stopped:true};
+-        const response=await json(await searchGet(form,URL_SEARCH(ep,KINDS[kind].path,search,state),act,{
++        const response=await json(await get(URL_SEARCH(ep,KINDS[kind].path,search,state),act,{
+           shouldStop,timeout:FORMS[form].timeout,retries:FORMS[form].retries,onWait,onRetry
+         }));
+         const page=Array.isArray(response?.datas)?response.datas:Array.isArray(response?.data)?response.data:[];
+@@ -392,6 +352,15 @@
+     // A failure must not disable every other direction or date segment.
+     // In particular: failing machine-cashier purchase must not suppress sold.
+     const skipped = [];
++    if(shouldStop())return {rows,stopped:true};
++    // The portal requires a fresh challenge on each machine-register list page.
++    // Keep the automatic list job away from that path until a lawful human flow is available.
++    if(forms.some(form=>FORMS[form].captcha)){
++      const warning='Hóa đơn máy tính tiền: cần xác minh trực tiếp trên Cổng Thuế. Đợt tra cứu tự động chưa kiểm tra nguồn này.';
++      skipped.push(warning);onWarn(warning);
++      forms=forms.filter(form=>!FORMS[form].captcha);
++      parseRange(tuNgay,denNgay);
++    }
+     for (const form of forms) for (const kind of kinds) for (const chunk of splitFor(form, tuNgay, denNgay)) {
+       const label = `${KINDS[kind].label} · ${FORMS[form].label} · ${chunkLabel(chunk)}`;
+       const base = rows.length;
+diff --git a/web/tax-pdf-source.mjs b/web/tax-pdf-source.mjs
+index 0294496..edaa968 100644
+--- a/web/tax-pdf-source.mjs
++++ b/web/tax-pdf-source.mjs
+@@ -35,37 +35,84 @@ export async function loadLocalPdfParser(){
+ }
+ export const verifyTaxPdf=(bytes,row,shouldStop)=>inspectPdf(bytes,shouldStop,text=>matchesTaxInvoiceText(text,row));
+ export const verifyPdfStructure=(bytes,shouldStop)=>inspectPdf(bytes,shouldStop);
++const PAGE_NUMBER=/(?:^|\s)(?:trang|page)\s+(\d{1,3})\s*(?:\/|of\b|trên\b)\s*(\d{1,3})(?=\s|$)/giu;
++const INK_MIN=12, INSPECTION_SIZE=200;
++function samePixels(a,b){
++ return a.length===b.length&&a.every((value,i)=>value===b[i]);
++}
++async function visualPage(page,canvas){
++ const original=page.getViewport({scale:1}),span=Math.max(original.width,original.height);
++ if(!Number.isFinite(span)||span<=0)return null;
++ const viewport=page.getViewport({scale:INSPECTION_SIZE/span});
++ canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
++ if(!canvas.width||!canvas.height)return null;
++ const ctx=canvas.getContext('2d',{willReadFrequently:true});
++ await page.render({canvasContext:ctx,viewport,background:'#fff',annotationMode:0}).promise;
++ const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
++ // Ignore compression speckles and store a compact visual fingerprint.
++ const pixels=new Uint8Array(data.length/4+2);pixels[0]=canvas.width;pixels[1]=canvas.height;
++ let ink=0;
++ for(let i=0,j=2;i<data.length;i+=4,j++){
++  const shade=Math.min(data[i],data[i+1],data[i+2]);
++  pixels[j]=shade<223?1:0;
++  ink+=pixels[j];
++ }
++ return ink>=INK_MIN?pixels:null;
++}
+ async function inspectPdf(bytes,shouldStop=()=>false,verifyText){
+  if(!(bytes instanceof Uint8Array)||bytes.length<64||bytes.length>MAX_BYTES||
+     String.fromCharCode(...bytes.subarray(0,5))!=='%PDF-'||shouldStop())return false;
+  const tail=new TextDecoder().decode(bytes.subarray(Math.max(0,bytes.length-2048)));
+  if(!/%%EOF\s*$/.test(tail))return false;
+- let task,timer;
++ let task,timer,expired=false;
++ const stopped=()=>expired||shouldStop();
++ const canvas=globalThis.document?.createElement?.('canvas');
+  try{
+-  const p=await loadLocalPdfParser();if(shouldStop())return false;
++  const p=await loadLocalPdfParser();if(stopped())return false;
+   // PDF.js can transfer its input buffer. Preserve the original bytes.
+   task=p.getDocument({data:bytes.slice(),isEvalSupported:false,stopAtErrors:true,
+     disableFontFace:true,useWorkerFetch:false,enableXfa:false,verbosity:0});
+   const parse=async()=>{
+    const doc=await task.promise;
+-   if(!doc.numPages||doc.numPages>MAX_PAGES||shouldStop())return false;
++   if(!doc.numPages||doc.numPages>MAX_PAGES||stopped())return false;
+    // Reject document/page JavaScript. Never extract or execute attachments.
+    if(await doc.getJSActions())return false;
+-   let text='';
++   let text='',textSize=0;
++   const pageTexts=new Set(),images=[];
+    for(let i=1;i<=doc.numPages;i++){
+-    if(shouldStop())return false;
++    if(stopped())return false;
+     const page=await doc.getPage(i);
+-    if(await page.getJSActions())return false;
+-    if(verifyText){
++    try{
++     if(await page.getJSActions())return false;
+      const content=await page.getTextContent();
+-     text+=' '+content.items.map(x=>x.str||'').join(' ');
+-    }
+-    page.cleanup();
+-    if(text.length>MAX_TEXT)return false;
++     const pageText=clean(content.items.map(x=>x.str||'').join(' '));
++     if((textSize+=pageText.length)>MAX_TEXT)return false;
++     const unnumbered=pageText.replace(PAGE_NUMBER,(_full,pageNo,pageCount)=>{
++      return Number(pageNo)===i&&Number(pageCount)===doc.numPages?' ':'\u0000';
++     }).trim();
++     if(unnumbered.includes('\u0000'))return false;
++     if(unnumbered){
++      if(pageTexts.has(unnumbered))return false;
++      pageTexts.add(unnumbered);
++     }
++     if(canvas){
++      const pixels=await visualPage(page,canvas);
++      if(!pixels||images.some(previous=>samePixels(previous,pixels)))return false;
++      images.push(pixels);
++     }else if(!unnumbered){
++      // A non-browser consumer cannot vouch for image-only content.
++      return false;
++     }
++     if(verifyText)text+=' '+pageText;
++    }finally{page.cleanup();}
+    }
+-   return !shouldStop()&&(!verifyText||verifyText(text));
++   return !stopped()&&(!verifyText||verifyText(text));
+   };
+-  return await Promise.race([parse(),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),10000)})]);
++  return await Promise.race([parse(),new Promise(resolve=>{timer=setTimeout(()=>{expired=true;resolve(false)},10000)})]);
+  }catch{return false;}
+- finally{clearTimeout(timer);if(task)try{await task.destroy()}catch{}}
++ finally{
++  clearTimeout(timer);
++  if(task)try{await task.destroy()}catch{}
++  if(canvas)canvas.width=canvas.height=0;
++ }
+ }
+diff --git a/zip-batch.js b/zip-batch.js
+index 7fdeacd..5d0d207 100644
+--- a/zip-batch.js
++++ b/zip-batch.js
+@@ -132,10 +132,12 @@ async function finish(token){
+   const kind=AutoTaxPdfNames.parse(f.name)?.kind;
+   invoiceFormats[f.identity]={...invoiceFormats[f.identity],pdf:true,...(kind==='trong_dong'?{pdfTaxSource:true}:kind==='dung_lai_tu_thue'?{pdfTaxDataRebuilt:true}:{pdfAutoTaxFallback:true})};
+  }
+- const formats=[];
++ const formats=[],metadata=globalThis.chrome?.runtime?.getManifest?.();
++ const version=metadata?.version_name||metadata?.version;
++ const label=['AutoTax',version].filter(Boolean).join(' ');
+  const formatReport=(type,entries)=>({name:'THONG_TIN_NGUON.txt',
+   data:new TextEncoder().encode([
+-   'AUTOTAX 1.2.30.1 - TONG HOP NGUON '+type,
++   label.toUpperCase()+' - TONG HOP NGUON '+type,
+    'Nguon: https://hoadondientu.gdt.gov.vn/',
+    'MST: '+batch.mst+' | TU: '+batch.from+' | DEN: '+batch.to,
+    'So tep: '+entries.length,
+@@ -146,7 +148,7 @@ async function finish(token){
+  if(g.pdf.length||(batch.pdfMode&&g.note.length)){
+   const allSources=g.note.map(f=>f.name+'\n'+new TextDecoder().decode(f.data));
+   const provenance=new TextEncoder().encode([
+-   'AutoTax - '+({pdf:'PDF dựng AutoTax',tax:'PDF Thuế trống đồng',original:'PDF gốc: NCC → Thuế → AutoTax (adapter NCC chưa kích hoạt trong bản TEST)'})[batch.pdfMode],
++   label+' - '+({pdf:'PDF dựng AutoTax',tax:'PDF Thuế trống đồng',original:'PDF gốc: NCC → Thuế → AutoTax (adapter NCC chưa kích hoạt trong bản TEST)'})[batch.pdfMode],
+    'MST: '+batch.mst+' | TU: '+batch.from+' | DEN: '+batch.to,
+    'PDF_Dung_Lai_: bản dựng AutoTax, KHÔNG PHẢI PDF GỐC.',
+    'PDF_Dung_Lai_Tu_Thue: bản dựng từ dữ liệu HTML Thuế đã đối chiếu; KHÔNG PHẢI PDF GỐC.',

@@ -1,0 +1,5 @@
+{"name":"initial concurrent requests share one missing capability probe","result":"PASS"}
+{"name":"established V2 refuses downgrade when RPC becomes missing","result":"PASS"}
+{"name":"unexpected errors fail instead of pretending unsupported","result":"PASS"}
+{"name":"stale first probe cannot seed a new owner cooldown","result":"PASS"}
+{"name":"MTT action returns honest partial warning without a request","result":"PASS"}
