@@ -27,6 +27,6 @@
 
 ## Open
 
-- Owner: confirm whether NH30 was imported by hand in Tendoo (OBS-NH30).
+- OBS-NH30: Owner confirmed they clicked Nhập hàng by hand. Open for CW1: why the pricing total at send time differed (job intent DRAFT; manual link); suggest storing the send-time total in the job.
 - A3/CW1: decide on a MOCK for the bare-404 case (Tendoo answers 200 + CANCELLED for a cancelled ticket).
 - CW1: integrate patch v3. A3: re-gate.

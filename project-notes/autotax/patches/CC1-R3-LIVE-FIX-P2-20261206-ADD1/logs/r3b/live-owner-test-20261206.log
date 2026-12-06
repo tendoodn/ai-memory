@@ -27,3 +27,4 @@ supplier rows (exact seller-name search, /supplier/contacts/list): HD-E 1, HD-D 
 import book: NH30 Hoan thanh 450.297 | NH29 Cho xac nhan 895.951 (invoice 869.089) | NH28 Da huy | NH27 Da huy | NH26 Hoan thanh | NH25 Cho xac nhan | NH24 Da huy
              one NH per run, sequential codes, no PO duplicate; no NH linked to ticket #16295
 panel: tabs 7/2/3/0, 0 progress lines left on any card, "Bo qua" present on all 9 open cards
+          Owner confirmation 12:20Z (19:20 ICT): Owner clicked Nhap hang on NH30 in Tendoo by hand. Tool sent only the DRAFT PUT.

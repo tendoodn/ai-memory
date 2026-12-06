@@ -1,6 +1,6 @@
 # CC1 → A8 / A3 / CW1 · HD01 R3 LIVE FIX + FINAL P2 · 06/12/2026 ICT
 
-> **Addendum 1 (19:10 ICT):** patch add-on mới là **v3** (R3 + R3b + R3c, cây `f08e7049`). RAW R3b/R3c đã chạy, kết quả test Owner (hủy ticket trực tiếp, SUPPLIER-500 lần 2) ở mục 4. Các mục khác không đổi.
+> **Addendum 1 (19:10 ICT, cập nhật 19:20 sau xác nhận NH30 của Owner):** patch add-on mới là **v3** (R3 + R3b + R3c, cây `f08e7049`). RAW R3b/R3c đã chạy, kết quả test Owner (hủy ticket trực tiếp, SUPPLIER-500 lần 2) ở mục 4. Các mục khác không đổi.
 
 **Trạng thái: TEST / NO-GO. A3 giữ quyền VETO.**
 - CC1 không push nhánh sản phẩm nào; mọi thay đổi code đều giao cho CW1 dưới dạng patch.
@@ -105,7 +105,7 @@ Cơ sở đối chiếu:
 | Hủy NH đã nhập/nháp từ panel | **PASS:** NH28 (hoàn thành) và NH27 (nháp) hủy từ panel, Tendoo ghi Đã hủy, thẻ mở lại để nhập lại |
 | **SUPPLIER-500 live lần 2** | **PASS (RAW):** HĐ-E (NH30): "Tạo nhà cung cấp chưa xác nhận (HTTP 500). Đang tìm lại NCC…, không tạo lặp" → tìm lại được → lưu NH. NCC của HĐ-E đúng **1** dòng. |
 | Nhập lại sau hủy, tổng lệch → Lưu nháp | **PASS:** HĐ-D → ticket #16296 → NH29 nháp (869.089 vs 895.951, trạng thái Chờ xác nhận) |
-| **OBS-NH30: tổng cuối khớp nhưng tool gửi LƯU NHÁP** | **Cần Owner xác nhận.** Job NH30 `intent: DRAFT` nghĩa là ở thời điểm gửi, tổng giá Tendoo tính ≠ 450.297 (điều kiện `complete` là so bằng tuyệt đối). 83 s sau thẻ chuyển "Đã nhập hàng"; add-on không gửi lệnh thứ hai (chỉ 1 `apiAttempt`), và tab Tendoo lúc đó đang mở dialog chi tiết sổ nhập → nhiều khả năng Owner tự bấm Nhập hàng trên Tendoo. Readback cuối: 450.297 = 450.297, Hoàn thành. Nếu Owner **không** tự sửa/nhập thì cần CW1 xem vì sao pricing lúc gửi khác tổng cuối (ticket này có liên kết thủ công). |
+| **OBS-NH30: tổng cuối khớp nhưng tool gửi LƯU NHÁP** | **Owner xác nhận (19:20 ICT): Owner tự bấm Nhập hàng NH30 trên Tendoo.** Bước DRAFT → Hoàn thành không do tool gửi (đúng: tool chỉ gửi 1 lệnh). **Còn mở cho CW1:** job ghi `intent: DRAFT`, tức tổng giá Tendoo tính lúc gửi ≠ 450.297, trong khi tổng cuối = 450.297. Ticket này có liên kết sản phẩm làm tay. Job không lưu tổng giá lúc gửi (readback sau đã ghi đè `tendooTotal`), nên CC1 không xác định được chênh bao nhiêu. Đề xuất CW1 lưu `prepared.actual`/`expected` vào bản ghi `AWAITING_CONFIRMATION` để quyết định Nhập/Nháp kiểm chứng được, và kiểm tra pricing input khi có liên kết thủ công. |
 
 ## 5. P2 trên PG17 cô lập
 
@@ -144,7 +144,7 @@ Cơ sở đối chiếu:
 
 | Việc | Người làm |
 |---|---|
-| Xác nhận NH30 có tự bấm Nhập hàng trên Tendoo không (OBS-NH30) | Owner |
+| OBS-NH30: vì sao pricing lúc gửi ≠ tổng cuối (liên kết thủ công); lưu tổng lúc gửi vào job | CW1 |
 | Quyết ca 404 trần: MOCK hay bỏ (Tendoo trả 200 + CANCELLED) | A3 / CW1 |
 | Tích hợp patch **v3** (cây f08e7049) | CW1 |
 | Xác minh độc lập | A3 |
